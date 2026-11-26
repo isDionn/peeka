@@ -446,6 +446,33 @@ fn write_plan(dir: &Path, sid: &str, raw: &Value) -> Option<()> {
     std::fs::write(path, serde_json::to_vec(&steps).ok()?).ok()
 }
 
+/// The session's folder, for "Open folder" and the git branch: kept in `<dir>/cwd/<sid>`, never sent anywhere.
+fn cwd_file(dir: &Path, sid: &str) -> Option<std::path::PathBuf> {
+    is_sid(sid).then(|| dir.join("cwd").join(sid))
+}
+
+pub fn read_cwd(dir: &Path, sid: &str) -> Option<std::path::PathBuf> {
+    let cwd = std::path::PathBuf::from(std::fs::read_to_string(cwd_file(dir, sid)?).ok()?);
+    (cwd.is_absolute() && cwd.is_dir()).then_some(cwd)
+}
+
+/// The checked-out branch of the repository holding `dir` (a short commit id when detached), read from `.git` itself.
+pub fn git_branch(dir: &Path) -> Option<String> {
+    let dot = dir.ancestors().map(|d| d.join(".git")).find(|d| d.exists())?;
+    // a worktree's `.git` is a file: "gitdir: <path>"
+    let git = match std::fs::read_to_string(&dot) {
+        Ok(s) => dot.parent()?.join(s.trim().strip_prefix("gitdir: ")?),
+        Err(_) => dot,
+    };
+    let head = std::fs::read_to_string(git.join("HEAD")).ok()?;
+    let head = head.trim();
+    let name = match head.strip_prefix("ref: refs/heads/") {
+        Some(branch) => branch.to_owned(),
+        None => head.get(..7).filter(|h| h.bytes().all(|b| b.is_ascii_hexdigit()))?.to_owned(),
+    };
+    Some(name.chars().filter(|c| !c.is_control()).take(80).collect())
+}
+
 /// What `peeka.exe --cc-hook <agent>` sends: [`hook_params`], plus `edit: {file, add, del}` for an [`edit_of`] (the diff
 /// itself goes only to `<dir>/<sid>.json`). SessionEnd removes that session's cached diff.
 pub fn hook_line(a: &Agent, raw: &Value, salt: Option<&[u8]>, dir: Option<&Path>) -> Option<Value> {
@@ -457,6 +484,15 @@ pub fn hook_line(a: &Agent, raw: &Value, salt: Option<&[u8]>, dir: Option<&Path>
         }
         if let Some(f) = cache.as_ref().and_then(|(d, s)| plan_file(d, s)) {
             let _ = std::fs::remove_file(f);
+        }
+        if let Some(f) = cache.as_ref().and_then(|(d, s)| cwd_file(d, s)) {
+            let _ = std::fs::remove_file(f);
+        }
+    }
+    let starts = p["kind"] == "session_start" || p["kind"] == "prompt";
+    if let (true, Some((d, s)), Some(cwd)) = (starts, &cache, raw["cwd"].as_str()) {
+        if let Some(f) = cwd_file(d, s) {
+            let _ = std::fs::create_dir_all(d.join("cwd")).and_then(|()| std::fs::write(f, cwd));
         }
     }
     // The task list stays in its local file; the page reads it on demand (`cc_plan`).
@@ -836,6 +872,22 @@ mod tests {
         let todos = json!({"todos": [{"content": "x", "status": "in_progress", "activeForm": "x"}]});
         assert_eq!(plan_of(&post("TodoWrite", todos, Value::Null), b.clone()).unwrap().len(), 1);
         assert!(plan_of(&post("Bash", json!({}), Value::Null), b).is_none());
+    }
+
+    #[test]
+    fn git_branch_reads_head_also_through_a_worktree_file() {
+        let t = crate::test_util::Tmp::new();
+        let repo = t.path().join("repo");
+        std::fs::create_dir_all(repo.join(".git")).unwrap();
+        std::fs::create_dir_all(repo.join("src")).unwrap();
+        std::fs::write(repo.join(".git/HEAD"), "ref: refs/heads/feat/x\n").unwrap();
+        assert_eq!(git_branch(&repo.join("src")).as_deref(), Some("feat/x"));
+        let tree = t.path().join("tree");
+        std::fs::create_dir_all(&tree).unwrap();
+        std::fs::write(tree.join(".git"), "gitdir: ../repo/.git\n").unwrap();
+        assert_eq!(git_branch(&tree).as_deref(), Some("feat/x"));
+        std::fs::write(repo.join(".git/HEAD"), "0123456789abcdef\n").unwrap();
+        assert_eq!(git_branch(&repo).as_deref(), Some("0123456"));
     }
 
     #[test]

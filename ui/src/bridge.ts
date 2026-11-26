@@ -450,6 +450,11 @@ export interface Commands {
   cc_diff: { args: { sid: string }; ret: CcDiff };
   /** Claude Code's task list of that session, from the hook's local cache; empty = none, `denied` while locked. */
   cc_plan: { args: { sid: string }; ret: CcStep[] };
+  /** One Esc to that session's console (interrupts the turn); errors as `cc_send`. */
+  cc_stop: { args: { sid: string }; ret: void };
+  /** The session folder's git branch; `missing` = Peeka doesn't know the folder yet. */
+  cc_info: { args: { sid: string }; ret: { branch: string | null } };
+  cc_open_folder: { args: { sid: string }; ret: void };
   /** "Open in editor": that file with its default app. `denied` while locked/presenting or for a runnable file, `missing` when it's gone. */
   cc_diff_open: { args: { sid: string }; ret: void };
   /** Elevated window menu and alert button: opens Task Manager. */

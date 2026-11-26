@@ -1,6 +1,6 @@
 // Small peeks: notification burst, usage limit reached, "N sessions" chip. Logic lives in lib/notes.ts; Island picks, this file only draws.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowUp, Bell, Check, Circle, CircleDot, Cpu, Download, FilePen, Gauge, Headphones } from "lucide-react";
+import { ArrowUp, Bell, Check, Circle, CircleDot, Cpu, Download, FilePen, FolderOpen, Gauge, Headphones, Pencil, Square } from "lucide-react";
 import { bridge, type CcDiff, type CcEdit, type CcStep } from "../bridge";
 import { agentOf, burstLabel, originLabel, type Burst, type CcSession, type CcState } from "../lib/notes";
 import { flat } from "../lib/plugin";
@@ -76,15 +76,9 @@ export function SessionList({ n, list, last, locked, limited = false }: { n: num
       <div className="sideRow"><span className="b6 sideName">{n} {what} open</span></div>
       {limited && <div className="sideRow"><Gauge aria-hidden="true" /><span className="l2 sideName">Usage limit reached</span></div>}
       {list.map((x, i) => {
-        const name = !locked && x.name ? flat(x.name, 40) : `Session ${i + 1}`;
         return locked
-          ? <div className="sideRow" key={x.sid}><span className="l3 sideName">{name}</span></div>
-          : <div className="sessRow" key={x.sid} role="group" aria-label={name}>
-              <div className="sessHead">{mixed && <span className="agentDot" style={{ background: agentOf(x.agent).color }} aria-hidden="true" />}<span className="sideName">{mixed && `${agentOf(x.agent).name} · `}{name}</span><span className="t12 sessState" data-state={x.state}>{STATE[x.state]}</span></div>
-              <div className="sessMeta t12 l3"><span className="sideName">{x.tool ? flat(x.tool, 24) : "event"}, {Math.max(0, Math.round((Date.now() - x.at) / 1000))}s ago</span>{originLabel(x.origin) && <span>{originLabel(x.origin)}</span>}</div>
-              {x.agent === "claude" && <SessionPlan sid={x.sid} tick={x.at} />}
-              {x.agent === "claude" && x.origin !== "desktop" && <SessionSend sid={x.sid} name={name} waiting={x.state === "waiting"} />}
-            </div>;
+          ? <div className="sideRow" key={x.sid}><span className="l3 sideName">{`Session ${i + 1}`}</span></div>
+          : <SessionRow key={x.sid} x={x} fallback={x.name ? flat(x.name, 40) : `Session ${i + 1}`} mixed={mixed} />;
       })}
       {list.length === 0 && !locked && last && <div className="sideRow"><span className="l3 sideName">Last activity: {last.tool ? flat(last.tool, 24) : "event"}, {ago}s ago</span></div>}
       {n > list.length && <div className="sideRow"><span className="l3 sideName">{list.length ? `${n - list.length} more can't be told apart` : "Sessions can't be told apart"}</span></div>}
@@ -121,6 +115,53 @@ function SessionPlan({ sid, tick }: { sid: string; tick: number }) {
         {steps.map((s) => { const Icon = STEP_ICON[s.status]; return <li key={s.id} data-status={s.status}><Icon aria-label={s.status.replace("_", " ")} /><span className="sideName">{flat(s.text, 120)}</span></li>; })}
       </ul>}
     </>
+  );
+}
+
+/** Names the owner gave sessions, by hash; kept in this window's storage only. */
+const NAMES_KEY = "peeka.sessionNames";
+const sessionNames = (): Record<string, string> => { try { return JSON.parse(localStorage.getItem(NAMES_KEY) ?? "{}"); } catch { return {}; } };
+function saveSessionName(sid: string, name: string) {
+  const all = { ...sessionNames(), [sid]: name };
+  if (!name) delete all[sid];
+  // shortcut: ended sessions' names pile up; the newest 50 are kept
+  localStorage.setItem(NAMES_KEY, JSON.stringify(Object.fromEntries(Object.entries(all).slice(-50))));
+}
+
+/** One open session: name (the owner can rename it), state, folder actions, git branch, task list and message field. */
+function SessionRow({ x, fallback, mixed }: { x: CcSession; fallback: string; mixed: boolean }) {
+  const [given, setGiven] = useState(() => sessionNames()[x.sid] ?? "");
+  const [editing, setEditing] = useState(false);
+  const [branch, setBranch] = useState<string | null | undefined>(undefined); // undefined = folder unknown
+  const [failed, setFailed] = useState<string | null>(null);
+  useEffect(() => { let live = true; bridge.call("cc_info", { sid: x.sid }).then((i) => live && setBranch(i.branch), () => live && setBranch(undefined)); return () => { live = false; }; }, [x.sid, x.at]);
+  const name = given || fallback;
+  const terminal = x.agent === "claude" && x.origin !== "desktop";
+  const typing = (on: boolean) => bridge.call("typing_focus", { label: "island", on }).catch(() => undefined);
+  const finish = (value: string | null) => {
+    if (value !== null) { const v = flat(value, 40); saveSessionName(x.sid, v); setGiven(v); }
+    setEditing(false);
+    typing(false);
+  };
+  const act = (cmd: "cc_stop" | "cc_open_folder", label: string) => { setFailed(null); bridge.call(cmd, { sid: x.sid }).catch((e) => setFailed(SEND_ERR[String(e)] ?? `Couldn't ${label}`)); };
+  return (
+    <div className="sessRow" role="group" aria-label={name}>
+      <div className="sessHead">
+        {mixed && <span className="agentDot" style={{ background: agentOf(x.agent).color }} aria-hidden="true" />}
+        {editing
+          ? <input className="sessRename" autoFocus defaultValue={name} maxLength={40} aria-label="Session name" onFocus={(e) => { typing(true); e.target.select(); }} onBlur={(e) => finish(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") finish(e.currentTarget.value); else if (e.key === "Escape") { e.stopPropagation(); finish(null); } }} />
+          : <span className="sideName">{mixed && `${agentOf(x.agent).name} · `}{name}</span>}
+        <span className="t12 sessState" data-state={x.state}>{STATE[x.state]}</span>
+        <button type="button" className="mini" title="Rename" aria-label={`Rename ${name}`} onClick={() => setEditing(true)}><Pencil /></button>
+        {branch !== undefined && <button type="button" className="mini" title="Open folder" aria-label={`Open folder of ${name}`} onClick={() => act("cc_open_folder", "open the folder")}><FolderOpen /></button>}
+        {terminal && x.state === "working" && <button type="button" className="mini" title="Stop (sends Esc to its terminal)" aria-label={`Stop ${name}`} onClick={() => act("cc_stop", "stop it")}><Square /></button>}
+      </div>
+      <div className="sessMeta t12 l3"><span className="sideName">{x.tool ? flat(x.tool, 24) : "event"}, {Math.max(0, Math.round((Date.now() - x.at) / 1000))}s ago</span>{branch && <span title="Git branch">{flat(branch, 32)}</span>}{originLabel(x.origin) && <span>{originLabel(x.origin)}</span>}</div>
+      {failed && <div className="t12 sessNote" role="status">{failed}</div>}
+      {x.agent === "claude" && <SessionPlan sid={x.sid} tick={x.at} />}
+      {terminal && <SessionSend sid={x.sid} name={name} waiting={x.state === "waiting"} />}
+    </div>
   );
 }
 

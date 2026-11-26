@@ -2332,9 +2332,40 @@ pub async fn cc_focus_terminal(app: AppHandle, session_id: String) -> Res<()> {
 /// process is gone, `refused` = its console could not be joined. The text is never logged or kept.
 #[tauri::command]
 pub async fn cc_send(app: AppHandle, sid: String, text: String) -> Res<()> {
+    let text = notch_core::plugins::cc_hooks::send_text(&text).ok_or(CmdError::Invalid)?.to_owned();
+    cc_type(app, sid, text).await
+}
+
+/// A session row's "Stop": one Esc key to that session's console, which interrupts the turn in progress.
+#[tauri::command]
+pub async fn cc_stop(app: AppHandle, sid: String) -> Res<()> {
+    cc_type(app, sid, notch_win::session_window::ESCAPE.into()).await
+}
+
+/// The session's folder name is already on the row; this adds its git branch. Nothing while locked (`denied`).
+#[tauri::command]
+pub fn cc_info(app: AppHandle, sid: String) -> Res<serde_json::Value> {
+    cmd::unlocked(crate::privacy::closed(&app))?;
+    let cwd = cc_cwd(&sid)?;
+    Ok(serde_json::json!({ "branch": notch_core::plugins::cc_hooks::git_branch(&cwd) }))
+}
+
+#[tauri::command]
+pub fn cc_open_folder(app: AppHandle, sid: String) -> Res<()> {
+    cmd::unlocked(crate::privacy::closed(&app))?;
+    // the trailing separator keeps the shell from taking "name" for "name.exe" beside it
+    let dir = cc_cwd(&sid)?.join("");
+    Win32Control.launch(&dir.to_string_lossy()).then_some(()).ok_or(CmdError::Refused)
+}
+
+fn cc_cwd(sid: &str) -> Res<PathBuf> {
+    let dir = notch_core::data_dir().ok_or(CmdError::Missing)?.join("cc-diff");
+    notch_core::plugins::cc_hooks::read_cwd(&dir, sid).ok_or(CmdError::Missing)
+}
+
+async fn cc_type(app: AppHandle, sid: String, text: String) -> Res<()> {
     not_in_demo()?;
     cmd::unlocked(crate::privacy::closed(&app))?;
-    let text = notch_core::plugins::cc_hooks::send_text(&text).ok_or(CmdError::Invalid)?.to_owned();
     let p = app.try_state::<crate::plugins::Plugins>().ok_or(CmdError::Unknown)?;
     let (pid, at) = p.cc_pids.lock().get(&sid).copied().ok_or(CmdError::Unknown)?;
     if notch_win::session_window::started(pid) != Some(at) {

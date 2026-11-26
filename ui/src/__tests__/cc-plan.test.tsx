@@ -6,6 +6,25 @@ import { SessionList } from "../components/Notes";
 const settle = () => act(async () => { await new Promise((done) => setTimeout(done, 0)); });
 const session = (at: number) => ({ sid: "0a1b2c3d", agent: "claude", tool: "TaskUpdate", at, state: "working" as const });
 
+describe("session row actions", () => {
+  beforeEach(() => { fakeBridge.reset(); localStorage.clear(); });
+  it("rename sticks, the branch shows, Open folder and Stop go to that session", async () => {
+    const view = render(<SessionList n={1} list={[{ ...session(1), name: "api" }]} last={null} locked={false} />);
+    await settle();
+    expect(screen.getByTitle("Git branch").textContent).toBe("main");
+    fireEvent.click(screen.getByRole("button", { name: "Rename api" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Session name" }), { target: { value: "Backend" } });
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Session name" }), { key: "Enter" });
+    fireEvent.click(screen.getByRole("button", { name: "Open folder of Backend" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop Backend" }));
+    expect(fakeBridge.log.filter((l) => l.cmd === "cc_stop" || l.cmd === "cc_open_folder").map((l) => l.cmd)).toEqual(["cc_open_folder", "cc_stop"]);
+    view.unmount();
+    render(<SessionList n={1} list={[{ ...session(2), name: "api" }]} last={null} locked={false} />);
+    await settle();
+    expect(screen.getByRole("group", { name: "Backend" })).toBeTruthy();
+  });
+});
+
 describe("Claude Code task list", () => {
   beforeEach(() => fakeBridge.reset());
   it("shows 3/5-style progress and the current step, follows new events, opens to every step", async () => {
