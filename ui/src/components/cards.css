@@ -299,3 +299,12 @@
 /* Space: quick look at a shelf file, over the grid */
 .shLook { position: absolute; inset: 0; z-index: 4; border: 0; padding: 8px; border-radius: var(--rPlat); corner-shape: squircle; background: #000; color: var(--l1); display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: 6px; cursor: pointer; }
 .shLook img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+/* Modules › Notes: quick notes and to-dos */
+.quickNotes ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 220px; overflow-y: auto; }
+.quickNotes form { display: flex; }
+.quickNotes .sessInput { flex: 1; }
+.quickNotes li { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.quickNotes li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.quickNotes li.done > span { text-decoration: line-through; color: var(--l3); }
+.quickNotes .tick { width: 18px; height: 18px; flex: none; padding: 0; border-radius: 6px; border: 1px solid var(--l3); background: transparent; color: var(--l1); display: grid; place-items: center; cursor: pointer; }
+.quickNotes .tick svg.lucide { width: 12px; height: 12px; }

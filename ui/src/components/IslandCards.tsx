@@ -1,5 +1,5 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowUpRight, Bell, Calendar, ChevronRight, Clipboard, Cpu, Gauge, Inbox, LayoutGrid, MessageCircle, Music, PanelTop, RefreshCw, Settings as Gear, Pause, Play, SkipBack, SkipForward, Terminal, Timer, X, type LucideIcon } from "lucide-react";
+import { ArrowUpRight, Bell, Calendar, ChevronRight, Clipboard, Cpu, Gauge, Inbox, LayoutGrid, MessageCircle, Music, PanelTop, RefreshCw, Settings as Gear, Pause, Play, SkipBack, SkipForward, Terminal, Timer, X, type LucideIcon, NotebookPen } from "lucide-react";
 import { bridge, type Alert, type TimerState, type Media, type TabExt, type ModuleEntry, type PluginInfo, type ProtrusionItem, type ShelfItem, type Status, type SurfacesView, type SysmonTick, type TopApp, type VolumeOsd } from "../bridge";
 import type { ApprovalItem } from "../plugin-api";
 import type { CcSession } from "../lib/notes";
@@ -18,6 +18,7 @@ import "./cards.css";
 import { durationSec, fmtTime, timeSlot, trackTitle } from "../lib/media";
 import { ClipboardView } from "./Pano";
 import { ShelfCard, TimerBump, TimerCenter } from "./Extras";
+import { QuickNotes } from "./QuickNotes";
 import { ClaudeChatTab } from "./ClaudeChat";
 import { sendX } from "../lib/xwin";
 import { BRAND, brandHides } from "../brand";
@@ -408,7 +409,7 @@ function AlertsTab() {
 export const MOD_NARROW = 620;
 
 /** Core tabs (mockup j): Peeka's own; then a divider and plugin tabs. `id` matches the Settings › Modules id (wire name, stays Turkish). */
-const CORE: [string, string, LucideIcon][] = [["general", "General", LayoutGrid], ["music", "Music", Music], ["clipboard", "Clipboard", Clipboard], ["shelf", "Shelf", Inbox], ["calendar", "Calendar", Calendar], ["timer", "Timer", Timer], ["system", "System", Cpu], ["usage", "Usage", Gauge], ["notifications", "Notifications", Bell], ["claude", "Claude", MessageCircle]];
+const CORE: [string, string, LucideIcon][] = [["general", "General", LayoutGrid], ["music", "Music", Music], ["clipboard", "Clipboard", Clipboard], ["shelf", "Shelf", Inbox], ["calendar", "Calendar", Calendar], ["timer", "Timer", Timer], ["notes", "Notes", NotebookPen], ["system", "System", Cpu], ["usage", "Usage", Gauge], ["notifications", "Notifications", Bell], ["claude", "Claude", MessageCircle]];
 
 /** Modules card (mockup j): 11 tabs + gear; General = assistant | Claude Code | System. System monitoring runs while the card is open (Island starts it). */
 export const ModulesCard = memo(ModulesCardImpl); // Island re-renders every frame during the spring; the card only re-renders when its props change
@@ -467,6 +468,7 @@ function ModulesCardImpl({ media, pos, sys, hist, surf, shelf, main, meeting, on
       : p === "music" ? <MusicTab media={media} pos={pos} />
       : p === "calendar" ? (meeting ? <MeetingCard item={meeting} /> : <div className="box glass"><h4><Calendar />Calendar</h4><div className="t13 l2 b4">No upcoming meetings. Meetings come from a calendar plugin.</div></div>)
       : p === "timer" ? <TimerStart timer={timer} />
+      : p === "notes" ? <QuickNotes generic={generic} />
       : p === "system" ? <SystemBox sys={sys} hist={hist} battery={battery} />
       : p === "usage" ? <UsageBox generic={generic} onSettings={() => openPanel("plugins")} />
       : p === "notifications" ? <AlertsTab />
