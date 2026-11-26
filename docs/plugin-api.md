@@ -73,6 +73,7 @@ Level: **low** (arrives pre-checked in the approval window), **medium** (pre-che
 | `files.drop` | medium | Paths of files dropped on the island, only at the moment of the drop |
 | `lock.signal` | medium | Locks Peeka; unlocking depends on the owner's approval inside Peeka |
 | `media.read` | medium | Title and artist of the playing track |
+| `system.read` | medium | The `lock` and `power` events (`events.subscribe`) |
 | `windows.read` | high | Titles of open windows (the title is `null` for a sensitive app) |
 | `clipboard.read` | high | Clipboard history: text, image, file path. **Password-class items are never returned, under any condition** |
 | `notifications.read` | high | The Windows notification mirror (only while the mirror is on; otherwise empty) |
@@ -212,6 +213,7 @@ All messages are JSON-RPC 2.0. A request that carries an `id` gets a reply; a no
 | `voice.line` | `voice.line`, main assistant only | `{state: idle\|listening\|speaking\|thinking}` | `{ok}` |
 | `voice.transcript` | same | `{stream_id, text, final?, speaker?}` | stream (§7) |
 | `lock.signal` | `lock.signal` | `{locked: true}` | `{ok}`; `false` is rejected (the owner unlocks) |
+| `events.subscribe` | per event: `lock` and `power` need `system.read`, `media` needs `media.read` | `{events: ["lock","power","media"]}` (replaces this connection's list; `[]` stops; subscribe again after reconnecting) | `{ok}`; an unknown name is `-32602`, a missing scope `-32003`. Changes then arrive as the notification `event` |
 | `clipboard.read` | `clipboard.read` | — | `{items: [{kind, text?, path?}]}` (Peeka's clipboard history, newest first; `kind` is `text` / `image` / `file`; images have no path); password-class items and the `password` field are never returned. While Peeka is locked: `{items: [], locked: true}` |
 | `search.results` | `search.provider` | `{request, group?, items: [{id, title, subtitle?}]}` (at most 8 rows; `group` ≤ 40 characters, e.g. "Notes") | `{ok}`; the answer to an old `request` is quietly dropped (`{ok: false}`). Peeka waits ~250 ms after the query; a late answer misses that search |
 | `media.read`, `windows.read`, `notifications.post`, `notifications.read` | the scope in the name | — | the scope is checked, then `-32601` "resource not available yet" |
@@ -231,6 +233,7 @@ All messages are JSON-RPC 2.0. A request that carries an `id` gets a reply; a no
 
 | Method | When | Parameters |
 |---|---|---|
+| `event` | something the plugin subscribed to changed (`events.subscribe`); nothing is sent for the state at the moment of subscribing, and no `media` while Peeka is locked | `{name: "lock", data: {locked}}`, `{name: "power", data: {percent, charging, plugged}}`, `{name: "media", data: {title, artist, playing} \| null}` |
 | `composer.submit` | the owner sent the Ctrl+Space box (to the main assistant only) | `{turn, text, attachments: [{kind, path, text?}\|{kind: "clip", text}]}` |
 | `approvals.decision` | the owner decided or the time ran out | `{id, decision: allow\|always\|deny\|choice\|expired, choice_id?, text?}` |
 | `action` | the owner pressed one of the plugin's buttons | `{id, surface: protrusion\|module, tab?}` |

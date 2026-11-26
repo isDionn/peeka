@@ -465,6 +465,13 @@ pub fn lock(app: &AppHandle, reason: notch_core::lock::Reason, on: bool) {
     run(app, outs);
 }
 
+/// A system event for the plugins that subscribed (`events.subscribe`).
+pub fn publish(app: &AppHandle, name: &'static str, data: serde_json::Value) {
+    let Some(p) = app.try_state::<Plugins>() else { return };
+    let outs = p.host.lock().publish(name, data);
+    run(app, outs);
+}
+
 pub fn locked(app: &AppHandle) -> bool {
     app.try_state::<Plugins>().is_some_and(|p| p.host.lock().locked())
 }

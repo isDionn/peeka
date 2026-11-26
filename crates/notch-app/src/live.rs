@@ -47,6 +47,9 @@ pub fn put_system(app: &AppHandle, a: Alert) {
 
 /// Charger / low battery, judged from two status readings (the 2 s tick).
 pub fn on_battery(app: &AppHandle, before: Option<&Battery>, after: Option<&Battery>) {
+    if let Some(b) = after {
+        crate::plugins::publish(app, "power", serde_json::json!({"percent": b.percent, "charging": b.charging, "plugged": b.plugged}));
+    }
     if let Some(a) = sources::power_alert(before, after, now_ms()) {
         put_system(app, a);
     }
@@ -68,6 +71,8 @@ pub fn start(app: &AppHandle) {
                 *n.media.lock() = m.clone();
             }
             crate::extras::on_media(&handle, m.as_ref().is_some_and(|m| m.playing));
+            let track = m.as_ref().map(|m| serde_json::json!({"title": m.title, "artist": m.artist, "playing": m.playing}));
+            crate::plugins::publish(&handle, "media", track.unwrap_or(serde_json::Value::Null));
             let _ = handle.emit("media_changed", m);
         });
     }

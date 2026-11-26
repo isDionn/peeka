@@ -18,6 +18,7 @@ const TABLE: Record<string, [Level, string]> = {
   "windows.read": ["high", "See the names of open windows"],
   "clipboard.read": ["high", "Read clipboard history (passwords are never shared)"],
   "notifications.read": ["high", "Read Windows notifications"],
+  "system.read": ["medium", "Hear when it locks or unlocks and when the charger or battery changes"],
 };
 
 /** An unknown scope counts as high (arrives unchecked); Rust rejects unknown ones anyway. */

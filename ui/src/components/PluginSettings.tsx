@@ -14,7 +14,7 @@ const MAIN_SCOPE = "composer.handler";
 /** Short permission labels (mockup aye); the long description from Peeka's own table stays for unknown scopes. */
 const SHORT: Record<string, string> = {
   "island.protrusion": "Status and peeks in the island", "approvals.prompt": "Ask for approval", "windows.read": "Read open window titles", "composer.handler": "Answer Ctrl+Space questions",
-  "card.module": "Tab in the Modules card", "clipboard.read": "Read clipboard history", "notifications.read": "Read Windows notifications", "media.read": "See what's playing",
+  "card.module": "Tab in the Modules card", "clipboard.read": "Read clipboard history", "notifications.read": "Read Windows notifications", "media.read": "See what's playing", "system.read": "Hear lock and power changes",
 };
 const shortText = (scope: string) => SHORT[scope] ?? scopeInfo(scope).text;
 
