@@ -13,6 +13,9 @@ pub struct Media {
     pub album: String,
     /// "Spotify", "Chrome"...
     pub app: String,
+    /// The player's own icon and its colour copy (as `AppRef`'s), added by the app when the player is a listed app.
+    pub app_icon: Option<String>,
+    pub app_color_icon: Option<String>,
     /// The cover as a `data:image/...;base64,` URL; None until the player publishes one.
     pub art: Option<String>,
     pub playing: bool,
@@ -47,6 +50,8 @@ pub fn demo(now_ms: u64) -> Media {
         artist: "Demo Artist".into(),
         album: "Peeka Demo".into(),
         app: "Spotify".into(),
+        app_icon: None,
+        app_color_icon: None,
         art: Some(DEMO_COVER.into()),
         playing: true,
         position_ms: 42_000,
@@ -100,12 +105,35 @@ pub fn app_name(app_id: &str) -> String {
     }
 }
 
+/// Which listed app is this player: the same name, else a name that has all of the player's words ("Edge" in
+/// "Microsoft Edge", "VLC" in "VLC media player").
+pub fn find_app<'a>(player: &str, names: impl Iterator<Item = &'a str> + Clone) -> Option<usize> {
+    let want = player.to_lowercase();
+    if want.trim().is_empty() {
+        return None;
+    }
+    names.clone().position(|n| n.to_lowercase() == want).or_else(|| {
+        names.into_iter().position(|n| {
+            let n = n.to_lowercase();
+            want.split_whitespace().all(|w| n.split_whitespace().any(|x| x == w))
+        })
+    })
+}
+
 /// shortcut: covers above 2 MB are dropped (no player sends one that big); downscaling would need an image crate.
 pub const MAX_ART_BYTES: usize = 2 * 1024 * 1024;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_player_is_matched_to_its_app_by_name() {
+        let apps = ["Google Chrome", "Microsoft Edge", "Spotify", "Spotify Helper"];
+        let find = |p: &str| find_app(p, apps.iter().copied());
+        assert_eq!((find("Spotify"), find("chrome"), find("Edge")), (Some(2), Some(0), Some(1)));
+        assert_eq!((find("Edg"), find("Tidal"), find("")), (None, None, None));
+    }
 
     #[test]
     fn projection_moves_only_while_playing_and_stops_at_the_end() {

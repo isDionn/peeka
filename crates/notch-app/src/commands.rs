@@ -140,6 +140,16 @@ fn pin_ref(n: &Notch, p: &apps::Pin) -> AppRef {
     app_ref(n, &p.app_id, &shown)
 }
 
+/// The now-playing card's badge: the player's icon, when the player is in the app list.
+pub(crate) fn with_app_icon(n: &Notch, mut m: notch_core::media::Media) -> notch_core::media::Media {
+    let apps = n.apps.lock().0.clone();
+    if let Some(i) = notch_core::media::find_app(&m.app, apps.iter().map(|a| a.name.as_str())) {
+        m.app_icon = Some(icon(n, &apps[i].app_id)).filter(|u| !u.is_empty());
+        m.app_color_icon = color(n, &apps[i].app_id);
+    }
+    m
+}
+
 fn app_ref(n: &Notch, app_id: &str, name: &str) -> AppRef {
     AppRef { app_id: app_id.to_string(), name: name.to_string(), color_icon: color(n, app_id), icon: icon(n, app_id) }
 }

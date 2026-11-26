@@ -115,7 +115,7 @@ export interface Rect { x: number; y: number; w: number; h: number; paint?: true
 export type PowerAction = "lock" | "sleep" | "restart" | "shutdown";
 /** Now playing (Rust `notch_core::media::Media`). The position is the value at `positionAt` (Unix ms): the UI advances it while playing. `durationMs` 0 = the player gives no duration. */
 export interface Media {
-  title: string; artist: string; album: string; /** "Spotify", "Chrome" */ app: string; /** Cover data URL or null. */ art: string | null;
+  title: string; artist: string; album: string; /** "Spotify", "Chrome" */ app: string; /** Cover data URL or null. */ art: string | null; /** The player's app icon and its colour copy, when it is a listed app. */ appIcon?: string | null; appColorIcon?: string | null;
   playing: boolean; positionMs: number; positionAt: number; durationMs: number; canNext: boolean; canPrevious: boolean; canSeek: boolean;
 }
 /** A row in Peeka's alert list (Rust `notch_core::alerts::Alert`). Text is plain; links open only through `open_alert`. */

@@ -217,6 +217,8 @@ body[data-battery="0"] .batteryGroup{display:none}
 .player{display:grid;grid-template-columns:88px minmax(0,1fr);gap:16px;align-items:center}
 .player.rider{grid-template-columns:88px minmax(0,1fr) 68px}   /* M1: the 56 px ghost rides in the right column (12 px extra for its music notes); always rendered so the card never reflows */
 .player.rider>.leadMascot{align-self:end;justify-self:start}
+.coverWrap{position:relative;display:block;align-self:start}
+.coverApp{position:absolute;right:-5px;bottom:-5px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--strip);color:var(--l1)}
 .player .cover{width:88px;height:88px;border-radius:var(--rPlat);box-shadow:0 8px 22px rgba(0,0,0,.4),0 1px 2px rgba(0,0,0,.3)}   /* one-colour mode: a neutral shadow, the Drift field is the card's only light */
 /* long song title: at most two lines, artist and album one line (ellipsis); full text in the title tooltip */
 .player .t20{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}

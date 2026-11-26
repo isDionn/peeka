@@ -119,6 +119,8 @@ fn read(session: &Session, cache: &mut ArtCache) -> Result<Option<Media>> {
         artist,
         album,
         app: media::app_name(&app_id),
+        app_icon: None,
+        app_color_icon: None,
         art: cache.art.clone(),
         playing,
         position_ms,

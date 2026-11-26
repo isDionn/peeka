@@ -186,6 +186,21 @@ describe("island: typing focus for card text fields", () => {
   });
 });
 
+describe("now playing: source app badge", () => {
+  it("draws the player's icon on the cover, only when Rust sends one", async () => {
+    fakeBridge.reset();
+    render(<Island monitor="m1" init={{ view: "music-card" }} />);
+    await settle();
+    const badge = () => document.querySelector(".coverApp");
+    expect(badge()).toBeNull();
+    act(() => fakeBridge.setMedia({ title: "Song", artist: "A", album: "B", app: "Spotify", art: null, appIcon: "data:image/png;base64,AAAA", playing: true, positionMs: 0, positionAt: Date.now(), durationMs: 200000, canNext: true, canPrevious: true, canSeek: true }));
+    await settle();
+    expect(badge()!.getAttribute("aria-label")).toBe("Playing in Spotify");
+    cleanup();
+    fakeBridge.reset();
+  });
+});
+
 describe("island open mode", () => {
   const hoverCenter = async () => {
     render(<Island monitor="m1" init={{ view: null }} />);
