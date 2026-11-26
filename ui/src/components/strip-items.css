@@ -54,3 +54,5 @@ html .body.moreGrid { display: grid; gap: 2px; padding: 6px; }
 
 /* S-1: icon-only strip buttons (Start, Search, hidden icons, pinned tray) share one size: 30 px, no padding */
 .bar :is(.keyIcon, .favTray .key) { width: 30px; min-width: 0; padding: 0; }
+.bar .notifKey { position: relative; }
+.unreadDot { position: absolute; top: 3px; right: 6px; width: 7px; height: 7px; border-radius: 50%; background: var(--orange); }
