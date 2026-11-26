@@ -117,11 +117,11 @@ export function MusicCard({ media, pos, calm = false }: { media: Media; pos: num
 }
 
 const dash = "—";
-function Meter({ label, text, ratio, hot = false }: { label: string; text: string; ratio: number | null; hot?: boolean }) {
+function Meter({ label, text, ratio, hot = false, color }: { label: string; text: string; ratio: number | null; hot?: boolean; color?: string | null }) {
   return (
     <>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8 }}><span>{label}</span><span className="num b6">{text}</span></div>
-      <div className="meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={ratio === null ? undefined : Math.round(ratio * 100)} style={{ "--o": Math.round(Math.max(0, Math.min(1, ratio ?? 0)) * 100) + "%", "--color": hot ? "var(--red)" : "var(--cyan)" } as CSSProperties}><b /></div>
+      <div className="meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={ratio === null ? undefined : Math.round(ratio * 100)} style={{ "--o": Math.round(Math.max(0, Math.min(1, ratio ?? 0)) * 100) + "%", "--color": color ?? (hot ? "var(--red)" : "var(--cyan)") } as CSSProperties}><b /></div>
     </>
   );
 }
@@ -190,7 +190,7 @@ const SystemBox = ({ sys, cpu, battery }: { sys: SysmonTick | null; cpu: number[
 };
 
 type UsageWindow = { usedPercent: number; windowMinutes: number; resetsAt?: number; resetsInSeconds?: number };
-type AgentUsage = { agent: string; windows: UsageWindow[] };
+type AgentUsage = { agent: string; contextPercent?: number; windows: UsageWindow[] };
 // Always these three rows, in this order. `hint` is what the owner can do while an agent has no numbers.
 const USAGE_AGENTS = [
   { id: "claude", name: "Claude", hint: "No data yet. Reinstall the Claude Code bridge in Settings, then send one message.", settings: true },
@@ -206,12 +206,21 @@ export function useAgentUsage() {
 }
 
 const secondsLeft = (w: UsageWindow) => w.resetsAt == null ? null : Math.round(w.resetsAt - bridge.now().getTime() / 1000);
-const resetsIn = (s: number | null) => {
-  if (s == null) return "";
-  if (s <= 0) return "Window reset";
+const span = (s: number) => {
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-  return "Resets in " + (d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
 };
+const resetsIn = (s: number | null) => (s == null ? "" : s <= 0 ? "Window reset" : "Resets in " + span(s));
+/** Seconds until 100% at the average pace since the window opened; null if the reset comes first (or too little of the window has passed to say). */
+export function runsOutIn(used: number, windowMinutes: number, left: number | null): number | null {
+  if (left == null || left <= 0 || used <= 0 || used >= 100) return null;
+  const passed = windowMinutes * 60 - left;
+  if (passed < windowMinutes * 3) return null; // under 5% of the window
+  const out = Math.round((100 - used) * passed / used);
+  return out < left ? out : null;
+}
+/** Half of the quota left = amber, a fifth left = red. */
+const level = (used: number) => (used >= 80 ? "var(--red)" : used >= 50 ? "var(--orange)" : null);
 
 /** Usage tab: one row per agent (Claude, Codex, Gemini), each with its 5-hour and Weekly meters; an agent without numbers says what to do instead. Three rows and the heading fit the 330 px body without scrolling.
  *  A window whose reset time has passed reads 0%: the log is older than the reset, and the next reply writes a fresh one. */
@@ -221,16 +230,18 @@ export function UsageBox({ generic, onSettings }: { generic: boolean; onSettings
     <div className="box glass usage" style={{ minHeight: 148 }}>
       <h4><Gauge />Usage<button className="mini" style={{ marginLeft: "auto" }} title="Refresh usage" aria-label="Refresh usage" onClick={refresh}><RefreshCw /></button></h4>
       {rows && USAGE_AGENTS.map((agent) => {
-        const windows = rows.find((r) => r.agent === agent.id)?.windows.slice().sort((x, y) => x.windowMinutes - y.windowMinutes);
+        const row = rows.find((r) => r.agent === agent.id), context = row?.contextPercent;
+        const windows = row?.windows.slice().sort((x, y) => x.windowMinutes - y.windowMinutes);
         return (
           <div className="usageRow" key={agent.id}>
-            <span className="usageName t13 b6">{agent.name}</span>
+            <span className="usageName t13 b6">{agent.name}{!generic && context != null && <span className="t12 b4" style={{ display: "block", color: level(context) ?? "var(--l3)" }} title="Context window of the last Claude Code session">Context {context}%</span>}</span>
             {windows?.length ? windows.map((w) => {
               const left = secondsLeft(w), used = left != null && left <= 0 ? 0 : w.usedPercent;
+              const warn = generic ? null : level(used), out = generic ? null : runsOutIn(used, w.windowMinutes, left);
               return (
                 <div key={w.windowMinutes}>
-                  <Meter label={w.windowMinutes === 300 ? "5-hour" : "Weekly"} text={generic ? "Hidden" : used + "%"} ratio={generic ? null : used / 100} hot={!generic && used >= 80} />
-                  <div className="t12 l3">{generic ? dash : resetsIn(left)}</div>
+                  <Meter label={w.windowMinutes === 300 ? "5-hour" : "Weekly"} text={generic ? "Hidden" : used + "%"} ratio={generic ? null : used / 100} color={warn} />
+                  <div className="t12 l3" style={warn ? { color: warn } : undefined} title={out == null ? undefined : resetsIn(left)}>{generic ? dash : warn ? `${100 - used}% left · ${out == null ? resetsIn(left) : "empty in " + span(out)}` : out == null ? resetsIn(left) : "Empty in " + span(out)}</div>
                 </div>
               );
             }) : (

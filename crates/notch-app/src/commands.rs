@@ -2190,10 +2190,11 @@ pub fn agent_usage(app: AppHandle, refresh: Option<bool>) -> Res<Vec<notch_core:
     }
     let mut usage = Vec::new();
     let windows = notch_core::plugins::usage::codex_latest(&home()?.join(".codex").join("sessions"));
-    if !windows.is_empty() { usage.push(notch_core::plugins::usage::AgentUsage { agent: "codex", windows }); }
+    if !windows.is_empty() { usage.push(notch_core::plugins::usage::AgentUsage { agent: "codex", windows, context_percent: None }); }
     if let Ok(bytes) = std::fs::read(app.state::<Notch>().data_dir.join("claude-usage.json")) {
         let windows = notch_core::plugins::usage::claude_windows(&bytes);
-        if !windows.is_empty() { usage.push(notch_core::plugins::usage::AgentUsage { agent: "claude", windows }); }
+        let context_percent = notch_core::plugins::usage::claude_context(&bytes);
+        if !windows.is_empty() || context_percent.is_some() { usage.push(notch_core::plugins::usage::AgentUsage { agent: "claude", windows, context_percent }); }
     }
     *cache = Some((std::time::Instant::now(), usage.clone()));
     Ok(usage)
