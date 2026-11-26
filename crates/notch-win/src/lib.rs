@@ -34,6 +34,7 @@ pub mod outline;
 pub mod picker;
 pub mod power;
 pub mod quick;
+pub mod runner;
 pub mod presence;
 pub mod preview;
 pub mod privacy;

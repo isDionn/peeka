@@ -259,6 +259,10 @@ export interface Commands {
   set_dnd: { args: { on: boolean }; ret: void };
   set_keep_awake: { args: { on: boolean }; ret: void };
   set_dark_mode: { args: { on: boolean }; ret: void };
+  /** Commands card: names from `commands.txt`; `command_run` takes a row number and its name, never a command line. */
+  command_list: { args: void; ret: string[] };
+  command_run: { args: { index: number; name: string }; ret: { ok: boolean; output: string } };
+  command_edit: { args: void; ret: void };
   set_power_mode: { args: { mode: "efficiency" | "balanced" | "performance" }; ret: void };
   /** Windows settings link. Rust accepts only a fixed list: ms-settings:, :network-wifi, :bluetooth, :quiethours. */
   open_windows_settings: { args: { uri: string }; ret: void };

@@ -297,3 +297,7 @@
 .shEmpty > svg.lucide { width: 28px; height: 28px; margin: 0 auto; color: var(--l3); }
 .shEmpty b { display: block; color: var(--l1); font: 600 15px/20px var(--font); }
 .shEmpty .row { display: flex; gap: 8px; justify-content: center; margin-top: 4px; }
+/* Commands card */
+.cmdRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 0}
+.cmdOut{max-height:140px;overflow:auto;margin:4px 0 0;padding:8px;border-radius:var(--rInner);background:rgba(255,255,255,.06);font:12px/16px ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.cmdFoot{display:flex;gap:8px;margin-top:8px}

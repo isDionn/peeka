@@ -992,6 +992,50 @@ pub fn health_fix(app: AppHandle, n: State<'_, Notch>, id: String) -> Res<SaveRe
     Ok(SaveResult { ok: result.is_ok(), error: result.err() })
 }
 
+fn command_book(n: &Notch) -> Vec<(String, String)> {
+    std::fs::read_to_string(n.data_dir.join(notch_core::commandbook::FILE)).map(|t| notch_core::commandbook::parse(&t)).unwrap_or_default()
+}
+
+/// The Commands card: the saved names, never the command lines.
+#[tauri::command]
+pub fn command_list(n: State<'_, Notch>) -> Res<Vec<String>> {
+    Ok(command_book(&n).into_iter().map(|c| c.0).collect())
+}
+
+#[derive(Serialize)]
+pub struct CommandRun {
+    ok: bool,
+    output: String,
+}
+
+/// "Run" on a row: the file is read again, and the row must still carry the name the page showed.
+#[tauri::command]
+pub async fn command_run(n: State<'_, Notch>, index: usize, name: String) -> Res<CommandRun> {
+    let line = command_book(&n).into_iter().nth(index).filter(|c| c.0 == name).ok_or(CmdError::Unknown)?.1;
+    if crate::app::demo() {
+        return Err(CmdError::Refused);
+    }
+    let out = n.data_dir.join("command-output.txt");
+    let dir = std::env::var_os("USERPROFILE").map(PathBuf::from).ok_or(CmdError::Refused)?;
+    // shortcut: one output file, so two runs at once share it; the card allows one at a time.
+    let ran = tauri::async_runtime::spawn_blocking(move || notch_win::runner::run(&line, &dir, &out, Duration::from_secs(30)))
+        .await
+        .map_err(|_| CmdError::Refused)?
+        .map_err(|_| CmdError::Refused)?;
+    Ok(CommandRun { ok: ran.ok, output: ran.output })
+}
+
+/// "Edit list": the file (written with an example the first time) in Notepad.
+#[tauri::command]
+pub fn command_edit(n: State<'_, Notch>) -> Res<()> {
+    let path = n.data_dir.join(notch_core::commandbook::FILE);
+    if !path.exists() {
+        std::fs::write(&path, notch_core::commandbook::TEMPLATE).map_err(|_| CmdError::Refused)?;
+    }
+    let notepad = notch_win::system_exe("notepad.exe").ok_or(CmdError::Refused)?;
+    std::process::Command::new(notepad).arg(path).spawn().map(|_| ()).map_err(|_| CmdError::Refused)
+}
+
 #[tauri::command]
 pub async fn get_settings(n: State<'_, Notch>) -> Res<UiSettings> {
     listed(&n);

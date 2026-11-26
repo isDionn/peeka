@@ -189,12 +189,12 @@ describe("Modules (j)", () => {
     await settle();
     expect(screen.getByText("Quit Peeka?")).toBeTruthy(); // Quit is in the island too, behind the same confirm
   });
-  it("13 tabs (Claude chat last of Peeka's own) and a gear; General has the Compass box and a link to its Claude Code tab, then one place per module; quota bars, session states, Stop", async () => {
+  it("14 tabs (Claude chat, Commands last of Peeka's own) and a gear; General has the Compass box and a link to its Claude Code tab, then one place per module; quota bars, session states, Stop", async () => {
     fakeBridge.setSurfaces(SURFACES_J);
     const { container } = render(<Island monitor="m1" init={{ view: "modules" }} />);
     await settle();
     const tabs = within(screen.getByRole("tablist", { name: "Modules" })).getAllByRole("tab").map((t) => t.getAttribute("aria-label") ?? t.textContent);
-    expect(tabs).toEqual(["General", "Music", "Clipboard", "Shelf", "Calendar", "Timer", "System", "Usage", "Notifications", "Claude", "Compass", "Compass › Claude Code", "Compass › Team"]);
+    expect(tabs).toEqual(["General", "Music", "Clipboard", "Shelf", "Calendar", "Timer", "System", "Usage", "Notifications", "Claude", "Commands", "Compass", "Compass › Claude Code", "Compass › Team"]);
     expect(screen.getByRole("button", { name: "Modules settings" })).toBeTruthy(); // owner: a gear to Settings › Modules (hide Calendar / Timer)
     expect(container.querySelectorAll(".genPlug > .box")).toHaveLength(1);
     // General home (Places): every place's name opens its tab, in fixed place order (Claude Code: the sessions list); the plugin's General tab is a link last

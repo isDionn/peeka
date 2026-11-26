@@ -246,7 +246,7 @@ pub struct ModuleEntry {
 
 /// Notch's own Modules tabs (id, title, icon). The ids are wire names (saved settings and UI; registry.rs maps the old
 /// Turkish ids on load); plugin tabs are "<plugin id>/<tab id>".
-pub const CORE_MODULES: [(&str, &str, &str); 11] = [
+pub const CORE_MODULES: [(&str, &str, &str); 12] = [
     ("general", "General", "layout-grid"),
     ("sessions", "Claude Code sessions", "terminal"), // General's session count row, not a tab
     ("music", "Music", "music"),
@@ -258,6 +258,7 @@ pub const CORE_MODULES: [(&str, &str, &str); 11] = [
     ("usage", "Usage", "gauge"),
     ("notifications", "Notifications", "bell"),
     ("claude", "Claude", "message-circle"),
+    ("commands", "Commands", "terminal"),
 ];
 
 /// A clipboard item as `clipboard.read` would return it. shortcut: no source yet (Wave 4 fills `Host::clipboard`); the
