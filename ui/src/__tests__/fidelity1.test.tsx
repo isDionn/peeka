@@ -220,4 +220,11 @@ describe("card states and bindings", () => {
     await settle(300);
     expect(document.querySelector("[data-panel=settings]")!.getAttribute("aria-hidden")).toBe("false");
   });
+  it("launching Peeka again (shortcut settings) opens Settings on the strip", async () => {
+    render(<Shell monitor="m1" />);
+    await settle();
+    await act(async () => { fakeBridge.emit("shortcut", { name: "settings", monitor: "m1" }); });
+    await settle(300);
+    expect(document.querySelector("[data-panel=settings]")!.getAttribute("aria-hidden")).toBe("false");
+  });
 });

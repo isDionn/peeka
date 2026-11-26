@@ -204,7 +204,12 @@ pub fn notice(app: &AppHandle, text: &str) {
 pub fn run() {
     tauri::Builder::default()
         // A second launch only wakes the first (no second set of strips, no second taskbar worker).
-        .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            // Started again by hand: open Settings. The Run key and the guard stay quiet.
+            if !supervise::is_autostart(&args) {
+                open_settings(app);
+            }
+        }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(on_shortcut).build())
         .invoke_handler(tauri::generate_handler![
             crate::commands::get_monitor,
@@ -891,6 +896,15 @@ fn on_shortcut(app: &AppHandle, pressed: &Shortcut, event: tauri_plugin_global_s
         }
         None => {}
     }
+}
+
+/// Opens Settings on the primary strip; in Island only (`monitor` ""), on the island.
+fn open_settings(app: &AppHandle) {
+    let Some(n) = app.try_state::<Notch>() else { return };
+    let island_only = n.settings.lock().island_only;
+    let primary = n.monitors.lock().iter().find(|m| m.primary).map(|m| m.index.to_string());
+    let monitor = if island_only { String::new() } else { primary.unwrap_or_default() };
+    let _ = app.emit("shortcut", serde_json::json!({ "name": "settings", "monitor": monitor }));
 }
 
 /// The monitors that have a strip window now (labels `strip-<index>`), ascending.

@@ -521,7 +521,7 @@ export interface Events {
   status_changed: Status;
   settings_changed: Settings;
   /** Global shortcut pressed; `monitor` is the screen with the cursor, only that screen's strip reacts. */
-  shortcut: { name: Exclude<ShortcutId, "emergency"> | "start"; monitor: string }; // "start": a lone Win tap (Rust winkey hook)
+  shortcut: { name: Exclude<ShortcutId, "emergency"> | "start" | "settings"; monitor: string }; // "start": a lone Win tap (Rust winkey hook); "settings": Peeka was launched again (monitor "": Island only)
   media_changed: Media | null;
   alerts_changed: AlertsView;
   sysmon_tick: SysmonTick;

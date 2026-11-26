@@ -504,6 +504,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
           const next = nextSession(sessCount.list(Date.now()), lastJump.current);
           if (next) { lastJump.current = next.sid; bridge.call("cc_focus", { sid: next.sid }).catch(() => undefined); }
         }
+        else if (e.name === "settings") { if (e.monitor === "") setUser("settings"); } // Island only: Peeka launched again
         else if (e.name === "focus_island") { const t = stage.current?.querySelector<HTMLElement>(".dangling"); (t && focusables(t)[0]) ? focusables(t)[0].focus() : center.current?.focus(); }
       }),
     ];

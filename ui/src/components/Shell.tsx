@@ -151,7 +151,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) closeAll(); }; // one Esc closes the top panel even if focus has left it
     window.addEventListener("blur", onWinBlur);
     document.addEventListener("keydown", esc);
-    const off = bridge.on("shortcut", (e) => { if ((e.name === "search" || e.name === "start") && e.monitor === monitorId) toggle(e.name); });
+    const off = bridge.on("shortcut", (e) => { if ((e.name === "search" || e.name === "start") && e.monitor === monitorId) toggle(e.name); else if (e.name === "settings" && e.monitor === monitorId) { setMenu(null); setPanel("appearance"); } });
     // in the real window, clicks outside (another app, the island, the other strip) never reach this page and the strip doesn't get focus: Rust reports them and they close like a blur
     const offPress = bridge.on("notch://outside_press", (m) => { if (m !== monitorId) onBlur(); });
     return () => { document.removeEventListener("pointerdown", down); window.removeEventListener("blur", onWinBlur); document.removeEventListener("keydown", esc); document.removeEventListener("keydown", strip); off.then((f) => f()); offPress.then((f) => f()); };
