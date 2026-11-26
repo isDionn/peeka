@@ -4,7 +4,7 @@ import { fakeBridge } from "../bridge.fake";
 import { Island } from "../components/Island";
 import { ProtrusionBump } from "../components/Plugin";
 import { useMeetingReminder } from "../hooks";
-import { meetingReminder, openJoinLink, REMINDER_GENERIC, setOpenJoinLink } from "../lib/meetingReminder";
+import { clearSnooze, getSnoozed, meetingReminder, snooze, openJoinLink, REMINDER_GENERIC, setOpenJoinLink } from "../lib/meetingReminder";
 import { pickPrimary } from "../lib/priority";
 
 // Plan item 22: from the Compass calendar, 5 min before a meeting "In 5 min: <title>" + "Join" (if there is a link); at 1 min it moves to the main strip in the "meeting" slot.
@@ -69,6 +69,19 @@ describe("useMeetingReminder (fake clock)", () => {
   });
 });
 
+describe("snooze", () => {
+  it("hides the reminder for 5 minutes, then shows it again even after the meeting started and left the calendar", () => {
+    const first = meetingReminder(cal(T0 + 60_000), T0, false)!;
+    snooze(T0);
+    const held = getSnoozed()!;
+    clearSnooze();
+    expect(first.title).toContain("min");
+    expect(meetingReminder(cal(T0 + 60_000), T0 + 10_000, false, held)).toBeNull();
+    expect(meetingReminder({ detail: null, next: [] }, T0 + 300_000, false, held)?.title).toContain("Started");
+    expect(meetingReminder({ detail: null, next: [] }, T0 + 700_000, false, held)).toBeNull();
+  });
+});
+
 describe("Join button", () => {
   const item = () => meetingReminder(cal(T0 + 200_000, LINK), T0, false)!;
   beforeEach(() => { fakeBridge.reset(); vi.useFakeTimers({ now: T0 }); });
@@ -86,6 +99,13 @@ describe("Join button", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(800); });
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Join" })); });
     expect(screen.getByRole("button", { name: "Couldn't open" })).toBeTruthy();
+  });
+  it("Snooze takes the reminder away", async () => {
+    render(<ProtrusionBump item={item()} />);
+    await act(async () => { await vi.advanceTimersByTimeAsync(800); });
+    fireEvent.click(screen.getByRole("button", { name: "Snooze" }));
+    expect(getSnoozed()?.until).toBe(Date.now() + 300_000);
+    clearSnooze();
   });
   it("with no link the button never shows", () => {
     render(<ProtrusionBump item={meetingReminder(cal(T0 + 200_000), T0, false)!} />);

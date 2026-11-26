@@ -8,7 +8,7 @@ import { AlertIcon, safeIcon } from "../lib/alertIcon";
 import { Mascot } from "../mascot";
 import { elapsed, flat, mascotOf, moodOf, plain, pluginName, prefixed, riskOf, safeImage } from "../lib/plugin";
 import { useGuard } from "../lib/useGuard";
-import { openJoinLink, REMINDER_PLUGIN, type ReminderItem } from "../lib/meetingReminder";
+import { openJoinLink, REMINDER_PLUGIN, snooze, type ReminderItem } from "../lib/meetingReminder";
 import { shortApprovalTitle } from "../lib/cardsText";
 import { useComposerKinds } from "../hooks.fidelity";
 import { Transcript, phaseOf } from "./Voice";
@@ -101,6 +101,7 @@ export function ProtrusionBump({ item }: { item: ProtrusionItem }) {
         ? <span className="progressMascot" style={{ "--y": p } as React.CSSProperties}><span className="miniProgress"><b /></span><span className="rider"><Lead plugin={item.plugin} mascot={item.mascot} /></span></span>
         : <span className="miniProgress" style={{ "--y": p } as React.CSSProperties}><b /></span>)}
       <ActionButtons plugin={item.plugin} actions={item.actions} video={item.icon === "calendar"} link={(item as ReminderItem).link} />
+      {item.plugin.id === REMINDER_PLUGIN.id && <GuardBtn className="btn kk glass" onClick={() => snooze()}>Snooze</GuardBtn>}
       {dictating && <span className="key-hint"><kbd>Esc</kbd> cancel</span>}
     </div>
   );

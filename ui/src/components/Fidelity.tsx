@@ -11,7 +11,7 @@ import { listenLine, listenStripGaps, LINE_IDLE, type LineState } from "../lib/l
 import { lineVars } from "../lib/line";
 import { useGuard } from "../lib/useGuard";
 import { Mascot, type MascotHandle, type Mood } from "../mascot";
-import { REMINDER_PLUGIN, type ReminderItem } from "../lib/meetingReminder";
+import { REMINDER_PLUGIN, snooze, type ReminderItem } from "../lib/meetingReminder";
 import { Attr, JoinButton, Lead } from "./Plugin";
 import { NotchIcon } from "./IslandCards";
 import { BRAND } from "../brand";
@@ -112,6 +112,7 @@ export function MeetingCard({ item }: { item: ProtrusionItem }) {
   useEffect(() => { bridge.call("calendar_next").then(setCal).catch(noop); }, []);
   const guard = useGuard();
   const join = item.actions?.find((a) => a.style === "primary") ?? item.actions?.[0];
+  const mine = item.plugin.id === REMINDER_PLUGIN.id;
   return (
     <div className="body">
       <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
@@ -121,6 +122,7 @@ export function MeetingCard({ item }: { item: ProtrusionItem }) {
         </div>
         {join && item.plugin.id === REMINDER_PLUGIN.id ? ((item as ReminderItem).link && <JoinButton link={(item as ReminderItem).link!} className="btn blue" label={join.label} focus><span className="filled"><Video /></span></JoinButton>)
         : join && <button ref={guard.ref} className="btn blue" data-autofocus data-guarded onClick={guard(() => bridge.call("plugin_action", { pluginId: item.plugin.id, actionId: join.id }).catch(noop))}><span className="filled"><Video /></span>{plain(join.label, 24)}</button>}
+        {mine && <button className="btn glass" onClick={() => snooze()}>Snooze</button>}
       </div>
       {cal && cal.next.length > 0 && (
         <div className="list glass" style={{ "--indent": "52px" } as CSSProperties}>

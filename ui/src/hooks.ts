@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bridge, type Alert, type ApprovalItem, type ProtrusionItem, type CalendarNext, type Media, type MonitorInfo, type PinnedApp, type Rect, type Settings, type Status, type SysmonTick, type WindowInfo } from "./bridge";
 import { liveAlerts, nextExpiry, sortAlerts } from "./lib/alerts";
 import { livePosition } from "./lib/media";
-import { meetingReminder, type ReminderItem } from "./lib/meetingReminder";
+import { getSnoozed, meetingReminder, onSnooze, type ReminderItem } from "./lib/meetingReminder";
 import { SHOW_MS, stuckApproval, stuckPeek } from "./lib/stuckApproval";
 import { collectHitRects, sameRects } from "./lib/hitRects";
 import { ISLAND_IDLE_HEIGHT, STRIP_IDLE_HEIGHT } from "./lib/windowTall";
@@ -185,7 +185,9 @@ export function useMeetingReminder(generic: boolean): ReminderItem | null {
     const tick = setInterval(() => setNow(Date.now()), 15_000), reload = setInterval(load, 60_000);
     return () => { alive = false; clearInterval(tick); clearInterval(reload); };
   }, []);
-  return useMemo(() => meetingReminder(cal, now, generic), [cal, now, generic]);
+  const [held, setHeld] = useState(getSnoozed);
+  useEffect(() => onSnooze(() => { setHeld(getSnoozed()); setNow(Date.now()); }), []);
+  return useMemo(() => meetingReminder(cal, now, generic, held), [cal, now, generic, held]);
 }
 
 /** One peek, once per approval, when an approval has waited 3 min (lib/stuckApproval.ts). */
