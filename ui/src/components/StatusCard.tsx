@@ -27,6 +27,16 @@ const HOLD_MS = 520;
 const POWER_NAMES = { efficiency: "Efficiency", balanced: "Balanced", performance: "Performance" } as const;
 const NEXT_POWER = { efficiency: "balanced", balanced: "performance", performance: "efficiency" } as const;
 
+/** One slider per other monitor that lets its brightness be set (DDC/CI); nothing when there is none. */
+function OtherDisplays() {
+  const [list, setList] = useState<{ index: number; value: number }[]>([]);
+  useEffect(() => { bridge.call("monitor_brightness_list").then(setList).catch(() => undefined); }, []);
+  return <>{list.map((m, i) => (
+    <Slider key={m.index} icon={<Monitor />} value={m.value} label={list.length > 1 ? `Other display ${i + 1} brightness` : "Other display brightness"}
+      onChange={(value) => { setList(list.map((x) => (x.index === m.index ? { ...x, value } : x))); bridge.call("set_monitor_brightness", { index: m.index, value }).catch(() => undefined); }} />
+  ))}</>;
+}
+
 function Tile({ icon, title, sub, on, label, onClick, onHold, first }: { icon: ReactNode; title: string; sub: string; on: boolean; label: string; onClick: () => void; onHold?: () => void; first?: boolean }) {
   const [ring, setRing] = useState<{ left: number; top: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -169,6 +179,7 @@ export function StatusCard({ monitor, status, setStatus }: { monitor: MonitorInf
       {status.brightness !== null && ( // live value: null when brightness can't be read
         <Slider icon={<Sun />} value={status.brightness} label="Brightness" onChange={(v) => { setStatus({ ...status, brightness: v }); bridge.call("set_brightness", { value: v }); }} />
       )}
+      <OtherDisplays />
       <div className="controlGrid" ref={grid}>
         {wifi && <Tile first={firstTile === "wifi"} icon={wifi.on ? <Wifi /> : <WifiOff />} title="Wi-Fi" sub={wifi.on ? wifi.name ?? "On" : "Off"} on={wifi.on} label={`Wi-Fi, ${state(wifi.on)}${wifi.name ? ", " + wifi.name : ""}`} onClick={() => radio("wifi", wifi)} onHold={() => setPick("wifi")} />}
         {bluetooth && <Tile first={firstTile === "bt"} icon={<Bluetooth />} title="Bluetooth" sub={bluetooth.on ? bluetooth.name ?? "On" : "Off"} on={bluetooth.on} label={`Bluetooth, ${state(bluetooth.on)}${bluetooth.name ? ", " + bluetooth.name : ""}`} onClick={() => radio("bluetooth", bluetooth)} onHold={() => setPick("bt")} />}

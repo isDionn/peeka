@@ -259,6 +259,9 @@ export interface Commands {
   set_dnd: { args: { on: boolean }; ret: void };
   set_keep_awake: { args: { on: boolean }; ret: void };
   set_dark_mode: { args: { on: boolean }; ret: void };
+  /** Monitors other than the primary that answer DDC/CI; `index` goes back to `set_monitor_brightness`. */
+  monitor_brightness_list: { args: void; ret: { index: number; value: number }[] };
+  set_monitor_brightness: { args: { index: number; value: number }; ret: void };
   /** Commands card: names from `commands.txt`; `command_run` takes a row number and its name, never a command line. */
   command_list: { args: void; ret: string[] };
   command_run: { args: { index: number; name: string }; ret: { ok: boolean; output: string } };

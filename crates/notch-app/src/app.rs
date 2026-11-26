@@ -237,6 +237,8 @@ pub fn run() {
             crate::commands::set_dnd,
             crate::commands::set_keep_awake,
             crate::commands::set_dark_mode,
+            crate::commands::monitor_brightness_list,
+            crate::commands::set_monitor_brightness,
             crate::commands::command_list,
             crate::commands::command_run,
             crate::commands::command_edit,

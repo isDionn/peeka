@@ -239,6 +239,8 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       emit("status_changed", status);
     },
     set_dnd: ({ on }) => { status = { ...status, dnd: on }; emit("status_changed", status); },
+    monitor_brightness_list: () => [{ index: 0, value: 40 }],
+    set_monitor_brightness: (a) => { log.push({ cmd: "set_monitor_brightness", args: a }); },
     set_dark_mode: ({ on }) => { status = { ...status, darkMode: on }; emit("status_changed", status); },
     set_power_mode: ({ mode }) => { status = { ...status, powerMode: mode }; emit("status_changed", status); },
     set_keep_awake: ({ on }) => { status = { ...status, keepAwake: on }; emit("status_changed", status); },

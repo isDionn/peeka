@@ -30,6 +30,8 @@ pub const COMMANDS: &[&str] = &[
     "set_dnd",
     "set_keep_awake",
     "set_dark_mode",
+    "monitor_brightness_list",
+    "set_monitor_brightness",
     "command_list",
     "command_run",
     "command_edit",

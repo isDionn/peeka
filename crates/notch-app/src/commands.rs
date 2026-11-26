@@ -1036,6 +1036,26 @@ pub fn command_edit(n: State<'_, Notch>) -> Res<()> {
     std::process::Command::new(notepad).arg(path).spawn().map(|_| ()).map_err(|_| CmdError::Refused)
 }
 
+#[derive(Serialize)]
+pub struct ExtBrightness {
+    index: usize,
+    value: u8,
+}
+
+/// The monitors other than the primary that answer DDC/CI (asked when the Status panel opens: ~50 ms each).
+#[tauri::command]
+pub async fn monitor_brightness_list() -> Res<Vec<ExtBrightness>> {
+    Ok(notch_win::brightness::read_others().into_iter().map(|(index, value)| ExtBrightness { index, value }).collect())
+}
+
+#[tauri::command]
+pub async fn set_monitor_brightness(index: usize, value: u8) -> Res<()> {
+    if value > 100 {
+        return Err(CmdError::Invalid);
+    }
+    notch_win::brightness::set_other(index, value).then_some(()).ok_or(CmdError::Refused)
+}
+
 #[tauri::command]
 pub async fn get_settings(n: State<'_, Notch>) -> Res<UiSettings> {
     listed(&n);
