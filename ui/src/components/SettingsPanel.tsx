@@ -71,6 +71,26 @@ function ImportPins() {
 }
 
 /** Settings › Appearance (mockup ayg): two cards. Settings outside the mockup (volume keys, script endpoint, Windows notifications, autostart, taskbar mode) are the only UI for owner decisions; they live under "More settings". */
+/** What changes the look right away: tried live, and Cancel puts it back. */
+const TRIED = ["colorIcons", "secondaryStrips", "islandOnly", "screenTint", "hideFromCapture"] as const;
+
+function TryBar({ before, settings, onKeep }: { before: Settings; settings: Settings; onKeep: () => void }) {
+  const keys = TRIED.filter((k) => settings[k] !== before[k]);
+  const taskbar = settings.taskbarHide !== before.taskbarHide;
+  if (!keys.length && !taskbar) return null;
+  const cancel = async () => {
+    if (keys.length) await bridge.call("set_settings", { patch: Object.fromEntries(keys.map((k) => [k, before[k]])) });
+    if (taskbar) await bridge.call("taskbar_set_mode", { mode: before.taskbarHide });
+  };
+  return (
+    <div className="list glass" style={NO_INDENT} role="status">
+      <Row title="Trying new settings" sub="Already applied. Cancel puts them back">
+        <span style={{ display: "flex", gap: 8 }}><button className="btn kk glass" onClick={() => { cancel().catch(() => undefined); }}>Cancel</button><button className="btn kk primary" onClick={onKeep}>Keep</button></span>
+      </Row>
+    </div>
+  );
+}
+
 function Appearance({ settings, openMore }: { settings: Settings; openMore?: boolean }) {
   const [more, setMore] = useState(false);
   useEffect(() => { if (openMore) setMore(true); }, [openMore]);
@@ -322,6 +342,7 @@ function About({ settings, onQuit }: { settings: Settings; onQuit?: () => void }
 
 export function SettingsPanel({ page, onPage, settings, onQuit, window: label = "island" }: { page: SettingsPage; onPage: (p: SettingsPage) => void; settings: Settings; onQuit?: () => void; window?: string }) {
   const [about, setAbout] = useState(false); // About has no page id (mockup: empty id); it opens via local state
+  const [before, setBefore] = useState(settings); // as the panel opened, or as last kept
   const [q, setQ] = useState("");
   const [target, setTarget] = useState<Entry | null>(null);
   const inner = useRef<HTMLDivElement>(null);
@@ -364,7 +385,7 @@ export function SettingsPanel({ page, onPage, settings, onQuit, window: label = 
             {hits.map((e) => <button key={e.where + e.title} className="row" onClick={() => pick(e)}><span className="text" style={{ textAlign: "left" }}>{e.title}</span><span className="t12 l3">{pageName(e.where)}</span></button>)}
             {!hits.length && <div className="noResults">No setting by that name.</div>}
           </div>
-        ) : about ? <About settings={settings} onQuit={onQuit} /> : page === "appearance" ? <Appearance settings={settings} openMore={target?.more} /> : page === "shortcuts" ? <Shortcuts settings={settings} /> : page === "plugins" ? <><Plugins /><PluginExtras /></> : page === "clipboard" ? <ClipboardSettings settings={settings} /> : page === "mascot" ? <MascotSettings settings={settings} /> : page === "checkup" ? <Checkup shortcutNames={SHORTCUT_NAMES} toPlugins={() => onPage("plugins")} /> : <Modules />}</div>
+        ) : about ? <About settings={settings} onQuit={onQuit} /> : page === "appearance" ? <><TryBar before={before} settings={settings} onKeep={() => setBefore(settings)} /><Appearance settings={settings} openMore={target?.more} /></> : page === "shortcuts" ? <Shortcuts settings={settings} /> : page === "plugins" ? <><Plugins /><PluginExtras /></> : page === "clipboard" ? <ClipboardSettings settings={settings} /> : page === "mascot" ? <MascotSettings settings={settings} /> : page === "checkup" ? <Checkup shortcutNames={SHORTCUT_NAMES} toPlugins={() => onPage("plugins")} /> : <Modules />}</div>
       </div>
     </div>
   );
