@@ -135,7 +135,7 @@ describe("Y4: the tab bar never shifts and is the same on every tab", () => {
   it("the tab row is centred on the card (it hugs the shown tabs; owner: ortala); other cards keep the 498 corner group", () => {
     expect(css).toMatch(/\.modTop \{[^}]*width: fit-content;[^}]*margin-inline: auto;/);
     expect(css).toMatch(/\.cardBar \{[^}]*width: 498px/); // Modules and the card bar share the same corner group (R1-1)
-    expect(css).toMatch(/\.modTop \.seg \{[^}]*flex: none;[^}]*max-width: 422px/);
+    expect(css).toMatch(/\.modTop \.seg \{[^}]*flex: none;[^}]*max-width: 512px/);
     expect(css).not.toMatch(/\.modUst > \.mini \{[^}]*margin-left: auto/);
   });
   it("on every tab the button boxes, icon size and button count are the same; the bar is the same element", async () => {
