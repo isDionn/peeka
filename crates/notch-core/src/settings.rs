@@ -114,6 +114,9 @@ pub struct Settings {
     /// None = Windows's order, as before; written with `set_settings` (`trayItems`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tray_items: Option<Vec<StartItem>>,
+    /// Tray ids (`exe:<path>`) kept out of the Hidden icons grid and the strip; search still finds them.
+    #[serde(default)]
+    pub tray_hidden: Vec<String>,
     /// The Windows taskbar's pins were copied once (owner RC5; only while `pins` was empty). Not a setting: after it, a
     /// strip with everything unpinned stays so; Settings' "Import Windows taskbar pins" adds them again on request.
     #[serde(default)]
@@ -236,6 +239,7 @@ impl Default for Settings {
             update_check: true,
             start_items: None,
             tray_items: None,
+            tray_hidden: vec![],
             taskbar_pins_imported: false,
         }
     }
@@ -274,6 +278,7 @@ pub struct UiSettings {
     pub start_items: Option<Vec<StartItem>>,
     /// The Hidden icons panel's order and groups; null = Windows's order.
     pub tray_items: Option<Vec<StartItem>>,
+    pub tray_hidden: Vec<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -311,6 +316,7 @@ pub struct UiPatch {
     pub update_check: Option<bool>,
     /// The Hidden icons panel's order and groups, cleaned like Start's grid.
     pub tray_items: Option<Vec<StartItem>>,
+    pub tray_hidden: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -372,6 +378,7 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         taskbar_hide: s.taskbar_hide,
         start_items: s.start_items.clone(),
         tray_items: s.tray_items.clone(),
+        tray_hidden: s.tray_hidden.clone(),
     }
 }
 
@@ -435,6 +442,16 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.tray_items {
         next.tray_items = Some(clean_start_items(v));
+    }
+    if let Some(v) = patch.tray_hidden {
+        // The same id rules as the grid's: each once, sane length.
+        next.tray_hidden = clean_start_items(v.into_iter().map(|app_id| StartItem::App { app_id }).collect())
+            .into_iter()
+            .filter_map(|it| match it {
+                StartItem::App { app_id } => Some(app_id),
+                StartItem::Folder { .. } => None,
+            })
+            .collect();
     }
     if let Some(v) = patch.clip_password_min {
         // Shorter only, never past an hour.
@@ -567,6 +584,8 @@ mod tests {
         let next = apply_patch(&old, patch, |_| None, |_| None).unwrap();
         assert_eq!(next.tray_items, Some(vec![folder("Folder", &["exe:a", "exe:b"]), app("exe:c")]));
         assert_eq!(next.start_items, None, "Start's grid is untouched");
+        let patch: UiPatch = serde_json::from_str(r#"{"trayHidden":["exe:C:/A.exe","","exe:C:/A.exe"]}"#).unwrap();
+        assert_eq!(apply_patch(&next, patch, |_| None, |_| None).unwrap().tray_hidden, ["exe:C:/A.exe"]);
         assert_eq!(to_ui(&next, |_| None).tray_items, next.tray_items);
         // a patch without the field keeps them
         assert_eq!(apply_patch(&next, UiPatch::default(), |_| None, |_| None).unwrap().tray_items, next.tray_items);

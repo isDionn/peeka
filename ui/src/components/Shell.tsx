@@ -118,7 +118,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
     return () => { document.removeEventListener("focusin", fin); document.removeEventListener("focusout", fout); };
   }, []);
   // Start too: its box is focused on open, but an unfocused window fires no focusin, so Win + typing would go nowhere
-  const searching = panel === "search" || panel === "start" || (inText && panel !== null); // a hidden field that kept focus in a closed panel doesn't count
+  const searching = panel === "search" || panel === "start" || panel === "tray" || (inText && panel !== null); // a hidden field that kept focus in a closed panel doesn't count
   useEffect(() => {
     if (!searching) return;
     const arg = { label: `strip-${monitorId}` };

@@ -86,6 +86,8 @@ export interface Settings extends ClipSettings {
   startItems?: StartItem[] | null;
   /** The Hidden icons panel's order and groups (same shape; app ids are the tray's `exe:<path>`); absent / null = Windows's order. Written with `set_settings`. */
   trayItems?: StartItem[] | null;
+  /** Tray ids kept out of the Hidden icons grid and the strip ("always hidden"); search still finds them. */
+  trayHidden: string[];
   secondaryStrips: boolean;
   /** No strip anywhere, only the island; the Windows taskbar and the Win key are left alone. */
   islandOnly: boolean;
