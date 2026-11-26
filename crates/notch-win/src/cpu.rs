@@ -6,7 +6,7 @@
 //!   one `GetProcessTimes` each), so it runs only when the sysmon card is open or when `cpu_high` is about to be said,
 //!   never as a standing poll. Names only; nothing is read from inside a process.
 
-use notch_core::sysmon::CpuTimes;
+use notch_core::sysmon::{CpuTimes, TopApp};
 
 #[cfg(windows)]
 fn ticks(t: windows::Win32::Foundation::FILETIME) -> u64 {
@@ -31,7 +31,7 @@ pub fn cores() -> u32 {
 
 /// Every process's exe name and the processor time it has used so far (100 ns units).
 #[cfg(windows)]
-pub struct Snapshot(std::collections::HashMap<u32, (String, u64)>);
+pub struct Snapshot(std::collections::HashMap<u32, (String, u64, u64)>); // name, processor time, private bytes
 
 #[cfg(windows)]
 pub fn snapshot() -> Snapshot {
@@ -39,6 +39,7 @@ pub fn snapshot() -> Snapshot {
     use windows::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
     };
+    use windows::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX};
     use windows::Win32::System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
     let mut out = std::collections::HashMap::new();
     // SAFETY: a snapshot handle closed below; the entry carries its own size as Toolhelp requires; each process
@@ -54,7 +55,11 @@ pub fn snapshot() -> Snapshot {
                     let (mut created, mut exited, mut kernel, mut user) =
                         (FILETIME::default(), FILETIME::default(), FILETIME::default(), FILETIME::default());
                     if GetProcessTimes(h, &mut created, &mut exited, &mut kernel, &mut user).is_ok() {
-                        out.insert(pid, (crate::wide_to_string(&entry.szExeFile), ticks(kernel) + ticks(user)));
+                        let mut memory = PROCESS_MEMORY_COUNTERS_EX::default();
+                        let size = std::mem::size_of::<PROCESS_MEMORY_COUNTERS_EX>() as u32;
+                        let private = GetProcessMemoryInfo(h, (&raw mut memory).cast::<PROCESS_MEMORY_COUNTERS>(), size)
+                            .map_or(0, |()| memory.PrivateUsage as u64);
+                        out.insert(pid, (crate::wide_to_string(&entry.szExeFile), ticks(kernel) + ticks(user), private));
                     }
                     let _ = CloseHandle(h);
                 }
@@ -66,19 +71,32 @@ pub fn snapshot() -> Snapshot {
     Snapshot(out)
 }
 
-/// The busiest program between two snapshots `elapsed_ms` apart. A process that is in only one of them (started or
-/// ended in between) is skipped.
+/// Processor time each process used between two snapshots. A process that is in only one of them (started or ended in
+/// between) is skipped.
 #[cfg(windows)]
-pub fn top(before: &Snapshot, after: &Snapshot, elapsed_ms: u64) -> Option<String> {
-    let used: Vec<(String, u64)> = after
+fn used(before: &Snapshot, after: &Snapshot) -> Vec<(String, u64)> {
+    after
         .0
         .iter()
-        .filter_map(|(pid, (name, now))| {
-            let (_, was) = before.0.get(pid)?;
+        .filter_map(|(pid, (name, now, _))| {
+            let (_, was, _) = before.0.get(pid)?;
             Some((name.clone(), now.saturating_sub(*was)))
         })
-        .collect();
-    notch_core::sysmon::top_process(&used, elapsed_ms * 10_000, cores())
+        .collect()
+}
+
+/// The busiest program between two snapshots `elapsed_ms` apart.
+#[cfg(windows)]
+pub fn top(before: &Snapshot, after: &Snapshot, elapsed_ms: u64) -> Option<String> {
+    notch_core::sysmon::top_process(&used(before, after), elapsed_ms * 10_000, cores())
+}
+
+/// The System card's lists: by processor between the two snapshots, by memory in the later one.
+#[cfg(windows)]
+pub fn leaders(before: Option<(&Snapshot, u64)>, after: &Snapshot) -> (Vec<TopApp>, Vec<TopApp>) {
+    let cpu = before.map_or_else(Vec::new, |(b, ms)| notch_core::sysmon::top_cpu(&used(b, after), ms * 10_000, cores()));
+    let memory: Vec<_> = after.0.values().map(|(name, _, bytes)| (name.clone(), *bytes)).collect();
+    (cpu, notch_core::sysmon::top_mem(&memory))
 }
 
 /// One measurement that waits `window` between its two snapshots (blocks the calling thread; call it from a spawned

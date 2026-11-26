@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBridge } from "../bridge.fake";
 import { Island } from "../components/Island";
 
-// Item 31: Rust `cpu_high {app}` (the 60 s decision lives in Rust; no timer on the page) + `topCpu` on the System card.
+// Item 31: Rust `cpu_high {app}` (the 60 s decision lives in Rust; no timer on the page) + `topCpu` / `topMem` on the System card.
 const proto = HTMLElement.prototype;
 const saved = { h: Object.getOwnPropertyDescriptor(proto, "offsetHeight"), w: Object.getOwnPropertyDescriptor(proto, "offsetWidth") };
 beforeEach(() => {
@@ -43,12 +43,12 @@ describe("cpu_high (D)", () => {
     await settle(300);
     expect(center().textContent).not.toContain("chrome");
   });
-  it("the System card names the top app", { timeout: 20000 }, async () => {
+  it("the System card lists the top apps by CPU and by memory", { timeout: 20000 }, async () => {
     render(<Island monitor="m1" init={{ view: "modules" }} />);
     await settle(1500);
     fireEvent.click(await screen.findByRole("tab", { name: "System" }));
     await settle(1500);
-    expect(document.body.textContent).toContain("Top app");
-    expect(document.body.textContent).toContain("chrome");
+    expect(document.body.textContent).toContain("Top CPUchrome14%Code6%explorer2%");
+    expect(document.body.textContent).toContain("Top memorychrome3.1 GBCode1.4 GBDiscord0.6 GB");
   });
 });

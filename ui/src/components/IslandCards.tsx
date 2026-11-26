@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowUpRight, Bell, Calendar, ChevronRight, Clipboard, Cpu, Gauge, Inbox, LayoutGrid, MessageCircle, Music, PanelTop, RefreshCw, Settings as Gear, Pause, Play, SkipBack, SkipForward, Terminal, Timer, X, type LucideIcon } from "lucide-react";
-import { bridge, type Alert, type TimerState, type Media, type TabExt, type ModuleEntry, type PluginInfo, type ProtrusionItem, type ShelfItem, type Status, type SurfacesView, type SysmonTick, type VolumeOsd } from "../bridge";
+import { bridge, type Alert, type TimerState, type Media, type TabExt, type ModuleEntry, type PluginInfo, type ProtrusionItem, type ShelfItem, type Status, type SurfacesView, type SysmonTick, type TopApp, type VolumeOsd } from "../bridge";
 import type { ApprovalItem } from "../plugin-api";
 import type { CcSession } from "../lib/notes";
 import { SessionList } from "./Notes";
@@ -163,6 +163,14 @@ const Spark = ({ values, max }: { values: (number | null)[]; max: number }) => (
   </svg>
 );
 
+/** Always `TOP_APPS` rows, so the card doesn't shift when a reading arrives. */
+const TopList = ({ label, apps, value }: { label: string; apps?: TopApp[]; value: (v: number) => string }) => (
+  <div>
+    <div className="b6">{label}</div>
+    {[0, 1, 2].map((i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span>{apps?.[i] ? flat(apps[i].name, 24) : dash}</span><span className="num">{apps?.[i] ? value(apps[i].value) : ""}</span></div>)}
+  </div>
+);
+
 const SystemBox = ({ sys, hist, battery }: { sys: SysmonTick | null; hist: SysSample[]; battery: Status["battery"] }) => {
   const nets = hist.map((s) => s.net);
   // the network line scales to its own peak, never below 100 KB/s so idle noise stays flat
@@ -181,7 +189,6 @@ const SystemBox = ({ sys, hist, battery }: { sys: SysmonTick | null; hist: SysSa
       <div className="sysCols sysTop">
         <div>
           <Meter label="CPU" text={sys?.cpu == null ? dash : Math.round(sys.cpu) + "%"} ratio={sys?.cpu == null ? null : sys.cpu / 100} hot={(sys?.cpu ?? 0) >= 80} />
-          <div className="t12 l3" style={{ display: "flex", justifyContent: "space-between" }}><span>Top app</span><span className="num">{sys?.topCpu ? flat(sys.topCpu, 24) : dash}</span></div>{/* the row is always there: the card doesn't shift when a reading arrives */}
           <Spark values={hist.map((s) => s.cpu)} max={100} />
           <div className="t12 l3">Memory</div>
           <Spark values={hist.map((s) => s.mem)} max={100} />
@@ -194,6 +201,10 @@ const SystemBox = ({ sys, hist, battery }: { sys: SysmonTick | null; hist: SysSa
           <Meter label="C: drive" text={sys?.diskUsed == null || sys.diskTotal == null ? dash : `${gb(sys.diskUsed)} / ${gb(sys.diskTotal)} GB`} ratio={sys?.diskUsed == null || !sys.diskTotal ? null : sys.diskUsed / sys.diskTotal} />
           {battery?.percent != null && <Meter label="Battery" text={charge} ratio={battery.percent / 100} />}{/* owner: no battery, no row */}
         </div>
+      </div>
+      <div className="sysCols t12 l3" style={{ marginTop: 10 }}>
+        <TopList label="Top CPU" apps={sys?.topCpu} value={(v) => Math.round(v) + "%"} />
+        <TopList label="Top memory" apps={sys?.topMem} value={(v) => gb(v) + " GB"} />
       </div>
       <div className="sysCols t12 l3" style={{ marginTop: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}><span>Network</span><span className="num">{`↓ ${speed(sys?.down ?? null)} · ↑ ${speed(sys?.up ?? null)} MB/s`}</span></div>
