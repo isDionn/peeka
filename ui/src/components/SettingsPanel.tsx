@@ -145,6 +145,18 @@ function Appearance({ settings }: { settings: Settings }) {
         <SizeRow title="Strip height" sub="26, 30 or 36 px" value={settings.stripSize} set={(stripSize) => bridge.call("set_settings", { patch: { stripSize } })} />
         <SizeRow title="Strip icons" sub="Icons on the strip" value={settings.iconSize} set={(iconSize) => bridge.call("set_settings", { patch: { iconSize } })} />
         <SizeRow title="Island size" sub="The cards that open from the island" value={settings.islandSize} set={(islandSize) => bridge.call("set_settings", { patch: { islandSize } })} />
+        <Row title="Island opens" sub={settings.islandClickOpen ? "Only when you click it" : "A peek on hover, the card on click"}>
+          <div className="seg glass segSmall" role="radiogroup" aria-label="Island opens" onKeyDown={radioKeys}>
+            {[false, true].map((click) => <button key={String(click)} className={"segb" + (settings.islandClickOpen === click ? " on" : "")} role="radio" aria-checked={settings.islandClickOpen === click} tabIndex={settings.islandClickOpen === click ? 0 : -1} onClick={() => bridge.call("set_settings", { patch: { islandClickOpen: click } })}>{click ? "On click" : "On hover"}</button>)}
+          </div>
+        </Row>
+        {!settings.islandClickOpen && (
+          <Row title="Hover delay" sub="How long the pointer rests before the island reacts">
+            <div className="seg glass segSmall" role="radiogroup" aria-label="Hover delay" onKeyDown={radioKeys}>
+              {[0, 120, 300, 600].map((ms) => <button key={ms} className={"segb" + (settings.islandHoverMs === ms ? " on" : "")} role="radio" aria-checked={settings.islandHoverMs === ms} tabIndex={settings.islandHoverMs === ms ? 0 : -1} onClick={() => bridge.call("set_settings", { patch: { islandHoverMs: ms } })}>{ms} ms</button>)}
+            </div>
+          </Row>
+        )}
         <Row title="Hide island for now" sub="For 1 hour or until you press it again. Approvals still come through"><Kbd keys={settings.shortcuts.hide_island} /></Row>
         <Row title="Color app icons" sub="Show the real color icon on hover">
           <Switch on={settings.colorIcons} label="Color app icons" onChange={(v) => bridge.call("set_settings", { patch: { colorIcons: v } })} />

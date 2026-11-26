@@ -266,6 +266,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
     },
   };
   const settings = useSettings();
+  const clickOpen = !!settings?.islandClickOpen; // hovering opens nothing; a click does
   const timer = useTimer();
   const shelf = useShelf();
   const input = useInput();
@@ -437,7 +438,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const planK: Kind | null = pk === "approval" ? "approval" : pk === "alert" ? "alert" : pk === "timerEnd" && timerDone ? "timerdone" : pk === "timer" || pk === "timerEnd" ? "timer" : pk === "net" ? "net" : pk === "battery" || pk === "batteryCrit" ? "lowbat" : pk === "burst" ? "burst" : pk === "rateLimit" ? "quota" : pk === "musicStopped" ? "musicstop" : pk === "download" ? "download" : pk === "update" ? "update" : pk === "edit" ? "edit" : pk === "cpu" ? "cpu" : pk === "summary" ? "away" : pk === "done" ? "jobdone"
     : pk === "music" ? (pinned === "music" || (musicAuto && !calm) || (hold && !mkHover) ? "music" : null) /* owner: music controls only under the pointer or keyboard focus, never on their own over windows */ : pk === "live" || pk === "meeting" || pk === "other" ? "plugin" : null;
   const transient: Kind | null = osd ? "osd" : diag ? "diag" : pk === "clip" ? "shot" : shelfDrag ? "shelfdrag" : bt && !calm ? "bt" : charge && !calm ? "charge" : null;
-  const base: Kind = viewK ?? (pk === "approval" ? "approval" : transient ?? planK ?? (hover && !mkHover ? "hov" : "rest"));
+  const base: Kind = viewK ?? (pk === "approval" ? "approval" : transient ?? planK ?? (hover && !mkHover && !clickOpen ? "hov" : "rest"));
   const pinnedLive = pinned !== null && acts.some((a) => a.kind === pinned);
   useEffect(() => { if (pinned !== null && !pinnedLive) setPinned(null); }, [pinned, pinnedLive]); // the brought-forward activity ended: the order returns on its own
   // while Search / Settings is open on the strip page, a short label in the center (say it once); if something else is in the peek, it stays
@@ -446,7 +447,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   // the card, leaving closes it again. Approvals, alerts and plugin peeks (Rust's attention budget already gates them) still peek as usual.
   const fsHandle = fullscreen && user === null && !hold && kind !== "approval" && kind !== "alert" && kind !== "plugin";
   const byHandle = useRef(false);
-  const openByHandle = () => { clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => { byHandle.current = true; setHover(true); setUser("modules"); }, 120); };
+  const openByHandle = () => { if (clickOpen) return; clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => { byHandle.current = true; setHover(true); setUser("modules"); }, hoverMs); };
   useEffect(() => { if (!hold && byHandle.current) { byHandle.current = false; setUser((u) => (u === "modules" ? null : u)); } }, [hold]);
   const hitHang = useHitRects("island", monitor, kind === "panel" ? "panel:" + panelLabel : kind);
   const plainPanel = panelLabel === "status" || panelLabel === "start"; // while Status / Start is open the counts live in the panel (say it once); the ghost stays
@@ -491,7 +492,8 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const ccFeed = useRef<ReturnType<typeof createCcMood> | null>(null);
   useEffect(() => { const f = createCcMood(setCcMood); ccFeed.current = f; return () => { f.dispose(); ccFeed.current = null; }; }, []);
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const hoverIntent = (on: boolean) => { if (hidden) on = false; clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => setHover(on), on ? 120 : 200); };
+  const hoverMs = settings?.islandHoverMs ?? 120;
+  const hoverIntent = (on: boolean) => { if (hidden) on = false; clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => setHover(on), on ? hoverMs : 200); };
   useEffect(() => () => clearTimeout(hoverTimer.current), []);
 
   useEffect(() => {

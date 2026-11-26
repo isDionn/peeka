@@ -135,6 +135,12 @@ pub struct Settings {
     /// None = Windows's order, as before; written with `set_settings` (`trayItems`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tray_items: Option<Vec<StartItem>>,
+    /// The island opens on a click only; hovering shows no peek.
+    #[serde(default)]
+    pub island_click_open: bool,
+    /// How long the pointer rests on the island before it reacts.
+    #[serde(default = "hover_ms")]
+    pub island_hover_ms: u32,
     #[serde(default)]
     pub strip_size: UiSize,
     #[serde(default)]
@@ -148,6 +154,10 @@ pub struct Settings {
     /// strip with everything unpinned stays so; Settings' "Import Windows taskbar pins" adds them again on request.
     #[serde(default)]
     pub taskbar_pins_imported: bool,
+}
+
+fn hover_ms() -> u32 {
+    120
 }
 
 /// One cell of Start's pinned grid: an app, or a folder of at least two apps (owner 2026-10-26).
@@ -267,6 +277,8 @@ impl Default for Settings {
             start_items: None,
             tray_items: None,
             tray_hidden: vec![],
+            island_click_open: false,
+            island_hover_ms: hover_ms(),
             strip_size: UiSize::Normal,
             icon_size: UiSize::Normal,
             island_size: UiSize::Normal,
@@ -312,6 +324,8 @@ pub struct UiSettings {
     pub strip_size: UiSize,
     pub icon_size: UiSize,
     pub island_size: UiSize,
+    pub island_click_open: bool,
+    pub island_hover_ms: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -353,6 +367,8 @@ pub struct UiPatch {
     pub strip_size: Option<UiSize>,
     pub icon_size: Option<UiSize>,
     pub island_size: Option<UiSize>,
+    pub island_click_open: Option<bool>,
+    pub island_hover_ms: Option<u32>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -418,6 +434,8 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         strip_size: s.strip_size,
         icon_size: s.icon_size,
         island_size: s.island_size,
+        island_click_open: s.island_click_open,
+        island_hover_ms: s.island_hover_ms,
     }
 }
 
@@ -490,6 +508,12 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.island_size {
         next.island_size = v;
+    }
+    if let Some(v) = patch.island_click_open {
+        next.island_click_open = v;
+    }
+    if let Some(v) = patch.island_hover_ms {
+        next.island_hover_ms = v.min(2000);
     }
     if let Some(v) = patch.tray_hidden {
         // The same id rules as the grid's: each once, sane length.
@@ -637,6 +661,10 @@ mod tests {
         let patch: UiPatch = serde_json::from_str(r#"{"stripSize":"large","islandSize":"small"}"#).unwrap();
         let sized = apply_patch(&next, patch, |_| None, |_| None).unwrap();
         assert_eq!((sized.strip_size.strip_px(), sized.icon_size, sized.island_size), (36, UiSize::Normal, UiSize::Small));
+        assert_eq!(sized.island_hover_ms, 120);
+        let patch: UiPatch = serde_json::from_str(r#"{"islandClickOpen":true,"islandHoverMs":99999}"#).unwrap();
+        let clicky = apply_patch(&next, patch, |_| None, |_| None).unwrap();
+        assert_eq!((clicky.island_click_open, clicky.island_hover_ms), (true, 2000));
         assert_eq!(to_ui(&next, |_| None).tray_items, next.tray_items);
         // a patch without the field keeps them
         assert_eq!(apply_patch(&next, UiPatch::default(), |_| None, |_| None).unwrap().tray_items, next.tray_items);

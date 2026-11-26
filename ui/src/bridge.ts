@@ -93,6 +93,9 @@ export interface Settings extends ClipSettings {
   stripSize: UiSize;
   iconSize: UiSize;
   islandSize: UiSize;
+  /** The island opens on a click only; and how long the pointer rests on it before it reacts. */
+  islandClickOpen: boolean;
+  islandHoverMs: number;
   secondaryStrips: boolean;
   /** No strip anywhere, only the island; the Windows taskbar and the Win key are left alone. */
   islandOnly: boolean;
