@@ -94,7 +94,7 @@ It runs locally, sends nothing anywhere, and other programs can add their own ca
 
 ## Privacy
 
-- 🏠 **Everything stays local.** Peeka's only network request is one daily check for a newer version: a plain GET of `api.github.com/repos/isDionn/peeka/releases/latest` that sends nothing but a `Peeka/<version>` User-Agent (no cookies, no ID, no data about you or your PC) and reads the version number from the reply. Turn it off in Settings › "Check for updates". No analytics or telemetry. The web UI's content security policy only allows `self` and Tauri IPC.
+- 🏠 **Everything stays local.** The only network request Peeka makes on its own is one daily check for a newer version: a plain GET of `api.github.com/repos/isDionn/peeka/releases/latest` that sends nothing but a `Peeka/<version>` User-Agent (no cookies, no ID, no data about you or your PC) and reads the version number from the reply. Turn it off in Settings › "Check for updates". Clicking "Browse plugins" in Settings fetches one list file from Peeka's GitHub repository; nothing is fetched before that click. No analytics or telemetry. The web UI's content security policy only allows `self` and Tauri IPC.
 - 🙈 **Lock and presentation modes.** Peeka locks when Windows locks, on demand, or when a plugin asks (a plugin can never unlock). While locked, or while Windows is in presentation mode, the strip and bubble show generic labels instead of content, password rows are hidden, and nothing is sent to plugins.
 - 🌫️ **Passwords are blurred.** Password rows in the clipboard stay blurred until you hover or focus them; the real text is not in the page until then and disappears as soon as you leave.
 - ⏲️ **One-time codes clean up after themselves.** A code copied from a notification is cleared from the clipboard after 60 seconds, unless you have copied something else since.
@@ -146,6 +146,15 @@ The app is `target/release/peeka.exe`.
 - Internally the code name `notch` is still used for the Cargo package, the `%LOCALAPPDATA%\notch` data folder and the pipe name.
 
 </details>
+
+## Command line
+
+```
+peeka.exe list-windows          # one line per window: program, title
+peeka.exe list-windows --json   # [{hwnd, title, app, appId, minimized, monitor}]
+```
+
+It prints and exits; nothing leaves the PC. Window titles of password managers and banking pages are left out. `peeka.exe` is in the install folder (not on `PATH`). In PowerShell, pipe it (`& peeka.exe list-windows --json | ConvertFrom-Json`) so the shell waits for the output.
 
 ## Plugins
 

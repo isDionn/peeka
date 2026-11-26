@@ -5,6 +5,7 @@
 //! Trust model: every program of this user can open the pipe, so the identity is the token the owner
 //! approved, nothing else. The exe path and its signature are shown in the consent window as information only.
 
+pub mod catalog;
 pub mod cc_hooks;
 pub mod usage;
 pub mod consent;
@@ -88,10 +89,12 @@ pub enum Scope {
     ClipboardRead,
     #[serde(rename = "notifications.read")]
     NotificationsRead,
+    #[serde(rename = "system.read")]
+    SystemRead,
 }
 
 impl Scope {
-    pub const ALL: [Scope; 14] = [
+    pub const ALL: [Scope; 15] = [
         Scope::IslandProtrusion,
         Scope::CardModule,
         Scope::AlertsPost,
@@ -106,6 +109,7 @@ impl Scope {
         Scope::WindowsRead,
         Scope::ClipboardRead,
         Scope::NotificationsRead,
+        Scope::SystemRead,
     ];
 
     pub fn name(self) -> &'static str {
@@ -124,6 +128,7 @@ impl Scope {
             Scope::WindowsRead => "windows.read",
             Scope::ClipboardRead => "clipboard.read",
             Scope::NotificationsRead => "notifications.read",
+            Scope::SystemRead => "system.read",
         }
     }
 
@@ -159,6 +164,7 @@ impl Scope {
             Scope::WindowsRead => "Sees the titles of open windows",
             Scope::ClipboardRead => "Sees the clipboard history (never passwords)",
             Scope::NotificationsRead => "Sees Windows notifications",
+            Scope::SystemRead => "Hears when Peeka locks or unlocks and when the charger or battery level changes",
         }
     }
 }

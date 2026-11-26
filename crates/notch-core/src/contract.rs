@@ -30,12 +30,23 @@ pub const COMMANDS: &[&str] = &[
     "audio_session_set",
     "set_radio",
     "set_dnd",
+    "set_keep_awake",
+    "set_dark_mode",
+    "monitor_brightness_list",
+    "set_monitor_brightness",
+    "command_list",
+    "command_run",
+    "command_edit",
+    "set_power_mode",
     "open_windows_settings",
     "open_tray",
     "power",
     "restore_taskbar",
     "quit",
     "demo_restart",
+    "settings_backup",
+    "settings_restore",
+    "settings_reset",
     "get_settings",
     "set_settings",
     "report_hit_rects",
@@ -66,6 +77,9 @@ pub const COMMANDS: &[&str] = &[
     "plugin_set_main",
     "plugin_disconnect",
     "plugin_remove",
+    // Plugin catalogue: fetched only on "Browse plugins"; "Get" opens an address Rust remembers
+    "plugin_catalog",
+    "plugin_catalog_open",
     "modules_get",
     "modules_set",
     // Wave 4 (names and shapes: ui/src/wave4-api.ts; `lock_release` is extra)
@@ -93,6 +107,7 @@ pub const COMMANDS: &[&str] = &[
     "download_open",
     "download_show_in_folder",
     // Daily update check: the notice's Download (opens the release page Rust remembers) and dismiss
+    "update_info",
     "update_open",
     "update_dismiss",
     "search_index_state",
@@ -156,6 +171,11 @@ pub const COMMANDS: &[&str] = &[
     "agent_bridge_preview",
     "cc_focus_terminal",
     "cc_send",
+    "cc_plan",
+    "cc_stop",
+    "cc_focus",
+    "cc_info",
+    "cc_open_folder",
     "cc_diff",
     "cc_diff_open",
     "permission_history",
@@ -189,6 +209,9 @@ pub const COMMANDS: &[&str] = &[
     // Ctrl+Alt+Shift+D / Settings > About: one local text file for bug reports (`notch_core::diagnostics`)
     "save_diagnostics",
     "diagnostics_open_folder",
+    // Settings > Check-up
+    "health_check",
+    "health_fix",
     // Assistant slots: one page -> main assistant request (brand `page_requests`), the reply comes as `assistant_reply`
     "assistant_request",
     // Long-press pickers on the Wi-Fi / Bluetooth tiles (`notch_win::wifi`, `notch_win::bluetooth`)

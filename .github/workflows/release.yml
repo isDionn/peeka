@@ -84,3 +84,56 @@ jobs:
           # Existing release: only (re)upload assets, its notes stay untouched.
           gh release upload $env:TAG dist-release/peeka.exe "dist-release/Peeka-$env:VERSION-setup.exe" dist-release/Peeka-setup.exe dist-release/SHA256SUMS.txt --clobber
           exit $LASTEXITCODE
+
+  # Separate job with its own file names and checksum file, so a failed ARM64 build never touches the x64 assets.
+  arm64:
+    needs: release
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      TARGET: aarch64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: ui/pnpm-lock.yaml
+
+      - name: Build UI
+        working-directory: ui
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+
+      - name: Build portable exe
+        run: cargo build --release --target $env:TARGET -p notch-app --features tauri/custom-protocol
+
+      - name: Build NSIS installer
+        working-directory: ui
+        env:
+          TAURI_APP_PATH: ${{ github.workspace }}/crates/notch-app
+        run: pnpm exec tauri build --target $env:TARGET --bundles nsis
+
+      - name: Upload assets
+        run: |
+          $version = (Get-Content crates/notch-app/tauri.conf.json -Raw | ConvertFrom-Json).version
+          New-Item -ItemType Directory -Force dist-release | Out-Null
+          Copy-Item "target/$env:TARGET/release/peeka.exe" dist-release/peeka-arm64.exe
+          $setup = @(Get-ChildItem "target/$env:TARGET/release/bundle/nsis/*-setup.exe")
+          if ($setup.Count -ne 1) { throw "Expected one NSIS setup exe, found $($setup.Count)" }
+          Copy-Item $setup[0].FullName "dist-release/Peeka-$version-arm64-setup.exe"
+          Push-Location dist-release
+          Get-ChildItem *.exe | ForEach-Object { "$((Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } |
+            Set-Content -Encoding ascii SHA256SUMS-arm64.txt
+          Pop-Location
+          gh release upload $env:TAG dist-release/peeka-arm64.exe "dist-release/Peeka-$version-arm64-setup.exe" dist-release/SHA256SUMS-arm64.txt --clobber
+          exit $LASTEXITCODE

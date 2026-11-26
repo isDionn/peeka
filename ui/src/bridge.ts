@@ -30,6 +30,8 @@ export interface Radio { on: boolean; name: string | null }
 /** Connection level (as Windows reports it; Wi-Fi vs. cable isn't known yet). */
 export type NetworkLevel = "unknown" | "none" | "local" | "internet" | "constrained";
 /** The single Rust `Status` type (notch-core status.rs). Every field Windows can't provide is null: no made-up values. */
+/** Rust `update::News`: the notes are the release's own text (plain). */
+export interface UpdateNews { version: string; notes: string }
 export interface Status {
   volume: number | null; // 0..100, null without speakers
   muted: boolean;
@@ -41,6 +43,11 @@ export interface Status {
   dndUntil: string | null;
   network: NetworkLevel;
   battery: { percent: number | null; charging: boolean; /** Plugged in (at 100% charging turns false). */ plugged: boolean; remaining: string | null } | null; // null on machines without a battery
+  /** "Keep awake" is on: no idle sleep, until turned off or Peeka quits. */
+  keepAwake: boolean;
+  /** Absent / null: unreadable here, no tile. */
+  darkMode?: boolean | null;
+  powerMode?: "efficiency" | "balanced" | "performance" | null;
 }
 /** One active output device (Rust `AudioOutput`); `id` is Windows's endpoint id, sent back unchanged. */
 export interface AudioOutput { id: string; name: string; default: boolean }
@@ -49,7 +56,7 @@ export interface Audio { outputs: AudioOutput[]; micMuted: boolean | null }
 /** `audio_sessions` (Rust `AudioSession`): one app on the default output. `id` is an opaque hash, sent back to `audio_session_set`; `icon` "" = none (draw the letter). */
 export interface AudioSession { id: string; app: string; icon: string; colorIcon: string | null; volume: number; muted: boolean }
 /** Shortcut names (Rust `ShortcutId`). */
-export type ShortcutId = "search" | "ask" | "focus_island" | "hide_island" | "emergency";
+export type ShortcutId = "search" | "ask" | "focus_island" | "hide_island" | "next_session" | "emergency";
 /** Command error (Rust `CmdError`): in Tauri, `call` rejects with this string. */
 /** `ignored`: a click caught by the ~300 ms guard (the prompt stays open); `not_connected`: no main assistant connected. */
 export type CmdError = "unknown" | "refused" | "invalid" | "io" | "unsupported" | "denied" | "missing" | "not_yet" | "ignored" | "not_connected";
@@ -65,7 +72,7 @@ export interface Settings extends ClipSettings {
   celebrate: boolean;
   /** The Downloads folder is watched and `download_done` fires for finished files (name and size only; content isn't read and never goes to plugins). On by default. */
   watchDownloads: boolean;
-  /** Once a day Peeka asks GitHub for the latest version number (its only network call). On by default. */
+  /** Once a day Peeka asks GitHub for the latest version number (the only network call it makes on its own). On by default. */
   updateCheck: boolean;
   /** The glow takes its colour from a thin band under the strip (`screen_tint`; pixels stay in memory, never stored or given to plugins). On by default. */
   screenTint: boolean;
@@ -77,6 +84,8 @@ export interface Settings extends ClipSettings {
   mutedApps: string[];
   /** While one of these is in front, the strip on its monitor goes away (written as `{ appId }` rows). */
   stripHideApps: { appId: string; name: string; icon: string }[];
+  /** The strip and island are left out of screen shares, recordings and screenshots. Off by default. */
+  hideFromCapture: boolean;
   /** Color app icons (decision 14: off by default, monochrome). */
   colorIcons: boolean;
   /** Starts with Windows (HKCU Run, on by default). */
@@ -158,7 +167,7 @@ export type ClipChange = { reason: "added" | "removed" | "updated" | "expired" |
 export interface ClipReveal { text: string; /** Reveal duration given by Rust; the UI caps it at 5000 ms. */ ttlMs: number }
 export interface LockState { locked: boolean; reason: "windows" | "manual" | "plugin" | null }
 /** Settings › Clipboard (merged into Settings). */
-export interface ClipSettings { clipHistory: boolean; clipMedia: boolean; clipPasswordMin: 5 | 15 | 30 | 60 }
+export interface ClipSettings { clipHistory: boolean; clipMedia: boolean; clipPasswordMin: 5 | 15 | 30 | 60; clipHello: boolean; clipClearSecs: 0 | 30 | 60 | 120 }
 
 /* ---------- timer (Peeka's own timer; mockup zam) ---------- */
 export interface TimerState {
@@ -175,6 +184,7 @@ export interface ShelfItem { id: string; name: string; sub: string; kind: "pdf" 
 
 /* ---------- Bluetooth earbuds (mockup bt): no case battery ---------- */
 export interface CcEdit { sid: string | null; file: string | null; add: number | null; del: number | null }
+export interface CcStep { id: string; text: string; status: "pending" | "in_progress" | "completed" }
 export interface CcDiff { file: string; add: number; del: number; lines: string[]; more: number }
 export interface DownloadDone { id: string; name: string; size: number }
 export interface FullscreenScreens { island: boolean; strips: string[] }
@@ -232,6 +242,8 @@ export interface Attached { kind: ComposerKind; label: string }
 export interface RecapWeek { startDay: number; sessions: number; sessionMs: number; allowed: number; denied: number; files: number; clips: number; days: number[] }
 
 /* ---------- commands: Rust #[tauri::command] name = key ---------- */
+export interface CatalogEntry { id: string; name: string; publisher: string; description: string; scopes: string[] }
+
 export interface Commands {
   get_monitor: { args: { monitor: string }; ret: MonitorInfo };
   list_windows: { args: { monitor: string }; ret: WindowInfo[] };
@@ -271,6 +283,16 @@ export interface Commands {
   /** Access refusal returns a `denied` error: the UI then opens the ms-settings page. */
   set_radio: { args: { kind: "wifi" | "bluetooth"; on: boolean }; ret: void };
   set_dnd: { args: { on: boolean }; ret: void };
+  set_keep_awake: { args: { on: boolean }; ret: void };
+  set_dark_mode: { args: { on: boolean }; ret: void };
+  /** Monitors other than the primary that answer DDC/CI; `index` goes back to `set_monitor_brightness`. */
+  monitor_brightness_list: { args: void; ret: { index: number; value: number }[] };
+  set_monitor_brightness: { args: { index: number; value: number }; ret: void };
+  /** Commands card: names from `commands.txt`; `command_run` takes a row number and its name, never a command line. */
+  command_list: { args: void; ret: string[] };
+  command_run: { args: { index: number; name: string }; ret: { ok: boolean; output: string } };
+  command_edit: { args: void; ret: void };
+  set_power_mode: { args: { mode: "efficiency" | "balanced" | "performance" }; ret: void };
   /** Windows settings link. Rust accepts only a fixed list: ms-settings:, :network-wifi, :bluetooth, :quiethours. */
   open_windows_settings: { args: { uri: string }; ret: void };
   /** Read hidden icons: read-only tray list (fallback for Wave 0 test 4). */
@@ -281,6 +303,11 @@ export interface Commands {
   quit: { args: void; ret: void };
   /** Settings > About: restart Peeka in demo mode (`on`) or normally. Peeka quits right after; Err = nothing happened. */
   demo_restart: { args: { on: boolean }; ret: void };
+  /** Settings JSON written to Downloads (returns its name) and shown in its folder. */
+  settings_backup: { args: void; ret: string };
+  /** Windows's Open dialog; a Peeka settings file replaces the settings and Peeka restarts. `invalid` = not one. */
+  settings_restore: { args: void; ret: void };
+  settings_reset: { args: void; ret: void };
   get_settings: { args: void; ret: Settings };
   set_settings: { args: { patch: Partial<Settings> }; ret: { ok: boolean; error: string | null } };
   /** Clickable rectangles (CSS pixels inside the window). Clicks outside pass through to the window below. Shared by the strip and island pages. */
@@ -292,6 +319,9 @@ export interface Commands {
   save_diagnostics: { args: void; ret: string };
   /** Explorer with the last diagnostics file selected; `unknown` before one was saved. */
   diagnostics_open_folder: { args: void; ret: void };
+  /** Settings › Check-up: ids of what is broken (`shortcut:<id>`, `autostart`, `autostart_disabled`) and the "Fix" for one. */
+  health_check: { args: void; ret: string[] };
+  health_fix: { args: { id: string }; ret: { ok: boolean; error?: string | null } };
   /** Wi-Fi long-press picker: a fresh scan (up to 4 s), one row per network, connected first then strongest. `unsupported`: no Wi-Fi adapter; `denied` while locked. */
   wifi_networks: { args: void; ret: WifiNetwork[] };
   /** null = connected (waits up to 20 s). `wrong_password` also means a password is needed (secured network without `known`). The password goes only to Windows. `invalid`: empty or >32-byte SSID; `denied` while locked. */
@@ -355,7 +385,13 @@ export interface Commands {
   /** Show a finished download selected in Explorer. `denied` while locked, `missing` if the id/file is gone. */
   download_show_in_folder: { args: { id: string }; ret: void };
   /** The update notice's "Download": opens the release page Rust remembers in the browser. `denied` while locked, `refused` if there is none. */
+  /** The newer release (strip dot and "What's new" card), or null. `update_available` ("" after a dismiss) says to ask again. */
+  update_info: { args: void; ret: UpdateNews | null };
   update_open: { args: void; ret: void };
+  /** "Browse plugins": fetches the catalogue (the only time it is asked for). `missing` = could not load it; `denied` while locked. */
+  plugin_catalog: { args: void; ret: CatalogEntry[] };
+  /** "Get": opens that plugin's page in the browser. `unknown` for an id the last fetch did not list. */
+  plugin_catalog_open: { args: { id: string }; ret: void };
   /** The update notice was dismissed (or used): that version is not announced again. */
   update_dismiss: { args: void; ret: void };
   /** Clipboard card or Clipboard tab visible/closed: Rust turns on `WDA_EXCLUDEFROMCAPTURE` for the island window and removes it on close. The page waits for the `on: true` reply BEFORE the first frame; the return value says whether the island is now excluded from capture. `false`, an error or no reply = not excluded: the page draws the card but NEVER draws password rows (safe side). */
@@ -444,7 +480,7 @@ export interface Commands {
   /** Codex CLI, Cursor, Gemini CLI, GitHub Copilot CLI: Peeka's status-only hook per agent (Claude Code has its own row). */
   agent_bridges: { args: void; ret: AgentBridge[] };
   /** Offline plan meters from local agent session files only. */
-  agent_usage: { args: { refresh: boolean }; ret: { agent: string; windows: { usedPercent: number; windowMinutes: number; resetsAt?: number; resetsInSeconds?: number }[] }[] };
+  agent_usage: { args: { refresh: boolean }; ret: { agent: string; contextPercent?: number; windows: { usedPercent: number; windowMinutes: number; resetsAt?: number; resetsInSeconds?: number }[] }[] };
   /** Same rules as `claude_bridge_install` (preview fingerprint, backup, merge, `refused` in demo mode), for one agent `id`. */
   agent_bridge_install: { args: { agent: string; fingerprint: string }; ret: AgentBridge };
   agent_bridge_remove: { args: { agent: string; fingerprint: string }; ret: AgentBridge };
@@ -466,6 +502,15 @@ export interface Commands {
   cc_send: { args: { sid: string; text: string }; ret: void };
   /** The last Edit/Write of hook session `sid` (`cc_edit.sid`), read on demand from the hook's local cache: at most 200 lines (`more` = lines past that). `denied` while locked or presenting, `missing` when nothing is cached (or it is older than 30 min). */
   cc_diff: { args: { sid: string }; ret: CcDiff };
+  /** Claude Code's task list of that session, from the hook's local cache; empty = none, `denied` while locked. */
+  cc_plan: { args: { sid: string }; ret: CcStep[] };
+  /** One Esc to that session's console (interrupts the turn); errors as `cc_send`. */
+  cc_stop: { args: { sid: string }; ret: void };
+  /** The session folder's git branch; `missing` = Peeka doesn't know the folder yet. */
+  cc_info: { args: { sid: string }; ret: { branch: string | null } };
+  cc_open_folder: { args: { sid: string }; ret: void };
+  /** Raise that hook session's terminal or editor window. */
+  cc_focus: { args: { sid: string }; ret: void };
   /** "Open in editor": that file with its default app. `denied` while locked/presenting or for a runnable file, `missing` when it's gone. */
   cc_diff_open: { args: { sid: string }; ret: void };
   /** Elevated window menu and alert button: opens Task Manager. */
@@ -530,7 +575,7 @@ export interface Events {
   status_changed: Status;
   settings_changed: Settings;
   /** Global shortcut pressed; `monitor` is the screen with the cursor, only that screen's strip reacts. */
-  shortcut: { name: Exclude<ShortcutId, "emergency"> | "start"; monitor: string }; // "start": a lone Win tap (Rust winkey hook)
+  shortcut: { name: Exclude<ShortcutId, "emergency"> | "start" | "settings"; monitor: string }; // "start": a lone Win tap (Rust winkey hook); "settings": Peeka was launched again (monitor "": Island only)
   media_changed: Media | null;
   alerts_changed: AlertsView;
   sysmon_tick: SysmonTick;

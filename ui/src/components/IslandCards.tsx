@@ -2,19 +2,20 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties,
 import { ArrowUpRight, Bell, Calendar, ChevronRight, Clipboard, Cpu, Gauge, Inbox, LayoutGrid, MessageCircle, Music, PanelTop, RefreshCw, Settings as Gear, Pause, Play, SkipBack, SkipForward, Terminal, Timer, X, type LucideIcon } from "lucide-react";
 import { bridge, type Alert, type TimerState, type Media, type TabExt, type ModuleEntry, type PluginInfo, type ProtrusionItem, type ShelfItem, type Status, type SurfacesView, type SysmonTick, type VolumeOsd } from "../bridge";
 import type { ApprovalItem } from "../plugin-api";
-import type { CcSession } from "../lib/notes";
-import { SessionList } from "./Notes";
+import { ccSummary, type CcSession } from "../lib/notes";
+import { planCount, SessionList, useCcPlan } from "./Notes";
 import { LOCK_MUSIC } from "./SideBubble";
 import { capTabs, flat, MASCOT_STATES, riskOf } from "../lib/plugin";
 import { AlertIcon } from "../lib/alertIcon";
 import { ageLabel } from "../lib/alerts";
 import { actionLabel } from "../lib/alerts";
 import { timerLeft, useAlerts, useClips, useMainAssistant, useSecond } from "../hooks";
-import { answer, GuardBtn, Lead, SummaryBoxes, TabBlocks, TabGlyph, tabLabel } from "./Plugin";
+import { answer, GuardBtn, readableAtAGlance, Lead, SummaryBoxes, TabBlocks, TabGlyph, tabLabel } from "./Plugin";
 import { MeetingCard, ShelfSuggestRow } from "./Fidelity";
 import { WaveMascot } from "./CardsExtra";
 import { Mascot } from "../mascot";
 import "./cards.css";
+import { CommandsBox } from "./CommandsBox";
 import { durationSec, fmtTime, timeSlot, trackTitle } from "../lib/media";
 import { ClipboardView } from "./Pano";
 import { AppIcon, SAFE_ICON } from "./common";
@@ -121,11 +122,11 @@ export function MusicCard({ media, pos, calm = false }: { media: Media; pos: num
 }
 
 const dash = "—";
-function Meter({ label, text, ratio, hot = false }: { label: string; text: string; ratio: number | null; hot?: boolean }) {
+function Meter({ label, text, ratio, hot = false, color }: { label: string; text: string; ratio: number | null; hot?: boolean; color?: string | null }) {
   return (
     <>
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 8 }}><span>{label}</span><span className="num b6">{text}</span></div>
-      <div className="meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={ratio === null ? undefined : Math.round(ratio * 100)} style={{ "--o": Math.round(Math.max(0, Math.min(1, ratio ?? 0)) * 100) + "%", "--color": hot ? "var(--red)" : "var(--cyan)" } as CSSProperties}><b /></div>
+      <div className="meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={ratio === null ? undefined : Math.round(ratio * 100)} style={{ "--o": Math.round(Math.max(0, Math.min(1, ratio ?? 0)) * 100) + "%", "--color": color ?? (hot ? "var(--red)" : "var(--cyan)") } as CSSProperties}><b /></div>
     </>
   );
 }
@@ -194,7 +195,7 @@ const SystemBox = ({ sys, cpu, battery }: { sys: SysmonTick | null; cpu: number[
 };
 
 type UsageWindow = { usedPercent: number; windowMinutes: number; resetsAt?: number; resetsInSeconds?: number };
-type AgentUsage = { agent: string; windows: UsageWindow[] };
+type AgentUsage = { agent: string; contextPercent?: number; windows: UsageWindow[] };
 // Always these three rows, in this order. `hint` is what the owner can do while an agent has no numbers.
 const USAGE_AGENTS = [
   { id: "claude", name: "Claude", hint: "No data yet. Reinstall the Claude Code bridge in Settings, then send one message.", settings: true },
@@ -210,12 +211,21 @@ export function useAgentUsage() {
 }
 
 const secondsLeft = (w: UsageWindow) => w.resetsAt == null ? null : Math.round(w.resetsAt - bridge.now().getTime() / 1000);
-const resetsIn = (s: number | null) => {
-  if (s == null) return "";
-  if (s <= 0) return "Window reset";
+const span = (s: number) => {
   const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-  return "Resets in " + (d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`);
+  return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`;
 };
+const resetsIn = (s: number | null) => (s == null ? "" : s <= 0 ? "Window reset" : "Resets in " + span(s));
+/** Seconds until 100% at the average pace since the window opened; null if the reset comes first (or too little of the window has passed to say). */
+export function runsOutIn(used: number, windowMinutes: number, left: number | null): number | null {
+  if (left == null || left <= 0 || used <= 0 || used >= 100) return null;
+  const passed = windowMinutes * 60 - left;
+  if (passed < windowMinutes * 3) return null; // under 5% of the window
+  const out = Math.round((100 - used) * passed / used);
+  return out < left ? out : null;
+}
+/** Half of the quota left = amber, a fifth left = red. */
+const level = (used: number) => (used >= 80 ? "var(--red)" : used >= 50 ? "var(--orange)" : null);
 
 /** Usage tab: one row per agent (Claude, Codex, Gemini), each with its 5-hour and Weekly meters; an agent without numbers says what to do instead. Three rows and the heading fit the 330 px body without scrolling.
  *  A window whose reset time has passed reads 0%: the log is older than the reset, and the next reply writes a fresh one. */
@@ -225,16 +235,18 @@ export function UsageBox({ generic, onSettings }: { generic: boolean; onSettings
     <div className="box glass usage" style={{ minHeight: 148 }}>
       <h4><Gauge />Usage<button className="mini" style={{ marginLeft: "auto" }} title="Refresh usage" aria-label="Refresh usage" onClick={refresh}><RefreshCw /></button></h4>
       {rows && USAGE_AGENTS.map((agent) => {
-        const windows = rows.find((r) => r.agent === agent.id)?.windows.slice().sort((x, y) => x.windowMinutes - y.windowMinutes);
+        const row = rows.find((r) => r.agent === agent.id), context = row?.contextPercent;
+        const windows = row?.windows.slice().sort((x, y) => x.windowMinutes - y.windowMinutes);
         return (
           <div className="usageRow" key={agent.id}>
-            <span className="usageName t13 b6">{agent.name}</span>
+            <span className="usageName t13 b6">{agent.name}{!generic && context != null && <span className="t12 b4" style={{ display: "block", color: level(context) ?? "var(--l3)" }} title="Context window of the last Claude Code session">Context {context}%</span>}</span>
             {windows?.length ? windows.map((w) => {
               const left = secondsLeft(w), used = left != null && left <= 0 ? 0 : w.usedPercent;
+              const warn = generic ? null : level(used), out = generic ? null : runsOutIn(used, w.windowMinutes, left);
               return (
                 <div key={w.windowMinutes}>
-                  <Meter label={w.windowMinutes === 300 ? "5-hour" : "Weekly"} text={generic ? "Hidden" : used + "%"} ratio={generic ? null : used / 100} hot={!generic && used >= 80} />
-                  <div className="t12 l3">{generic ? dash : resetsIn(left)}</div>
+                  <Meter label={w.windowMinutes === 300 ? "5-hour" : "Weekly"} text={generic ? "Hidden" : used + "%"} ratio={generic ? null : used / 100} color={warn} />
+                  <div className="t12 l3" style={warn ? { color: warn } : undefined} title={out == null ? undefined : resetsIn(left)}>{generic ? dash : warn ? `${100 - used}% left · ${out == null ? resetsIn(left) : "empty in " + span(out)}` : out == null ? resetsIn(left) : "Empty in " + span(out)}</div>
                 </div>
               );
             }) : (
@@ -269,8 +281,10 @@ function GeneralTiles({ ids, go, media, meeting, timer, sys, approvals, onApprov
   const closeSess = () => { setSessOpen(false); ccHead.current?.focus(); };
   const now = bridge.now().getTime(), c = clips[0], a = approvals[0], on = (id: string) => ids.includes(id);
   const low = battery?.percent != null && battery.percent < 20 && !battery.charging && !battery.plugged;
+  const latest = generic ? undefined : cc.list.filter((s) => s.agent === "claude").sort((x, y) => y.at - x.at)[0];
+  const plan = planCount(useCcPlan(latest?.sid ?? null, latest?.at ?? 0));
   // Allow / Deny here only where the strip's peek offers Allow (ApprovalBump): low risk, a plain yes/no. Anything else opens the approval card.
-  const direct = !!a && riskOf(a.risk) !== "high" && !a.choices?.length && !a.freeText && a.options.includes("allow");
+  const direct = !!a && riskOf(a.risk) !== "high" && !a.choices?.length && !a.freeText && readableAtAGlance(a) && a.options.includes("allow");
   const box = a ? { key: "appr:" + a.id, tone: " attn", head: generic ? "Waiting for your approval" : `${flat(a.plugin.name, 24)} needs your approval`, sub: generic || approvals.length > 1 ? `${approvals.length} waiting` : flat(a.title, 60),
       act: direct ? <>{a.options.includes("deny") && <button type="button" className="btn kk glass" onClick={() => answer(a, "deny")}>Deny</button>}<GuardBtn className="btn kk primary" onClick={() => answer(a, "allow")}>Allow</GuardBtn></>
         : <button type="button" className="btn kk primary" onClick={() => onApproval(a.id)}>Details</button> }
@@ -311,7 +325,7 @@ function GeneralTiles({ ids, go, media, meeting, timer, sys, approvals, onApprov
       <div className="genTile glass genGlance">
         {on("sessions") && !brandHides("module.cc") && <div className="genRow" style={{ gridArea: "cc" }}>
           <button ref={ccHead} type="button" className="genHead" aria-label="Claude Code sessions, show list" aria-expanded={sessOpen} onClick={() => setSessOpen(true)}><Terminal aria-hidden="true" />Claude Code<ChevronRight aria-hidden="true" /></button>
-          <div className="t13 genLine genVal">{cc.n ? <><span className="b6 genLive">{cc.n} session{cc.n === 1 ? "" : "s"} open</span>{cc.last && <span className="l3">{ago((Date.now() - cc.last.at) / 1000)}</span>}</> : <span className="l3">No open sessions</span>}</div>
+          <div className="t13 genLine genVal">{cc.n ? <><span className="b6 genLive">{ccSummary(cc.list) || `${cc.n} session${cc.n === 1 ? "" : "s"} open`}</span>{plan && <span className="num l2" title="Claude Code's task list">{plan}</span>}{cc.last && <span className="l3">{ago((Date.now() - cc.last.at) / 1000)}</span>}</> : <span className="l3">No open sessions</span>}</div>
         </div>}
         {on("clipboard") && (
           <div className={"genRow" + (fresh ? " info" : "")} style={{ gridArea: "clip" }}>
@@ -387,7 +401,7 @@ function AlertsTab() {
 export const MOD_NARROW = 620;
 
 /** Core tabs (mockup j): Peeka's own; then a divider and plugin tabs. `id` matches the Settings › Modules id (wire name, stays Turkish). */
-const CORE: [string, string, LucideIcon][] = [["general", "General", LayoutGrid], ["music", "Music", Music], ["clipboard", "Clipboard", Clipboard], ["shelf", "Shelf", Inbox], ["calendar", "Calendar", Calendar], ["timer", "Timer", Timer], ["system", "System", Cpu], ["usage", "Usage", Gauge], ["notifications", "Notifications", Bell], ["claude", "Claude", MessageCircle]];
+const CORE: [string, string, LucideIcon][] = [["general", "General", LayoutGrid], ["music", "Music", Music], ["clipboard", "Clipboard", Clipboard], ["shelf", "Shelf", Inbox], ["calendar", "Calendar", Calendar], ["timer", "Timer", Timer], ["system", "System", Cpu], ["usage", "Usage", Gauge], ["notifications", "Notifications", Bell], ["claude", "Claude", MessageCircle], ["commands", "Commands", Terminal]];
 
 /** Modules card (mockup j): 11 tabs + gear; General = assistant | Claude Code | System. System monitoring runs while the card is open (Island starts it). */
 export const ModulesCard = memo(ModulesCardImpl); // Island re-renders every frame during the spring; the card only re-renders when its props change
@@ -450,6 +464,7 @@ function ModulesCardImpl({ media, pos, sys, cpu, surf, shelf, main, meeting, onP
       : p === "usage" ? <UsageBox generic={generic} onSettings={() => openPanel("plugins")} />
       : p === "notifications" ? <AlertsTab />
       : p === "claude" ? <ClaudeChatTab />
+      : p === "commands" ? <CommandsBox />
       : <GeneralTiles ids={[...core.map(([id]) => id), ...(on("sessions") ? ["sessions"] : [])] /* "sessions" is General's row, not a tab */} go={(id) => { hideTip(); setTab(id); }} media={media} meeting={meeting} timer={timer} sys={sys} approvals={surf.approvals} onApproval={onApproval} generic={generic} battery={battery} cc={{ n: sessN, list: sessList, last: lastCc, limited }}
           plug={hasSummary || generalTabs.length > 0 ? <>
             <SummaryBoxes surf={{ ...surf, approvals: rest }} onDetail={onApproval} generic={generic} />

@@ -2,3 +2,6 @@
 # VCRUNTIME140*.dll (found in the first real-window run on a fresh VM, 17 Oct 2026).
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

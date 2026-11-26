@@ -45,3 +45,13 @@ jobs:
       - run: pnpm test
       # e2e (`pnpm e2e`) is skipped for now: it needs a Playwright Chromium download and its
       # timing-based checks have only been tuned on a local machine, not on shared CI runners.
+
+  arm64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check -p notch-app --target aarch64-pc-windows-msvc

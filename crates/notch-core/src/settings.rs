@@ -93,6 +93,9 @@ pub struct Settings {
     pub clip_media: bool,
     #[serde(default = "sixty")]
     pub clip_password_min: u32,
+    /// Ask Windows Hello before a password item is shown or copied (off by default).
+    #[serde(default)]
+    pub clip_hello: bool,
     /// Wave 5: the mascot's idle pranks (decision 8, on by default) and colour app icons (on by default, owner 2026-10-19: one-colour cut-outs turn colourful logos into white squares).
     #[serde(default = "yes")]
     pub mascot_pranks: bool,
@@ -124,7 +127,7 @@ pub struct Settings {
     /// Exe names (lower case): while one is in front, the strip on its monitor goes away.
     #[serde(default)]
     pub strip_hide_apps: Vec<String>,
-    /// Once a day Peeka asks GitHub for the latest release number (`update`): the only network call. On by default.
+    /// Once a day Peeka asks GitHub for the latest release number (`update`): the only network call Peeka makes on its own. On by default.
     #[serde(default = "yes")]
     pub update_check: bool,
     /// Start's pinned grid with folders. None (an old file, or no folder made yet) = the page derives the grid from the
@@ -157,6 +160,12 @@ pub struct Settings {
     /// strip with everything unpinned stays so; Settings' "Import Windows taskbar pins" adds them again on request.
     #[serde(default)]
     pub taskbar_pins_imported: bool,
+    /// The strip and island are left out of screen shares, recordings and screenshots (the owner still sees them).
+    #[serde(default)]
+    pub hide_from_capture: bool,
+    /// A copied password or key leaves the clipboard after this many seconds (`clip::CLEAR_SECONDS`; 0 = never).
+    #[serde(default)]
+    pub clip_clear_secs: u32,
 }
 
 fn cpu_line() -> u8 {
@@ -270,6 +279,7 @@ impl Default for Settings {
             clip_history: true,
             clip_media: true,
             clip_password_min: 60,
+            clip_hello: false,
             mascot_pranks: true,
             color_icons: true,
             mirror: false,
@@ -291,6 +301,8 @@ impl Default for Settings {
             icon_size: UiSize::Normal,
             island_size: UiSize::Normal,
             taskbar_pins_imported: false,
+            hide_from_capture: false,
+            clip_clear_secs: 0,
         }
     }
 }
@@ -312,6 +324,7 @@ pub struct UiSettings {
     pub clip_history: bool,
     pub clip_media: bool,
     pub clip_password_min: u32,
+    pub clip_hello: bool,
     pub mascot_pranks: bool,
     pub color_icons: bool,
     pub celebrate: bool,
@@ -335,6 +348,8 @@ pub struct UiSettings {
     pub island_click_open: bool,
     pub island_hover_ms: u32,
     pub cpu_alert_percent: u8,
+    pub hide_from_capture: bool,
+    pub clip_clear_secs: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -360,6 +375,7 @@ pub struct UiPatch {
     pub clip_history: Option<bool>,
     pub clip_media: Option<bool>,
     pub clip_password_min: Option<u32>,
+    pub clip_hello: Option<bool>,
     pub mascot_pranks: Option<bool>,
     pub color_icons: Option<bool>,
     pub celebrate: Option<bool>,
@@ -379,6 +395,8 @@ pub struct UiPatch {
     pub island_click_open: Option<bool>,
     pub island_hover_ms: Option<u32>,
     pub cpu_alert_percent: Option<u8>,
+    pub hide_from_capture: Option<bool>,
+    pub clip_clear_secs: Option<u32>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -428,6 +446,7 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         clip_history: s.clip_history,
         clip_media: s.clip_media,
         clip_password_min: s.clip_password_min,
+        clip_hello: s.clip_hello,
         mascot_pranks: s.mascot_pranks,
         color_icons: s.color_icons,
         celebrate: s.celebrate,
@@ -447,6 +466,8 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         island_click_open: s.island_click_open,
         island_hover_ms: s.island_hover_ms,
         cpu_alert_percent: s.cpu_alert_percent,
+        hide_from_capture: s.hide_from_capture,
+        clip_clear_secs: s.clip_clear_secs,
     }
 }
 
@@ -505,6 +526,15 @@ pub fn apply_patch(
     if let Some(v) = patch.update_check {
         next.update_check = v;
     }
+    if let Some(v) = patch.hide_from_capture {
+        next.hide_from_capture = v;
+    }
+    if let Some(v) = patch.clip_clear_secs {
+        if !crate::clip::CLEAR_SECONDS.contains(&v) {
+            return Err("Copied secrets can be cleared after 30, 60 or 120 seconds.".into());
+        }
+        next.clip_clear_secs = v;
+    }
     if let Some(v) = patch.clip_media {
         next.clip_media = v;
     }
@@ -538,6 +568,9 @@ pub fn apply_patch(
                 StartItem::Folder { .. } => None,
             })
             .collect();
+    }
+    if let Some(v) = patch.clip_hello {
+        next.clip_hello = v;
     }
     if let Some(v) = patch.clip_password_min {
         // Shorter only, never past an hour.
@@ -601,6 +634,17 @@ pub fn settings_path(data_dir: &Path) -> PathBuf {
 /// next save cannot destroy what the owner may still want back.
 /// An older file is migrated once and written back.
 pub fn load(path: &Path) -> Settings {
+    let mut s = read(path);
+    // a shortcut added by a newer Peeka: an older file gets its default, unless the owner already uses those keys
+    for d in shortcuts::defaults() {
+        if !s.shortcuts.iter().any(|k| k.id == d.id || shortcuts::normalize(&k.keys) == shortcuts::normalize(&d.keys)) {
+            s.shortcuts.push(d);
+        }
+    }
+    s
+}
+
+fn read(path: &Path) -> Settings {
     match std::fs::read(path) {
         Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes) {
             Ok(mut s) if s.version < VERSION => {
@@ -617,6 +661,14 @@ pub fn load(path: &Path) -> Settings {
         },
         Err(_) => Settings::default(),
     }
+}
+
+/// Settings › About "Restore": a backup file's bytes. Only a Peeka settings file counts (another JSON would otherwise
+/// read as all defaults and wipe what is there).
+pub fn import(bytes: &[u8]) -> Option<Settings> {
+    let v: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    (v.get("version")?.is_u64() && v.get("pins")?.is_array()).then_some(())?;
+    serde_json::from_value(v).ok()
 }
 
 /// Write to a temp file, then rename over: a crash mid-write never leaves half a file.
@@ -639,6 +691,25 @@ mod tests {
     }
     fn folder(name: &str, ids: &[&str]) -> StartItem {
         StartItem::Folder { name: name.into(), app_ids: ids.iter().map(|s| s.to_string()).collect() }
+    }
+
+    #[test]
+    fn an_older_file_gets_new_shortcuts() {
+        let t = Tmp::new();
+        let mut old = Settings::default();
+        old.shortcuts.retain(|k| k.id != ShortcutId::NextSession);
+        let path = t.path().join("settings.json");
+        save(&path, &old).unwrap();
+        assert!(load(&path).shortcuts.iter().any(|k| k.id == ShortcutId::NextSession));
+    }
+
+    #[test]
+    fn import_takes_a_settings_file_and_nothing_else() {
+        let bytes = serde_json::to_vec(&Settings { island_only: true, ..Settings::default() }).unwrap();
+        assert!(import(&bytes).unwrap().island_only);
+        for other in [&b"{}"[..], br#"{"version":"1.0.0","name":"x"}"#, b"[]", b"nonsense"] {
+            assert!(import(other).is_none());
+        }
     }
 
     #[test]
@@ -782,6 +853,9 @@ mod tests {
         assert_eq!((n.clip_password_min, n.clip_media, n.clip_history), (15, false, true));
         let p: UiPatch = serde_json::from_str(r#"{"clipPasswordMin":120}"#).unwrap();
         assert!(apply_patch(&s, p, ok, none).is_err(), "never longer than an hour");
+        assert!(!s.clip_hello, "Windows Hello is opt-in");
+        let p: UiPatch = serde_json::from_str(r#"{"clipHello":true}"#).unwrap();
+        assert!(apply_patch(&s, p, ok, none).unwrap().clip_hello);
 
         let p: UiPatch = serde_json::from_str(
             r#"{"shortcutExceptions":[{"appId":"exe:winword.exe","name":"Word"},{"appId":"lnk:c:\\w.lnk"}]}"#,
@@ -798,7 +872,7 @@ mod tests {
         let tmp = Tmp::new();
         let path = tmp.write("settings.json", br#"{"taskbar_hide":"off"}"#);
         let s = load(&path);
-        assert_eq!((s.taskbar_hide, s.shortcuts.len()), (HideMode::Off, 5));
+        assert_eq!((s.taskbar_hide, s.shortcuts.len()), (HideMode::Off, 6));
         assert!(s.capture_volume_keys && !s.alerts_api, "an old file gets keys on, the HTTP adapter off");
         assert!(s.autostart, "an old file starts with Windows too");
         assert!(s.watch_downloads, "an old file gets the download watch on (names only)");

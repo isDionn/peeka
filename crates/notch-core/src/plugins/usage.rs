@@ -18,6 +18,9 @@ pub struct Window {
 pub struct AgentUsage {
     pub agent: &'static str,
     pub windows: Vec<Window>,
+    /// How full the last Claude Code session's context window was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub context_percent: Option<u8>,
 }
 
 /// Parse one Codex rollout line.  The file is untrusted history, so malformed
@@ -86,11 +89,11 @@ pub fn codex_latest(root: &std::path::Path) -> Vec<Window> {
     best.map(|b| b.1).unwrap_or_default()
 }
 
-/// The statusline collector retains only these four public Claude Code meter
-/// values. Everything else in the statusline payload is discarded before disk.
+/// The statusline collector retains only these public Claude Code meter
+/// values (the two plan limits and the context fill). Everything else in the statusline payload is discarded before disk.
 pub fn claude_statusline(bytes: &[u8]) -> Option<Value> {
     let input: Value = serde_json::from_slice(bytes).ok()?;
-    let limits = input.get("rate_limits")?;
+    let limits = &input["rate_limits"];
     let mut kept = serde_json::Map::new();
     // a plan can report only one of the two meters: keep whichever is there
     for key in ["five_hour", "seven_day"] {
@@ -98,7 +101,24 @@ pub fn claude_statusline(bytes: &[u8]) -> Option<Value> {
         let Some(used) = meter.get("used_percentage").and_then(Value::as_f64) else { continue };
         kept.insert(key.into(), json!({ "used_percentage": used, "resets_at": meter.get("resets_at")?.clone() }));
     }
+    if let Some(used) = input.pointer("/context_window/used_percentage").and_then(Value::as_f64) {
+        kept.insert("context".into(), json!(used));
+    }
     (!kept.is_empty()).then_some(Value::Object(kept))
+}
+
+/// The new snapshot over the old one: a payload without limits (start of a session) keeps the last ones.
+pub fn merge_snapshot(old: &[u8], new: Value) -> Value {
+    let mut all = serde_json::from_slice::<serde_json::Map<String, Value>>(old).unwrap_or_default();
+    if let Value::Object(new) = new {
+        all.extend(new);
+    }
+    Value::Object(all)
+}
+
+pub fn claude_context(bytes: &[u8]) -> Option<u8> {
+    let used = serde_json::from_slice::<Value>(bytes).ok()?.get("context")?.as_f64()?;
+    Some(used.round().clamp(0.0, 100.0) as u8)
 }
 
 /// Decode the collector's deliberately small on-disk snapshot into the common
@@ -139,6 +159,14 @@ mod tests {
             serde_json::json!({"five_hour":{"used_percentage":84.0,"resets_at":1770000000},"seven_day":{"used_percentage":2.0,"resets_at":"soon"}})
         );
     }
+    #[test]
+    fn context_fill_is_kept_and_does_not_drop_the_limits() {
+        let new = claude_statusline(br#"{"context_window":{"used_percentage":37.6,"context_window_size":200000}}"#).unwrap();
+        let all = merge_snapshot(br#"{"five_hour":{"used_percentage":10,"resets_at":1}}"#, new);
+        let bytes = serde_json::to_vec(&all).unwrap();
+        assert_eq!((claude_context(&bytes), claude_windows(&bytes).len()), (Some(38), 1));
+    }
+
     #[test]
     fn claude_statusline_keeps_a_lone_meter() {
         let got = claude_statusline(br#"{"rate_limits":{"five_hour":{"used_percentage":10,"resets_at":1770000000}}}"#).unwrap();

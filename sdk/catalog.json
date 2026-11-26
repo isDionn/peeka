@@ -1,0 +1,29 @@
+{
+  "plugins": [
+    {
+      "id": "com.example.weather",
+      "name": "Weather",
+      "publisher": "Example",
+      "version": "0.1.0",
+      "api": 1,
+      "scopes": [
+        "card.module"
+      ],
+      "description": "Current weather on the Modules card. Needs Node.js and the files in sdk/node; it uses the internet itself.",
+      "url": "https://github.com/isDionn/peeka/blob/main/sdk/node/weather.mjs"
+    },
+    {
+      "id": "com.example.pomodoro",
+      "name": "Pomodoro",
+      "publisher": "Example",
+      "version": "0.1.0",
+      "api": 1,
+      "scopes": [
+        "island.protrusion",
+        "alerts.post"
+      ],
+      "description": "Focus timer on the island with an alert when a phase ends. Needs Node.js and the files in sdk/node.",
+      "url": "https://github.com/isDionn/peeka/blob/main/sdk/node/pomodoro.mjs"
+    }
+  ]
+}

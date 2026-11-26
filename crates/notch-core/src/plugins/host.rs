@@ -45,6 +45,8 @@ const STREAM_METHODS: [&str; 4] = ["composer.delta", "voice.transcript", "live_t
 const LATER: [&str; 4] = ["media.read", "windows.read", "notifications.post", "notifications.read"];
 /// `search.results`: at most this many rows per plugin and query.
 const SEARCH_MAX: usize = 8;
+/// `events.subscribe`: the event names and the scope each one needs.
+const EVENTS: [(&str, Scope); 3] = [("lock", Scope::SystemRead), ("power", Scope::SystemRead), ("media", Scope::MediaRead)];
 
 /// What the UI hears about; `crates/notch-app` turns each into its `emit("…")` (names: `notch/ui/src/plugin-api.ts`).
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -246,7 +248,7 @@ pub struct ModuleEntry {
 
 /// Notch's own Modules tabs (id, title, icon). The ids are wire names (saved settings and UI; registry.rs maps the old
 /// Turkish ids on load); plugin tabs are "<plugin id>/<tab id>".
-pub const CORE_MODULES: [(&str, &str, &str); 11] = [
+pub const CORE_MODULES: [(&str, &str, &str); 12] = [
     ("general", "General", "layout-grid"),
     ("sessions", "Claude Code sessions", "terminal"), // General's session count row, not a tab
     ("music", "Music", "music"),
@@ -258,6 +260,7 @@ pub const CORE_MODULES: [(&str, &str, &str); 11] = [
     ("usage", "Usage", "gauge"),
     ("notifications", "Notifications", "bell"),
     ("claude", "Claude", "message-circle"),
+    ("commands", "Commands", "terminal"),
 ];
 
 /// A clipboard item as `clipboard.read` would return it. shortcut: no source yet (Wave 4 fills `Host::clipboard`); the
@@ -338,6 +341,8 @@ struct Conn {
     stream: Window,
     opens: Window,
     logged_at: Option<u64>,
+    /// `events.subscribe`; gone with the connection.
+    events: Vec<&'static str>,
 }
 
 #[derive(Debug, Default)]
@@ -412,6 +417,7 @@ fn scope_of(method: &str) -> Option<Option<Scope>> {
         "notifications.post" => Scope::NotificationsPost,
         "notifications.read" => Scope::NotificationsRead,
         "search.results" => Scope::SearchProvider,
+        "events.subscribe" => return Some(None), // each event name has its own scope
         m => return assistant::METHODS.iter().find(|(n, _)| *n == m).map(|&(_, s)| Some(s)),
     }))
 }
@@ -445,6 +451,8 @@ pub struct Host {
     voice: Option<VoiceView>,
     lock: Lock,
     last_sweep: u64,
+    /// The last data of each event, so a repeat reading is not sent twice.
+    published: HashMap<&'static str, Value>,
     /// The clipboard's plugin view (`clip::ClipHistory::plugin_items`, never a password item), refreshed on every change.
     pub clipboard: Vec<ClipItem>,
     /// The Ctrl+K query the plugins were last asked (`search.query`) and what they answered.
@@ -503,6 +511,7 @@ impl Host {
             voice: None,
             lock: Lock::default(),
             last_sweep: 0,
+            published: HashMap::new(),
             clipboard: vec![],
             search_req: 0,
             search_hits: vec![],
@@ -526,6 +535,7 @@ impl Host {
             stream: Window::default(),
             opens: Window::default(),
             logged_at: None,
+            events: vec![],
         };
         self.conns.insert(conn, c);
     }
@@ -865,6 +875,26 @@ impl Host {
                     let b = self.streams.end(&key).unwrap_or(Batch { key, text: String::new(), truncated: false });
                     out.extend(self.batch_event(b, true));
                 }
+                ok
+            }
+            // Replaces this connection's list; an empty list stops them.
+            "events.subscribe" => {
+                let list = p.get("events").and_then(Value::as_array).ok_or_else(|| bad("events is a list of names".into()))?;
+                let mut events = vec![];
+                for e in list {
+                    let &(name, scope) = EVENTS
+                        .iter()
+                        .find(|(n, _)| Some(*n) == e.as_str())
+                        .ok_or_else(|| bad("unknown event".into()))?;
+                    if !rec.active(scope) {
+                        return Err(fail(code::FORBIDDEN, format!("the '{name}' event needs the '{}' scope", scope.name())));
+                    }
+                    if !events.contains(&name) {
+                        events.push(name);
+                    }
+                }
+                let c = self.conns.get_mut(&conn).ok_or_else(|| fail(code::UNAUTHORIZED, "no such connection"))?;
+                c.events = events;
                 ok
             }
             "lock.signal" => {
@@ -1485,7 +1515,28 @@ impl Host {
         if !f(&mut self.lock) {
             return vec![];
         }
-        vec![Out::Ui(UiEvent::LockChanged(self.lock.state())), Out::Ui(UiEvent::SurfacesChanged)]
+        let mut out = vec![Out::Ui(UiEvent::LockChanged(self.lock.state())), Out::Ui(UiEvent::SurfacesChanged)];
+        out.extend(self.publish("lock", json!({"locked": self.lock.locked()})));
+        out
+    }
+
+    /// A system event to everyone subscribed whose scope is on. Nothing of the owner's (`media`) goes out while locked.
+    pub fn publish(&mut self, name: &'static str, data: Value) -> Vec<Out> {
+        let Some(&(_, scope)) = EVENTS.iter().find(|(n, _)| *n == name) else { return vec![] };
+        if self.published.get(name) == Some(&data) || (name == "media" && self.lock.locked()) {
+            return vec![];
+        }
+        self.published.insert(name, data.clone());
+        let line = notification("event", json!({"name": name, "data": data}));
+        let mut to: Vec<ConnId> = self
+            .conns
+            .iter()
+            .filter(|(_, c)| c.events.contains(&name))
+            .filter(|(_, c)| matches!(&c.phase, Phase::Ready(p) if self.reg.get(p).is_some_and(|r| r.active(scope))))
+            .map(|(k, _)| *k)
+            .collect();
+        to.sort_unstable();
+        to.into_iter().map(|c| Out::Send(c, line.clone())).collect()
     }
 
     fn plugin_ref(&self, id: &str) -> PluginRef {

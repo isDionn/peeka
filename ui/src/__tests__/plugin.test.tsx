@@ -67,6 +67,17 @@ describe("approval risk", () => {
     fireEvent.click(always);
     expect(fakeBridge.log.filter((l) => l.cmd === "approval_answer").at(-1)?.args).toMatchObject({ id: APPROVAL_LOW.id, decision: "always", surface: "card" });
   });
+  it("hidden characters warn; a long command can't be allowed before its end was seen", () => {
+    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockReturnValue(400);
+    const { container } = render(<ApprovalCard a={{ ...APPROVAL_LOW, hiddenChars: true }} />);
+    expect(screen.getByRole("alert").textContent).toContain("Hidden characters");
+    const allow = screen.getByRole("button", { name: "Allow" }) as HTMLButtonElement;
+    expect(allow.disabled).toBe(true);
+    const box = container.querySelector(".code")!;
+    Object.defineProperty(box, "scrollTop", { configurable: true, value: 400 });
+    fireEvent.scroll(box);
+    expect(allow.disabled).toBe(false);
+  });
   it("locked or presenting: no command, no rule text, no 'Always'; Allow / Deny stay", () => {
     const { container } = render(<ApprovalCard a={APPROVAL_LOW} generic />);
     expect(container.textContent).not.toContain("npm run test");

@@ -379,6 +379,101 @@ pub fn read_diff(dir: &Path, sid: &str) -> Option<Edit> {
     serde_json::from_slice(&std::fs::read(&path).ok()?).ok()
 }
 
+/// One step of Claude Code's own task list. `status`: pending, in_progress or completed.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Step {
+    pub id: String,
+    pub text: String,
+    pub status: String,
+}
+
+const STEPS_MAX: usize = 50;
+
+/// The task list after this PostToolUse: `TodoWrite` replaces it, `TaskCreate` adds a step, `TaskUpdate` changes one
+/// (field names: `sdk-tools.d.ts` of the Claude Agent SDK). None = another event or tool, or nothing changed.
+pub fn plan_of(raw: &Value, mut steps: Vec<Step>) -> Option<Vec<Step>> {
+    if raw.get("hook_event_name")?.as_str()? != "PostToolUse" {
+        return None;
+    }
+    let input = raw.get("tool_input")?;
+    let text = |v: &Value| v.as_str().map(|s| s.chars().filter(|c| !c.is_control()).take(120).collect::<String>());
+    let status = |v: &Value| v.as_str().filter(|s| matches!(*s, "pending" | "in_progress" | "completed")).map(str::to_owned);
+    match raw.get("tool_name")?.as_str()? {
+        "TodoWrite" => {
+            steps = input["todos"]
+                .as_array()?
+                .iter()
+                .enumerate()
+                .filter_map(|(i, t)| Some(Step { id: i.to_string(), text: text(&t["content"])?, status: status(&t["status"])? }))
+                .collect();
+        }
+        "TaskCreate" => {
+            let id = text(raw.pointer("/tool_response/task/id")?)?;
+            steps.retain(|s| s.id != id);
+            steps.push(Step { id, text: text(&input["subject"])?, status: "pending".into() });
+        }
+        "TaskUpdate" => {
+            let id = input["taskId"].as_str()?;
+            if input["status"] == "deleted" {
+                steps.retain(|s| s.id != id);
+            } else {
+                let s = steps.iter_mut().find(|s| s.id == id)?;
+                s.status = status(&input["status"]).unwrap_or_else(|| s.status.clone());
+                s.text = text(&input["subject"]).unwrap_or_else(|| s.text.clone());
+            }
+        }
+        _ => return None,
+    }
+    steps.truncate(STEPS_MAX);
+    Some(steps)
+}
+
+/// `<dir>/plans/<sid>.json`: local only, like the diff cache; removed at SessionEnd.
+fn plan_file(dir: &Path, sid: &str) -> Option<std::path::PathBuf> {
+    is_sid(sid).then(|| dir.join("plans").join(format!("{sid}.json")))
+}
+
+pub fn read_plan(dir: &Path, sid: &str) -> Vec<Step> {
+    plan_file(dir, sid).and_then(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+fn write_plan(dir: &Path, sid: &str, raw: &Value) -> Option<()> {
+    let path = plan_file(dir, sid)?;
+    std::fs::create_dir_all(path.parent()?).ok()?;
+    // Each hook is its own process: parallel task calls take turns, or one would overwrite the other's step.
+    let lock = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(path.with_extension("lock")).ok()?;
+    lock.lock().ok()?;
+    let steps = plan_of(raw, read_plan(dir, sid))?;
+    std::fs::write(path, serde_json::to_vec(&steps).ok()?).ok()
+}
+
+/// The session's folder, for "Open folder" and the git branch: kept in `<dir>/cwd/<sid>`, never sent anywhere.
+fn cwd_file(dir: &Path, sid: &str) -> Option<std::path::PathBuf> {
+    is_sid(sid).then(|| dir.join("cwd").join(sid))
+}
+
+pub fn read_cwd(dir: &Path, sid: &str) -> Option<std::path::PathBuf> {
+    let cwd = std::path::PathBuf::from(std::fs::read_to_string(cwd_file(dir, sid)?).ok()?);
+    (cwd.is_absolute() && cwd.is_dir()).then_some(cwd)
+}
+
+/// The checked-out branch of the repository holding `dir` (a short commit id when detached), read from `.git` itself.
+pub fn git_branch(dir: &Path) -> Option<String> {
+    let dot = dir.ancestors().map(|d| d.join(".git")).find(|d| d.exists())?;
+    // a worktree's `.git` is a file: "gitdir: <path>"
+    let git = match std::fs::read_to_string(&dot) {
+        Ok(s) => dot.parent()?.join(s.trim().strip_prefix("gitdir: ")?),
+        Err(_) => dot,
+    };
+    let head = std::fs::read_to_string(git.join("HEAD")).ok()?;
+    let head = head.trim();
+    let name = match head.strip_prefix("ref: refs/heads/") {
+        Some(branch) => branch.to_owned(),
+        None => head.get(..7).filter(|h| h.bytes().all(|b| b.is_ascii_hexdigit()))?.to_owned(),
+    };
+    Some(name.chars().filter(|c| !c.is_control()).take(80).collect())
+}
+
 /// What `peeka.exe --cc-hook <agent>` sends: [`hook_params`], plus `edit: {file, add, del}` for an [`edit_of`] (the diff
 /// itself goes only to `<dir>/<sid>.json`). SessionEnd removes that session's cached diff.
 pub fn hook_line(a: &Agent, raw: &Value, salt: Option<&[u8]>, dir: Option<&Path>) -> Option<Value> {
@@ -388,6 +483,30 @@ pub fn hook_line(a: &Agent, raw: &Value, salt: Option<&[u8]>, dir: Option<&Path>
         if let Some(f) = cache.as_ref().and_then(|(d, s)| diff_file(d, s)) {
             let _ = std::fs::remove_file(f);
         }
+        if let Some(f) = cache.as_ref().and_then(|(d, s)| plan_file(d, s)) {
+            let _ = std::fs::remove_file(f);
+        }
+        if let Some(f) = cache.as_ref().and_then(|(d, s)| cwd_file(d, s)) {
+            let _ = std::fs::remove_file(f);
+        }
+    }
+    let starts = p["kind"] == "session_start" || p["kind"] == "prompt";
+    // sessions that never sent SessionEnd: their task text and folder path go after a day
+    if let Some((d, _)) = cache.as_ref().filter(|_| starts) {
+        for old in ["plans", "cwd"].iter().filter_map(|s| std::fs::read_dir(d.join(s)).ok()).flatten().flatten() {
+            if old.metadata().ok().and_then(|m| m.modified().ok()).and_then(|t| t.elapsed().ok()).is_some_and(|a| a.as_secs() > 86_400) {
+                let _ = std::fs::remove_file(old.path());
+            }
+        }
+    }
+    if let (true, Some((d, s)), Some(cwd)) = (starts, &cache, raw["cwd"].as_str()) {
+        if let Some(f) = cwd_file(d, s) {
+            let _ = std::fs::create_dir_all(d.join("cwd")).and_then(|()| std::fs::write(f, cwd));
+        }
+    }
+    // The task list stays in its local file; the page reads it on demand (`cc_plan`).
+    if let Some((d, s)) = cache.as_ref().filter(|_| a.id == "claude") {
+        let _ = write_plan(d, s, raw);
     }
     // Edit/Write with old_string/new_string is Claude Code's payload; other agents' edits are not read.
     if let Some(e) = edit_of(raw).filter(|_| a.id == "claude") {
@@ -749,6 +868,52 @@ mod tests {
     use crate::test_util::Tmp;
 
     const EXE: &str = r"C:\Program Files\Peeka\peeka.exe";
+
+    #[test]
+    fn the_task_list_follows_claude_codes_task_tools() {
+        let post = |tool: &str, input: Value, out: Value| {
+            json!({"hook_event_name": "PostToolUse", "tool_name": tool, "tool_input": input, "tool_response": out})
+        };
+        let a = plan_of(&post("TaskCreate", json!({"subject": "Read code"}), json!({"task": {"id": "1"}})), vec![]).unwrap();
+        let b = plan_of(&post("TaskUpdate", json!({"taskId": "1", "status": "completed"}), Value::Null), a).unwrap();
+        assert_eq!((b[0].text.as_str(), b[0].status.as_str()), ("Read code", "completed"));
+        assert!(plan_of(&post("TaskUpdate", json!({"taskId": "1", "status": "deleted"}), Value::Null), b.clone()).unwrap().is_empty());
+        let todos = json!({"todos": [{"content": "x", "status": "in_progress", "activeForm": "x"}]});
+        assert_eq!(plan_of(&post("TodoWrite", todos, Value::Null), b.clone()).unwrap().len(), 1);
+        assert!(plan_of(&post("Bash", json!({}), Value::Null), b).is_none());
+    }
+
+    #[test]
+    fn parallel_task_hooks_keep_every_step() {
+        let t = crate::test_util::Tmp::new();
+        std::thread::scope(|s| {
+            for i in 0..20 {
+                let dir = t.path();
+                s.spawn(move || {
+                    let raw = serde_json::json!({ "hook_event_name": "PostToolUse", "tool_name": "TaskCreate",
+                        "tool_input": { "subject": "step" }, "tool_response": { "task": { "id": i.to_string() } } });
+                    write_plan(dir, "0000abcd", &raw).unwrap();
+                });
+            }
+        });
+        assert_eq!(read_plan(t.path(), "0000abcd").len(), 20);
+    }
+
+    #[test]
+    fn git_branch_reads_head_also_through_a_worktree_file() {
+        let t = crate::test_util::Tmp::new();
+        let repo = t.path().join("repo");
+        std::fs::create_dir_all(repo.join(".git")).unwrap();
+        std::fs::create_dir_all(repo.join("src")).unwrap();
+        std::fs::write(repo.join(".git/HEAD"), "ref: refs/heads/feat/x\n").unwrap();
+        assert_eq!(git_branch(&repo.join("src")).as_deref(), Some("feat/x"));
+        let tree = t.path().join("tree");
+        std::fs::create_dir_all(&tree).unwrap();
+        std::fs::write(tree.join(".git"), "gitdir: ../repo/.git\n").unwrap();
+        assert_eq!(git_branch(&tree).as_deref(), Some("feat/x"));
+        std::fs::write(repo.join(".git/HEAD"), "0123456789abcdef\n").unwrap();
+        assert_eq!(git_branch(&repo).as_deref(), Some("0123456"));
+    }
 
     #[test]
     fn the_sanitizer_passes_only_names() {

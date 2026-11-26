@@ -1,5 +1,5 @@
 // Fake back end used outside Tauri: realistic data, in-memory state, the same event path. Used by the preview and tests.
-import type { BtDevice, WifiNetwork, ClaudeChatDone, ClaudeChatState, AgentBridge, Attached, TrayIconX, CalendarNext, Alert, AssistantCounts, BridgeState, PermissionEvent, RecentItem, AlertsView, AllCommands, AllEvents, CallArgs, CommandName, Commands, ClipChange, ClipItem, ClipPlain, ComposerEvent, ConsentAnswer, LockState, MirrorState, MirrorView, Notice, TrayIcon, ShelfItem, TimerState, PrivacyState, RecapWeek, ConsentRequest, ModuleEntry, PluginCommands, PluginInfo, SurfacesView, Media, MonitorInfo, PinnedApp, SearchResult, Settings, Status, Audio, AudioSession, SysmonTick, VolumeOsd, LockKey, WindowInfo } from "./bridge";
+import type { CcStep, BtDevice, WifiNetwork, ClaudeChatDone, ClaudeChatState, AgentBridge, Attached, TrayIconX, CalendarNext, Alert, AssistantCounts, BridgeState, PermissionEvent, RecentItem, AlertsView, AllCommands, AllEvents, CallArgs, CommandName, Commands, ClipChange, ClipItem, ClipPlain, ComposerEvent, ConsentAnswer, LockState, MirrorState, MirrorView, Notice, TrayIcon, ShelfItem, TimerState, PrivacyState, RecapWeek, ConsentRequest, ModuleEntry, PluginCommands, PluginInfo, SurfacesView, Media, MonitorInfo, PinnedApp, SearchResult, Settings, Status, Audio, AudioSession, SysmonTick, VolumeOsd, LockKey, WindowInfo } from "./bridge";
 import { APP_NAMES, iconOf } from "./fakeIcons";
 import { EMPTY_SURFACES, MODULES, PLUGINS } from "./plugin.fixtures";
 import { BRAND } from "./brand";
@@ -35,13 +35,13 @@ const TRACKS = [
 
 type W4Names = "search_index_state" | "search_open" | "search_ask" | "clip_list" | "clip_copy" | "clipboard_write" | "clip_pin" | "clip_delete" | "clip_clear" | "clip_reveal" | "clip_share" | "clip_edit" | "clip_drag" | "clip_visible" | "lock_state" | "lock_now" | "lock_release";
 type W5Names = "window_preview" | "share_open" | "shelf_list" | "shelf_ask" | "shelf_add" | "shelf_open" | "shelf_locate" | "shelf_pin" | "shelf_remove" | "shelf_copy_files" | "shelf_share" | "shelf_show_in_folder" | "shelf_zip" | "shelf_drag" | "timer_get" | "timer_start" | "timer_control" | "privacy_get" | "tray_open" | "tray_menu" | "mirror_state" | "mirror_enable" | "mirror_disable" | "mirror_list" | "mirror_dismiss" | "mirror_open_app" | "mirror_ask";
-type W7Names = "recent_files" | "open_recent" | "app_recent" | "app_recent_open" | "set_start_items" | "app_show_in_folder" | "launch_app_admin" | "open_start_menu" | "open_calendar" | "quit_app" | "island_hide" | "island_hidden" | "tray_icons" | "assistant_counts" | "assistant_open" | "calendar_next" | "claude_bridge_state" | "claude_bridge_install" | "claude_bridge_remove" | "agent_bridges" | "agent_bridge_install" | "agent_bridge_remove" | "agent_bridge_preview" | "permission_history" | "first_connect_get" | "first_connect_ack" | "shelf_suggest" | "shelf_memory" | "assistant_start" | "composer_kinds" | "composer_scan" | "composer_attach_file" | "window_pick" | "cc_focus_terminal" | "cc_send" | "cc_diff" | "cc_diff_open" | "open_task_manager" | "focus_strip" | "focus_island" | "typing_focus" | "agent_usage";
+type W7Names = "recent_files" | "open_recent" | "app_recent" | "app_recent_open" | "set_start_items" | "app_show_in_folder" | "launch_app_admin" | "open_start_menu" | "open_calendar" | "quit_app" | "island_hide" | "island_hidden" | "tray_icons" | "assistant_counts" | "assistant_open" | "calendar_next" | "claude_bridge_state" | "claude_bridge_install" | "claude_bridge_remove" | "agent_bridges" | "agent_bridge_install" | "agent_bridge_remove" | "agent_bridge_preview" | "permission_history" | "first_connect_get" | "first_connect_ack" | "shelf_suggest" | "shelf_memory" | "assistant_start" | "composer_kinds" | "composer_scan" | "composer_attach_file" | "window_pick" | "cc_focus_terminal" | "cc_send" | "cc_diff" | "cc_diff_open" | "cc_plan" | "cc_stop" | "cc_info" | "cc_open_folder" | "cc_focus" | "open_task_manager" | "focus_strip" | "focus_island" | "typing_focus" | "agent_usage";
 /** Peeka Phase C: clipboard, download and copy-code commands; Settings > About demo restart. */
 /** The Modules card's Claude chat. */
 type W9Names = "claude_chat_state" | "claude_chat_send" | "claude_chat_stop" | "claude_chat_new";
 /** Wi-Fi / Bluetooth long-press pickers (same sample data as Rust demo mode). */
 type W10Names = "wifi_networks" | "wifi_connect" | "bt_devices" | "bt_set";
-type W8Names = "save_diagnostics" | "diagnostics_open_folder" | "demo_restart" | "notif_copy_code" | "clip_open" | "clip_to_shelf" | "clip_preview" | "clip_ocr" | "clip_paste_plain" | "download_open" | "download_show_in_folder" | "update_open" | "update_dismiss";
+type W8Names = "settings_backup" | "settings_restore" | "settings_reset" | "save_diagnostics" | "diagnostics_open_folder" | "health_check" | "command_list" | "command_run" | "command_edit" | "health_fix" | "demo_restart" | "notif_copy_code" | "clip_open" | "clip_to_shelf" | "clip_preview" | "clip_ocr" | "clip_paste_plain" | "download_open" | "download_show_in_folder" | "update_info" | "update_open" | "update_dismiss" | "plugin_catalog" | "plugin_catalog_open";
 const svg = (inner: string) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`);
 const GLYPH = {
   bluetooth: svg('<path d="m7 7 10 10-5 5V2l5 5L7 17"/>'),
@@ -71,9 +71,9 @@ const BT0: BtDevice[] = [
   { id: "demo-bt-keys", name: "MX Keys", kind: "input", battery: 45, connected: true },
   { id: "demo-bt-phone", name: "Pixel 8", kind: "phone", battery: 62, connected: false },
 ];
-const AGENT_USAGE: { agent: string; windows: { usedPercent: number; windowMinutes: number; resetsAt?: number; resetsInSeconds?: number }[] }[] = [
+const AGENT_USAGE: { agent: string; contextPercent?: number; windows: { usedPercent: number; windowMinutes: number; resetsAt?: number; resetsInSeconds?: number }[] }[] = [
   { agent: "codex", windows: [{ usedPercent: 84, windowMinutes: 300, resetsInSeconds: 9_000 }, { usedPercent: 32, windowMinutes: 10_080, resetsInSeconds: 259_200 }] },
-  { agent: "claude", windows: [{ usedPercent: 42, windowMinutes: 300, resetsInSeconds: 7_200 }, { usedPercent: 18, windowMinutes: 10_080, resetsInSeconds: 345_600 }] },
+  { agent: "claude", contextPercent: 38, windows: [{ usedPercent: 42, windowMinutes: 300, resetsInSeconds: 7_200 }, { usedPercent: 18, windowMinutes: 10_080, resetsInSeconds: 345_600 }] },
 ];
 const TRAY: TrayIcon[] = [
   { id: "exe:c:/apps/discord.exe", name: "Discord", exe: "C:/apps/Discord.exe", promoted: true, icon: "" },
@@ -86,6 +86,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
   const hasBattery = opts.battery ?? true;
   let pins: string[] = [];
   let windows: WindowInfo[] = [];
+  let newer: string | null = null; // the release `update_info` reports
   let status: Status;
   let audio: Audio;
   let mixer: AudioSession[];
@@ -108,6 +109,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
   let calendar: CalendarNext = structuredClone(DEFAULT_CALENDAR);
   let bridgeState: BridgeState = { installed: true, healthy: true, lastEventAgoS: 120 };
   let agentUsage = structuredClone(AGENT_USAGE);
+  let ccPlan: CcStep[] = [];
   const AGENTS0: AgentBridge[] = [
     { id: "codex", name: "Codex CLI", file: "~\\.codex\\hooks.json", present: true, installed: false, healthy: false, lastEventAgoS: null },
     { id: "cursor", name: "Cursor", file: "~\\.cursor\\hooks.json", present: false, installed: false, healthy: false, lastEventAgoS: null },
@@ -129,7 +131,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     status = {
       volume: 64, muted: false, brightness: 80,
       wifi: { on: true, name: "Home-5G" }, bluetooth: { on: true, name: "Buds Pro" }, dnd: false,
-      dndUntil: null, network: "internet",
+      dndUntil: null, network: "internet", keepAwake: false, darkMode: true, powerMode: "balanced",
       battery: hasBattery ? { percent: 78, charging: false, plugged: false, remaining: "3h 10m" } : null,
     };
     audio = { micMuted: false, outputs: [
@@ -169,17 +171,17 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       plain("c10", "text", 60, { text: "#3A7BFF", hint: "color" }),
       plain("c11", "text", 180, { text: "git switch -c feature/notch", hint: "command" }),
     ];
-    lock = { locked: false, reason: null }; agentUsage = structuredClone(AGENT_USAGE);
+    lock = { locked: false, reason: null }; agentUsage = structuredClone(AGENT_USAGE); ccPlan = [];
     hidden = false; firstConnect = false; recap = null; calendar = structuredClone(DEFAULT_CALENDAR); bridgeState = { installed: true, healthy: true, lastEventAgoS: 120 };
     settings = {
-      autostart: true, taskbarHide: "full", clipHistory: true, clipMedia: true, clipPasswordMin: 60,
-      secondaryStrips: true, islandOnly: false, captureVolumeKeys: true, alertsApi: false, mascotPranks: true, celebrate: true, watchDownloads: true, updateCheck: true, screenTint: true, colorIcons: false,
+      autostart: true, taskbarHide: "full", clipHistory: true, clipMedia: true, clipPasswordMin: 60, clipHello: false, clipClearSecs: 0,
+      secondaryStrips: true, islandOnly: false, captureVolumeKeys: true, alertsApi: false, mascotPranks: true, celebrate: true, watchDownloads: true, updateCheck: true, screenTint: true, colorIcons: false, hideFromCapture: false,
       calmMotion: false,
       stripMode: "fixed",
       mutedApps: [],
       trayHidden: [], stripSize: "normal", iconSize: "normal", islandSize: "normal", islandClickOpen: false, islandHoverMs: 120, cpuAlertPercent: 95,
       stripHideApps: [],
-      shortcuts: { search: "Ctrl+K", ask: "Ctrl+Space", focus_island: "Ctrl+Shift+Enter", hide_island: "Ctrl+Shift+A", emergency: "Ctrl+Alt+Shift+T" },
+      shortcuts: { search: "Ctrl+K", ask: "Ctrl+Space", focus_island: "Ctrl+Shift+Enter", hide_island: "Ctrl+Shift+A", next_session: "Ctrl+Alt+Shift+N", emergency: "Ctrl+Alt+Shift+T" },
       shortcutExceptions: EXCEPTION_APPS.map((appId) => ({ ...ref(appId), name: APP_NAMES[appId] ?? EXCEPTION_NAMES[appId] ?? appId, keys: appId === "vscode" ? "Ctrl+K, Ctrl+Space" : "Ctrl+K" })),
     };
   };
@@ -244,6 +246,11 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       emit("status_changed", status);
     },
     set_dnd: ({ on }) => { status = { ...status, dnd: on }; emit("status_changed", status); },
+    monitor_brightness_list: () => [{ index: 0, value: 40 }],
+    set_monitor_brightness: (a) => { log.push({ cmd: "set_monitor_brightness", args: a }); },
+    set_dark_mode: ({ on }) => { status = { ...status, darkMode: on }; emit("status_changed", status); },
+    set_power_mode: ({ mode }) => { status = { ...status, powerMode: mode }; emit("status_changed", status); },
+    set_keep_awake: ({ on }) => { status = { ...status, keepAwake: on }; emit("status_changed", status); },
     open_windows_settings: () => undefined,
     open_tray: () => structuredClone(TRAY),
     power: () => undefined,
@@ -381,6 +388,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
   const shelfAct = (cmd: string, args: unknown, ids: string[]) => { if (lock.locked || !ids.length || !ids.every((id) => shelf.some((x) => x.id === id))) deny(); log.push({ cmd, args }); };
   let timer: TimerState | null = null;
   let privacy: PrivacyState = { mic: [], camera: [], screen: false };
+  let health: string[] = [];
   let mirror: MirrorState = { registered: false, access: "unknown", history: true, enabled: false, on: false, blocker: null };
   let notices: Notice[] = [];
   let scanDenied = false;
@@ -508,7 +516,15 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
   const w8: { [K in W8Names]: (a: Commands[K]["args"]) => Commands[K]["ret"] } = {
     // The real app restarts; the fake just flips the mode so the preview shows the other state.
     save_diagnostics: () => { log.push({ cmd: "save_diagnostics", args: undefined }); const name = "peeka-diag-2026-10-26_12-00-00.txt"; emit("diagnostics_saved", name); return name; },
+    command_list: () => ["My IP address"],
+    command_run: ({ index, name }) => { log.push({ cmd: "command_run", args: { index, name } }); return { ok: true, output: "IPv4 Address: 192.168.1.2" }; },
+    command_edit: () => { log.push({ cmd: "command_edit", args: undefined }); },
+    health_check: () => structuredClone(health),
+    health_fix: ({ id }) => { log.push({ cmd: "health_fix", args: { id } }); health = health.filter((h) => h !== id); return { ok: true }; },
     diagnostics_open_folder: () => { log.push({ cmd: "diagnostics_open_folder", args: undefined }); },
+    settings_backup: () => { log.push({ cmd: "settings_backup", args: undefined }); return "peeka-settings-2026-10-26_12-00-00.json"; },
+    settings_restore: () => { log.push({ cmd: "settings_restore", args: undefined }); },
+    settings_reset: () => { log.push({ cmd: "settings_reset", args: undefined }); },
     demo_restart: (a) => { log.push({ cmd: "demo_restart", args: a }); settings = { ...settings, demo: a.on }; emit("settings_changed", structuredClone(settings)); },
     notif_copy_code: (a) => { if (lock.locked) throw "denied"; if (!notices.some((n) => n.id === a.id && n.hasCode)) throw "missing"; log.push({ cmd: "notif_copy_code", args: a }); },
     clip_open: (a) => { const c = find(a.id); if (!c || lock.locked || c.kind === "password") throw "denied"; if (c.kind === "text") throw "invalid"; log.push({ cmd: "clip_open", args: a }); },
@@ -519,7 +535,10 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     clip_ocr: (a) => { const c = find(a.id); if (!c || lock.locked || c.kind === "password") throw "denied"; if (c.kind !== "image") throw "invalid"; log.push({ cmd: "clip_ocr", args: a }); return !/blank/i.test(c.source ?? ""); },
     download_open: (a) => { if (lock.locked) throw "denied"; if (/\.(exe|bat|cmd|ps1|lnk|msi)$/i.test(downloads.get(a.id) ?? "")) throw "denied"; if (!downloads.has(a.id)) throw "missing"; log.push({ cmd: "download_open", args: a }); },
     update_open: () => { if (lock.locked) throw "denied"; log.push({ cmd: "update_open", args: undefined }); },
-    update_dismiss: () => { log.push({ cmd: "update_dismiss", args: undefined }); },
+    update_info: () => (newer ? { version: newer, notes: "Sample notes:\n- Something new" } : null),
+    update_dismiss: () => { log.push({ cmd: "update_dismiss", args: undefined }); newer = null; emit("update_available", ""); },
+    plugin_catalog: () => { if (lock.locked) throw "denied"; log.push({ cmd: "plugin_catalog", args: undefined }); return [{ id: "com.example.weather", name: "Weather", publisher: "Example", description: "Current weather on the Modules card.", scopes: ["card.module"] }]; },
+    plugin_catalog_open: (a) => { if (lock.locked) throw "denied"; log.push({ cmd: "plugin_catalog_open", args: a }); },
     download_show_in_folder: (a) => { if (lock.locked) throw "denied"; if (!downloads.has(a.id)) throw "missing"; log.push({ cmd: "download_show_in_folder", args: a }); },
   };
 
@@ -578,6 +597,11 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     composer_attach_file: () => ({ kind: "file", label: "q3-report.xlsx" }),
     cc_diff: (a) => { if (lock.locked) throw "denied"; if (a.sid === "none") throw "missing"; return { file: "src/lib/notes.ts", add: 2, del: 1, lines: [" export const ccLimit = (on: boolean) =>", "-  on;", "+  on && !resumed;", "+// resumes on the next stop"], more: 0 }; },
     cc_send: (a) => { if (lock.locked) throw "denied"; if (a.sid === "none") throw "unknown"; log.push({ cmd: "cc_send", args: a }); },
+    cc_plan: (a) => { if (lock.locked) throw "denied"; return a.sid === "none" ? [] : structuredClone(ccPlan); },
+    cc_focus: (a) => { if (lock.locked) throw "denied"; log.push({ cmd: "cc_focus", args: a }); },
+    cc_stop: (a) => { if (lock.locked) throw "denied"; log.push({ cmd: "cc_stop", args: a }); },
+    cc_info: (a) => { if (lock.locked) throw "denied"; if (a.sid === "none") throw "missing"; return { branch: "main" }; },
+    cc_open_folder: (a) => { if (lock.locked) throw "denied"; log.push({ cmd: "cc_open_folder", args: a }); },
     cc_diff_open: (a) => { if (lock.locked) throw "denied"; log.push({ cmd: "cc_diff_open", args: a }); },
   };
 
@@ -592,7 +616,8 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       return () => { set.delete(cb as never); };
     },
     now: () => fixed ?? new Date(),
-    reset: () => { reset(); audioRefuse = false; wifiNets = structuredClone(WIFI0); btDevs = structuredClone(BT0); filesIndex = true; scanDenied = false; picked = null; surfaces = EMPTY_SURFACES; consent = null; shelf = []; timer = null; privacy = { mic: [], camera: [], screen: false }; previewDelay = 0; mirror = { registered: false, access: "unknown", history: true, enabled: false, on: false, blocker: null }; notices = []; quiet = false; agents = structuredClone(AGENTS0); plugins = structuredClone(PLUGINS); modules = structuredClone(MODULES); log.length = 0; turn = 0; answer = null; pageReq = 0; if (chatTimer) clearInterval(chatTimer); chatTimer = null; chatState = { available: true, version: "2.1.290", signedIn: true, busy: false }; chatError = null; chatHistory = 0; },
+    setHealth: (ids: string[]) => { health = ids; },
+    reset: () => { reset(); health = []; audioRefuse = false; wifiNets = structuredClone(WIFI0); btDevs = structuredClone(BT0); filesIndex = true; scanDenied = false; picked = null; surfaces = EMPTY_SURFACES; consent = null; shelf = []; timer = null; privacy = { mic: [], camera: [], screen: false }; previewDelay = 0; mirror = { registered: false, access: "unknown", history: true, enabled: false, on: false, blocker: null }; notices = []; quiet = false; agents = structuredClone(AGENTS0); plugins = structuredClone(PLUGINS); modules = structuredClone(MODULES); log.length = 0; turn = 0; answer = null; pageReq = 0; if (chatTimer) clearInterval(chatTimer); chatTimer = null; chatState = { available: true, version: "2.1.290", signedIn: true, busy: false }; chatError = null; chatHistory = 0; },
     /** Test and preview hooks: trigger by hand what Rust would do. */
     emit,
     /** Fidelity 3: the main assistant's bridge state and the "first connection" card. */
@@ -633,6 +658,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     /** The next mascot press is a drag that ends on a window (`window_pick` result once; default null = a plain click). */
     setWindowPick: (r: Attached[] | null) => { picked = r; },
     setPlugins: (list: PluginInfo[]) => { plugins = structuredClone(list); emit("plugins_changed", null); },
+    setCcPlan: (steps: CcStep[]) => { ccPlan = structuredClone(steps); },
     setAgentUsage: (list: typeof agentUsage) => { agentUsage = structuredClone(list); },
     /** Wave 5 hooks: trigger Rust's timer, shelf and privacy events by hand; `previewDelay` mimics preview load time. */
     /** Fidelity hook: change status fields (quiet, end time) by hand. */
@@ -649,7 +675,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     pushNotice: (n: Partial<Notice> & { id: string; app: string; title: string }) => { notices = [...notices.filter((x) => x.id !== n.id), { body: null, tile: "", tileMono: true, ripple: false, openLabel: "Open app", canOpen: true, at: nowMs(), hasCode: false, ...n }]; mirrorEmit(); },
     /** Preview/test: a download finished (`download_done`). */
     /** Preview/test: a newer release was found (`update_available`). */
-    pushUpdate: (version: string) => emit("update_available", version),
+    pushUpdate: (version: string) => { newer = version; emit("update_available", version); },
     pushDownload: (d: { id: string; name: string; size: number }) => { downloads.set(d.id, d.name); emit("download_done", d); },
     setMirrorQuiet: (q: boolean) => { quiet = q; mirrorEmit(); },
     setPreviewDelay: (ms: number) => { previewDelay = ms; },

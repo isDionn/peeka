@@ -13,6 +13,7 @@
 //! Heavy commands (icons, Start Menu scan, WinRT, DDC/CI) are `async`: they run off the main thread.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -20,6 +21,7 @@ use notch_core::apps::{self, AppItem, Hit, ListedApp};
 use notch_core::clickthrough::{sanitize, CssRect};
 pub use notch_core::cmd::CmdError;
 use notch_core::cmd::{self, Route};
+use notch_core::plugins::catalog;
 use notch_core::ports::{AppControl, Desktop};
 use notch_core::settings::{self, HideMode, UiPatch, UiSettings};
 use notch_core::status::Status;
@@ -28,7 +30,9 @@ use notch_win::power::PowerAction;
 use notch_win::radios::{Kind, RadioError};
 use notch_win::Win32Desktop;
 use serde::Serialize;
+use notch_core::shortcuts::ShortcutId;
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
 use crate::app::Notch;
 
@@ -228,7 +232,46 @@ pub fn status(n: &Notch) -> Status {
     let mut s = notch_win::status::read();
     s.dnd = n.settings.lock().dnd;
     s.brightness = *n.brightness.lock();
+    s.keep_awake = KEEP_AWAKE.load(Ordering::SeqCst);
+    s.dark_mode = notch_win::quick::dark_mode();
+    s.power_mode = notch_win::quick::power_mode();
     s
+}
+
+/// This run only: never saved, so a restart is always back to Windows's own sleep timers.
+static KEEP_AWAKE: AtomicBool = AtomicBool::new(false);
+
+#[tauri::command]
+pub fn set_keep_awake(app: AppHandle, n: State<'_, Notch>, on: bool) -> Res<()> {
+    // on the main thread: the request lives as long as the thread that made it
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        let _ = tx.send(notch_win::power::keep_awake(on));
+    })
+    .map_err(|_| CmdError::Refused)?;
+    // a sync command may itself be on the main thread, where the closure has already run
+    if !rx.recv_timeout(Duration::from_secs(1)).unwrap_or(false) {
+        emit_status(&app, &n);
+        return Err(CmdError::Refused);
+    }
+    KEEP_AWAKE.store(on, Ordering::SeqCst);
+    emit_status(&app, &n);
+    Ok(())
+}
+
+/// async: the theme broadcast waits for other windows.
+#[tauri::command]
+pub async fn set_dark_mode(app: AppHandle, n: State<'_, Notch>, on: bool) -> Res<()> {
+    let ok = notch_win::quick::set_dark_mode(on);
+    emit_status(&app, &n);
+    ok.then_some(()).ok_or(CmdError::Refused)
+}
+
+#[tauri::command]
+pub fn set_power_mode(app: AppHandle, n: State<'_, Notch>, mode: notch_core::status::PowerMode) -> Res<()> {
+    let ok = notch_win::quick::set_power_mode(mode);
+    emit_status(&app, &n);
+    ok.then_some(()).ok_or(CmdError::Refused)
 }
 
 fn emit_status(app: &AppHandle, n: &Notch) {
@@ -881,13 +924,172 @@ pub fn quit(app: AppHandle) {
 /// the guard does not relaunch the old mode). Nothing is spawned = nothing quits.
 #[tauri::command]
 pub fn demo_restart(app: AppHandle, on: bool) -> Res<()> {
-    let args = notch_core::supervise::restart_args(on, std::process::id());
+    restart(&app, on)
+}
+
+fn restart(app: &AppHandle, demo: bool) -> Res<()> {
+    let args = notch_core::supervise::restart_args(demo, std::process::id());
     notch_win::taskbar::spawn_self(&args.iter().map(String::as_str).collect::<Vec<_>>()).map_err(|error| {
-        crate::app::notice(&app, &format!("Could not restart Peeka: {error}"));
+        crate::app::notice(app, &format!("Could not restart Peeka: {error}"));
         CmdError::Io
     })?;
     app.exit(0);
     Ok(())
+}
+
+/// Settings › About "Back up": one JSON file in Downloads, shown in its folder. Nothing is sent.
+#[tauri::command]
+pub fn settings_backup(n: State<'_, Notch>) -> Res<String> {
+    not_in_demo()?;
+    let name = format!("peeka-settings-{}.json", notch_win::diagnostics::local_stamp().0);
+    let path = notch_win::downloads::folder().ok_or(CmdError::Io)?.join(&name);
+    settings::save(&path, &n.settings.lock()).map_err(|_| CmdError::Io)?;
+    notch_win::downloads::show_in_folder(&path);
+    Ok(name)
+}
+
+/// Peeka applies every setting at start, so a replaced file takes a restart. The one it replaces stays as
+/// `settings.json.bak`.
+fn replace_settings(app: &AppHandle, n: &Notch, mut next: notch_core::settings::Settings) -> Res<()> {
+    next.clip_hello |= n.settings.lock().clip_hello; // a reset or a restored file never drops the password check
+    let old = settings::settings_path(&n.data_dir);
+    if old.exists() {
+        std::fs::copy(&old, old.with_extension("json.bak")).map_err(|_| CmdError::Io)?;
+    }
+    n.save(&next).map_err(|_| CmdError::Io)?;
+    *n.settings.lock() = next;
+    restart(app, false)
+}
+
+/// Settings › About "Restore": Windows's Open dialog; cancel changes nothing.
+#[tauri::command]
+pub fn settings_restore(app: AppHandle, n: State<'_, Notch>) -> Res<()> {
+    not_in_demo()?;
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    let Some(path) = notch_win::picker::open_file(island_hwnd(&app)?) else { return Ok(()) };
+    let small = std::fs::metadata(&path).is_ok_and(|m| m.len() <= 1 << 20);
+    let next = small.then(|| std::fs::read(&path).ok()).flatten().and_then(|b| settings::import(&b)).ok_or(CmdError::Invalid)?;
+    replace_settings(&app, &n, next)
+}
+
+/// Settings › About "Reset": back to the first-run settings. Agent hooks, plugins and clipboard history are not touched.
+#[tauri::command]
+pub fn settings_reset(app: AppHandle, n: State<'_, Notch>) -> Res<()> {
+    not_in_demo()?;
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    replace_settings(&app, &n, Default::default())
+}
+
+/// Settings > Check-up: what Rust can see is broken. Ids: `shortcut:<id>` (not held), `autostart`, `autostart_disabled`.
+#[tauri::command]
+pub fn health_check(app: AppHandle, n: State<'_, Notch>) -> Res<Vec<String>> {
+    let s = n.settings.lock().clone();
+    let gs = app.global_shortcut();
+    let held = |keys: &str| crate::app::shortcut_of(keys).is_some_and(|k| gs.is_registered(k));
+    let mut out = vec![];
+    for k in &s.shortcuts {
+        // Island only lets go of search on purpose; the emergency key has a spare.
+        let skipped = s.island_only && k.id == ShortcutId::Search;
+        let spare = k.id == ShortcutId::Emergency && held(notch_core::shortcuts::EMERGENCY_SPARE);
+        // let go of on purpose: an excepted app is in front
+        let gated = n.gate.lock().is_released(k.id);
+        if !skipped && !spare && !gated && !held(&k.keys) {
+            if let Ok(serde_json::Value::String(id)) = serde_json::to_value(k.id) {
+                out.push(format!("shortcut:{id}"));
+            }
+        }
+    }
+    if s.autostart && !cfg!(debug_assertions) && !crate::app::demo() {
+        out.extend(notch_win::autostart::problem().map(String::from));
+    }
+    Ok(out)
+}
+
+/// "Fix" on a Check-up row: take the shortcut again, or write the start-with-Windows entry again.
+#[tauri::command]
+pub fn health_fix(app: AppHandle, n: State<'_, Notch>, id: String) -> Res<SaveResult> {
+    let result = if id == "autostart" && !cfg!(debug_assertions) && !crate::app::demo() {
+        notch_win::autostart::set(true).map_err(|_| "Could not change the start-with-Windows setting.".to_string())
+    } else {
+        let keys = id.strip_prefix("shortcut:").and_then(|id| {
+            let id: ShortcutId = serde_json::from_value(id.into()).ok()?;
+            n.settings.lock().shortcuts.iter().find(|k| k.id == id).map(|k| k.keys.clone())
+        });
+        let Some(keys) = keys else { return Err(CmdError::Unknown) };
+        match crate::app::shortcut_problem(&keys) {
+            Some(why) => Err(why),
+            None => crate::app::shortcut_of(&keys)
+                .is_some_and(|k| app.global_shortcut().register(k).is_ok())
+                .then_some(())
+                .ok_or_else(|| format!("{keys} is already used by another app.")),
+        }
+    };
+    Ok(SaveResult { ok: result.is_ok(), error: result.err() })
+}
+
+fn command_book(n: &Notch) -> Vec<(String, String)> {
+    std::fs::read_to_string(n.data_dir.join(notch_core::commandbook::FILE)).map(|t| notch_core::commandbook::parse(&t)).unwrap_or_default()
+}
+
+/// The Commands card: the saved names, never the command lines.
+#[tauri::command]
+pub fn command_list(n: State<'_, Notch>) -> Res<Vec<String>> {
+    Ok(command_book(&n).into_iter().map(|c| c.0).collect())
+}
+
+#[derive(Serialize)]
+pub struct CommandRun {
+    ok: bool,
+    output: String,
+}
+
+/// "Run" on a row: the file is read again, and the row must still carry the name the page showed.
+#[tauri::command]
+pub async fn command_run(app: AppHandle, n: State<'_, Notch>, index: usize, name: String) -> Res<CommandRun> {
+    cmd::unlocked(crate::privacy::closed(&app))?; // not while locked, presenting or sharing
+    let line = command_book(&n).into_iter().nth(index).filter(|c| c.0 == name).ok_or(CmdError::Unknown)?.1;
+    if crate::app::demo() {
+        return Err(CmdError::Refused);
+    }
+    let out = n.data_dir.join("command-output.txt");
+    let dir = std::env::var_os("USERPROFILE").map(PathBuf::from).ok_or(CmdError::Refused)?;
+    // shortcut: one output file, so two runs at once share it; the card allows one at a time.
+    let ran = tauri::async_runtime::spawn_blocking(move || notch_win::runner::run(&line, &dir, &out, Duration::from_secs(30)))
+        .await
+        .map_err(|_| CmdError::Refused)?
+        .map_err(|_| CmdError::Refused)?;
+    Ok(CommandRun { ok: ran.ok, output: ran.output })
+}
+
+/// "Edit list": the file (written with an example the first time) in Notepad.
+#[tauri::command]
+pub fn command_edit(n: State<'_, Notch>) -> Res<()> {
+    let path = n.data_dir.join(notch_core::commandbook::FILE);
+    if !path.exists() {
+        std::fs::write(&path, notch_core::commandbook::TEMPLATE).map_err(|_| CmdError::Refused)?;
+    }
+    let notepad = notch_win::system_exe("notepad.exe").ok_or(CmdError::Refused)?;
+    std::process::Command::new(notepad).arg(path).spawn().map(|_| ()).map_err(|_| CmdError::Refused)
+}
+
+#[derive(Serialize)]
+pub struct ExtBrightness {
+    index: usize,
+    value: u8,
+}
+
+/// The monitors other than the primary that answer DDC/CI (asked when the Status panel opens: ~50 ms each).
+#[tauri::command]
+pub async fn monitor_brightness_list() -> Res<Vec<ExtBrightness>> {
+    Ok(notch_win::brightness::read_others().into_iter().map(|(index, value)| ExtBrightness { index, value }).collect())
+}
+
+#[tauri::command]
+pub async fn set_monitor_brightness(index: usize, value: u8) -> Res<()> {
+    if value > 100 {
+        return Err(CmdError::Invalid);
+    }
+    notch_win::brightness::set_other(index, value).then_some(()).ok_or(CmdError::Refused)
 }
 
 #[tauri::command]
@@ -907,6 +1109,16 @@ pub async fn set_settings(app: AppHandle, n: State<'_, Notch>, patch: UiPatch) -
         Ok(s) => s,
         Err(e) => return fail(e),
     };
+    if next.clip_hello != old.clip_hello {
+        use notch_win::hello::Consent;
+        // On: proves Hello works here. Off: only the owner of the PC; without Hello there is nothing left to ask.
+        match hello(&app, "Confirm the password protection change in Peeka").await? {
+            Consent::Ok => {}
+            Consent::Unavailable if !next.clip_hello => {}
+            Consent::Unavailable => return fail("Set up Windows Hello in Windows Settings first.".into()),
+            Consent::Denied => return fail("Windows Hello did not confirm it was you.".into()),
+        }
+    }
     if next.shortcuts != old.shortcuts {
         if let Err(e) = crate::app::rebind(&app, &old.shortcuts, &next.shortcuts) {
             return fail(e);
@@ -944,7 +1156,11 @@ pub async fn set_settings(app: AppHandle, n: State<'_, Notch>, patch: UiPatch) -
     let clip = (next.clip_config() != old.clip_config()).then(|| next.clip_config());
     let (keys, http) = (next.capture_volume_keys, next.alerts_api);
     let island_only = next.island_only;
+    let capture_changed = next.hide_from_capture != old.hide_from_capture;
     *n.settings.lock() = next;
+    if capture_changed {
+        crate::app::apply_capture(&app);
+    }
     if keys != old.capture_volume_keys {
         if keys {
             crate::live::keys_start(&app);
@@ -1445,10 +1661,16 @@ pub fn clip_list(app: AppHandle) -> Res<Vec<ItemView>> {
 /// history / cloud / monitors" formats.
 #[tauri::command]
 pub async fn clip_copy(app: AppHandle, id: String) -> Res<()> {
+    ask_for_password(&app, &id).await?;
     let locked = crate::plugins::locked(&app);
-    let payload = clip_history(&app)?.clip_history.lock().payload(&id, locked, &notch_win::dpapi::Dpapi)?;
-    if !notch_win::clipboard::write(&payload) {
-        return Err(CmdError::Refused);
+    let (payload, secret) = {
+        let state = clip_history(&app)?;
+        let history = state.clip_history.lock();
+        (history.payload(&id, locked, &notch_win::dpapi::Dpapi)?, history.is_password(&id))
+    };
+    let seq = notch_win::clipboard::write_seq(&payload).ok_or(CmdError::Refused)?;
+    if secret {
+        crate::clip_history::arm_clear(&app, seq); // Peeka's own copy-back of a password too
     }
     drop(payload); // a password's plaintext is zeroed here
     let change = clip_history(&app)?.clip_history.lock().bump(&id, crate::live::now_ms());
@@ -1466,6 +1688,7 @@ pub fn clipboard_write(text: String) -> Res<()> {
 /// The Windows helper snapshots and restores the user's clipboard around the target app's Ctrl+V.
 #[tauri::command]
 pub async fn clip_paste_plain(app: AppHandle, id: String) -> Res<()> {
+    ask_for_password(&app, &id).await?;
     let locked = crate::plugins::locked(&app);
     let payload = clip_history(&app)?.clip_history.lock().payload(&id, locked, &notch_win::dpapi::Dpapi)?;
     let notch_core::clip::Payload::Text(text) = payload else { return Err(CmdError::Invalid) };
@@ -1496,6 +1719,25 @@ pub fn clip_clear(app: AppHandle, passwords: Option<bool>) -> Res<()> {
     Ok(())
 }
 
+/// The Windows Hello dialog over the island window.
+async fn hello(app: &AppHandle, message: &'static str) -> Res<notch_win::hello::Consent> {
+    let hwnd = island_hwnd(app)?;
+    tauri::async_runtime::spawn_blocking(move || notch_win::hello::verify(hwnd, message)).await.map_err(|_| CmdError::Io)
+}
+
+/// "Windows Hello for passwords": every path that opens a password item's value comes through here first. A locked
+/// Peeka is refused by the caller without a prompt.
+async fn ask_for_password(app: &AppHandle, id: &str) -> Res<()> {
+    let on = app.state::<Notch>().settings.lock().clip_hello;
+    if !on || crate::plugins::locked(app) || !clip_history(app)?.clip_history.lock().is_password(id) {
+        return Ok(());
+    }
+    match hello(app, "Peeka wants to use a stored password").await? {
+        notch_win::hello::Consent::Ok => Ok(()),
+        _ => Err(CmdError::Denied),
+    }
+}
+
 /// `wave4-api.ts` `ClipReveal`.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1507,6 +1749,7 @@ pub struct ClipReveal {
 /// The eye button: the plaintext for at most 5 s. Refused (`denied`) while Notch is locked.
 #[tauri::command]
 pub async fn clip_reveal(app: AppHandle, id: String) -> Res<ClipReveal> {
+    ask_for_password(&app, &id).await?;
     let locked = crate::plugins::locked(&app);
     let secret = clip_history(&app)?.clip_history.lock().reveal(&id, locked, &notch_win::dpapi::Dpapi)?;
     let text = String::from_utf8_lossy(secret.bytes()).into_owned();
@@ -1615,11 +1858,44 @@ pub fn download_show_in_folder(app: AppHandle, id: String) -> Res<()> {
     notch_win::downloads::show_in_folder(&path).then_some(()).ok_or(CmdError::Refused)
 }
 
+/// What the last "Browse plugins" fetched; `plugin_catalog_open` takes the address from here, never from the page.
+static CATALOG: std::sync::Mutex<Vec<catalog::Entry>> = std::sync::Mutex::new(Vec::new());
+
+/// "Browse plugins" in Settings: one GET of the catalogue file, only on that click. `missing` = could not load it.
+#[tauri::command]
+pub async fn plugin_catalog(app: AppHandle) -> Res<Vec<catalog::Entry>> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    not_in_demo()?;
+    // a build without an update channel is not Peeka's: it does not ask Peeka's repository for anything
+    if notch_core::brand::UPDATES_URL.is_none() {
+        return Err(CmdError::Unsupported);
+    }
+    let agent = format!("Peeka/{}", app.package_info().version);
+    let body = tauri::async_runtime::spawn_blocking(move || notch_win::update::get(catalog::HOST, catalog::PATH, &agent)).await;
+    let list = body.ok().flatten().and_then(|b| catalog::parse(&b)).ok_or(CmdError::Missing)?;
+    *CATALOG.lock().unwrap_or_else(|e| e.into_inner()) = list.clone();
+    Ok(list)
+}
+
+/// "Get": the plugin's page in the default browser. Peeka downloads and runs nothing.
+#[tauri::command]
+pub fn plugin_catalog_open(app: AppHandle, id: String) -> Res<()> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    let url = CATALOG.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|e| e.id == id).map(|e| e.url.clone()).ok_or(CmdError::Unknown)?;
+    Win32Control.launch(&url).then_some(()).ok_or(CmdError::Refused)
+}
+
 /// "Download" on the update notice: opens the release page Rust remembers (the page sends no address).
 #[tauri::command]
 pub fn update_open(app: AppHandle) -> Res<()> {
     cmd::unlocked(crate::plugins::locked(&app))?;
     crate::update::open(&app).then_some(()).ok_or(CmdError::Refused)
+}
+
+/// The newer release the strip marks with a dot, with its notes; None when there is none or it was dismissed.
+#[tauri::command]
+pub fn update_info(app: AppHandle) -> Option<notch_core::update::News> {
+    crate::update::news(&app)
 }
 
 /// Dismiss (or Download) on the update notice: that version is not announced again.
@@ -2225,10 +2501,11 @@ pub fn agent_usage(app: AppHandle, refresh: Option<bool>) -> Res<Vec<notch_core:
     }
     let mut usage = Vec::new();
     let windows = notch_core::plugins::usage::codex_latest(&home()?.join(".codex").join("sessions"));
-    if !windows.is_empty() { usage.push(notch_core::plugins::usage::AgentUsage { agent: "codex", windows }); }
+    if !windows.is_empty() { usage.push(notch_core::plugins::usage::AgentUsage { agent: "codex", windows, context_percent: None }); }
     if let Ok(bytes) = std::fs::read(app.state::<Notch>().data_dir.join("claude-usage.json")) {
         let windows = notch_core::plugins::usage::claude_windows(&bytes);
-        if !windows.is_empty() { usage.push(notch_core::plugins::usage::AgentUsage { agent: "claude", windows }); }
+        let context_percent = notch_core::plugins::usage::claude_context(&bytes);
+        if !windows.is_empty() || context_percent.is_some() { usage.push(notch_core::plugins::usage::AgentUsage { agent: "claude", windows, context_percent }); }
     }
     *cache = Some((std::time::Instant::now(), usage.clone()));
     Ok(usage)
@@ -2320,9 +2597,53 @@ pub async fn cc_focus_terminal(app: AppHandle, session_id: String) -> Res<()> {
 /// process is gone, `refused` = its console could not be joined. The text is never logged or kept.
 #[tauri::command]
 pub async fn cc_send(app: AppHandle, sid: String, text: String) -> Res<()> {
+    let text = notch_core::plugins::cc_hooks::send_text(&text).ok_or(CmdError::Invalid)?.to_owned();
+    cc_type(app, sid, text).await
+}
+
+/// The "next session" shortcut: raise the terminal or editor window of a session the hook reported.
+#[tauri::command]
+pub fn cc_focus(app: AppHandle, sid: String) -> Res<()> {
     not_in_demo()?;
     cmd::unlocked(crate::privacy::closed(&app))?;
-    let text = notch_core::plugins::cc_hooks::send_text(&text).ok_or(CmdError::Invalid)?.to_owned();
+    let p = app.try_state::<crate::plugins::Plugins>().ok_or(CmdError::Unknown)?;
+    let (pid, at) = p.cc_pids.lock().get(&sid).copied().ok_or(CmdError::Unknown)?;
+    if notch_win::session_window::started(pid) != Some(at) {
+        return Err(CmdError::Missing);
+    }
+    notch_win::session_window::focus(pid).map_err(|_| CmdError::Refused)
+}
+
+/// A session row's "Stop": one Esc key to that session's console, which interrupts the turn in progress.
+#[tauri::command]
+pub async fn cc_stop(app: AppHandle, sid: String) -> Res<()> {
+    cc_type(app, sid, notch_win::session_window::ESCAPE.into()).await
+}
+
+/// The session's folder name is already on the row; this adds its git branch. Nothing while locked (`denied`).
+#[tauri::command]
+pub fn cc_info(app: AppHandle, sid: String) -> Res<serde_json::Value> {
+    cmd::unlocked(crate::privacy::closed(&app))?;
+    let cwd = cc_cwd(&sid)?;
+    Ok(serde_json::json!({ "branch": notch_core::plugins::cc_hooks::git_branch(&cwd) }))
+}
+
+#[tauri::command]
+pub fn cc_open_folder(app: AppHandle, sid: String) -> Res<()> {
+    cmd::unlocked(crate::privacy::closed(&app))?;
+    // the trailing separator keeps the shell from taking "name" for "name.exe" beside it
+    let dir = cc_cwd(&sid)?.join("");
+    Win32Control.launch(&dir.to_string_lossy()).then_some(()).ok_or(CmdError::Refused)
+}
+
+fn cc_cwd(sid: &str) -> Res<PathBuf> {
+    let dir = notch_core::data_dir().ok_or(CmdError::Missing)?.join("cc-diff");
+    notch_core::plugins::cc_hooks::read_cwd(&dir, sid).ok_or(CmdError::Missing)
+}
+
+async fn cc_type(app: AppHandle, sid: String, text: String) -> Res<()> {
+    not_in_demo()?;
+    cmd::unlocked(crate::privacy::closed(&app))?;
     let p = app.try_state::<crate::plugins::Plugins>().ok_or(CmdError::Unknown)?;
     let (pid, at) = p.cc_pids.lock().get(&sid).copied().ok_or(CmdError::Unknown)?;
     if notch_win::session_window::started(pid) != Some(at) {
@@ -2340,6 +2661,14 @@ pub fn cc_diff(app: AppHandle, sid: String) -> Res<serde_json::Value> {
     cmd::unlocked(crate::privacy::closed(&app))?;
     let e = cc_cached(&sid)?;
     Ok(serde_json::json!({ "file": e.rel, "add": e.add, "del": e.del, "lines": e.lines, "more": e.more }))
+}
+
+/// The session's task list from the hook's local cache; empty = none. Never while locked or presenting (`denied`).
+#[tauri::command]
+pub fn cc_plan(app: AppHandle, sid: String) -> Res<Vec<notch_core::plugins::cc_hooks::Step>> {
+    cmd::unlocked(crate::privacy::closed(&app))?;
+    let dir = notch_core::data_dir().ok_or(CmdError::Missing)?.join("cc-diff");
+    Ok(notch_core::plugins::cc_hooks::read_plan(&dir, &sid))
 }
 
 /// "Open in editor": that edited file with its default app; not a file Windows would run (`denied`).

@@ -102,7 +102,7 @@ pub struct Notch {
     island: Mutex<Option<IslandPlace>>,
     /// Strip windows by label.
     pub strips: Mutex<HashMap<String, StripPlace>>,
-    gate: Mutex<ShortcutGate>,
+    pub gate: Mutex<ShortcutGate>,
     /// Notch's own alert list (Wave 2) and what the attention budget reads besides the DND setting.
     pub alerts: Mutex<notch_core::alerts::AlertList>,
     pub attention: Mutex<notch_core::alerts::Attention>,
@@ -210,7 +210,12 @@ pub fn notice(app: &AppHandle, text: &str) {
 pub fn run() {
     tauri::Builder::default()
         // A second launch only wakes the first (no second set of strips, no second taskbar worker).
-        .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            // Started again by hand: open Settings. The Run key and the guard stay quiet.
+            if !supervise::is_autostart(&args) {
+                open_settings(app);
+            }
+        }))
         .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(on_shortcut).build())
         .invoke_handler(tauri::generate_handler![
             crate::commands::get_monitor,
@@ -238,6 +243,14 @@ pub fn run() {
             crate::commands::audio_session_set,
             crate::commands::set_radio,
             crate::commands::set_dnd,
+            crate::commands::set_keep_awake,
+            crate::commands::set_dark_mode,
+            crate::commands::monitor_brightness_list,
+            crate::commands::set_monitor_brightness,
+            crate::commands::command_list,
+            crate::commands::command_run,
+            crate::commands::command_edit,
+            crate::commands::set_power_mode,
             crate::commands::open_windows_settings,
             crate::commands::open_tray,
             crate::commands::tray_open,
@@ -249,11 +262,16 @@ pub fn run() {
             crate::commands::mirror_dismiss,
             crate::commands::mirror_open_app,
             crate::commands::mirror_ask,
+            crate::commands::health_check,
+            crate::commands::health_fix,
             crate::commands::notif_copy_code,
             crate::commands::power,
             crate::commands::restore_taskbar,
             crate::commands::quit,
             crate::commands::demo_restart,
+            crate::commands::settings_backup,
+            crate::commands::settings_restore,
+            crate::commands::settings_reset,
             crate::commands::get_settings,
             crate::commands::set_settings,
             crate::commands::report_hit_rects,
@@ -287,6 +305,8 @@ pub fn run() {
             crate::commands::plugin_set_main,
             crate::commands::plugin_disconnect,
             crate::commands::plugin_remove,
+            crate::commands::plugin_catalog,
+            crate::commands::plugin_catalog_open,
             crate::commands::modules_get,
             crate::commands::modules_set,
             crate::commands::lock_state,
@@ -309,6 +329,7 @@ pub fn run() {
             crate::commands::clip_ocr,
             crate::commands::download_open,
             crate::commands::download_show_in_folder,
+            crate::commands::update_info,
             crate::commands::update_open,
             crate::commands::update_dismiss,
             crate::commands::clip_drag,
@@ -359,6 +380,11 @@ pub fn run() {
             crate::commands::agent_bridge_preview,
             crate::commands::cc_focus_terminal,
             crate::commands::cc_send,
+            crate::commands::cc_plan,
+            crate::commands::cc_stop,
+            crate::commands::cc_focus,
+            crate::commands::cc_info,
+            crate::commands::cc_open_folder,
             crate::commands::cc_diff,
             crate::commands::cc_diff_open,
             crate::commands::open_task_manager,
@@ -590,6 +616,7 @@ fn shutdown(app: &AppHandle) {
     notch_win::winkey::unhook();
     crate::live::http_stop(app);
     crate::mirror::clear_now(app);
+    crate::clip_history::clear_now(app);
     crate::plugins::stop(app);
     crate::claude_chat::kill();
     notch_win::sysmon::stop();
@@ -784,6 +811,7 @@ pub fn layout(app: &AppHandle) {
             }
         }
     }
+    apply_capture(app); // a window just built starts visible to capture
     notch_win::taskbar::hide_secondary(secondary && !island_only); // before `set_appbars` wakes the taskbar worker
     crate::taskbar::set_appbars(n.appbar.handles());
     fullscreen_poke(); // a strip built during fullscreen (monitor plugged in) hides at once, not after the 1 s re-check
@@ -792,6 +820,28 @@ pub fn layout(app: &AppHandle) {
 /// Only a fixed strip takes its 30 px from the screen.
 fn reserves(n: &Notch) -> bool {
     notch_core::brand::RESERVE_APPBAR && n.settings.lock().strip_mode == StripMode::Fixed
+}
+
+/// Settings "Hide from screen sharing": every Peeka window in or out of screen capture.
+pub fn apply_capture(app: &AppHandle) {
+    use notch_core::capture::Affinity;
+    let Some(n) = app.try_state::<Notch>() else { return };
+    let on = n.settings.lock().hide_from_capture;
+    let mut refused = false;
+    for (label, w) in app.webview_windows() {
+        let Ok(hwnd) = w.hwnd() else { continue };
+        let a = notch_win::capture::IslandAffinity(hwnd.0 as isize);
+        let ok = if label == "island" {
+            n.capture.lock().set_always(on, &a) // the clipboard card's exclusion stays
+        } else {
+            a.exclude(on)
+        };
+        refused |= !ok;
+    }
+    // never let the switch look on while a window can still be seen
+    if on && refused {
+        notice(app, "Windows couldn't hide Peeka from screen sharing. It may still be visible to others.");
+    }
 }
 
 pub fn shortcut_of(keys: &str) -> Option<Shortcut> {
@@ -914,6 +964,15 @@ fn on_shortcut(app: &AppHandle, pressed: &Shortcut, event: tauri_plugin_global_s
         }
         None => {}
     }
+}
+
+/// Opens Settings on the primary strip; in Island only (`monitor` ""), on the island.
+fn open_settings(app: &AppHandle) {
+    let Some(n) = app.try_state::<Notch>() else { return };
+    let island_only = n.settings.lock().island_only;
+    let primary = n.monitors.lock().iter().find(|m| m.primary).map(|m| m.index.to_string());
+    let monitor = if island_only { String::new() } else { primary.unwrap_or_default() };
+    let _ = app.emit("shortcut", serde_json::json!({ "name": "settings", "monitor": monitor }));
 }
 
 /// The monitors that have a strip window now (labels `strip-<index>`), ascending.

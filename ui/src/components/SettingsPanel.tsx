@@ -1,5 +1,5 @@
-import { useEffect, useState, type CSSProperties } from "react";
-import { ChevronRight, Clipboard, FileText, Ghost, Info, Keyboard, LayoutGrid, LayoutPanelTop, Lock, Plus, Puzzle, Trash2, X } from "lucide-react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { ChevronRight, Clipboard, FileText, Ghost, HeartPulse, Info, Keyboard, LayoutGrid, LayoutPanelTop, Lock, Plus, Puzzle, RotateCcw, Trash2, X } from "lucide-react";
 import { bridge, type AppRef, type MirrorBlocker, type MirrorState, type Settings, type ShortcutId, type UiSize } from "../bridge";
 import { formatCombo } from "../lib/shortcut";
 import { resetFirstRun } from "../lib/firstRun";
@@ -7,11 +7,13 @@ import { sendX } from "../lib/xwin";
 import { AppIcon, HoldButton, Kbd, NO_INDENT, radioKeys, Row, Switch } from "./common";
 import { Modules, Plugins } from "./PluginSettings";
 import { PluginExtras } from "./PluginExtras";
+import { Checkup } from "./Checkup";
+import { findSettings, type Entry, type Where } from "./SettingsSearch";
 import { BRAND, brandHides } from "../brand";
 import "../fidelity-settings.css";
 
-export type SettingsPage = "appearance" | "shortcuts" | "plugins" | "modules" | "clipboard" | "mascot";
-const NAV = ([["appearance", "Appearance", LayoutPanelTop], ["shortcuts", "Shortcuts", Keyboard], ["plugins", "Plugins", Puzzle], ["modules", "Modules", LayoutGrid], ["clipboard", "Clipboard", Clipboard], ["mascot", "Mascot", Ghost]] as [SettingsPage, string, typeof Keyboard][]).filter(([id]) => id !== "mascot" || BRAND.mascot);
+export type SettingsPage = "appearance" | "shortcuts" | "plugins" | "modules" | "clipboard" | "mascot" | "checkup";
+const NAV = ([["appearance", "Appearance", LayoutPanelTop], ["shortcuts", "Shortcuts", Keyboard], ["plugins", "Plugins", Puzzle], ["modules", "Modules", LayoutGrid], ["clipboard", "Clipboard", Clipboard], ["mascot", "Mascot", Ghost], ["checkup", "Check-up", HeartPulse]] as [SettingsPage, string, typeof Keyboard][]).filter(([id]) => id !== "mascot" || BRAND.mascot);
 
 const TASKBAR_MODES: [Settings["taskbarHide"], string][] = [["full", "Always hide"], ["auto", "Auto-hide"], ["off", "Keep Windows taskbar"]];
 /** Windows taskbar mode: read from Rust (`taskbarHide`), written with `taskbar_set_mode`; the choice is also kept locally until the change event arrives. */
@@ -128,8 +130,29 @@ function HideStripIn({ list }: { list: Settings["stripHideApps"] }) {
   );
 }
 
-function Appearance({ settings }: { settings: Settings }) {
+/** What changes the look right away: tried live, and Cancel puts it back. */
+const TRIED = ["colorIcons", "secondaryStrips", "islandOnly", "screenTint", "hideFromCapture"] as const;
+
+function TryBar({ before, settings, onKeep }: { before: Settings; settings: Settings; onKeep: () => void }) {
+  const keys = TRIED.filter((k) => settings[k] !== before[k]);
+  const taskbar = settings.taskbarHide !== before.taskbarHide;
+  if (!keys.length && !taskbar) return null;
+  const cancel = async () => {
+    if (keys.length) await bridge.call("set_settings", { patch: Object.fromEntries(keys.map((k) => [k, before[k]])) });
+    if (taskbar) await bridge.call("taskbar_set_mode", { mode: before.taskbarHide });
+  };
+  return (
+    <div className="list glass" style={NO_INDENT} role="status">
+      <Row title="Trying new settings" sub="Already applied. Cancel puts them back">
+        <span style={{ display: "flex", gap: 8 }}><button className="btn kk glass" onClick={() => { cancel().catch(() => undefined); }}>Cancel</button><button className="btn kk primary" onClick={onKeep}>Keep</button></span>
+      </Row>
+    </div>
+  );
+}
+
+function Appearance({ settings, openMore }: { settings: Settings; openMore?: boolean }) {
   const [more, setMore] = useState(false);
+  useEffect(() => { if (openMore) setMore(true); }, [openMore]);
   const mode = settings.taskbarHide;
   return (
     <>
@@ -198,6 +221,9 @@ function Appearance({ settings }: { settings: Settings }) {
           <Row title="Alert endpoint for scripts" sub={`Simple alert HTTP on 127.0.0.1. The key is in the ${BRAND.productName} folder`}>
             <Switch on={settings.alertsApi} label="Alert endpoint for scripts" onChange={(v) => bridge.call("set_settings", { patch: { alertsApi: v } })} />
           </Row>
+          <Row title="Hide from screen sharing" sub={`The strip and island are left out of shares, recordings and your screenshots. You still see them`}>
+            <Switch on={settings.hideFromCapture} label="Hide from screen sharing" onChange={(v) => bridge.call("set_settings", { patch: { hideFromCapture: v } })} />
+          </Row>
           <MirrorSetting muted={settings.mutedApps} />
           <Row title="Download complete alert" sub="Watches the Downloads folder. Reads only name and size, never contents">
             <Switch on={settings.watchDownloads} label="Download complete alert" onChange={(v) => bridge.call("set_settings", { patch: { watchDownloads: v } })} />
@@ -239,9 +265,12 @@ function MascotSettings({ settings }: { settings: Settings }) {
 }
 
 const LIFETIMES = [5, 15, 30, 60] as const;
+const CLEAR_AFTER = [[0, "Off"], [30, "30 s"], [60, "1 min"], [120, "2 min"]] as const;
 /** Settings › Clipboard (mockup ayp, ADR-0063 §3): password lifetime can only be shortened (60 min max); "Delete all" on press and hold. */
 function ClipboardSettings({ settings }: { settings: Settings }) {
   const set = (patch: Partial<Settings>) => bridge.call("set_settings", { patch });
+  const [helloError, setHelloError] = useState<string | null>(null);
+  const setHello = (clipHello: boolean) => { setHelloError(null); set({ clipHello }).then((r) => setHelloError(r.ok ? null : r.error ?? null), () => undefined); };
   return (
     <>
       <div className="t17 b6">Clipboard</div>
@@ -253,15 +282,23 @@ function ClipboardSettings({ settings }: { settings: Settings }) {
             {LIFETIMES.map((m) => <button key={m} className={"segb" + (settings.clipPasswordMin === m ? " on" : "")} role="radio" aria-checked={settings.clipPasswordMin === m} tabIndex={settings.clipPasswordMin === m ? 0 : -1} onClick={() => set({ clipPasswordMin: m })}>{m} min</button>)}
           </div>
         </Row>
+        <Row title="Windows Hello for passwords" sub={helloError ?? "Asks for your PIN, face or fingerprint before a password is shown or copied. No hover preview"}><Switch on={settings.clipHello} label="Windows Hello for passwords" onChange={setHello} /></Row>
+        <Row title="Clear copied secrets" sub="Removes a copied password or key from the clipboard. Windows history (Win+V) keeps its own copy">
+          <div className="seg glass segSmall segEqual" role="radiogroup" aria-label="Clear copied secrets" onKeyDown={radioKeys}>
+            {CLEAR_AFTER.map(([s, label]) => <button key={s} className={"segb" + (settings.clipClearSecs === s ? " on" : "")} role="radio" aria-checked={settings.clipClearSecs === s} tabIndex={settings.clipClearSecs === s ? 0 : -1} onClick={() => set({ clipClearSecs: s })}>{label}</button>)}
+          </div>
+        </Row>
         <Row title="Delete all" sub="Can't be undone"><HoldButton label="Delete all" icon={<Trash2 />} danger onDone={() => { bridge.call("clip_clear", {}).catch(() => undefined); }} /></Row>
       </div>
     </>
   );
 }
 
-const SHORTCUT_ROWS: [ShortcutId, string][] = [["search", "Search"], ["ask", "Ask the assistant"], ["focus_island", "Go to approval"], ["hide_island", "Hide island for now"], ["emergency", "Restore taskbar (emergency)"]];
+const SHORTCUT_ROWS: [ShortcutId, string][] = [["search", "Search"], ["ask", "Ask the assistant"], ["focus_island", "Go to approval"], ["hide_island", "Hide island for now"], ["next_session", "Go to the next agent session"], ["emergency", "Restore taskbar (emergency)"]];
 
 /** Shortcut row: "Change" records the next key combo (Esc cancels); the backend rejects conflicts and the reason shows here. */
+const SHORTCUT_NAMES = Object.fromEntries(SHORTCUT_ROWS) as Record<ShortcutId, string>;
+
 function ShortcutRow({ id, title, keys }: { id: ShortcutId; title: string; keys: string }) {
   const [rec, setRec] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -359,6 +396,23 @@ function Diagnostics() {
   );
 }
 
+/** Settings to a file and back, or to first-run defaults. Restore and reset restart Peeka. */
+function Backup() {
+  const [note, setNote] = useState<string | null>(null);
+  const backup = () => bridge.call("settings_backup").then((f) => setNote(`Saved ${f} in Downloads`), () => setNote("Couldn't save the backup"));
+  const restore = () => bridge.call("settings_restore").catch((e) => setNote(String(e).includes("invalid") ? "That isn't a settings backup" : "Couldn't restore"));
+  return (
+    <>
+      <Row title="Backup" sub={note ?? `Your settings as one file, to move to another PC. Restoring restarts ${BRAND.productName}`}>
+        <span style={{ display: "flex", gap: 8 }}><button className="btn kk glass" onClick={backup}>Back up</button><button className="btn kk glass" onClick={restore}>Restore</button></span>
+      </Row>
+      <Row title="Reset settings" sub={`Back to first-run settings; ${BRAND.productName} restarts. Plugins, agent hooks and clipboard history stay`}>
+        <HoldButton label="Reset" icon={<RotateCcw />} danger onDone={() => { bridge.call("settings_reset").catch(() => setNote("Couldn't reset")); }} />
+      </Row>
+    </>
+  );
+}
+
 function About({ settings, onQuit }: { settings: Settings; onQuit?: () => void }) {
   return (
     <>
@@ -370,6 +424,7 @@ function About({ settings, onQuit }: { settings: Settings; onQuit?: () => void }
           : <Row title="Updates" sub="No update channel; this build never checks on its own"><span /></Row>}
         <Row title="Emergency shortcut" sub="Restores the taskbar"><Kbd keys={settings.shortcuts.emergency} /></Row>
         <Diagnostics />
+        {!settings.demo && <Backup />}
         {!brandHides("settings.demo") && <Row title="Demo mode" sub={settings.demo ? `Sample data, nothing is saved. ${BRAND.productName} restarts normally` : `Try ${BRAND.productName} with sample data. Nothing is saved; ${BRAND.productName} restarts`}><button className="btn kk glass" style={{ width: 92 }} onClick={() => bridge.call("demo_restart", { on: !settings.demo }).catch(() => undefined)}>{settings.demo ? "Stop demo" : "Try demo"}</button></Row>}
         {onQuit && <Row title={`Quit ${BRAND.productName}`} sub="The Windows taskbar comes back. You'll be asked to confirm first"><button className="btn kk glass destructive" onClick={onQuit}>Quit</button></Row>}
       </div>
@@ -377,18 +432,54 @@ function About({ settings, onQuit }: { settings: Settings; onQuit?: () => void }
   );
 }
 
-export function SettingsPanel({ page, onPage, settings, onQuit }: { page: SettingsPage; onPage: (p: SettingsPage) => void; settings: Settings; onQuit?: () => void }) {
+export function SettingsPanel({ page, onPage, settings, onQuit, window: label = "island", open = true }: { page: SettingsPage; onPage: (p: SettingsPage) => void; settings: Settings; onQuit?: () => void; window?: string; open?: boolean }) {
   const [about, setAbout] = useState(false); // About has no page id (mockup: empty id); it opens via local state
+  const [before, setBefore] = useState(settings); // as the panel opened, or as last kept
+  const [q, setQ] = useState("");
+  const [target, setTarget] = useState<Entry | null>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const hits = findSettings(q, [...NAV.map(([id]) => id), "about"]);
+  const typing = (on: boolean) => { bridge.call("typing_focus", { label, on }).catch(() => undefined); };
+  // the panel closed while the field had the keyboard: give it back
+  const focused = useRef(false);
+  useEffect(() => () => { if (focused.current) typing(false); }, []);
+  // a reopened panel starts "Trying new settings" from what is set now
+  useEffect(() => { if (open) setBefore(settings); }, [open]);
+  const pageName = (w: Where) => NAV.find(([id]) => id === w)?.[1] ?? "About";
+  const pick = (e: Entry) => {
+    setQ("");
+    setAbout(e.where === "about");
+    if (e.where !== "about") onPage(e.where);
+    setTarget(e);
+  };
+  // bring the picked row into view and mark it ("More settings" opens first, hence the timer)
+  useEffect(() => {
+    if (!target) return;
+    const id = setTimeout(() => {
+      const row = [...(inner.current?.querySelectorAll(".row") ?? [])].find((r) => r.textContent?.startsWith(target.title));
+      row?.classList.add("found");
+      row?.scrollIntoView?.({ block: "nearest" });
+    }, 30);
+    return () => { clearTimeout(id); inner.current?.querySelector(".found")?.classList.remove("found"); };
+  }, [target]);
   return (
     <div className="body">
       <div className="settings">
         <nav className="settingsNav" aria-label="Settings sections">
+          <input className="settingsFind" type="search" value={q} placeholder="Find a setting" aria-label="Find a setting" autoComplete="off" spellCheck={false}
+            onChange={(e) => setQ(e.target.value)} onFocus={() => { focused.current = true; typing(true); }} onBlur={() => { focused.current = false; typing(false); }}
+            onKeyDown={(e) => { if (e.key === "Escape" && q) { e.stopPropagation(); setQ(""); } else if (e.key === "Enter" && hits[0]) pick(hits[0]); }} />
           {NAV.map(([id, title, Icon]) => (
-            <button key={id} className={"settingsItem" + (!about && id === page ? " on" : "")} aria-current={!about && id === page ? "page" : undefined} data-autofocus={id === page ? "" : undefined} onClick={() => { setAbout(false); onPage(id); }}><Icon />{title}</button>
+            <button key={id} className={"settingsItem" + (!about && id === page ? " on" : "")} aria-current={!about && id === page ? "page" : undefined} data-autofocus={id === page ? "" : undefined} onClick={() => { setQ(""); setTarget(null); setAbout(false); onPage(id); }}><Icon />{title}</button>
           ))}
-          <button className={"settingsItem" + (about ? " on" : "")} aria-current={about ? "page" : undefined} onClick={() => setAbout(true)}><Info />About</button>
+          <button className={"settingsItem" + (about ? " on" : "")} aria-current={about ? "page" : undefined} onClick={() => { setQ(""); setTarget(null); setAbout(true); }}><Info />About</button>
         </nav>
-        <div className="settingsInner">{about ? <About settings={settings} onQuit={onQuit} /> : page === "appearance" ? <Appearance settings={settings} /> : page === "shortcuts" ? <Shortcuts settings={settings} /> : page === "plugins" ? <><Plugins /><PluginExtras /></> : page === "clipboard" ? <ClipboardSettings settings={settings} /> : page === "mascot" ? <MascotSettings settings={settings} /> : <Modules />}</div>
+        <div className="settingsInner" ref={inner}>{q.trim() ? (
+          <div className="list glass" style={NO_INDENT} aria-label="Found settings" role="group">
+            {hits.map((e) => <button key={e.where + e.title} className="row" onClick={() => pick(e)}><span className="text" style={{ textAlign: "left" }}>{e.title}</span><span className="t12 l3">{pageName(e.where)}</span></button>)}
+            {!hits.length && <div className="noResults">No setting by that name.</div>}
+          </div>
+        ) : about ? <About settings={settings} onQuit={onQuit} /> : page === "appearance" ? <><TryBar before={before} settings={settings} onKeep={() => setBefore(settings)} /><Appearance settings={settings} openMore={target?.more} /></> : page === "shortcuts" ? <Shortcuts settings={settings} /> : page === "plugins" ? <><Plugins /><PluginExtras /></> : page === "clipboard" ? <ClipboardSettings settings={settings} /> : page === "mascot" ? <MascotSettings settings={settings} /> : page === "checkup" ? <Checkup shortcutNames={SHORTCUT_NAMES} toPlugins={() => onPage("plugins")} /> : <Modules />}</div>
       </div>
     </div>
   );

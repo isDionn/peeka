@@ -84,6 +84,16 @@ pub struct Copied {
     pub own: bool,
 }
 
+impl Copied {
+    /// Another app put a password-class text there (it may be removed from the clipboard later).
+    pub fn is_secret(&self) -> bool {
+        !self.own && matches!(&self.clip, Clip::Text(t) if secret::password_class(t, &self.origin))
+    }
+}
+
+/// The choices of "Clear copied secrets" in seconds; 0 = off.
+pub const CLEAR_SECONDS: [u32; 4] = [0, 30, 60, 120];
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Kind {
@@ -593,6 +603,10 @@ impl ClipHistory {
     }
 
     /// Copy-back. A password works without revealing, but never while locked.
+    pub fn is_password(&self, id: &str) -> bool {
+        self.find(id).is_ok_and(Entry::is_password)
+    }
+
     pub fn payload(&self, id: &str, locked: bool, p: &dyn Protect) -> Result<Payload, ClipErr> {
         let e = self.find(id)?;
         Ok(match &e.kind {

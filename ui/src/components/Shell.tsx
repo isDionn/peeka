@@ -18,9 +18,10 @@ import { onX, sendX } from "../lib/xwin";
 import { Strip, type MenuState, type PanelKind } from "./Strip";
 import { STRIP_IDLE_HEIGHT, useWindowTall } from "../lib/windowTall";
 import { BRAND } from "../brand";
+import { useUpdateNews, WhatsNew } from "./WhatsNew";
 
 export interface ShellInit { panel?: PanelKind | null; menu?: MenuState | null; review?: Alert | null; /** Preview: Ctrl+K opens with this text and this selected row (mockup ara1, ara2). */ query?: string; sel?: number; /** Preview: setup wizard at this step (0-based). */ setupStep?: number; /** Preview: the setup wizard opens by itself on first run (in the product, only in Tauri). */ setup?: boolean }
-const SETTINGS_PAGES: (PanelKind | null)[] = ["appearance", "shortcuts", "plugins", "modules", "clipboard", "mascot"];
+const SETTINGS_PAGES: (PanelKind | null)[] = ["appearance", "shortcuts", "plugins", "modules", "clipboard", "mascot", "checkup"];
 
 /** A monitor's strip page: strip + panels hanging below it + right-click menu. The window is taller than the strip; clickable areas are reported with `data-hit`. */
 export function Shell({ monitor: monitorId, init, center }: { monitor: string; init?: ShellInit; center?: React.ReactNode }) {
@@ -33,6 +34,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
   const [menu, setMenu] = useState<MenuState | null>(init?.menu ?? null);
   const [review, setReview] = useState<Alert | null>(init?.review ?? null);
   const lock = useLock();
+  const news = useUpdateNews(!!monitor?.primary);
   const [toast, setToast] = useState<{ n: Notice; turn?: number } | null>(null);
   const [hoverToast, setHoverToast] = useState(false);
   const [trayRight, setTrayRight] = useState(8);
@@ -151,7 +153,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) closeAll(); }; // one Esc closes the top panel even if focus has left it
     window.addEventListener("blur", onWinBlur);
     document.addEventListener("keydown", esc);
-    const off = bridge.on("shortcut", (e) => { if ((e.name === "search" || e.name === "start") && e.monitor === monitorId) toggle(e.name); });
+    const off = bridge.on("shortcut", (e) => { if ((e.name === "search" || e.name === "start") && e.monitor === monitorId) toggle(e.name); else if (e.name === "settings" && e.monitor === monitorId) { setMenu(null); setPanel("appearance"); } });
     // in the real window, clicks outside (another app, the island, the other strip) never reach this page and the strip doesn't get focus: Rust reports them and they close like a blur
     const offPress = bridge.on("notch://outside_press", (m) => { if (m !== monitorId) onBlur(); });
     return () => { document.removeEventListener("pointerdown", down); window.removeEventListener("blur", onWinBlur); document.removeEventListener("keydown", esc); document.removeEventListener("keydown", strip); off.then((f) => f()); offPress.then((f) => f()); };
@@ -169,7 +171,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
 
   return (
     <>
-      <Strip monitor={monitor} windows={windows} pins={pins} status={status} openPanel={shown} tall={tall} onHang={setStripHang} onPanel={toggle} onMenu={(m) => { setPanel(null); setMenu(m); }} onReorder={reorder} center={center} />
+      <Strip monitor={monitor} windows={windows} pins={pins} status={status} news={news?.version} openPanel={shown} tall={tall} onHang={setStripHang} onPanel={toggle} onMenu={(m) => { setPanel(null); setMenu(m); }} onReorder={reorder} center={center} />
       <Panel glow={glow} side="left" width={600} label="Start" dataKind="start" open={shown === "start"} onClose={close}>
         <StartPanel monitor={monitor} pins={pins} onClose={close} onSettings={() => setPanel("appearance")} />
       </Panel>
@@ -181,6 +183,11 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
       {monitor.primary && (
         <Panel glow={glow} side="right" width={188} offset={trayRight} label="Hidden icons" dataKind="tray" open={shown === "tray"} onClose={close}>
           <TrayList monitor={monitor.id} onClose={close} />
+        </Panel>
+      )}
+      {news && (
+        <Panel glow={glow} side="right" width={360} label="What's new" dataKind="news" open={shown === "news"} onClose={close}>
+          <WhatsNew news={news} onClose={close} />
         </Panel>
       )}
       <Panel glow={glow} side="right" width={360} label="Calendar" dataKind="calendar" open={shown === "calendar"} onClose={close}>
@@ -196,7 +203,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
         <SearchPanel onClose={close} initialQuery={init?.query} initialSel={init?.sel} />
       </Panel>
       <Panel glow={glow} side="center" width={780} label={`${BRAND.productName} settings`} dataKind="settings" open={SETTINGS_PAGES.includes(shown)} onClose={close}>
-        {settings && <SettingsPanel page={panel === "shortcuts" || panel === "plugins" || panel === "modules" || panel === "clipboard" || panel === "mascot" ? panel : "appearance"} onPage={(p: SettingsPage) => setPanel(p)} settings={settings} onQuit={() => setPanel("quit")} />}
+        {settings && <SettingsPanel page={panel === "shortcuts" || panel === "plugins" || panel === "modules" || panel === "clipboard" || panel === "mascot" || panel === "checkup" ? panel : "appearance"} onPage={(p: SettingsPage) => setPanel(p)} settings={settings} onQuit={() => setPanel("quit")} window={`strip-${monitorId}`} open={SETTINGS_PAGES.includes(shown)} />}
       </Panel>
       <Panel glow={glow} side="center" width={400} label={`Quit ${BRAND.productName}`} dataKind="quit" open={shown === "quit"} onClose={close}>
         <QuitConfirm onCancel={close} />

@@ -38,6 +38,35 @@ pub fn set(on: bool) -> Result<(), String> {
     }
 }
 
+/// Read-only: what `notch_core::supervise::autostart_problem` says about the two registry values.
+#[cfg(windows)]
+pub fn problem() -> Option<&'static str> {
+    use notch_core::supervise::{autostart_problem, run_value, RUN_KEY, RUN_VALUE_NAME};
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::ERROR_SUCCESS;
+    use windows::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_BINARY, RRF_RT_REG_SZ};
+    let read = |key: &str, flags| {
+        let (key, name) = (crate::to_wide(key), crate::to_wide(RUN_VALUE_NAME));
+        let mut buf = [0u16; 1024];
+        let mut len = std::mem::size_of_val(&buf) as u32;
+        // SAFETY: NUL-terminated names; `len` is the buffer's size in bytes.
+        let code = unsafe {
+            RegGetValueW(HKEY_CURRENT_USER, PCWSTR(key.as_ptr()), PCWSTR(name.as_ptr()), flags, None, Some(buf.as_mut_ptr().cast()), Some(&mut len))
+        };
+        (code == ERROR_SUCCESS).then(|| (buf, len as usize))
+    };
+    let exe = std::env::current_exe().ok()?;
+    let run = read(RUN_KEY, RRF_RT_REG_SZ).map(|(b, len)| String::from_utf16_lossy(&b[..(len / 2).saturating_sub(1)]));
+    let approved = read(r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", RRF_RT_REG_BINARY)
+        .map(|(b, _)| b[0].to_le_bytes()[0]);
+    autostart_problem(run.as_deref(), &run_value(&exe), approved)
+}
+
+#[cfg(not(windows))]
+pub fn problem() -> Option<&'static str> {
+    None
+}
+
 #[cfg(not(windows))]
 pub fn set(_on: bool) -> Result<(), String> {
     Ok(())

@@ -44,9 +44,46 @@ pub fn run(a: PowerAction) -> bool {
     }
 }
 
+/// On: Windows neither sleeps nor turns the display off for idleness. The request belongs to the calling thread, so
+/// call it from one that lives as long as Peeka; it ends with the process.
+/// False = Windows refused.
+#[cfg(windows)]
+pub fn keep_awake(on: bool) -> bool {
+    use windows::Win32::System::Power::{SetThreadExecutionState, EXECUTION_STATE};
+    // SAFETY: plain flags. 0 back = failed (a success returns the previous state, which always has a bit set).
+    unsafe { SetThreadExecutionState(EXECUTION_STATE(awake_flags(on))) }.0 != 0
+}
+
+#[cfg(not(windows))]
+pub fn keep_awake(_on: bool) -> bool {
+    false
+}
+
+/// ES_CONTINUOUS, plus "system" and "display required" while on.
+pub fn awake_flags(on: bool) -> u32 {
+    if on {
+        0x8000_0003
+    } else {
+        0x8000_0000
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_takes_the_first_request_of_a_thread() {
+        // on its own thread, only ES_CONTINUOUS: nothing stays awake after
+        assert!(std::thread::spawn(|| keep_awake(false)).join().unwrap());
+    }
+
+    #[test]
+    fn keep_awake_asks_for_system_and_display_only_while_on() {
+        assert_eq!(awake_flags(true), 0x8000_0000 | 0x1 | 0x2);
+        assert_eq!(awake_flags(false), 0x8000_0000);
+    }
 
     #[test]
     fn only_the_four_actions_parse_and_only_two_use_shutdown_exe() {

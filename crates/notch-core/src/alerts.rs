@@ -150,7 +150,7 @@ pub struct Invalid(pub &'static str);
 
 /// Unicode format characters (Cf) and private use (Co) that `char::is_control` (Cc only) misses: bidi overrides,
 /// zero-width joiners and BOMs among them. shortcut: unassigned code points (Cn) are kept; std has no table for them.
-fn invisible(c: char) -> bool {
+pub(crate) fn invisible(c: char) -> bool {
     matches!(c as u32,
         0xAD | 0x600..=0x605 | 0x61C | 0x6DD | 0x70F | 0x180E | 0x200B..=0x200F | 0x202A..=0x202E
         | 0x2060..=0x2064 | 0x2066..=0x206F | 0xFEFF | 0xFFF9..=0xFFFB | 0x110BD | 0x1D173..=0x1D17A

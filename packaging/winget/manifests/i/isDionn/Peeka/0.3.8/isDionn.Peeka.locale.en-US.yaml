@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: isDionn.Peeka
+PackageVersion: 0.3.8
+PackageLocale: en-US
+Publisher: isDionn
+PublisherUrl: https://github.com/isDionn
+PackageName: Peeka
+PackageUrl: https://github.com/isDionn/peeka
+License: MIT
+LicenseUrl: https://github.com/isDionn/peeka/blob/main/LICENSE
+ShortDescription: A Dynamic-Island-style top strip for Windows
+ReleaseNotesUrl: https://github.com/isDionn/peeka/releases/tag/v0.3.8
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

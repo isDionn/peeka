@@ -13,6 +13,8 @@ use crate::live::now_ms;
 
 pub struct ClipState {
     pub clip_history: Mutex<ClipHistory>,
+    /// A copied secret waiting to leave the clipboard.
+    clear: Mutex<notch_core::mirror::CodeClear>,
 }
 
 /// Where `clip_open` copies an image (a screenshot may be private: emptied at every start). `clip_to_shelf` copies into
@@ -29,10 +31,13 @@ pub fn start(app: &AppHandle, data_dir: std::path::PathBuf) {
     // Demo: an empty in-memory clipboard (the owner's pinned items are not even read).
     let clip_history =
         if crate::app::demo() { ClipHistory::demo(data_dir, cfg) } else { ClipHistory::load(data_dir, cfg, now_ms()) };
-    app.manage(ClipState { clip_history: Mutex::new(clip_history) });
+    app.manage(ClipState { clip_history: Mutex::new(clip_history), clear: Default::default() });
     refresh_plugins(app);
     let handle = app.clone();
     if !notch_win::clipboard::listen(move |copied| {
+        if copied.is_secret() {
+            arm_clear(&handle, notch_win::clipboard::sequence()); // read first: a newer copy must not be the one cleared
+        }
         let locked = crate::plugins::locked(&handle);
         let changes = match handle.try_state::<ClipState>() {
             Some(p) => p.clip_history.lock().capture(copied, locked, now_ms(), &Dpapi),
@@ -67,8 +72,26 @@ pub fn emit(app: &AppHandle, changes: Vec<Change>) {
     refresh_plugins(app);
 }
 
-/// The 1 s tick: password expiry (the slot is zeroed in the file) and the 24 h limit.
+/// "Clear copied secrets" is on: the clipboard as it is now (`seq`) is emptied later, unless something else is copied.
+pub fn arm_clear(app: &AppHandle, seq: u32) {
+    let secs = app.try_state::<Notch>().map_or(0, |n| n.settings.lock().clip_clear_secs);
+    if let (Some(p), true) = (app.try_state::<ClipState>(), secs > 0) {
+        p.clear.lock().arm_for(seq, now_ms(), u64::from(secs) * 1000);
+    }
+}
+
+/// Peeka is closing: a secret still waiting is cleared now.
+pub fn clear_now(app: &AppHandle) {
+    if let Some(seq) = app.try_state::<ClipState>().and_then(|p| p.clear.lock().take()) {
+        notch_win::clipboard::clear_if(seq);
+    }
+}
+
+/// The 1 s tick: the copied secret's time, password expiry (the slot is zeroed in the file) and the 24 h limit.
 pub fn tick(app: &AppHandle) {
+    if let Some(seq) = app.try_state::<ClipState>().and_then(|p| p.clear.lock().due(now_ms())) {
+        notch_win::clipboard::clear_if(seq);
+    }
     let changes = match app.try_state::<ClipState>() {
         Some(p) => p.clip_history.lock().tick(now_ms()),
         None => return,

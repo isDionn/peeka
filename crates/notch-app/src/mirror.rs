@@ -104,10 +104,12 @@ fn on_poll(app: &AppHandle, arrived: Vec<RawToast>, gone: Vec<u32>) {
 }
 
 pub fn view(app: &AppHandle) -> MirrorView {
-    let (quiet, muted) = app.try_state::<Notch>().map_or_else(Default::default, |n| {
+    // also locked, presenting, fullscreen or the screen shared: no card opens by itself
+    let (dnd, muted) = app.try_state::<Notch>().map_or_else(Default::default, |n| {
         let s = n.settings.lock();
         (s.dnd, s.muted_apps.clone())
     });
+    let quiet = dnd || crate::privacy::closed(app);
     let mut view = get(app).map_or(MirrorView { items: vec![], quiet }, |m| m.store.lock().view(quiet));
     mirror::mute(&mut view.items, &muted);
     view

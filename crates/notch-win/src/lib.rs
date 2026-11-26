@@ -29,10 +29,15 @@ pub mod notifications;
 pub mod wpn;
 pub mod zip;
 pub mod ocr;
+pub mod hello;
+#[cfg(windows)]
+pub mod console;
 pub mod update;
 pub mod outline;
 pub mod picker;
 pub mod power;
+pub mod quick;
+pub mod runner;
 pub mod presence;
 pub mod preview;
 pub mod privacy;

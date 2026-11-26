@@ -325,7 +325,8 @@ pub fn cc_statusline_main() -> ! {
     if let Some(limits) = notch_core::plugins::usage::claude_statusline(&raw) {
         if let Some(dir) = notch_core::data_dir() {
             let _ = std::fs::create_dir_all(&dir);
-            if let Ok(bytes) = serde_json::to_vec(&limits) {
+            let old = std::fs::read(dir.join("claude-usage.json")).unwrap_or_default();
+            if let Ok(bytes) = serde_json::to_vec(&notch_core::plugins::usage::merge_snapshot(&old, limits)) {
                 let tmp = dir.join("claude-usage.tmp");
                 if std::fs::write(&tmp, bytes).is_ok() {
                     let _ = std::fs::rename(tmp, dir.join("claude-usage.json"));
@@ -461,6 +462,13 @@ pub fn surfaces(app: &AppHandle) -> Option<SurfacesView> {
 pub fn lock(app: &AppHandle, reason: notch_core::lock::Reason, on: bool) {
     let Some(p) = app.try_state::<Plugins>() else { return };
     let outs = p.host.lock().lock_set(reason, on);
+    run(app, outs);
+}
+
+/// A system event for the plugins that subscribed (`events.subscribe`).
+pub fn publish(app: &AppHandle, name: &'static str, data: serde_json::Value) {
+    let Some(p) = app.try_state::<Plugins>() else { return };
+    let outs = p.host.lock().publish(name, data);
     run(app, outs);
 }
 

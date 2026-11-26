@@ -57,6 +57,19 @@ export function ccStateOf(kind: string, reason: string | null | undefined, prev:
   return "working";
 }
 
+/** "2 working, 1 waiting"; empty when every session is idle. */
+export function ccSummary(list: readonly CcSession[]): string {
+  const n = (state: CcState) => list.filter((s) => s.state === state).length;
+  return [n("working") && `${n("working")} working`, n("waiting") && `${n("waiting")} waiting`].filter(Boolean).join(", ");
+}
+
+/** The next session to jump to after `last`: through the waiting ones if any wait, otherwise through all. */
+export function nextSession(list: readonly CcSession[], last: string | null): CcSession | null {
+  const waiting = list.filter((s) => s.state === "waiting");
+  const pool = waiting.length ? waiting : list;
+  return pool[(pool.findIndex((s) => s.sid === last) + 1) % pool.length] ?? null;
+}
+
 /** Each coding agent's name and accent (a dot in the sessions list; the mascot stays one ghost). Unknown ids fall back to Claude Code's. */
 export const AGENTS: Record<string, { name: string; color: string }> = {
   claude: { name: "Claude Code", color: "#d97757" },

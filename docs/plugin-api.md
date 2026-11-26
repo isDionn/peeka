@@ -73,6 +73,7 @@ Level: **low** (arrives pre-checked in the approval window), **medium** (pre-che
 | `files.drop` | medium | Paths of files dropped on the island, only at the moment of the drop |
 | `lock.signal` | medium | Locks Peeka; unlocking depends on the owner's approval inside Peeka |
 | `media.read` | medium | Title and artist of the playing track |
+| `system.read` | medium | The `lock` and `power` events (`events.subscribe`) |
 | `windows.read` | high | Titles of open windows (the title is `null` for a sensitive app) |
 | `clipboard.read` | high | Clipboard history: text, image, file path. **Password-class items are never returned, under any condition** |
 | `notifications.read` | high | The Windows notification mirror (only while the mirror is on; otherwise empty) |
@@ -147,6 +148,8 @@ Fidelity 3 additions (all optional; the wrong type gives `-32602`):
   ```
 
   `allow` is the same without `updatedPermissions`; `deny` is `{"behavior":"deny","message":"Denied in Peeka"}`. `destination` comes from the suggestion (`session` = this session only, `localSettings` = `.claude/settings.local.json`); Claude Code still applies its own deny and ask rules. `PreToolUse` has no `updatedPermissions`, so "always" works only from a `PermissionRequest` hook, and that hook must be synchronous (not `async`) and wait for the decision. Peeka only shows `always_label`; it cannot check that the rule the plugin writes is the one it showed.
+- Peeka's own Claude Code hook also keeps the task list (`TodoWrite`, `TaskCreate`, `TaskUpdate`) in a local file per session, read only when the sessions list is open and never while locked or presenting; it is removed at `SessionEnd`. It also keeps the session's folder path in a local file (for "Open folder" and the git branch); the path is never sent to the page and is removed the same way.
+- Safety rules Peeka applies itself: if the request holds invisible or direction-changing characters the card warns and offers no "Always allow"; "Allow" stays disabled until the end of a long command has been scrolled into view; "Always allow" is also dropped for a wildcard-only or whole-shell rule, and for `kind: file` unless the rule names exactly that file.
 - `choices`: at most 6 `{id, label, recommended?}`; the option with `recommended: true` is preselected on the card and labelled "recommended" (anything other than true/false gives `-32602`). If `free_text: true` there is a text box (at most 2,000 characters, plain text). For a plugin that is not the main assistant, Peeka sets `freeTextWarning: true` on the approval view; the card then shows above the box "This question is from the <plugin name> plugin; do not type a password here" (the plugin cannot turn this off).
 - `short_title`: the short title on the peek, at most 24 characters of plain text (longer is truncated; a non-string gives `-32602`). The page receives it as `shortTitle`.
 - `expires_s`: at most 3,600; when it runs out Peeka closes the card and returns `expired` to the plugin.
@@ -169,7 +172,7 @@ Fidelity 3 additions (all optional; the wrong type gives `-32602`):
 
 ## 8. Logging and privacy
 
-The log records only the plugin id, the method name and the result code; message content, clipboard text, window titles and queries are not written. Peeka makes no network requests apart from the update check (which can be turned off); a plugin's own network use is the plugin's responsibility.
+The log records only the plugin id, the method name and the result code; message content, clipboard text, window titles and queries are not written. Peeka makes no network requests apart from the update check (which can be turned off) and fetching the plugin list when the owner clicks "Browse plugins"; a plugin's own network use is the plugin's responsibility.
 
 **Peeka's local sources do not go to plugins.** The following become events for Peeka's own pages only; none is forwarded to a plugin, and no plugin can read them:
 
@@ -210,6 +213,7 @@ All messages are JSON-RPC 2.0. A request that carries an `id` gets a reply; a no
 | `voice.line` | `voice.line`, main assistant only | `{state: idle\|listening\|speaking\|thinking}` | `{ok}` |
 | `voice.transcript` | same | `{stream_id, text, final?, speaker?}` | stream (§7) |
 | `lock.signal` | `lock.signal` | `{locked: true}` | `{ok}`; `false` is rejected (the owner unlocks) |
+| `events.subscribe` | per event: `lock` and `power` need `system.read`, `media` needs `media.read` | `{events: ["lock","power","media"]}` (replaces this connection's list; `[]` stops; subscribe again after reconnecting) | `{ok}`; an unknown name is `-32602`, a missing scope `-32003`. Changes then arrive as the notification `event` |
 | `clipboard.read` | `clipboard.read` | — | `{items: [{kind, text?, path?}]}` (Peeka's clipboard history, newest first; `kind` is `text` / `image` / `file`; images have no path); password-class items and the `password` field are never returned. While Peeka is locked: `{items: [], locked: true}` |
 | `search.results` | `search.provider` | `{request, group?, items: [{id, title, subtitle?}]}` (at most 8 rows; `group` ≤ 40 characters, e.g. "Notes") | `{ok}`; the answer to an old `request` is quietly dropped (`{ok: false}`). Peeka waits ~250 ms after the query; a late answer misses that search |
 | `media.read`, `windows.read`, `notifications.post`, `notifications.read` | the scope in the name | — | the scope is checked, then `-32601` "resource not available yet" |
@@ -229,6 +233,7 @@ All messages are JSON-RPC 2.0. A request that carries an `id` gets a reply; a no
 
 | Method | When | Parameters |
 |---|---|---|
+| `event` | something the plugin subscribed to changed (`events.subscribe`); nothing is sent for the state at the moment of subscribing, and no `media` while Peeka is locked | `{name: "lock", data: {locked}}`, `{name: "power", data: {percent, charging, plugged}}`, `{name: "media", data: {title, artist, playing} \| null}` |
 | `composer.submit` | the owner sent the Ctrl+Space box (to the main assistant only) | `{turn, text, attachments: [{kind, path, text?}\|{kind: "clip", text}]}` |
 | `approvals.decision` | the owner decided or the time ran out | `{id, decision: allow\|always\|deny\|choice\|expired, choice_id?, text?}` |
 | `action` | the owner pressed one of the plugin's buttons | `{id, surface: protrusion\|module, tab?}` |

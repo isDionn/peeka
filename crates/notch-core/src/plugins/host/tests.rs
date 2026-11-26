@@ -1139,3 +1139,24 @@ fn demo_approval_offers_always_allow_with_its_label() {
     assert_eq!(a.options.as_slice(), [Opt::Allow, Opt::Always, Opt::Deny].as_slice());
     assert_eq!(a.always_label.as_deref(), Some("npm test in this folder"));
 }
+
+#[test]
+fn events_go_only_to_subscribers_with_the_scope_and_media_stays_home_while_locked() {
+    let (mut h, _t) = host();
+    pair(&mut h, 1, "dev.example.events", "Events", &["system.read", "media.read"], false, 0);
+    let outs = h.line(1, &rpc(2, "events.subscribe", json!({"events": ["keys"]})), 400);
+    assert_eq!(err_code(&outs), Some(code::INVALID_PARAMS));
+    h.line(1, &rpc(3, "events.subscribe", json!({"events": ["lock", "media"]})), 500);
+    assert!(h.publish("power", json!({"percent": 50})).is_empty(), "not subscribed");
+    let track = json!({"title": "A", "artist": "B", "playing": true});
+    assert_eq!(sent(&h.publish("media", track.clone()))[0]["params"]["name"], "media");
+    assert!(h.publish("media", track).is_empty(), "the same reading twice");
+    let outs = h.lock_set(Reason::Plugin, true);
+    assert_eq!(sent(&outs)[0]["params"]["data"]["locked"], true);
+    assert!(h.publish("media", json!({"title": "C"})).is_empty(), "locked");
+    h.lock_release();
+    h.set_scope("dev.example.events", Scope::MediaRead, false, 600).unwrap();
+    assert!(h.publish("media", json!({"title": "D"})).is_empty(), "scope turned off");
+    let outs = h.line(1, &rpc(4, "events.subscribe", json!({"events": ["media"]})), 700);
+    assert_eq!(err_code(&outs), Some(code::FORBIDDEN));
+}

@@ -90,6 +90,9 @@ pub fn agent_of_hook(hook: u32) -> Option<(u32, u64)> {
 /// do): works for a classic console and for ConPTY (Windows Terminal, editor terminals), whose host takes the same
 /// input records. False = no console to join (a GUI session, or Peeka already has a console of its own) or a short write.
 #[cfg(windows)]
+pub const ESCAPE: &str = "\u{1b}";
+
+#[cfg(windows)]
 pub fn type_into(pid: u32, text: &str) -> bool {
     use windows::core::w;
     use windows::Win32::Foundation::{CloseHandle, GENERIC_READ, GENERIC_WRITE, HANDLE};
@@ -118,6 +121,9 @@ pub fn type_into(pid: u32, text: &str) -> bool {
     };
     let chars: Vec<INPUT_RECORD> = text.encode_utf16().flat_map(|c| [key(c, 0, 0, true), key(c, 0, 0, false)]).collect();
     let enter = [key(13, 0x0D, 0x1C, true), key(13, 0x0D, 0x1C, false)];
+    // "Stop": a lone Esc interrupts the agent's turn. Typed text can't be this (`cc_hooks::send_text` refuses controls).
+    let escape = text == ESCAPE;
+    let esc = [key(27, 0x1B, 0x01, true), key(27, 0x1B, 0x01, false)];
     struct Detach;
     impl Drop for Detach {
         fn drop(&mut self) {
@@ -156,6 +162,9 @@ pub fn type_into(pid: u32, text: &str) -> bool {
         };
         let input = Input(h);
         // The Enter goes on its own a moment later: in the same burst a TUI reads it as a pasted newline, not a submit.
+        if escape {
+            return write(input.0, &esc);
+        }
         write(input.0, &chars) && {
             std::thread::sleep(std::time::Duration::from_millis(120));
             write(input.0, &enter)

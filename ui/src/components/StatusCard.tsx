@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { Battery, BatteryCharging, Bluetooth, Brain, Camera, Check, ChevronDown, LoaderCircle, Mic, MicOff, Monitor, Moon, ShieldAlert, SlidersHorizontal, Speaker, Sun, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
+import { Battery, BatteryCharging, Bluetooth, Brain, Camera, Check, ChevronDown, Coffee, Contrast, Gauge, SunMoon, LoaderCircle, Mic, MicOff, Monitor, Moon, ShieldAlert, SlidersHorizontal, Speaker, Sun, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
 import { bridge, type Audio, type AudioSession, type AssistantCounts, type MonitorInfo, type Radio, type Status } from "../bridge";
 import { useLock, useMainAssistant, usePrivacy, useSurfaces } from "../hooks";
 import { pluginName } from "../lib/plugin";
@@ -24,6 +24,19 @@ function Slider({ icon, value, label, onChange }: { icon: ReactNode; value: numb
 const HOLD_MS = 520;
 
 /** `onHold`: a press held 0.52 s (a ring fills around the icon after a quiet 120 ms) or Shift+Enter; a short click stays `onClick`. */
+const POWER_NAMES = { efficiency: "Efficiency", balanced: "Balanced", performance: "Performance" } as const;
+const NEXT_POWER = { efficiency: "balanced", balanced: "performance", performance: "efficiency" } as const;
+
+/** One slider per other monitor that lets its brightness be set (DDC/CI); nothing when there is none. */
+function OtherDisplays() {
+  const [list, setList] = useState<{ index: number; value: number }[]>([]);
+  useEffect(() => { bridge.call("monitor_brightness_list").then(setList).catch(() => undefined); }, []);
+  return <>{list.map((m, i) => (
+    <Slider key={m.index} icon={<Monitor />} value={m.value} label={list.length > 1 ? `Other display ${i + 1} brightness` : "Other display brightness"}
+      onChange={(value) => { setList(list.map((x) => (x.index === m.index ? { ...x, value } : x))); bridge.call("set_monitor_brightness", { index: m.index, value }).catch(() => undefined); }} />
+  ))}</>;
+}
+
 function Tile({ icon, title, sub, on, label, onClick, onHold, first }: { icon: ReactNode; title: string; sub: string; on: boolean; label: string; onClick: () => void; onHold?: () => void; first?: boolean }) {
   const [ring, setRing] = useState<{ left: number; top: number } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -166,10 +179,16 @@ export function StatusCard({ monitor, status, setStatus }: { monitor: MonitorInf
       {status.brightness !== null && ( // live value: null when brightness can't be read
         <Slider icon={<Sun />} value={status.brightness} label="Brightness" onChange={(v) => { setStatus({ ...status, brightness: v }); bridge.call("set_brightness", { value: v }); }} />
       )}
+      <OtherDisplays />
       <div className="controlGrid" ref={grid}>
         {wifi && <Tile first={firstTile === "wifi"} icon={wifi.on ? <Wifi /> : <WifiOff />} title="Wi-Fi" sub={wifi.on ? wifi.name ?? "On" : "Off"} on={wifi.on} label={`Wi-Fi, ${state(wifi.on)}${wifi.name ? ", " + wifi.name : ""}`} onClick={() => radio("wifi", wifi)} onHold={() => setPick("wifi")} />}
         {bluetooth && <Tile first={firstTile === "bt"} icon={<Bluetooth />} title="Bluetooth" sub={bluetooth.on ? bluetooth.name ?? "On" : "Off"} on={bluetooth.on} label={`Bluetooth, ${state(bluetooth.on)}${bluetooth.name ? ", " + bluetooth.name : ""}`} onClick={() => radio("bluetooth", bluetooth)} onHold={() => setPick("bt")} />}
         <Tile first={firstTile === "dnd"} icon={<Moon />} title="Do not disturb" sub={status.dnd ? "On" : "Off"} on={status.dnd} label={`Do not disturb, ${state(status.dnd)}`} onClick={() => { setStatus({ ...status, dnd: !status.dnd }); bridge.call("set_dnd", { on: !status.dnd }); }} />
+        <Tile icon={<Coffee />} title="Keep awake" sub={status.keepAwake ? "No sleep" : "Off"} on={status.keepAwake} label={`Keep awake, ${state(status.keepAwake)}`} onClick={() => { setStatus({ ...status, keepAwake: !status.keepAwake }); bridge.call("set_keep_awake", { on: !status.keepAwake }).catch(() => setStatus(status)); }} />
+        {status.darkMode != null && <Tile icon={<Contrast />} title="Dark mode" sub={status.darkMode ? "On" : "Off"} on={status.darkMode} label={`Dark mode, ${state(status.darkMode)}`} onClick={() => { setStatus({ ...status, darkMode: !status.darkMode }); bridge.call("set_dark_mode", { on: !status.darkMode }).catch(() => setStatus(status)); }} />}
+        {status.powerMode != null && <Tile icon={<Gauge />} title="Power mode" sub={POWER_NAMES[status.powerMode]} on={status.powerMode !== "balanced"} label={`Power mode, ${POWER_NAMES[status.powerMode]}`} onClick={() => { const mode = NEXT_POWER[status.powerMode!]; setStatus({ ...status, powerMode: mode }); bridge.call("set_power_mode", { mode }).catch(() => setStatus(status)); }} />}
+        {/* Windows has no switch an app may flip: this opens its own setting */}
+        <Tile icon={<SunMoon />} title="Night light" sub="Open setting" on={false} label="Night light, open the Windows setting" onClick={() => { bridge.call("open_windows_settings", { uri: "ms-settings:nightlight" }).catch(() => undefined); }} />
       </div>
       {pick && <RadioPicker key={pick} kind={pick} onClose={closePick} />}
       <div className="list glass" style={{ "--indent": "28px" } as CSSProperties}>

@@ -427,7 +427,12 @@ pub struct CodeClear {
 impl CodeClear {
     /// The code was just copied: `seq` is the clipboard counter after the write. A second copy replaces the first.
     pub fn arm(&mut self, seq: u32, now: u64) {
-        self.pending = Some((seq, now + CODE_CLEAR_MS));
+        self.arm_for(seq, now, CODE_CLEAR_MS);
+    }
+
+    /// The same for a wait the caller picks (the clipboard's copied secrets).
+    pub fn arm_for(&mut self, seq: u32, now: u64, ms: u64) {
+        self.pending = Some((seq, now + ms));
     }
 
     /// The 1 s tick: the counter to check once the 60 s are up (taken, so it is asked once).

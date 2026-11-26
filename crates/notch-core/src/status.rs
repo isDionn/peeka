@@ -112,6 +112,47 @@ pub struct Status {
     pub dnd_until: Option<String>,
     pub network: Network,
     pub battery: Option<Battery>,
+    /// "Keep awake" is on (this run only; Peeka's own, filled by the app).
+    #[serde(rename = "keepAwake")]
+    pub keep_awake: bool,
+    /// Windows' app theme is dark; None = unreadable.
+    #[serde(rename = "darkMode")]
+    pub dark_mode: Option<bool>,
+    /// Windows' power mode; None = this PC or plan has none.
+    #[serde(rename = "powerMode")]
+    pub power_mode: Option<PowerMode>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PowerMode {
+    Efficiency,
+    Balanced,
+    Performance,
+}
+
+impl PowerMode {
+    /// Windows' "power mode overlay" ids.
+    pub fn guid(self) -> u128 {
+        match self {
+            Self::Efficiency => 0x961cc777_2547_4f9d_8174_7d86181b8a7a,
+            Self::Balanced => 0,
+            Self::Performance => 0xded574b5_45a0_4f42_8737_46345c09c238,
+        }
+    }
+
+    /// Any other overlay (a vendor's, Windows 10's "better performance") shows as balanced.
+    pub fn from_guid(g: u128) -> Self {
+        [Self::Efficiency, Self::Performance].into_iter().find(|m| m.guid() == g).unwrap_or(Self::Balanced)
+    }
+}
+
+#[test]
+fn power_mode_ids() {
+    for m in [PowerMode::Efficiency, PowerMode::Balanced, PowerMode::Performance] {
+        assert_eq!(PowerMode::from_guid(m.guid()), m);
+    }
+    assert_eq!(PowerMode::from_guid(7), PowerMode::Balanced);
 }
 
 impl Default for Status {
@@ -126,6 +167,9 @@ impl Default for Status {
             dnd_until: None,
             network: Network::Unknown,
             battery: None,
+            keep_awake: false,
+            dark_mode: None,
+            power_mode: None,
         }
     }
 }

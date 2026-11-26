@@ -236,9 +236,9 @@ describe("tray (y1, y2)", () => {
 
 describe("Settings", () => {
   const panel = async (page: "appearance" | "shortcuts" | "plugins" | "mascot" | "clipboard") => { render(<SettingsPanel page={page} onPage={() => undefined} settings={await settings()} />); await settle(); };
-  it("navigation has 7 items, About opens a local page", async () => {
+  it("navigation has 8 items, About opens a local page", async () => {
     await panel("appearance");
-    expect(screen.getByRole("navigation").querySelectorAll("button")).toHaveLength(7);
+    expect(screen.getByRole("navigation").querySelectorAll("button")).toHaveLength(8);
     fireEvent.click(screen.getByRole("button", { name: "About" }));
     expect(screen.getByText("Emergency shortcut")).toBeTruthy();
   });

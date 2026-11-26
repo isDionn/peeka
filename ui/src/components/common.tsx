@@ -62,12 +62,12 @@ export function Switch({ on, label, onChange, describedBy, disabled }: { on: boo
 }
 
 /** Press-and-hold button (Shut down, Restart): 1.2 s linear fill, drains back in 200 ms on release. */
-export function HoldButton({ label, icon, danger, onDone, className, guarded, autoFocus, big, aria }: { label: string; /** Screen reader name (the full name when the visible label is short): defaults to `label`. */ aria?: string; icon: ReactNode; danger?: boolean; onDone: () => void; className?: string; guarded?: boolean; autoFocus?: boolean; big?: boolean }) {
+export function HoldButton({ label, icon, danger, onDone, className, guarded, autoFocus, big, aria, disabled }: { disabled?: boolean; label: string; /** Screen reader name (the full name when the visible label is short): defaults to `label`. */ aria?: string; icon: ReactNode; danger?: boolean; onDone: () => void; className?: string; guarded?: boolean; autoFocus?: boolean; big?: boolean }) {
   const { holding, props } = useHold(onDone);
   const guard = useGuard(guarded ? GUARD_MS : 0); // in plugin consent, presses in the first 300 ms don't count
   return (
     <button className={"btn glass hold" + (big ? "" : " kk") + (danger ? " destructive" : "") + (className ? " " + className : "") + (holding ? " filled2" : "")} aria-label={`${aria ?? label}: press and hold`} data-autofocus={autoFocus ? "" : undefined} ref={guarded ? guard.ref : undefined}
-      {...props} onPointerDown={guard(props.onPointerDown)} onKeyDown={guard(props.onKeyDown)}>
+      {...props} disabled={disabled} onPointerDown={guard(props.onPointerDown)} onKeyDown={guard(props.onKeyDown)}>
       {icon}{label}<span className="holdHint">hold</span>
     </button>
   );

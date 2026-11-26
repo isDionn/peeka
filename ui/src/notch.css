@@ -420,6 +420,7 @@ body[data-color="1"] :is(.tabA,.pin,.appCell,.favTray .key):is(:hover,.hovered) 
 .checkbox.on::after{content:"";width:8px;height:4px;border:2px solid #000;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
 .alertRow{display:flex;align-items:center;gap:6px;color:var(--orange);margin:6px 2px 0}
 .alertRow svg.lucide{width:14px;height:14px;flex:none}
+.btn:disabled{opacity:.4;cursor:default}
 .alertIcon{color:var(--orange);display:grid;place-items:center}
 .alertIcon svg.lucide{width:20px;height:20px}
 /* press and hold: a "hold" hint inside the button; at high risk Allow fills orange */
@@ -452,6 +453,9 @@ body[data-color="1"] :is(.tabA,.pin,.appCell,.favTray .key):is(:hover,.hovered) 
 .settingsNav{display:flex;flex-direction:column;gap:2px}
 .settingsItem{display:flex;align-items:center;gap:8px;height:32px;padding:0 10px;border-radius:var(--rInner);corner-shape:squircle;color:var(--l2);text-align:left;transition:color var(--d-fast) var(--ease-move),background-color var(--d-fast) var(--ease-move)}
 .settingsItem svg.lucide{width:15px;height:15px}
+.settingsFind{height:32px;padding:0 10px;margin-bottom:4px;border:0;border-radius:var(--rInner);background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:var(--l1);font:500 13px/1 var(--font);min-width:0}
+.settingsFind:focus{outline:none;box-shadow:inset 0 0 0 2px var(--l1)}
+.settingsInner .row.found{background:rgba(255,255,255,.1)}
 .settingsItem.on{background:rgba(255,255,255,.1);color:var(--l1)}
 .settingsInner{display:flex;flex-direction:column;gap:12px;min-width:0}
 .settingsInner .list .row{gap:var(--gapRow)}
