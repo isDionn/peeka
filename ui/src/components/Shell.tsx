@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { justPressed, isTextEntry } from "../lib/justPressed";
 import { bridge, inTauri, type Alert, type Notice } from "../bridge";
-import { useClips, useHitRects, useLock, useMirror, useMonitor, usePins, useSettings, useStatus, useWindows } from "../hooks";
+import { useClips, useHitRects, useLock, useMirror, useMonitor, usePins, useSettings, useStatus, useWindows, useEco } from "../hooks";
 import { CalendarPanel } from "./CalendarPanel";
 import { ContextMenu, QuitConfirm } from "./Menus";
 import { NoticeReply, NoticeToast, NotificationList, ReviewCard } from "./Notifications";
@@ -29,6 +29,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
   const [pins, setPins] = usePins();
   const [status, setStatus] = useStatus();
   const settings = useSettings();
+  useEco(settings?.eco ?? true, status?.battery);
   const [panel, setPanel] = useState<PanelKind | null>(init?.panel ?? null);
   const [menu, setMenu] = useState<MenuState | null>(init?.menu ?? null);
   const [review, setReview] = useState<Alert | null>(init?.review ?? null);

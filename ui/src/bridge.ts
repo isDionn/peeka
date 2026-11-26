@@ -60,6 +60,8 @@ export type StartItem = { kind: "app"; appId: string } | { kind: "folder"; name:
 export interface Settings extends ClipSettings {
   /** Idle mascot pranks (once every 45-90 min, at most 6 a day). On by default. */
   mascotPranks: boolean;
+  /** Stop looping animations on battery and while something is full screen. */
+  eco: boolean;
   /** The mascot celebrates finished jobs (on by default; the page applies it at most 3 times an hour). */
   celebrate: boolean;
   /** The Downloads folder is watched and `download_done` fires for finished files (name and size only; content isn't read and never goes to plugins). On by default. */

@@ -119,6 +119,9 @@ function Appearance({ settings }: { settings: Settings }) {
           <Row title="Screen colour glow" sub={`${BRAND.productName} shrinks the screen to a few dozen pixels in memory to tint the glow. Nothing is saved.`}>
             <Switch on={settings.screenTint} label="Screen colour glow" onChange={(v) => bridge.call("set_settings", { patch: { screenTint: v } })} />
           </Row>
+          <Row title="Calm on battery and in full screen" sub={`${BRAND.productName}'s looping animations stop to save power`}>
+            <Switch on={settings.eco} label="Calm on battery and in full screen" onChange={(v) => bridge.call("set_settings", { patch: { eco: v } })} />
+          </Row>
           <Row title="Start with Windows" sub={`${BRAND.productName} starts when you sign in`}>
             <Switch on={settings.autostart} label="Start with Windows" onChange={(v) => bridge.call("set_settings", { patch: { autostart: v } })} />
           </Row>

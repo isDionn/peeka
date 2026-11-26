@@ -169,6 +169,17 @@ export function useSysmon(active: boolean) {
   return { tick, hist };
 }
 
+/** Game / battery mode: on battery (not plugged in) or while something is full screen, `data-eco` on this window's root
+ *  stops Peeka's looping animations (notch.css, Bars). */
+export function useEco(enabled: boolean, battery: Status["battery"] | undefined) {
+  const [full, setFull] = useState(false);
+  useEffect(() => { const off = bridge.on("fullscreen_screens", (s) => setFull(s.island || s.strips.length > 0)); return () => { off.then((f) => f()); }; }, []);
+  const eco = enabled && (full || (!!battery && !battery.plugged));
+  useEffect(() => { document.documentElement.toggleAttribute("data-eco", eco); return () => document.documentElement.removeAttribute("data-eco"); }, [eco]);
+  return eco;
+}
+// (the mascot's rare one-shot pranks keep their own rules: they cost nothing between plays)
+
 /* ---- plugin surfaces (plugin-api.ts) ---- */
 import { EMPTY_SURFACES } from "./plugin.fixtures";
 import type { ComposerAttachment, ComposerEvent, ConsentRequest, PluginInfo, SurfacesView } from "./plugin-api";

@@ -66,6 +66,9 @@ pub struct Settings {
     /// Explorer's right-click "Send to Shelf" (HKCU registry); off until the owner turns it on.
     #[serde(default)]
     pub explorer_menu: bool,
+    /// On battery or while something is full screen, Peeka's own looping animations stop. On by default.
+    #[serde(default = "yes")]
+    pub eco: bool,
     /// Wave 5: the mascot's idle pranks (decision 8, on by default) and colour app icons (on by default, owner 2026-10-19: one-colour cut-outs turn colourful logos into white squares).
     #[serde(default = "yes")]
     pub mascot_pranks: bool,
@@ -197,6 +200,7 @@ impl Default for Settings {
             clip_password_min: 60,
             shelf_keep_days: 0,
             explorer_menu: false,
+            eco: true,
             mascot_pranks: true,
             color_icons: true,
             mirror: false,
@@ -230,6 +234,7 @@ pub struct UiSettings {
     pub clip_password_min: u32,
     pub shelf_keep_days: u32,
     pub explorer_menu: bool,
+    pub eco: bool,
     pub mascot_pranks: bool,
     pub color_icons: bool,
     pub celebrate: bool,
@@ -269,6 +274,7 @@ pub struct UiPatch {
     pub clip_password_min: Option<u32>,
     pub shelf_keep_days: Option<u32>,
     pub explorer_menu: Option<bool>,
+    pub eco: Option<bool>,
     pub mascot_pranks: Option<bool>,
     pub color_icons: Option<bool>,
     pub celebrate: Option<bool>,
@@ -319,6 +325,7 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         clip_password_min: s.clip_password_min,
         shelf_keep_days: s.shelf_keep_days,
         explorer_menu: s.explorer_menu,
+        eco: s.eco,
         mascot_pranks: s.mascot_pranks,
         color_icons: s.color_icons,
         celebrate: s.celebrate,
@@ -392,6 +399,9 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.explorer_menu {
         next.explorer_menu = v;
+    }
+    if let Some(v) = patch.eco {
+        next.eco = v;
     }
     if let Some(v) = patch.shelf_keep_days {
         if ![0, 1, 7].contains(&v) {

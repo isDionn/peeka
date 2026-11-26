@@ -504,3 +504,7 @@ html:not([data-kb]) :is(.dangling,[data-panel]) :focus-visible{outline:none!impo
 /* context menu: at most 248 px (Shell clamps its position to this width); long app names get an ellipsis */
 .context{max-width:248px}
 .context .titleName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* game / battery mode (hooks.useEco): only the endless loops stop; status pulses and one-shot motion stay */
+:root[data-eco] :is(.glowCopy *,.seen i,.wave i,.marquee.on > span,.g-face-outer,.g-fxw.shown,.g-eyes-blink,.g-sweat span),
+:root[data-eco] :is(#line,.islandLine)::after{animation:none !important}
