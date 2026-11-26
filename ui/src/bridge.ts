@@ -361,6 +361,8 @@ export interface Commands {
   shelf_move: { args: { ids: string[] }; ret: number | null };
   /** Undoes the last remove or move (kept for a minute). */
   shelf_undo: { args: void; ret: void };
+  /** This strip: a dragged file is over this app's icon (a drop opens it with that app); null = over none. */
+  drop_target: { args: { appId: string | null }; ret: void };
   /** The files onto the clipboard as files. */
   shelf_copy_files: { args: { ids: string[] }; ret: void };
   /** The Windows share sheet with every file. */
@@ -549,6 +551,8 @@ export interface Events {
   shelf_changed: null;
   /** A dragged file reached / left the island (Windows drag event in Rust); while on, the shelf peek shows two drop targets. */
   shelf_drag: boolean;
+  /** A dragged file over one strip, in CSS pixels; `pos` null = it left. */
+  file_over: { monitor: string; pos: [number, number] | null };
   notifications_changed: MirrorView;
   /* Fidelity 3 */
   island_hidden_changed: boolean;

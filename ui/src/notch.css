@@ -315,6 +315,8 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(3);background:#ff
 @media (hover:hover) and (pointer:fine){ .pin:hover{background:rgba(255,255,255,.08)} }
 .pin .appIcon{width:17px;height:17px}
 .pin.grabbing{cursor:grabbing;z-index:3;background:rgba(255,255,255,.12)}
+.pin.unpinning{opacity:.35}
+.pin[data-drop],.tabA[data-drop]{background:rgba(255,255,255,.18)}
 .context{position:absolute;top:calc(var(--BAR) + 6px);left:0;z-index:20;min-width:220px;padding:5px;border-radius:14px;corner-shape:squircle;background:rgba(36,36,38,.98);visibility:hidden;transform-origin:18px 0;
   box-shadow:inset 0 .5px 0 rgba(255,255,255,.12),inset 0 0 0 .5px rgba(255,255,255,.07),0 2px 6px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.38)}
 .context .title{display:flex;align-items:center;gap:8px;padding:6px 9px 6px;color:var(--l2);font-size:12px}

@@ -66,10 +66,13 @@ type HoverFn = (item: StripItem | null | undefined, el?: HTMLElement, kb?: boole
 const ariaOf = (item: StripItem) =>
   item.windows.length ? `${item.name}${item.windows.length > 1 ? `, ${item.windows.length} windows` : ""}` : `${item.name}, pinned, not running`;
 
-/** Pins: reorder by dragging (3 px threshold), all in fixed-width slots. */
+/** Dragged this far below the strip (30 px), a released pin is unpinned. */
+export const UNPIN_Y = 56;
+
+/** Pins: reorder by dragging (3 px threshold), all in fixed-width slots; drag one down off the strip to unpin it. */
 function Pins({ items, pins, onMenu, onReorder, onHover, onPick }: { items: StripItem[]; pins: PinnedApp[]; onMenu: (appId: string, x: number) => void; onReorder: (ids: string[]) => void; onHover: HoverFn; onPick: OpenPick }) {
   const box = useRef<HTMLDivElement>(null);
-  const [drag, setDrag] = useState<{ from: number; dx: number; shifts: number[]; to: number } | null>(null);
+  const [drag, setDrag] = useState<{ from: number; dx: number; shifts: number[]; to: number; off: boolean } | null>(null);
   const moved = useRef(false);
 
   const down = (e: React.PointerEvent, from: number) => {
@@ -82,10 +85,11 @@ function Pins({ items, pins, onMenu, onReorder, onHover, onPick }: { items: Stri
     target.setPointerCapture(e.pointerId);
     const move = (ev: PointerEvent) => {
       const dx = ev.clientX - x0;
-      if (!moved.current && Math.abs(dx) < 3) return;
+      const off = ev.clientY > UNPIN_Y;
+      if (!moved.current && Math.abs(dx) < 3 && !off) return;
       moved.current = true;
       const { to, shifts, dx: cdx } = dragLayout(widths, from, dx);
-      setDrag({ from, dx: cdx, shifts, to });
+      setDrag({ from, dx: cdx, shifts, to, off });
     };
     const up = (ev: PointerEvent) => {
       target.removeEventListener("pointermove", move);
@@ -94,7 +98,8 @@ function Pins({ items, pins, onMenu, onReorder, onHover, onPick }: { items: Stri
       if (moved.current) {
         const { to } = dragLayout(widths, from, ev.clientX - x0);
         const ids = pins.map((p) => p.appId), at = (i: number) => ids.indexOf(items[i].appId); // visible index -> pin index ("+N" hides some)
-        if (to !== from) onReorder(reorder(ids, at(from), at(to)));
+        if (ev.type === "pointerup" && ev.clientY > UNPIN_Y) onReorder(ids.filter((id) => id !== items[from].appId));
+        else if (to !== from) onReorder(reorder(ids, at(from), at(to)));
         setDrag(null);
       }
     };
@@ -114,7 +119,7 @@ function Pins({ items, pins, onMenu, onReorder, onHover, onPick }: { items: Stri
           : undefined;
         return (
           <button key={item.appId} role="tab" aria-selected={item.active} aria-label={ariaOf(item)}
-            className={"pin" + (open ? " openPinned" : "") + stateOf(item) + (drag?.from === i ? " grabbing" : "")}
+            className={"pin" + (open ? " openPinned" : "") + stateOf(item) + (drag?.from === i ? " grabbing" + (drag.off ? " unpinning" : "") : "")}
             data-app={item.appId} style={style}
             onPointerDown={(e) => { onHover(null); down(e, i); }} onPointerEnter={(e) => onHover(item, e.currentTarget)} onPointerLeave={() => onHover(undefined)}
             onFocus={(e) => onHover(item, e.currentTarget, true)} onBlur={() => onHover(null, undefined, true)}
@@ -194,6 +199,23 @@ export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMe
   // no pins on secondary displays (reference frame k): windows there are tabs only
   const { pinned, tabs } = useMemo(() => mergePins(monitor.primary ? pins : [], windows), [pins, windows, monitor.primary]);
   const left = useRef<HTMLDivElement>(null);
+  // a file dragged over an app icon: mark it and tell Rust, which opens the drop with that app instead of shelving it
+  useEffect(() => {
+    let el: Element | null = null;
+    const off = bridge.on("file_over", ({ monitor: m, pos }) => {
+      if (m !== monitor.id) return;
+      const hit = pos ? document.elementFromPoint(pos[0], pos[1])?.closest("[data-app]") ?? null : null;
+      // Store apps take no file this way (`apps::open_with`)
+      const next = hit && /^(exe:|lnk:|aumid:.:\\)/.test(hit.getAttribute("data-app")!) ? hit : null;
+      if (next === el) return;
+      el?.removeAttribute("data-drop");
+      next?.setAttribute("data-drop", "");
+      el = next;
+      // on leave and drop Rust forgets the target itself; sending null then could race the drop
+      if (pos) bridge.call("drop_target", { appId: next?.getAttribute("data-app") ?? null }).catch(() => undefined);
+    });
+    return () => { off.then((f) => f()); };
+  }, [monitor.id]);
   const activeKey = [...pinned, ...tabs].filter((i) => i.active).map((i) => i.appId).join() + "|" + pinned.map((p) => p.appId + p.windows.length).join() + tabs.map((t) => t.appId + t.windows.length).join();
   // window preview: opens after ~250 ms of hover, closes ~200 ms after leaving (same approach as island hover intent)
   const [pv, setPv] = useState<{ item: StripItem; x: number; from?: HTMLElement } | null>(null);

@@ -324,6 +324,7 @@ pub fn run() {
             crate::commands::shelf_show_in_folder,
             crate::commands::shelf_zip,
             crate::commands::shelf_drag,
+            crate::commands::drop_target,
             crate::commands::timer_get,
             crate::commands::timer_start,
             crate::commands::timer_control,
@@ -632,10 +633,10 @@ fn build(app: &AppHandle, label: &str, url: &str) -> Option<WebviewWindow> {
         notch_win::style::share_drop_target(hwnd.0 as isize); // else no file drag over Peeka reaches wry's handler
     }
     // A file dragged over any strip or the island opens the shelf; the strip is most of what the user sees.
-    let handle = app.clone();
+    let (handle, window) = (app.clone(), w.clone());
     w.on_window_event(move |e| {
         if let tauri::WindowEvent::DragDrop(d) = e {
-            crate::extras::on_drop(&handle, d);
+            crate::extras::on_drop(&handle, window.label(), window.scale_factor().unwrap_or(1.0), d);
         }
     });
     Some(w)

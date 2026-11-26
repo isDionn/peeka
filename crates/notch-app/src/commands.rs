@@ -1847,6 +1847,20 @@ pub fn shelf_drag(app: AppHandle, ids: Vec<String>) -> Res<()> {
     notch_win::drag::files(&paths).then_some(()).ok_or(CmdError::Refused)
 }
 
+/// The calling strip: a dragged file is over this app's icon (null = over none). `unknown` for an app that is not on
+/// the strip.
+#[tauri::command]
+pub fn drop_target(window: tauri::Window, app: AppHandle, n: State<'_, Notch>, app_id: Option<String>) -> Res<()> {
+    if let Some(id) = &app_id {
+        let known = n.items.lock().iter().any(|i| &i.app_id == id) || n.settings.lock().pins.iter().any(|p| &p.app_id == id);
+        if !known {
+            return Err(CmdError::Unknown);
+        }
+    }
+    *extras(&app)?.drop_target.lock() = app_id.map(|id| (window.label().to_string(), id));
+    Ok(())
+}
+
 #[tauri::command]
 pub fn timer_get(app: AppHandle) -> Res<Option<TimerState>> {
     Ok(extras(&app)?.timer.lock().as_ref().map(|t| t.view(crate::live::now_ms())))
