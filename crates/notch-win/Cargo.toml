@@ -23,6 +23,8 @@ rusqlite = { version = "0.37", features = ["bundled"] }
 # Both in Cargo.lock at windows 0.61's own versions: `IIterable`/`IMapView` for the Bluetooth watcher, and
 # `#[implement]` (the volume callback) expands to `windows_core::...`.
 windows-collections = "0.2.0"
+# Also in Cargo.lock: the `IAsyncOperation` the Windows Hello interop hands back.
+windows-future = "0.2.1"
 windows-core = "0.61.2"
 windows = { workspace = true, features = [
   "ApplicationModel",
@@ -39,6 +41,8 @@ windows = { workspace = true, features = [
   "Foundation_Collections",
   "Media_Control",
   "Media_Ocr",
+  "Security_Credentials_UI",
+  "Win32_System_WinRT",
   "Graphics_Imaging",
   "Storage_Streams",
   "Win32_Devices_Display",

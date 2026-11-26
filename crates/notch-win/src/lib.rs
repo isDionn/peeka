@@ -29,6 +29,7 @@ pub mod notifications;
 pub mod wpn;
 pub mod zip;
 pub mod ocr;
+pub mod hello;
 pub mod update;
 pub mod outline;
 pub mod picker;

@@ -93,3 +93,20 @@ describe("password row: blurred, revealed on hover", () => {
   });
 });
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 60)); });
+
+describe("password row with Windows Hello on", () => {
+  it("hover never asks; the eye button does, and losing the pointer while Windows asks keeps the answer", async () => {
+    await fakeBridge.call("set_settings", { patch: { clipHello: true } });
+    await mount();
+    await hover();
+    expect(reveals()).toBe(0);
+    await act(async () => {
+      fireEvent.click(row().querySelector('button[aria-label="Show briefly"]')!);
+      fireEvent.pointerLeave(row()); // the Hello dialog is up
+    });
+    expect(reveals()).toBe(1);
+    expect(row().textContent).toContain(FAKE_SECRET);
+    await leave();
+    expect(document.body.innerHTML).not.toContain(FAKE_SECRET);
+  });
+});

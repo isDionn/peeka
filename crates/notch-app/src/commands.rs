@@ -918,7 +918,8 @@ pub fn settings_backup(n: State<'_, Notch>) -> Res<String> {
 
 /// Peeka applies every setting at start, so a replaced file takes a restart. The one it replaces stays as
 /// `settings.json.bak`.
-fn replace_settings(app: &AppHandle, n: &Notch, next: notch_core::settings::Settings) -> Res<()> {
+fn replace_settings(app: &AppHandle, n: &Notch, mut next: notch_core::settings::Settings) -> Res<()> {
+    next.clip_hello |= n.settings.lock().clip_hello; // a reset or a restored file never drops the password check
     let old = settings::settings_path(&n.data_dir);
     if old.exists() {
         std::fs::copy(&old, old.with_extension("json.bak")).map_err(|_| CmdError::Io)?;
@@ -1076,6 +1077,16 @@ pub async fn set_settings(app: AppHandle, n: State<'_, Notch>, patch: UiPatch) -
         Ok(s) => s,
         Err(e) => return fail(e),
     };
+    if next.clip_hello != old.clip_hello {
+        use notch_win::hello::Consent;
+        // On: proves Hello works here. Off: only the owner of the PC; without Hello there is nothing left to ask.
+        match hello(&app, "Confirm the password protection change in Peeka").await? {
+            Consent::Ok => {}
+            Consent::Unavailable if !next.clip_hello => {}
+            Consent::Unavailable => return fail("Set up Windows Hello in Windows Settings first.".into()),
+            Consent::Denied => return fail("Windows Hello did not confirm it was you.".into()),
+        }
+    }
     if next.shortcuts != old.shortcuts {
         if let Err(e) = crate::app::rebind(&app, &old.shortcuts, &next.shortcuts) {
             return fail(e);
@@ -1614,6 +1625,7 @@ pub fn clip_list(app: AppHandle) -> Res<Vec<ItemView>> {
 /// history / cloud / monitors" formats.
 #[tauri::command]
 pub async fn clip_copy(app: AppHandle, id: String) -> Res<()> {
+    ask_for_password(&app, &id).await?;
     let locked = crate::plugins::locked(&app);
     let (payload, secret) = {
         let state = clip_history(&app)?;
@@ -1640,6 +1652,7 @@ pub fn clipboard_write(text: String) -> Res<()> {
 /// The Windows helper snapshots and restores the user's clipboard around the target app's Ctrl+V.
 #[tauri::command]
 pub async fn clip_paste_plain(app: AppHandle, id: String) -> Res<()> {
+    ask_for_password(&app, &id).await?;
     let locked = crate::plugins::locked(&app);
     let payload = clip_history(&app)?.clip_history.lock().payload(&id, locked, &notch_win::dpapi::Dpapi)?;
     let notch_core::clip::Payload::Text(text) = payload else { return Err(CmdError::Invalid) };
@@ -1670,6 +1683,25 @@ pub fn clip_clear(app: AppHandle, passwords: Option<bool>) -> Res<()> {
     Ok(())
 }
 
+/// The Windows Hello dialog over the island window.
+async fn hello(app: &AppHandle, message: &'static str) -> Res<notch_win::hello::Consent> {
+    let hwnd = island_hwnd(app)?;
+    tauri::async_runtime::spawn_blocking(move || notch_win::hello::verify(hwnd, message)).await.map_err(|_| CmdError::Io)
+}
+
+/// "Windows Hello for passwords": every path that opens a password item's value comes through here first. A locked
+/// Peeka is refused by the caller without a prompt.
+async fn ask_for_password(app: &AppHandle, id: &str) -> Res<()> {
+    let on = app.state::<Notch>().settings.lock().clip_hello;
+    if !on || crate::plugins::locked(app) || !clip_history(app)?.clip_history.lock().is_password(id) {
+        return Ok(());
+    }
+    match hello(app, "Peeka wants to use a stored password").await? {
+        notch_win::hello::Consent::Ok => Ok(()),
+        _ => Err(CmdError::Denied),
+    }
+}
+
 /// `wave4-api.ts` `ClipReveal`.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -1681,6 +1713,7 @@ pub struct ClipReveal {
 /// The eye button: the plaintext for at most 5 s. Refused (`denied`) while Notch is locked.
 #[tauri::command]
 pub async fn clip_reveal(app: AppHandle, id: String) -> Res<ClipReveal> {
+    ask_for_password(&app, &id).await?;
     let locked = crate::plugins::locked(&app);
     let secret = clip_history(&app)?.clip_history.lock().reveal(&id, locked, &notch_win::dpapi::Dpapi)?;
     let text = String::from_utf8_lossy(secret.bytes()).into_owned();

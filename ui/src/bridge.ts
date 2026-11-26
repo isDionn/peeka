@@ -146,7 +146,7 @@ export type ClipChange = { reason: "added" | "removed" | "updated" | "expired" |
 export interface ClipReveal { text: string; /** Reveal duration given by Rust; the UI caps it at 5000 ms. */ ttlMs: number }
 export interface LockState { locked: boolean; reason: "windows" | "manual" | "plugin" | null }
 /** Settings › Clipboard (merged into Settings). */
-export interface ClipSettings { clipHistory: boolean; clipMedia: boolean; clipPasswordMin: 5 | 15 | 30 | 60; clipClearSecs: 0 | 30 | 60 | 120 }
+export interface ClipSettings { clipHistory: boolean; clipMedia: boolean; clipPasswordMin: 5 | 15 | 30 | 60; clipHello: boolean; clipClearSecs: 0 | 30 | 60 | 120 }
 
 /* ---------- timer (Peeka's own timer; mockup zam) ---------- */
 export interface TimerState {

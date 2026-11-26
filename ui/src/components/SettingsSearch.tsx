@@ -12,7 +12,7 @@ export const SETTINGS_INDEX: Entry[] = [
   ...rows("appearance", [["Strip"], ["Hide island for now"], ["Color app icons", "colour"], ["Strip on other displays", "monitor screen"], ["Windows taskbar", "restore hide"], ["Windows taskbar pins", "import"], [`Lock ${BRAND.productName}`, "privacy"]]),
   ...rows("appearance", [["Island only"], ["Taskbar mode", "auto-hide"], ["Handle volume keys"], ["Alert endpoint for scripts", "http api"], ["Hide from screen sharing", "capture recording screenshot privacy"], ["Windows notifications"], ["Download complete alert"], ["Check for updates", "version"], ["Screen colour glow", "color tint"], ["Start with Windows", "autostart startup boot"]], true),
   ...rows("shortcuts", [["Search", "hotkey"], ["Ask the assistant", "hotkey"], ["Go to approval", "hotkey"], ["Go to the next agent session", "hotkey"]]),
-  ...rows("clipboard", [["Clipboard history"], ["Keep images and files"], ["Password lifetime"], ["Clear copied secrets", "password key"], ["Delete all", "history"]]),
+  ...rows("clipboard", [["Clipboard history"], ["Keep images and files"], ["Password lifetime"], ["Windows Hello for passwords", "pin vault lock"], ["Clear copied secrets", "password key"], ["Delete all", "history"]]),
   ...rows("mascot", [["Mascot pranks", "ghost"], ["Celebrate finished tasks"]]),
   ...rows("about", [["Diagnostics", "bug report log"], ["Backup", "restore export import"], ["Reset settings"], ["Updates", "version"], ["Emergency shortcut"], ["Demo mode"]]),
   { title: "Plugins", where: "plugins", words: "claude codex agent hooks connect permissions" },

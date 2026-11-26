@@ -180,6 +180,8 @@ const CLEAR_AFTER = [[0, "Off"], [30, "30 s"], [60, "1 min"], [120, "2 min"]] as
 /** Settings › Clipboard (mockup ayp, ADR-0063 §3): password lifetime can only be shortened (60 min max); "Delete all" on press and hold. */
 function ClipboardSettings({ settings }: { settings: Settings }) {
   const set = (patch: Partial<Settings>) => bridge.call("set_settings", { patch });
+  const [helloError, setHelloError] = useState<string | null>(null);
+  const setHello = (clipHello: boolean) => { setHelloError(null); set({ clipHello }).then((r) => setHelloError(r.ok ? null : r.error ?? null), () => undefined); };
   return (
     <>
       <div className="t17 b6">Clipboard</div>
@@ -191,6 +193,7 @@ function ClipboardSettings({ settings }: { settings: Settings }) {
             {LIFETIMES.map((m) => <button key={m} className={"segb" + (settings.clipPasswordMin === m ? " on" : "")} role="radio" aria-checked={settings.clipPasswordMin === m} tabIndex={settings.clipPasswordMin === m ? 0 : -1} onClick={() => set({ clipPasswordMin: m })}>{m} min</button>)}
           </div>
         </Row>
+        <Row title="Windows Hello for passwords" sub={helloError ?? "Asks for your PIN, face or fingerprint before a password is shown or copied. No hover preview"}><Switch on={settings.clipHello} label="Windows Hello for passwords" onChange={setHello} /></Row>
         <Row title="Clear copied secrets" sub="Removes a copied password or key from the clipboard. Windows history (Win+V) keeps its own copy">
           <div className="seg glass segSmall segEqual" role="radiogroup" aria-label="Clear copied secrets" onKeyDown={radioKeys}>
             {CLEAR_AFTER.map(([s, label]) => <button key={s} className={"segb" + (settings.clipClearSecs === s ? " on" : "")} role="radio" aria-checked={settings.clipClearSecs === s} tabIndex={settings.clipClearSecs === s ? 0 : -1} onClick={() => set({ clipClearSecs: s })}>{label}</button>)}

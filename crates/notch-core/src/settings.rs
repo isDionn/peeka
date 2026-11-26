@@ -60,6 +60,9 @@ pub struct Settings {
     pub clip_media: bool,
     #[serde(default = "sixty")]
     pub clip_password_min: u32,
+    /// Ask Windows Hello before a password item is shown or copied (off by default).
+    #[serde(default)]
+    pub clip_hello: bool,
     /// Wave 5: the mascot's idle pranks (decision 8, on by default) and colour app icons (on by default, owner 2026-10-19: one-colour cut-outs turn colourful logos into white squares).
     #[serde(default = "yes")]
     pub mascot_pranks: bool,
@@ -195,6 +198,7 @@ impl Default for Settings {
             clip_history: true,
             clip_media: true,
             clip_password_min: 60,
+            clip_hello: false,
             mascot_pranks: true,
             color_icons: true,
             mirror: false,
@@ -228,6 +232,7 @@ pub struct UiSettings {
     pub clip_history: bool,
     pub clip_media: bool,
     pub clip_password_min: u32,
+    pub clip_hello: bool,
     pub mascot_pranks: bool,
     pub color_icons: bool,
     pub celebrate: bool,
@@ -267,6 +272,7 @@ pub struct UiPatch {
     pub clip_history: Option<bool>,
     pub clip_media: Option<bool>,
     pub clip_password_min: Option<u32>,
+    pub clip_hello: Option<bool>,
     pub mascot_pranks: Option<bool>,
     pub color_icons: Option<bool>,
     pub celebrate: Option<bool>,
@@ -317,6 +323,7 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         clip_history: s.clip_history,
         clip_media: s.clip_media,
         clip_password_min: s.clip_password_min,
+        clip_hello: s.clip_hello,
         mascot_pranks: s.mascot_pranks,
         color_icons: s.color_icons,
         celebrate: s.celebrate,
@@ -391,6 +398,9 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.tray_items {
         next.tray_items = Some(clean_start_items(v));
+    }
+    if let Some(v) = patch.clip_hello {
+        next.clip_hello = v;
     }
     if let Some(v) = patch.clip_password_min {
         // Shorter only, never past an hour.
@@ -645,6 +655,9 @@ mod tests {
         assert_eq!((n.clip_password_min, n.clip_media, n.clip_history), (15, false, true));
         let p: UiPatch = serde_json::from_str(r#"{"clipPasswordMin":120}"#).unwrap();
         assert!(apply_patch(&s, p, ok, none).is_err(), "never longer than an hour");
+        assert!(!s.clip_hello, "Windows Hello is opt-in");
+        let p: UiPatch = serde_json::from_str(r#"{"clipHello":true}"#).unwrap();
+        assert!(apply_patch(&s, p, ok, none).unwrap().clip_hello);
 
         let p: UiPatch = serde_json::from_str(
             r#"{"shortcutExceptions":[{"appId":"exe:winword.exe","name":"Word"},{"appId":"lnk:c:\\w.lnk"}]}"#,

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExter
 import { justPressed } from "../lib/justPressed";
 import { AlignLeft, Check, Clipboard, Copy, Eye, EyeOff, File, FileImage, FileSpreadsheet, FileText, FileVideo, Fingerprint, KeyRound, Link, Lock, PanelTop, Pin, ScanText, Scissors, Search, Sparkles, Terminal, Trash2, Type } from "lucide-react";
 import { bridge, type ClipItem, type ClipPassword, type ClipPlain, type LockState, type PluginInfo } from "../bridge";
-import { askLabel, useClips, useInput, useLock, useMainAssistant, useNow } from "../hooks";
+import { askLabel, useClips, useInput, useLock, useMainAssistant, useNow, useSettings } from "../hooks";
 import { ago, fileKind, hexOf, passwordSub, REVEAL_MS, safePreview, safeThumb } from "../lib/clip";
 import { flat } from "../lib/plugin";
 import { sendX } from "../lib/xwin";
@@ -197,24 +197,30 @@ export function ClipboardView({ bare, onReady }: { bare?: boolean; onReady?: () 
   }, [dragging]);
 
   const hide = useCallback(() => { seq.current++; clearTimeout(timer.current); setShown(null); }, []);
+  // Windows Hello takes the focus and the pointer while it asks: that must not throw the answer away
+  const asking = useRef(false);
+  const leave = useCallback(() => { if (!asking.current) hide(); }, [hide]);
+  const hello = !!useSettings()?.clipHello;
   // hides on window blur; handing focus back to the previous app right after a click doesn't count
-  useEffect(() => { const off = () => { if (!justPressed()) hide(); }; window.addEventListener("blur", off); return () => { window.removeEventListener("blur", off); hide(); }; }, [hide]);
+  useEffect(() => { const off = () => { if (!justPressed()) leave(); }; window.addEventListener("blur", off); return () => { window.removeEventListener("blur", off); hide(); }; }, [hide, leave]);
   useEffect(() => { if (shown && !items.some((c) => c.id === shown.id)) hide(); }, [items, shown, hide]);
   const reveal = useCallback(async (id: string) => {
     if (shown?.id === id) return hide();
     hide();
     const mine = seq.current;
+    asking.current = hello;
     try {
       const r = await bridge.call("clip_reveal", { id });
       if (mine !== seq.current) return; // hidden meanwhile, or another item was requested
       setShown({ id, text: r.text });
       timer.current = setTimeout(hide, Math.min(r.ttlMs, REVEAL_MS));
-    } catch { /* locked or no item: nothing shown */ }
-  }, [shown, hide]);
+    } catch { /* locked, not confirmed or no item: nothing shown */ }
+    finally { asking.current = false; }
+  }, [shown, hide, hello]);
   // While presenting, hovering shows nothing (the eye button is off too); while locked Rust already returns `denied`.
   const presenting = useInput().presentation;
   useEffect(() => { if (presenting) hide(); }, [presenting, hide]);
-  const peek = useCallback((id: string) => { if (!presenting && shown?.id !== id) void reveal(id); }, [presenting, shown, reveal]);
+  const peek = useCallback((id: string) => { if (!hello && !presenting && shown?.id !== id) void reveal(id); }, [hello, presenting, shown, reveal]);
 
   const images = items.filter((c): c is ClipPlain => c.kind === "image").slice(0, 8);
   const rows = items.filter((c) => !images.includes(c as ClipPlain));
@@ -249,7 +255,7 @@ export function ClipboardView({ bare, onReady }: { bare?: boolean; onReady?: () 
           )}
           {rows.length > 0 && (
             <div className="list glass clipList" style={{ "--indent": "36px" } as React.CSSProperties}>
-              {rows.map((c) => <Row key={c.id} item={c} now={now} selected={c.id === cur} main={main} onSelect={setSel} notify={notify} shown={shown?.id === c.id ? shown.text : null} onEye={presenting ? noop : reveal} onPeek={peek} onHide={hide} />)}
+              {rows.map((c) => <Row key={c.id} item={c} now={now} selected={c.id === cur} main={main} onSelect={setSel} notify={notify} shown={shown?.id === c.id ? shown.text : null} onEye={presenting ? noop : reveal} onPeek={peek} onHide={leave} />)}
             </div>
           )}
           <div className="t12 l3 b4" role="status">{note ?? <>Last 24 hours, on this PC only{!excluded && " · Passwords hidden: this window couldn't be excluded from screen capture"}</>}</div>
