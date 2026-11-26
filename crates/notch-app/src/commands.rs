@@ -13,6 +13,7 @@
 //! Heavy commands (icons, Start Menu scan, WinRT, DDC/CI) are `async`: they run off the main thread.
 
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -218,7 +219,20 @@ pub fn status(n: &Notch) -> Status {
     let mut s = notch_win::status::read();
     s.dnd = n.settings.lock().dnd;
     s.brightness = *n.brightness.lock();
+    s.keep_awake = KEEP_AWAKE.load(Ordering::SeqCst);
     s
+}
+
+/// This run only: never saved, so a restart is always back to Windows's own sleep timers.
+static KEEP_AWAKE: AtomicBool = AtomicBool::new(false);
+
+#[tauri::command]
+pub fn set_keep_awake(app: AppHandle, n: State<'_, Notch>, on: bool) -> Res<()> {
+    // on the main thread: the request lives as long as the thread that made it
+    app.run_on_main_thread(move || notch_win::power::keep_awake(on)).map_err(|_| CmdError::Refused)?;
+    KEEP_AWAKE.store(on, Ordering::SeqCst);
+    emit_status(&app, &n);
+    Ok(())
 }
 
 fn emit_status(app: &AppHandle, n: &Notch) {

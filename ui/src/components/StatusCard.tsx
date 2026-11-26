@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
-import { Battery, BatteryCharging, Bluetooth, Brain, Camera, Check, ChevronDown, LoaderCircle, Mic, MicOff, Monitor, Moon, ShieldAlert, SlidersHorizontal, Speaker, Sun, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
+import { Battery, BatteryCharging, Bluetooth, Brain, Camera, Check, ChevronDown, Coffee, LoaderCircle, Mic, MicOff, Monitor, Moon, ShieldAlert, SlidersHorizontal, Speaker, Sun, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
 import { bridge, type Audio, type AudioSession, type AssistantCounts, type MonitorInfo, type Radio, type Status } from "../bridge";
 import { useLock, useMainAssistant, usePrivacy, useSurfaces } from "../hooks";
 import { pluginName } from "../lib/plugin";
@@ -170,6 +170,7 @@ export function StatusCard({ monitor, status, setStatus }: { monitor: MonitorInf
         {wifi && <Tile first={firstTile === "wifi"} icon={wifi.on ? <Wifi /> : <WifiOff />} title="Wi-Fi" sub={wifi.on ? wifi.name ?? "On" : "Off"} on={wifi.on} label={`Wi-Fi, ${state(wifi.on)}${wifi.name ? ", " + wifi.name : ""}`} onClick={() => radio("wifi", wifi)} onHold={() => setPick("wifi")} />}
         {bluetooth && <Tile first={firstTile === "bt"} icon={<Bluetooth />} title="Bluetooth" sub={bluetooth.on ? bluetooth.name ?? "On" : "Off"} on={bluetooth.on} label={`Bluetooth, ${state(bluetooth.on)}${bluetooth.name ? ", " + bluetooth.name : ""}`} onClick={() => radio("bluetooth", bluetooth)} onHold={() => setPick("bt")} />}
         <Tile first={firstTile === "dnd"} icon={<Moon />} title="Do not disturb" sub={status.dnd ? "On" : "Off"} on={status.dnd} label={`Do not disturb, ${state(status.dnd)}`} onClick={() => { setStatus({ ...status, dnd: !status.dnd }); bridge.call("set_dnd", { on: !status.dnd }); }} />
+        <Tile icon={<Coffee />} title="Keep awake" sub={status.keepAwake ? "No sleep" : "Off"} on={status.keepAwake} label={`Keep awake, ${state(status.keepAwake)}`} onClick={() => { setStatus({ ...status, keepAwake: !status.keepAwake }); bridge.call("set_keep_awake", { on: !status.keepAwake }).catch(() => setStatus(status)); }} />
       </div>
       {pick && <RadioPicker key={pick} kind={pick} onClose={closePick} />}
       <div className="list glass" style={{ "--indent": "28px" } as CSSProperties}>

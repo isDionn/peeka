@@ -44,6 +44,19 @@ pub fn run(a: PowerAction) -> bool {
     }
 }
 
+/// On: Windows neither sleeps nor turns the display off for idleness. The request belongs to the calling thread, so
+/// call it from one that lives as long as Peeka; it ends with the process.
+#[cfg(windows)]
+pub fn keep_awake(on: bool) {
+    use windows::Win32::System::Power::{SetThreadExecutionState, ES_CONTINUOUS, ES_DISPLAY_REQUIRED, ES_SYSTEM_REQUIRED};
+    let flags = if on { ES_CONTINUOUS | ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED } else { ES_CONTINUOUS };
+    // SAFETY: plain flags.
+    unsafe { SetThreadExecutionState(flags) };
+}
+
+#[cfg(not(windows))]
+pub fn keep_awake(_on: bool) {}
+
 #[cfg(test)]
 mod tests {
     use super::*;

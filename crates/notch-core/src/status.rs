@@ -112,6 +112,9 @@ pub struct Status {
     pub dnd_until: Option<String>,
     pub network: Network,
     pub battery: Option<Battery>,
+    /// "Keep awake" is on (this run only; Peeka's own, filled by the app).
+    #[serde(rename = "keepAwake")]
+    pub keep_awake: bool,
 }
 
 impl Default for Status {
@@ -126,6 +129,7 @@ impl Default for Status {
             dnd_until: None,
             network: Network::Unknown,
             battery: None,
+            keep_awake: false,
         }
     }
 }
