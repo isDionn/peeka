@@ -14,6 +14,24 @@ pub const AUTOSTART_ARG: &str = "--autostart";
 pub const RUN_VALUE_NAME: &str = crate::brand::CODE_NAME;
 pub const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 
+/// "Check-up": why "Start with Windows" (set on) would not start Peeka. `run` is the Run value, `approved` the first byte
+/// of Windows' StartupApproved entry (odd = switched off in Task Manager or Settings).
+pub fn autostart_problem(run: Option<&str>, expected: &str, approved: Option<u8>) -> Option<&'static str> {
+    if !run.is_some_and(|r| r.eq_ignore_ascii_case(expected)) {
+        Some("autostart")
+    } else {
+        approved.is_some_and(|b| b & 1 == 1).then_some("autostart_disabled")
+    }
+}
+
+#[test]
+fn autostart_problems() {
+    assert_eq!(autostart_problem(None, "a", None), Some("autostart"));
+    assert_eq!(autostart_problem(Some("old"), "a", None), Some("autostart"));
+    assert_eq!(autostart_problem(Some("A"), "a", Some(3)), Some("autostart_disabled"));
+    assert_eq!(autostart_problem(Some("a"), "a", Some(2)), None);
+}
+
 /// Back-off before relaunch number 1, 2, 3+ (counted over `HISTORY_MS`).
 pub const BACKOFF_MS: [u64; 3] = [1_000, 5_000, 30_000];
 /// This many crashes inside `STOP_WINDOW_MS` and the guard stops relaunching.

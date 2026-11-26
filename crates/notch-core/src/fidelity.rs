@@ -11,8 +11,10 @@ use crate::plugins::host::{AttachKind, Attachment, OwnerErr};
 /// The only ms-settings pages `open_windows_settings` opens: exactly the strip's and panels' fixed links, taken
 /// straight from the page with no search behind them (nothing else, no prefix match). Ctrl+K has its own, larger
 /// list (`search::SETTINGS`), opened only after Notch listed the page.
-pub const SETTINGS_URIS: [&str; 10] = [
+pub const SETTINGS_URIS: [&str; 11] = [
     "ms-settings:",
+    // Settings > Check-up
+    "ms-settings:startupapps",
     "ms-settings:network-wifi",
     "ms-settings:bluetooth",
     "ms-settings:quiethours",

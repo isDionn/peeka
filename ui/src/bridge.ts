@@ -281,6 +281,9 @@ export interface Commands {
   save_diagnostics: { args: void; ret: string };
   /** Explorer with the last diagnostics file selected; `unknown` before one was saved. */
   diagnostics_open_folder: { args: void; ret: void };
+  /** Settings › Check-up: ids of what is broken (`shortcut:<id>`, `autostart`, `autostart_disabled`) and the "Fix" for one. */
+  health_check: { args: void; ret: string[] };
+  health_fix: { args: { id: string }; ret: { ok: boolean; error?: string | null } };
   /** Wi-Fi long-press picker: a fresh scan (up to 4 s), one row per network, connected first then strongest. `unsupported`: no Wi-Fi adapter; `denied` while locked. */
   wifi_networks: { args: void; ret: WifiNetwork[] };
   /** null = connected (waits up to 20 s). `wrong_password` also means a password is needed (secured network without `known`). The password goes only to Windows. `invalid`: empty or >32-byte SSID; `denied` while locked. */

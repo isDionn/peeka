@@ -21,7 +21,7 @@ import { BRAND } from "../brand";
 import { useUpdateNews, WhatsNew } from "./WhatsNew";
 
 export interface ShellInit { panel?: PanelKind | null; menu?: MenuState | null; review?: Alert | null; /** Preview: Ctrl+K opens with this text and this selected row (mockup ara1, ara2). */ query?: string; sel?: number; /** Preview: setup wizard at this step (0-based). */ setupStep?: number; /** Preview: the setup wizard opens by itself on first run (in the product, only in Tauri). */ setup?: boolean }
-const SETTINGS_PAGES: (PanelKind | null)[] = ["appearance", "shortcuts", "plugins", "modules", "clipboard", "mascot"];
+const SETTINGS_PAGES: (PanelKind | null)[] = ["appearance", "shortcuts", "plugins", "modules", "clipboard", "mascot", "checkup"];
 
 /** A monitor's strip page: strip + panels hanging below it + right-click menu. The window is taller than the strip; clickable areas are reported with `data-hit`. */
 export function Shell({ monitor: monitorId, init, center }: { monitor: string; init?: ShellInit; center?: React.ReactNode }) {
@@ -203,7 +203,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
         <SearchPanel onClose={close} initialQuery={init?.query} initialSel={init?.sel} />
       </Panel>
       <Panel glow={glow} side="center" width={780} label={`${BRAND.productName} settings`} dataKind="settings" open={SETTINGS_PAGES.includes(shown)} onClose={close}>
-        {settings && <SettingsPanel page={panel === "shortcuts" || panel === "plugins" || panel === "modules" || panel === "clipboard" || panel === "mascot" ? panel : "appearance"} onPage={(p: SettingsPage) => setPanel(p)} settings={settings} onQuit={() => setPanel("quit")} />}
+        {settings && <SettingsPanel page={panel === "shortcuts" || panel === "plugins" || panel === "modules" || panel === "clipboard" || panel === "mascot" || panel === "checkup" ? panel : "appearance"} onPage={(p: SettingsPage) => setPanel(p)} settings={settings} onQuit={() => setPanel("quit")} />}
       </Panel>
       <Panel glow={glow} side="center" width={400} label={`Quit ${BRAND.productName}`} dataKind="quit" open={shown === "quit"} onClose={close}>
         <QuitConfirm onCancel={close} />

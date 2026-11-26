@@ -247,6 +247,8 @@ pub fn run() {
             crate::commands::mirror_dismiss,
             crate::commands::mirror_open_app,
             crate::commands::mirror_ask,
+            crate::commands::health_check,
+            crate::commands::health_fix,
             crate::commands::notif_copy_code,
             crate::commands::power,
             crate::commands::restore_taskbar,

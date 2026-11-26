@@ -197,6 +197,9 @@ pub const COMMANDS: &[&str] = &[
     // Ctrl+Alt+Shift+D / Settings > About: one local text file for bug reports (`notch_core::diagnostics`)
     "save_diagnostics",
     "diagnostics_open_folder",
+    // Settings > Check-up
+    "health_check",
+    "health_fix",
     // Assistant slots: one page -> main assistant request (brand `page_requests`), the reply comes as `assistant_reply`
     "assistant_request",
     // Long-press pickers on the Wi-Fi / Bluetooth tiles (`notch_win::wifi`, `notch_win::bluetooth`)

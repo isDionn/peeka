@@ -174,6 +174,8 @@ export const COMMAND_NAMES = [
   "claude_chat_new",
   "save_diagnostics",
   "diagnostics_open_folder",
+  "health_check",
+  "health_fix",
   "assistant_request",
   "wifi_networks",
   "wifi_connect",

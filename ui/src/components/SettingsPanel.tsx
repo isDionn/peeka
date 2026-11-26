@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { ChevronRight, Clipboard, FileText, Ghost, Info, Keyboard, LayoutGrid, LayoutPanelTop, Lock, Plus, Puzzle, RotateCcw, Trash2, X } from "lucide-react";
+import { ChevronRight, Clipboard, FileText, Ghost, HeartPulse, Info, Keyboard, LayoutGrid, LayoutPanelTop, Lock, Plus, Puzzle, RotateCcw, Trash2, X } from "lucide-react";
 import { bridge, type AppRef, type MirrorBlocker, type MirrorState, type Settings, type ShortcutId } from "../bridge";
 import { formatCombo } from "../lib/shortcut";
 import { resetFirstRun } from "../lib/firstRun";
@@ -7,11 +7,12 @@ import { sendX } from "../lib/xwin";
 import { AppIcon, HoldButton, Kbd, NO_INDENT, radioKeys, Row, Switch } from "./common";
 import { Modules, Plugins } from "./PluginSettings";
 import { PluginExtras } from "./PluginExtras";
+import { Checkup } from "./Checkup";
 import { BRAND, brandHides } from "../brand";
 import "../fidelity-settings.css";
 
-export type SettingsPage = "appearance" | "shortcuts" | "plugins" | "modules" | "clipboard" | "mascot";
-const NAV = ([["appearance", "Appearance", LayoutPanelTop], ["shortcuts", "Shortcuts", Keyboard], ["plugins", "Plugins", Puzzle], ["modules", "Modules", LayoutGrid], ["clipboard", "Clipboard", Clipboard], ["mascot", "Mascot", Ghost]] as [SettingsPage, string, typeof Keyboard][]).filter(([id]) => id !== "mascot" || BRAND.mascot);
+export type SettingsPage = "appearance" | "shortcuts" | "plugins" | "modules" | "clipboard" | "mascot" | "checkup";
+const NAV = ([["appearance", "Appearance", LayoutPanelTop], ["shortcuts", "Shortcuts", Keyboard], ["plugins", "Plugins", Puzzle], ["modules", "Modules", LayoutGrid], ["clipboard", "Clipboard", Clipboard], ["mascot", "Mascot", Ghost], ["checkup", "Check-up", HeartPulse]] as [SettingsPage, string, typeof Keyboard][]).filter(([id]) => id !== "mascot" || BRAND.mascot);
 
 const TASKBAR_MODES: [Settings["taskbarHide"], string][] = [["full", "Always hide"], ["auto", "Auto-hide"], ["off", "Keep Windows taskbar"]];
 /** Windows taskbar mode: read from Rust (`taskbarHide`), written with `taskbar_set_mode`; the choice is also kept locally until the change event arrives. */
@@ -182,6 +183,8 @@ function ClipboardSettings({ settings }: { settings: Settings }) {
 const SHORTCUT_ROWS: [ShortcutId, string][] = [["search", "Search"], ["ask", "Ask the assistant"], ["focus_island", "Go to approval"], ["hide_island", "Hide island for now"], ["next_session", "Go to the next agent session"], ["emergency", "Restore taskbar (emergency)"]];
 
 /** Shortcut row: "Change" records the next key combo (Esc cancels); the backend rejects conflicts and the reason shows here. */
+const SHORTCUT_NAMES = Object.fromEntries(SHORTCUT_ROWS) as Record<ShortcutId, string>;
+
 function ShortcutRow({ id, title, keys }: { id: ShortcutId; title: string; keys: string }) {
   const [rec, setRec] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -326,7 +329,7 @@ export function SettingsPanel({ page, onPage, settings, onQuit }: { page: Settin
           ))}
           <button className={"settingsItem" + (about ? " on" : "")} aria-current={about ? "page" : undefined} onClick={() => setAbout(true)}><Info />About</button>
         </nav>
-        <div className="settingsInner">{about ? <About settings={settings} onQuit={onQuit} /> : page === "appearance" ? <Appearance settings={settings} /> : page === "shortcuts" ? <Shortcuts settings={settings} /> : page === "plugins" ? <><Plugins /><PluginExtras /></> : page === "clipboard" ? <ClipboardSettings settings={settings} /> : page === "mascot" ? <MascotSettings settings={settings} /> : <Modules />}</div>
+        <div className="settingsInner">{about ? <About settings={settings} onQuit={onQuit} /> : page === "appearance" ? <Appearance settings={settings} /> : page === "shortcuts" ? <Shortcuts settings={settings} /> : page === "plugins" ? <><Plugins /><PluginExtras /></> : page === "clipboard" ? <ClipboardSettings settings={settings} /> : page === "mascot" ? <MascotSettings settings={settings} /> : page === "checkup" ? <Checkup shortcutNames={SHORTCUT_NAMES} toPlugins={() => onPage("plugins")} /> : <Modules />}</div>
       </div>
     </div>
   );

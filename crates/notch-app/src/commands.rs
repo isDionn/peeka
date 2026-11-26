@@ -29,7 +29,9 @@ use notch_win::power::PowerAction;
 use notch_win::radios::{Kind, RadioError};
 use notch_win::Win32Desktop;
 use serde::Serialize;
+use notch_core::shortcuts::ShortcutId;
 use tauri::{AppHandle, Emitter, Manager, State};
+use tauri_plugin_global_shortcut::GlobalShortcutExt;
 
 use crate::app::Notch;
 
@@ -917,6 +919,51 @@ pub fn settings_reset(app: AppHandle, n: State<'_, Notch>) -> Res<()> {
     not_in_demo()?;
     cmd::unlocked(crate::plugins::locked(&app))?;
     replace_settings(&app, &n, Default::default())
+}
+
+/// Settings > Check-up: what Rust can see is broken. Ids: `shortcut:<id>` (not held), `autostart`, `autostart_disabled`.
+#[tauri::command]
+pub fn health_check(app: AppHandle, n: State<'_, Notch>) -> Res<Vec<String>> {
+    let s = n.settings.lock().clone();
+    let gs = app.global_shortcut();
+    let held = |keys: &str| crate::app::shortcut_of(keys).is_some_and(|k| gs.is_registered(k));
+    let mut out = vec![];
+    for k in &s.shortcuts {
+        // Island only lets go of search on purpose; the emergency key has a spare.
+        let skipped = s.island_only && k.id == ShortcutId::Search;
+        let spare = k.id == ShortcutId::Emergency && held(notch_core::shortcuts::EMERGENCY_SPARE);
+        if !skipped && !spare && !held(&k.keys) {
+            if let Ok(serde_json::Value::String(id)) = serde_json::to_value(k.id) {
+                out.push(format!("shortcut:{id}"));
+            }
+        }
+    }
+    if s.autostart && !cfg!(debug_assertions) && !crate::app::demo() {
+        out.extend(notch_win::autostart::problem().map(String::from));
+    }
+    Ok(out)
+}
+
+/// "Fix" on a Check-up row: take the shortcut again, or write the start-with-Windows entry again.
+#[tauri::command]
+pub fn health_fix(app: AppHandle, n: State<'_, Notch>, id: String) -> Res<SaveResult> {
+    let result = if id == "autostart" && !cfg!(debug_assertions) && !crate::app::demo() {
+        notch_win::autostart::set(true).map_err(|_| "Could not change the start-with-Windows setting.".to_string())
+    } else {
+        let keys = id.strip_prefix("shortcut:").and_then(|id| {
+            let id: ShortcutId = serde_json::from_value(id.into()).ok()?;
+            n.settings.lock().shortcuts.iter().find(|k| k.id == id).map(|k| k.keys.clone())
+        });
+        let Some(keys) = keys else { return Err(CmdError::Unknown) };
+        match crate::app::shortcut_problem(&keys) {
+            Some(why) => Err(why),
+            None => crate::app::shortcut_of(&keys)
+                .is_some_and(|k| app.global_shortcut().register(k).is_ok())
+                .then_some(())
+                .ok_or_else(|| format!("{keys} is already used by another app.")),
+        }
+    };
+    Ok(SaveResult { ok: result.is_ok(), error: result.err() })
 }
 
 #[tauri::command]

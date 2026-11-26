@@ -21,7 +21,7 @@ import { useIslandHidden } from "../hooks.fidelity";
 import { cap99 } from "../lib/plugin";
 import { BRAND } from "../brand";
 
-export type PanelKind = "setup" | "calendar" | "start" | "status" | "search" | "appearance" | "shortcuts" | "plugins" | "modules" | "clipboard" | "mascot" | "quit" | "notif" | "cleanup" | "tray" | "more" | "news";
+export type PanelKind = "setup" | "calendar" | "start" | "status" | "search" | "appearance" | "shortcuts" | "plugins" | "modules" | "clipboard" | "mascot" | "checkup" | "quit" | "notif" | "cleanup" | "tray" | "more" | "news";
 export type MenuState = { kind: "app"; appId: string; x: number } | { kind: "strip"; x: number };
 
 const GAP = 2;
