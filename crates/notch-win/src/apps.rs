@@ -344,6 +344,35 @@ pub fn foreground_cover_monitor() -> Option<usize> {
     notch_core::screens::covering_monitor(&w, &crate::monitors::list())
 }
 
+/// The front window lies over this strip bar (`screens::overlaps_bar`).
+#[cfg(windows)]
+pub fn foreground_overlaps(bar: notch_core::model::Rect) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, IsIconic, IsWindowVisible};
+    // SAFETY: no arguments; a null result is checked.
+    let h = unsafe { GetForegroundWindow() };
+    if h.is_invalid() {
+        return false;
+    }
+    let class = sys::class(h);
+    // SAFETY: plain queries on the foreground handle; a stale one answers false.
+    let visible = unsafe { IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() };
+    let Some(rect) = sys::rect(h) else { return false };
+    let w = notch_core::screens::FgWindow {
+        rect,
+        class: &class,
+        ours: sys::pid(h) == std::process::id(),
+        visible,
+        cloaked: sys::cloaked(h),
+        maximized: false,
+    };
+    notch_core::screens::overlaps_bar(&w, bar)
+}
+
+#[cfg(not(windows))]
+pub fn foreground_overlaps(_bar: notch_core::model::Rect) -> bool {
+    false
+}
+
 /// Start's "Run as administrator": the `runas` verb, so Windows shows its own UAC prompt. `target` is an exe or `.lnk`
 /// path Notch listed itself.
 #[cfg(windows)]

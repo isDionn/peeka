@@ -11,6 +11,7 @@
 
 use crate::model::{island_rect, primary, Monitor, Rect};
 use crate::presence::Presence;
+use crate::settings::StripMode;
 
 /// What fullscreen hides right now.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -102,6 +103,30 @@ pub fn approval_badge(
     (approvals > 0 && m != island && strips.contains(&m) && !hidden.contains(&m)).then_some((m, approvals))
 }
 
+/// The front window lies over this strip's bar (the dodge mode).
+/// shortcut: only the front window counts; a window behind it does not keep the strip away.
+pub fn overlaps_bar(w: &FgWindow, bar: Rect) -> bool {
+    let shell = NOT_APPS.contains(&w.class.to_ascii_lowercase().as_str());
+    let r = w.rect;
+    !w.ours && w.visible && !w.cloaked && !shell && r.top < bar.bottom && r.bottom > bar.top && r.left < bar.right && r.right > bar.left
+}
+
+/// The cursor brings a retreating strip back: at the top edge, and anywhere on the bar once it is back.
+pub fn strip_reveal(cursor: (i32, i32), origin: (i32, i32), width: i32, bar: i32, was: bool) -> bool {
+    let (x, y) = (cursor.0 - origin.0, cursor.1 - origin.1);
+    x >= 0 && x < width && y >= 0 && y < if was { bar } else { 2 }
+}
+
+/// Whether the strip is out of the way now. `open` = a panel or menu hangs below it.
+pub fn strip_retreats(mode: StripMode, overlapped: bool, revealed: bool, open: bool) -> bool {
+    let wants = match mode {
+        StripMode::Fixed => false,
+        StripMode::Dodge => overlapped,
+        StripMode::Edge => true,
+    };
+    wants && !revealed && !open
+}
+
 /// Where the island goes.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct IslandSpot {
@@ -142,6 +167,20 @@ mod tests {
     fn sorted(mut v: Vec<Monitor>) -> Vec<Monitor> {
         sort_monitors(&mut v);
         v
+    }
+
+    #[test]
+    fn a_retreating_strip_dodges_overlap_and_comes_back_at_the_edge() {
+        let bar = Rect { left: 0, top: 0, right: 1920, bottom: 30 };
+        let w = |top| FgWindow { rect: Rect { left: 10, top, right: 500, bottom: 600 }, visible: true, ..Default::default() };
+        assert!(overlaps_bar(&w(-8), bar) && !overlaps_bar(&w(30), bar));
+        assert!(!overlaps_bar(&FgWindow { class: "WorkerW", ..w(0) }, bar));
+        assert!(strip_reveal((5, 0), (0, 0), 1920, 30, false) && !strip_reveal((5, 20), (0, 0), 1920, 30, false));
+        assert!(strip_reveal((5, 20), (0, 0), 1920, 30, true) && !strip_reveal((5, 30), (0, 0), 1920, 30, true));
+        assert!(strip_retreats(StripMode::Edge, false, false, false));
+        assert!(strip_retreats(StripMode::Dodge, true, false, false) && !strip_retreats(StripMode::Dodge, false, false, false));
+        assert!(!strip_retreats(StripMode::Edge, true, true, false) && !strip_retreats(StripMode::Edge, true, false, true));
+        assert!(!strip_retreats(StripMode::Fixed, true, false, false));
     }
 
     // ---- 39

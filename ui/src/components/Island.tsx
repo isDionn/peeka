@@ -303,6 +303,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const [bt, dismissBt] = useBluetooth(pin || hold, 3000, init?.bt ?? null); // auto-close pauses while the pointer is over it (O2)
   const shelfDrag = useShelfDrag() || !!init?.shelfDrag;
   const [fullscreen, setFullscreen] = useState(false);
+  const [stripAway, setStripAway] = useState(false);
   const hidden = useIslandHidden(); // Ctrl+Shift+A / right-click: the island hides for 1 hour or until pressed again (Rust manages it); approvals and security still open peeks
   const [offline, setOffline] = useState(!!init?.offline);
   const [done, setDone] = useState<{ title: string; took: string } | null>(init?.done ?? null);
@@ -497,6 +498,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
       bridge.on("volume_osd", setOsd),
       bridge.on("lock_key", (lock) => setOsd({ percent: 0, muted: false, lock })),
       bridge.on("notch://fullscreen", setFullscreen),
+      bridge.on("strip_away", setStripAway),
       bridge.on("music_stopped", setStopped),
       bridge.on("download_done", setDl),
       bridge.on("update_available", setUpd),
@@ -845,7 +847,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const mw = Math.max(cSize.w, holdW);
   const mode = spec?.mode ?? "none";
   // no strip above (fullscreen app, Island only) and a card open: no empty band over it, the card hangs from the screen's top edge
-  const noBand = (fullscreen || !!settings?.islandOnly) && !fsHandle && mode === "card";
+  const noBand = (fullscreen || stripAway || !!settings?.islandOnly) && !fsHandle && mode === "card";
   const tw = mode === "none" ? mw : mode === "peek" ? mw + 40 : mode === "card" ? spec!.kw! : Math.max(mw + 24, sSize.w);
   const th = mode === "none" ? 0 : mode === "peek" ? 14 : sSize.h;
   const bumpHover = hover && mode === "bump";
@@ -972,7 +974,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
       <div className="srOnly" role="alert" aria-live="assertive" aria-atomic="true">{kind === "approval" ? say : ""}</div>
       {fsHandle
         ? <button className="fsHandle" data-hit aria-label="Open island" onPointerEnter={openByHandle} onPointerLeave={() => hoverIntent(false)} onClick={() => { byHandle.current = true; setUser("modules"); }} />
-        : (fullscreen || settings?.islandOnly) && !noBand && <div className="fsBand" data-hit style={{ width: Math.max(mw + 24, 2 * lineGap + 28, settings?.islandOnly ? ISLAND_ONLY_W : 0) }} onPointerEnter={() => hoverIntent(true)} onClick={() => afterPick(onCenter)}><div className="glowHost"><GlowField monitor={ISLAND_TINT} /></div></div>}{/* no strip behind the island (fullscreen app, or Island only): its own strip-coloured band under the centre */}
+        : (fullscreen || stripAway || settings?.islandOnly) && !noBand && <div className="fsBand" data-hit style={{ width: Math.max(mw + 24, 2 * lineGap + 28, settings?.islandOnly ? ISLAND_ONLY_W : 0) }} onPointerEnter={() => hoverIntent(true)} onClick={() => afterPick(onCenter)}><div className="glowHost"><GlowField monitor={ISLAND_TINT} /></div></div>}{/* no strip behind the island (fullscreen app, or Island only): its own strip-coloured band under the centre */}
       <button ref={center} {...gest} className="islandCenter" data-hit aria-expanded={mode === "card" ? true : bump ? undefined : false} aria-label={ariaOverride ?? (bump ? `${say}. Open Modules` : `${parts.join(", ")}${mode === "card" ? "" : ". Open card"}`)}
         style={{ width: mw + 24, transform: "translateX(-50%)" }} data-hv={kind === "hov" || bumpHover ? "" : undefined}
         title={bumpHover ? "Open Modules" : undefined} onClick={(e) => { if (!(e.target as Element).closest?.(".mascot")) return afterPick(onCenter); const act = moodShown === "error" && restShown ? () => setUser("error") : card?.takesAsk ? () => openAsk("ext") : owner.current ? () => openAsk("composer") : onCenter; setTimeout(() => afterPick(act), SLAP_OPEN_MS); }}

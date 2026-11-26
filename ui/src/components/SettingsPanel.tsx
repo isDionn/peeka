@@ -27,6 +27,12 @@ function TaskbarMode({ value, disabled }: { value: Settings["taskbarHide"]; disa
   );
 }
 
+const STRIP_MODES: Record<Settings["stripMode"], [string, string]> = {
+  fixed: ["Fixed", "Always visible, hidden in full screen. Reserves the top 30 px of the screen"],
+  dodge: ["Dodge", "Leaves while a window overlaps it. Touch the top edge to bring it back"],
+  edge: ["At edge", "Shows only when you touch the top edge of the screen"],
+};
+
 /** Blocker reason: the row, the Windows setting (only addresses on Rust's allowlist open) and a manual path if that fails. */
 const BLOCKERS: Record<MirrorBlocker, { text: string; uri: string | null; link: string; manual: string }> = {
   access_denied: { text: "Windows didn't allow it", uri: "ms-settings:privacy-notifications", link: "Open notification permissions", manual: "Windows Settings › Privacy & security › Notifications" },
@@ -76,7 +82,13 @@ function Appearance({ settings }: { settings: Settings }) {
     <>
       <div className="t17 b6">Appearance</div>
       <div className="list glass" style={NO_INDENT}>
-        <Row title="Strip" sub="Always visible, hidden in full screen. Reserves the top 30 px of the screen"><span className="t12 l2">Always</span></Row>
+        <Row title="Strip" sub={STRIP_MODES[settings.stripMode][1]}>
+          <div className="seg glass segSmall" role="radiogroup" aria-label="Strip" onKeyDown={radioKeys}>
+            {(Object.keys(STRIP_MODES) as Settings["stripMode"][]).map((m) => (
+              <button key={m} disabled={settings.islandOnly} className={"segb" + (settings.stripMode === m ? " on" : "")} role="radio" aria-checked={settings.stripMode === m} tabIndex={settings.stripMode === m ? 0 : -1} onClick={() => bridge.call("set_settings", { patch: { stripMode: m } })}>{STRIP_MODES[m][0]}</button>
+            ))}
+          </div>
+        </Row>
         <Row title="Hide island for now" sub="For 1 hour or until you press it again. Approvals still come through"><Kbd keys={settings.shortcuts.hide_island} /></Row>
         <Row title="Color app icons" sub="Show the real color icon on hover">
           <Switch on={settings.colorIcons} label="Color app icons" onChange={(v) => bridge.call("set_settings", { patch: { colorIcons: v } })} />

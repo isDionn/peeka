@@ -70,6 +70,8 @@ export interface Settings extends ClipSettings {
   screenTint: boolean;
   /** The island grows without the spring's overshoot. Off by default. */
   calmMotion: boolean;
+  /** "fixed" reserves the screen edge; "dodge" leaves while a window overlaps; "edge" shows only at the top edge. */
+  stripMode: "fixed" | "dodge" | "edge";
   /** Color app icons (decision 14: off by default, monochrome). */
   colorIcons: boolean;
   /** Starts with Windows (HKCU Run, on by default). */
@@ -521,6 +523,8 @@ export interface Events {
   volume_osd: VolumeOsd;
   /** Caps / Num Lock was toggled. */
   lock_key: LockKey;
+  /** The strip behind the island retreated (dodge / edge mode). */
+  strip_away: boolean;
   /** Whether the strips are hidden because of fullscreen (Rust). */
   "notch://fullscreen": boolean;
   /** Short plain-text notice from Rust. */

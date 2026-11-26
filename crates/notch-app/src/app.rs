@@ -27,7 +27,7 @@ use notch_core::alerts::Alert;
 use notch_core::apps::{AppItem, ListedApp};
 use notch_core::clickthrough::{captures, CssRect};
 use notch_core::model::{Monitor, Rect};
-use notch_core::settings::{self, HideMode, Settings};
+use notch_core::settings::{self, HideMode, Settings, StripMode};
 use notch_core::shortcuts::{self as keys, ShortcutGate, ShortcutId, DIAGNOSTICS_KEYS, EMERGENCY_SPARE};
 use notch_core::status::Status;
 use notch_core::{ports, supervise};
@@ -64,6 +64,10 @@ pub struct StripPlace {
     /// Something hangs below the bar (`window_tall`): the window reaches down the monitor, else it is short.
     tall: bool,
     pub rects: Vec<CssRect>,
+    /// The cursor holds a retreating strip on screen (`screens::strip_reveal`).
+    revealed: bool,
+    /// The strip retreated (`screens::strip_retreats`) and is hidden for it.
+    away: bool,
     /// The page's devicePixelRatio and open panel with its last report (`notch_core::diagnostics`).
     pub dpr: Option<f64>,
     pub view: String,
@@ -691,6 +695,11 @@ pub fn window_tall(n: &Notch, w: &WebviewWindow, tall: bool) -> Option<()> {
         (s.hwnd, Rect { left: s.origin.0, top: s.origin.1, right: s.origin.0 + s.size.0, bottom: s.origin.1 + s.bar })
     };
     place_strip(n, label, w, hwnd, &m, bar, tall);
+    // A panel opened by a shortcut on a retreated strip: on screen at once, before the page asks for focus.
+    if tall && n.strips.lock().get_mut(label).is_some_and(|s| std::mem::take(&mut s.away)) {
+        notch_win::style::set_shown_quietly(hwnd, true);
+    }
+    fullscreen_poke();
     Some(())
 }
 
@@ -726,7 +735,14 @@ pub fn layout(app: &AppHandle) {
         let label = format!("strip-{}", m.index);
         let Some(w) = build(app, &label, &format!("index.html?monitor={}", m.index)) else { continue };
         let Ok(hwnd) = w.hwnd().map(|h| h.0 as isize) else { continue };
-        let reserved = if notch_core::brand::RESERVE_APPBAR { ports::reserve(&n.appbar, hwnd, m) } else { None };
+        let reserved = if reserves(&n) {
+            ports::reserve(&n.appbar, hwnd, m)
+        } else {
+            if n.appbar.handles().contains(&hwnd) {
+                ports::AppBar::remove(&n.appbar, hwnd);
+            }
+            None
+        };
         let bar = reserved.unwrap_or_else(|| notch_core::model::strip_rect(m));
         let tall = n.strips.lock().get(&label).is_some_and(|s| s.tall); // a monitor change under an open panel keeps it tall
         place_strip(&n, &label, &w, hwnd, m, bar, tall);
@@ -767,6 +783,11 @@ pub fn layout(app: &AppHandle) {
     notch_win::taskbar::hide_secondary(secondary && !island_only); // before `set_appbars` wakes the taskbar worker
     crate::taskbar::set_appbars(n.appbar.handles());
     fullscreen_poke(); // a strip built during fullscreen (monitor plugged in) hides at once, not after the 1 s re-check
+}
+
+/// Only a fixed strip takes its 30 px from the screen.
+fn reserves(n: &Notch) -> bool {
+    notch_core::brand::RESERVE_APPBAR && n.settings.lock().strip_mode == StripMode::Fixed
 }
 
 pub fn shortcut_of(keys: &str) -> Option<Shortcut> {
@@ -1013,8 +1034,10 @@ fn fullscreen_watch(app: AppHandle) {
                     let _ = w.show();
                 }
             }
+            let fs = want.clone();
             *was = want.into_iter().collect();
             drop(was);
+            retreat_strips(&app, &n, &fs, island_monitor);
             // Scenario 40: an approval waits while the cursor is on another monitor: a badge on that strip.
             let approvals = view.items.iter().filter(|a| a.kind == notch_core::alerts::Kind::Approval).count();
             let next_badge =
@@ -1026,6 +1049,34 @@ fn fullscreen_watch(app: AppHandle) {
             }
         }
     });
+}
+
+/// The dodge and edge modes: each strip the fullscreen check left alone goes away or comes back; the island hears
+/// whether the strip behind it is gone (`strip_away`), to draw its own band.
+fn retreat_strips(app: &AppHandle, n: &Notch, fullscreen: &std::collections::HashSet<String>, island_monitor: usize) {
+    let mode = n.settings.lock().strip_mode;
+    let strips: Vec<(String, StripPlace)> = n.strips.lock().iter().map(|(l, s)| (l.clone(), s.clone())).collect();
+    let mut island_bare = false;
+    for (label, s) in strips {
+        if fullscreen.contains(&label) {
+            continue;
+        }
+        let bar = Rect { left: s.origin.0, top: s.origin.1, right: s.origin.0 + s.size.0, bottom: s.origin.1 + s.bar };
+        let overlapped = mode == StripMode::Dodge && notch_win::apps::foreground_overlaps(bar);
+        let away = notch_core::screens::strip_retreats(mode, overlapped, s.revealed, s.tall);
+        island_bare |= away && label == format!("strip-{island_monitor}");
+        if away || s.away {
+            notch_win::style::set_shown_quietly(s.hwnd, !away); // away again each time: `layout` may have shown it
+            if let Some(p) = n.strips.lock().get_mut(&label) {
+                p.away = away;
+            }
+        }
+    }
+    static BARE: AtomicBool = AtomicBool::new(false);
+    // Repeated while the mode retreats, so an island page that loaded late hears it too.
+    if BARE.swap(island_bare, Ordering::SeqCst) != island_bare || mode != StripMode::Fixed {
+        let _ = app.emit("strip_away", island_bare);
+    }
 }
 
 /// One thread for the slow things: status and monitors every 2 s, windows every 12 s; alert expiry every 1 s.
@@ -1078,7 +1129,7 @@ fn ticks(app: AppHandle) {
                 }
                 // A strip whose ABM_NEW was lost (Explorer busy at launch, see `tray_host`) is unreserved and maximised
                 // windows go under it: try again every 3 s until each strip holds its 30 px.
-                let unreserved = notch_core::brand::RESERVE_APPBAR && n.appbar.handles().len() < n.strips.lock().len();
+                let unreserved = reserves(&n) && n.appbar.handles().len() < n.strips.lock().len();
                 if notch_win::monitors::list() != *n.monitors.lock() || (unreserved && tick % 3 == 0) {
                     let handle = app.clone();
                     let _ = app.run_on_main_thread(move || layout(&handle));
@@ -1115,6 +1166,15 @@ fn click_through(app: AppHandle) {
                     let _ = w.set_ignore_cursor_events(ignore);
                 }
             }
+        }
+        // A retreating strip comes back at the top edge.
+        let mut moved = false;
+        for s in n.strips.lock().values_mut() {
+            let now = notch_core::screens::strip_reveal(cursor, s.origin, s.size.0, s.bar, s.revealed);
+            moved |= std::mem::replace(&mut s.revealed, now) != now;
+        }
+        if moved && n.settings.lock().strip_mode != StripMode::Fixed {
+            fullscreen_poke();
         }
         let Some(place) = place else { continue };
         let down = notch_win::style::mouse_down();

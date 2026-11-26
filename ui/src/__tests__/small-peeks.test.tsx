@@ -334,6 +334,20 @@ describe("lock keys", () => {
   });
 });
 
+describe("strip modes", () => {
+  it("a retreated strip gives the island its own band, and the band leaves with the strip's return", async () => {
+    render(<Island monitor="m1" init={{ view: null }} />);
+    await settle(300);
+    expect(document.querySelector(".fsBand")).toBeNull();
+    act(() => fakeBridge.stripAway(true));
+    await settle(100);
+    expect(document.querySelector(".fsBand")).toBeTruthy();
+    act(() => fakeBridge.stripAway(false));
+    await settle(100);
+    expect(document.querySelector(".fsBand")).toBeNull();
+  });
+});
+
 describe("11 no clock in the island (RC7 owner: the strip's right side has it)", () => {
   it("the resting center without an assistant shows no time, and a volume peek still comes and goes", async () => {
     fakeBridge.setPlugins([]);

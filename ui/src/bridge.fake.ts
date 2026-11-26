@@ -175,6 +175,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       autostart: true, taskbarHide: "full", clipHistory: true, clipMedia: true, clipPasswordMin: 60,
       secondaryStrips: true, islandOnly: false, captureVolumeKeys: true, alertsApi: false, mascotPranks: true, celebrate: true, watchDownloads: true, updateCheck: true, screenTint: true, colorIcons: false,
       calmMotion: false,
+      stripMode: "fixed",
       shortcuts: { search: "Ctrl+K", ask: "Ctrl+Space", focus_island: "Ctrl+Shift+Enter", hide_island: "Ctrl+Shift+A", emergency: "Ctrl+Alt+Shift+T" },
       shortcutExceptions: EXCEPTION_APPS.map((appId) => ({ ...ref(appId), name: APP_NAMES[appId] ?? EXCEPTION_NAMES[appId] ?? appId, keys: appId === "vscode" ? "Ctrl+K, Ctrl+Space" : "Ctrl+K" })),
     };
@@ -615,6 +616,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     },
     volumeOsd: (v: VolumeOsd) => emit("volume_osd", v),
     lockKey: (v: LockKey) => emit("lock_key", v),
+    stripAway: (v: boolean) => emit("strip_away", v),
     get sysmonRuns() { return sysmonRuns; },
     get sysmonOn() { return sysmonTimer !== null; },
     /** Commands the fake handles (test: same as the Rust list?). */

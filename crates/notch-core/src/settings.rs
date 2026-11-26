@@ -23,6 +23,18 @@ pub enum HideMode {
     Off,
 }
 
+/// When the strip is on screen. Only `Fixed` reserves the top 30 px; the other two draw over windows when shown.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StripMode {
+    #[default]
+    Fixed,
+    /// Out of the way while the front window overlaps it; back at the top edge.
+    Dodge,
+    /// Out of the way until the cursor touches the top edge.
+    Edge,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     /// File format version; a file without one is 0 and `load` migrates it (see `VERSION`).
@@ -83,6 +95,8 @@ pub struct Settings {
     /// The island grows without the spring's overshoot. Off by default.
     #[serde(default)]
     pub calm_motion: bool,
+    #[serde(default)]
+    pub strip_mode: StripMode,
     /// Once a day Peeka asks GitHub for the latest release number (`update`): the only network call. On by default.
     #[serde(default = "yes")]
     pub update_check: bool,
@@ -199,6 +213,7 @@ impl Default for Settings {
             watch_downloads: true,
             screen_tint: true,
             calm_motion: false,
+            strip_mode: StripMode::Fixed,
             update_check: true,
             start_items: None,
             tray_items: None,
@@ -230,6 +245,7 @@ pub struct UiSettings {
     pub watch_downloads: bool,
     pub screen_tint: bool,
     pub calm_motion: bool,
+    pub strip_mode: StripMode,
     pub update_check: bool,
     /// Read-only here; the page changes it with `taskbar_set_mode` ("full" | "auto" | "off").
     pub taskbar_hide: HideMode,
@@ -268,6 +284,7 @@ pub struct UiPatch {
     pub watch_downloads: Option<bool>,
     pub screen_tint: Option<bool>,
     pub calm_motion: Option<bool>,
+    pub strip_mode: Option<StripMode>,
     pub update_check: Option<bool>,
     /// The Hidden icons panel's order and groups, cleaned like Start's grid.
     pub tray_items: Option<Vec<StartItem>>,
@@ -317,6 +334,7 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         watch_downloads: s.watch_downloads,
         screen_tint: s.screen_tint,
         calm_motion: s.calm_motion,
+        strip_mode: s.strip_mode,
         update_check: s.update_check,
         taskbar_hide: s.taskbar_hide,
         start_items: s.start_items.clone(),
@@ -366,6 +384,9 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.screen_tint {
         next.screen_tint = v;
+    }
+    if let Some(v) = patch.strip_mode {
+        next.strip_mode = v;
     }
     if let Some(v) = patch.calm_motion {
         next.calm_motion = v;
@@ -564,6 +585,9 @@ mod tests {
         assert_eq!((json["celebrate"].as_bool(), json["watchDownloads"].as_bool()), (Some(true), Some(true)));
         assert_eq!(json["screenTint"].as_bool(), Some(true));
         assert_eq!(json["calmMotion"].as_bool(), Some(false));
+        assert_eq!(json["stripMode"].as_str(), Some("fixed"));
+        let p: UiPatch = serde_json::from_str(r#"{"stripMode":"edge"}"#).unwrap();
+        assert_eq!(apply_patch(&s, p, |_: &str| None, |_: &str| None).unwrap().strip_mode, StripMode::Edge);
         let p: UiPatch = serde_json::from_str(r#"{"calmMotion":true}"#).unwrap();
         assert!(apply_patch(&s, p, |_: &str| None, |_: &str| None).unwrap().calm_motion);
         let p: UiPatch =

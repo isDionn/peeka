@@ -186,6 +186,7 @@ export const EVENT_NAMES = [
   "audio_level",
   "volume_osd",
   "lock_key",
+  "strip_away",
   "plugins_changed",
   "consent_changed",
   "plugin_surfaces_changed",

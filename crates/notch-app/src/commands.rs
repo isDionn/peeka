@@ -928,7 +928,7 @@ pub async fn set_settings(app: AppHandle, n: State<'_, Notch>, patch: UiPatch) -
         return fail("Settings could not be saved.".into());
     }
     let island_changed = next.island_only != old.island_only;
-    let strips_changed = next.secondary_strips != old.secondary_strips || island_changed;
+    let strips_changed = next.secondary_strips != old.secondary_strips || island_changed || next.strip_mode != old.strip_mode;
     let icons_changed = next.color_icons != old.color_icons;
     let clip = (next.clip_config() != old.clip_config()).then(|| next.clip_config());
     let (keys, http) = (next.capture_volume_keys, next.alerts_api);
