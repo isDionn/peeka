@@ -83,7 +83,6 @@
 .runningRow .peekBar { padding: 0; }
 
 /* CPU history: bars with no sample yet are a dim short line */
-.spark i.empty { opacity: .25; }
 
 /* first run: text area and button slots are fixed, nothing shifts when the page changes (O8) */
 .frText { min-height: 104px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
@@ -204,7 +203,7 @@
 .sysCols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
 .sysCols span { white-space: nowrap; }
 .sysTop > :first-child { display: flex; flex-direction: column; }
-.sysCols .spark { flex: 1; height: auto; min-height: 34px; margin-top: 10px; }
+.sysCols .spark { flex: 1; height: auto; min-height: 20px; }
 
 /* Claude Code's sessions list (the strip's "N sessions" chip list, Notes.tsx SessionList) over the whole home: nothing under it moves */
 .genSessions { position: absolute; inset: 0; z-index: 3; overflow-y: auto; border-radius: var(--rPlat); corner-shape: squircle; background: rgb(24, 24, 28); box-shadow: inset 0 .5px 0 rgba(255,255,255,.14); animation: genIn 200ms var(--ease) both; }

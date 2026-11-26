@@ -32,7 +32,7 @@ describe("brand flags", () => {
   });
 
   it("Modules card: no Claude or Usage tab, no Claude Code row", async () => {
-    const r = render(<ModulesCard media={null} pos={0} sys={null} cpu={[]} surf={EMPTY_SURFACES} shelf={[]} main={null} meeting={null} onPage={() => undefined} onClose={() => undefined} onApproval={() => undefined} />);
+    const r = render(<ModulesCard media={null} pos={0} sys={null} hist={[]} surf={EMPTY_SURFACES} shelf={[]} main={null} meeting={null} onPage={() => undefined} onClose={() => undefined} onApproval={() => undefined} />);
     await settle();
     expect(screen.queryByRole("tab", { name: "Claude" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Usage" })).toBeNull();

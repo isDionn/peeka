@@ -146,17 +146,27 @@ export function useAlerts() {
   return { alerts, top };
 }
 
-/** System monitor: starts while the card is open (`active`), stops when it closes or unmounts. The last 16 CPU samples feed the sparkline. */
+/** One second of history for the System card's lines: CPU %, memory %, network bytes/s (down + up). */
+export interface SysSample { cpu: number | null; mem: number | null; net: number | null }
+export const SYS_HISTORY = 120;
+/** System monitor: starts while the card is open (`active`), stops when it closes or unmounts. The history is the last two
+ *  minutes of this opening (nothing is measured while closed). */
 export function useSysmon(active: boolean) {
   const [tick, setTick] = useState<SysmonTick | null>(null);
-  const [cpu, setCpu] = useState<number[]>([]);
+  const [hist, setHist] = useState<SysSample[]>([]);
   useEffect(() => {
     if (!active) return;
-    let off: Promise<() => void> | null = bridge.on("sysmon_tick", (t) => { setTick(t); if (t.cpu !== null) setCpu((h) => [...h, t.cpu as number].slice(-16)); });
+    setHist([]);
+    let off: Promise<() => void> | null = bridge.on("sysmon_tick", (t) => {
+      setTick(t);
+      const mem = t.memUsed === null || !t.memTotal ? null : t.memUsed / t.memTotal * 100;
+      const net = t.down === null && t.up === null ? null : (t.down ?? 0) + (t.up ?? 0);
+      setHist((h) => [...h, { cpu: t.cpu, mem, net }].slice(-SYS_HISTORY));
+    });
     bridge.call("sysmon_start").catch(() => undefined);
     return () => { bridge.call("sysmon_stop").catch(() => undefined); off?.then((f) => f()); off = null; };
   }, [active]);
-  return { tick, cpu };
+  return { tick, hist };
 }
 
 /* ---- plugin surfaces (plugin-api.ts) ---- */

@@ -9,7 +9,7 @@ import { capTabs, flat, MASCOT_STATES, riskOf } from "../lib/plugin";
 import { AlertIcon } from "../lib/alertIcon";
 import { ageLabel } from "../lib/alerts";
 import { actionLabel } from "../lib/alerts";
-import { timerLeft, useAlerts, useClips, useMainAssistant, useSecond } from "../hooks";
+import { timerLeft, useAlerts, useClips, useMainAssistant, useSecond, SYS_HISTORY, type SysSample } from "../hooks";
 import { answer, GuardBtn, Lead, SummaryBoxes, TabBlocks, TabGlyph, tabLabel } from "./Plugin";
 import { MeetingCard, ShelfSuggestRow } from "./Fidelity";
 import { WaveMascot } from "./CardsExtra";
@@ -156,7 +156,17 @@ export function TimerStart({ timer = null }: { timer?: TimerState | null }) {
   );
 }
 
-const SystemBox = ({ sys, cpu, battery }: { sys: SysmonTick | null; cpu: number[]; battery: Status["battery"] }) => {
+/** One history line, newest at the right edge; unread seconds are skipped, never drawn as zero. */
+const Spark = ({ values, max }: { values: (number | null)[]; max: number }) => (
+  <svg className="spark" viewBox={`0 0 ${SYS_HISTORY - 1} 30`} preserveAspectRatio="none" aria-hidden="true">
+    <polyline points={values.flatMap((v, i) => v === null ? [] : [`${SYS_HISTORY - values.length + i},${(29 - Math.max(0, Math.min(1, v / max)) * 28).toFixed(1)}`]).join(" ")} />
+  </svg>
+);
+
+const SystemBox = ({ sys, hist, battery }: { sys: SysmonTick | null; hist: SysSample[]; battery: Status["battery"] }) => {
+  const nets = hist.map((s) => s.net);
+  // the network line scales to its own peak, never below 100 KB/s so idle noise stays flat
+  const netMax = Math.max(102_400, ...nets.map((n) => n ?? 0));
   const gb = (n: number | null) => (n === null ? dash : (n / 1024 ** 3).toLocaleString("en-US", { maximumFractionDigits: 1 }));
   const speed = (n: number | null) => n === null ? dash : (n / 1024 ** 2).toLocaleString("en-US", { maximumFractionDigits: 1 });
   const uptime = (n: number | null) => {
@@ -172,7 +182,11 @@ const SystemBox = ({ sys, cpu, battery }: { sys: SysmonTick | null; cpu: number[
         <div>
           <Meter label="CPU" text={sys?.cpu == null ? dash : Math.round(sys.cpu) + "%"} ratio={sys?.cpu == null ? null : sys.cpu / 100} hot={(sys?.cpu ?? 0) >= 80} />
           <div className="t12 l3" style={{ display: "flex", justifyContent: "space-between" }}><span>Top app</span><span className="num">{sys?.topCpu ? flat(sys.topCpu, 24) : dash}</span></div>{/* the row is always there: the card doesn't shift when a reading arrives */}
-          <div className="spark" aria-hidden="true">{Array.from({ length: 16 }, (_, i) => cpu[cpu.length - 16 + i]).map((v, i) => <i key={i} className={v === undefined ? "empty" : undefined} style={{ height: v === undefined ? "4%" : Math.max(4, Math.min(100, v)) + "%" }} />)}</div>
+          <Spark values={hist.map((s) => s.cpu)} max={100} />
+          <div className="t12 l3">Memory</div>
+          <Spark values={hist.map((s) => s.mem)} max={100} />
+          <div className="t12 l3">Network</div>
+          <Spark values={nets} max={netMax} />
         </div>
         <div>
           <Meter label="Memory" text={sys?.memUsed == null || sys.memTotal == null ? dash : `${gb(sys.memUsed)} / ${gb(sys.memTotal)} GB`} ratio={sys?.memUsed == null || !sys.memTotal ? null : sys.memUsed / sys.memTotal} />
@@ -387,7 +401,7 @@ const CORE: [string, string, LucideIcon][] = [["general", "General", LayoutGrid]
 
 /** Modules card (mockup j): 11 tabs + gear; General = assistant | Claude Code | System. System monitoring runs while the card is open (Island starts it). */
 export const ModulesCard = memo(ModulesCardImpl); // Island re-renders every frame during the spring; the card only re-renders when its props change
-function ModulesCardImpl({ media, pos, sys, cpu, surf, shelf, main, meeting, onPage, onClose, onApproval, start, timer = null, generic = false, battery = null, sessN = 0, sessList = NO_SESS, lastCc = null, limited = false, onSettings }: { /** Island only (no strip): the gears open settings in the island instead. */ onSettings?: (page: "modules" | "plugins") => void; /** Locked, presenting or screen shared (Island `priv`). */ generic?: boolean; battery?: Status["battery"]; sessN?: number; sessList?: CcSession[]; lastCc?: CcSessions["last"]; limited?: boolean; start?: string; timer?: TimerState | null; meeting: ProtrusionItem | null; onPage: (page: string, title: string) => void; onClose: () => void; media: Media | null; pos: number; sys: SysmonTick | null; cpu: number[]; surf: SurfacesView; shelf: ShelfItem[]; main: PluginInfo | null; onApproval: (id: string) => void }) {
+function ModulesCardImpl({ media, pos, sys, hist, surf, shelf, main, meeting, onPage, onClose, onApproval, start, timer = null, generic = false, battery = null, sessN = 0, sessList = NO_SESS, lastCc = null, limited = false, onSettings }: { /** Island only (no strip): the gears open settings in the island instead. */ onSettings?: (page: "modules" | "plugins") => void; /** Locked, presenting or screen shared (Island `priv`). */ generic?: boolean; battery?: Status["battery"]; sessN?: number; sessList?: CcSession[]; lastCc?: CcSessions["last"]; limited?: boolean; start?: string; timer?: TimerState | null; meeting: ProtrusionItem | null; onPage: (page: string, title: string) => void; onClose: () => void; media: Media | null; pos: number; sys: SysmonTick | null; hist: SysSample[]; surf: SurfacesView; shelf: ShelfItem[]; main: PluginInfo | null; onApproval: (id: string) => void }) {
   // Settings › Modules: disabled ones are hidden, plugin tabs follow the saved order (all on until the list arrives)
   const [mods, setMods] = useState<ModuleEntry[] | null>(null);
   useEffect(() => { bridge.call("modules_get").then(setMods).catch(() => undefined); }, []);
@@ -442,7 +456,7 @@ function ModulesCardImpl({ media, pos, sys, cpu, surf, shelf, main, meeting, onP
       : p === "music" ? <MusicTab media={media} pos={pos} />
       : p === "calendar" ? (meeting ? <MeetingCard item={meeting} /> : <div className="box glass"><h4><Calendar />Calendar</h4><div className="t13 l2 b4">No upcoming meetings. Meetings come from a calendar plugin.</div></div>)
       : p === "timer" ? <TimerStart timer={timer} />
-      : p === "system" ? <SystemBox sys={sys} cpu={cpu} battery={battery} />
+      : p === "system" ? <SystemBox sys={sys} hist={hist} battery={battery} />
       : p === "usage" ? <UsageBox generic={generic} onSettings={() => openPanel("plugins")} />
       : p === "notifications" ? <AlertsTab />
       : p === "claude" ? <ClaudeChatTab />
