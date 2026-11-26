@@ -340,7 +340,7 @@ function About({ settings, onQuit }: { settings: Settings; onQuit?: () => void }
   );
 }
 
-export function SettingsPanel({ page, onPage, settings, onQuit, window: label = "island" }: { page: SettingsPage; onPage: (p: SettingsPage) => void; settings: Settings; onQuit?: () => void; window?: string }) {
+export function SettingsPanel({ page, onPage, settings, onQuit, window: label = "island", open = true }: { page: SettingsPage; onPage: (p: SettingsPage) => void; settings: Settings; onQuit?: () => void; window?: string; open?: boolean }) {
   const [about, setAbout] = useState(false); // About has no page id (mockup: empty id); it opens via local state
   const [before, setBefore] = useState(settings); // as the panel opened, or as last kept
   const [q, setQ] = useState("");
@@ -349,8 +349,10 @@ export function SettingsPanel({ page, onPage, settings, onQuit, window: label = 
   const hits = findSettings(q, [...NAV.map(([id]) => id), "about"]);
   const typing = (on: boolean) => { bridge.call("typing_focus", { label, on }).catch(() => undefined); };
   // the panel closed while the field had the keyboard: give it back
-  const field = useRef<HTMLInputElement>(null);
-  useEffect(() => () => { if (field.current && document.activeElement === field.current) typing(false); }, []);
+  const focused = useRef(false);
+  useEffect(() => () => { if (focused.current) typing(false); }, []);
+  // a reopened panel starts "Trying new settings" from what is set now
+  useEffect(() => { if (open) setBefore(settings); }, [open]);
   const pageName = (w: Where) => NAV.find(([id]) => id === w)?.[1] ?? "About";
   const pick = (e: Entry) => {
     setQ("");
@@ -372,8 +374,8 @@ export function SettingsPanel({ page, onPage, settings, onQuit, window: label = 
     <div className="body">
       <div className="settings">
         <nav className="settingsNav" aria-label="Settings sections">
-          <input ref={field} className="settingsFind" type="search" value={q} placeholder="Find a setting" aria-label="Find a setting" autoComplete="off" spellCheck={false}
-            onChange={(e) => setQ(e.target.value)} onFocus={() => typing(true)} onBlur={() => typing(false)}
+          <input className="settingsFind" type="search" value={q} placeholder="Find a setting" aria-label="Find a setting" autoComplete="off" spellCheck={false}
+            onChange={(e) => setQ(e.target.value)} onFocus={() => { focused.current = true; typing(true); }} onBlur={() => { focused.current = false; typing(false); }}
             onKeyDown={(e) => { if (e.key === "Escape" && q) { e.stopPropagation(); setQ(""); } else if (e.key === "Enter" && hits[0]) pick(hits[0]); }} />
           {NAV.map(([id, title, Icon]) => (
             <button key={id} className={"settingsItem" + (!about && id === page ? " on" : "")} aria-current={!about && id === page ? "page" : undefined} data-autofocus={id === page ? "" : undefined} onClick={() => { setQ(""); setTarget(null); setAbout(false); onPage(id); }}><Icon />{title}</button>

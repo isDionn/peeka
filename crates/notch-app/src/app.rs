@@ -96,7 +96,7 @@ pub struct Notch {
     island: Mutex<Option<IslandPlace>>,
     /// Strip windows by label.
     pub strips: Mutex<HashMap<String, StripPlace>>,
-    gate: Mutex<ShortcutGate>,
+    pub gate: Mutex<ShortcutGate>,
     /// Notch's own alert list (Wave 2) and what the attention budget reads besides the DND setting.
     pub alerts: Mutex<notch_core::alerts::AlertList>,
     pub attention: Mutex<notch_core::alerts::Attention>,

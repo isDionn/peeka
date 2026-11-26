@@ -3,7 +3,6 @@ PackageIdentifier: isDionn.Peeka
 PackageVersion: 0.3.8
 InstallerType: nullsoft
 Scope: user
-ProductCode: Peeka
 ReleaseDate: 2026-10-31
 Installers:
   - Architecture: x64

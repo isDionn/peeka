@@ -72,6 +72,13 @@ pub fn awake_flags(on: bool) -> u32 {
 mod tests {
     use super::*;
 
+    #[cfg(windows)]
+    #[test]
+    fn windows_takes_the_first_request_of_a_thread() {
+        // on its own thread, only ES_CONTINUOUS: nothing stays awake after
+        assert!(std::thread::spawn(|| keep_awake(false)).join().unwrap());
+    }
+
     #[test]
     fn keep_awake_asks_for_system_and_display_only_while_on() {
         assert_eq!(awake_flags(true), 0x8000_0000 | 0x1 | 0x2);

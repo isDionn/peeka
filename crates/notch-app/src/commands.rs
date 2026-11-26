@@ -958,7 +958,9 @@ pub fn health_check(app: AppHandle, n: State<'_, Notch>) -> Res<Vec<String>> {
         // Island only lets go of search on purpose; the emergency key has a spare.
         let skipped = s.island_only && k.id == ShortcutId::Search;
         let spare = k.id == ShortcutId::Emergency && held(notch_core::shortcuts::EMERGENCY_SPARE);
-        if !skipped && !spare && !held(&k.keys) {
+        // let go of on purpose: an excepted app is in front
+        let gated = n.gate.lock().is_released(k.id);
+        if !skipped && !spare && !gated && !held(&k.keys) {
             if let Ok(serde_json::Value::String(id)) = serde_json::to_value(k.id) {
                 out.push(format!("shortcut:{id}"));
             }
@@ -1010,7 +1012,8 @@ pub struct CommandRun {
 
 /// "Run" on a row: the file is read again, and the row must still carry the name the page showed.
 #[tauri::command]
-pub async fn command_run(n: State<'_, Notch>, index: usize, name: String) -> Res<CommandRun> {
+pub async fn command_run(app: AppHandle, n: State<'_, Notch>, index: usize, name: String) -> Res<CommandRun> {
+    cmd::unlocked(crate::privacy::closed(&app))?; // not while locked, presenting or sharing
     let line = command_book(&n).into_iter().nth(index).filter(|c| c.0 == name).ok_or(CmdError::Unknown)?.1;
     if crate::app::demo() {
         return Err(CmdError::Refused);
