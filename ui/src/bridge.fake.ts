@@ -1,5 +1,5 @@
 // Fake back end used outside Tauri: realistic data, in-memory state, the same event path. Used by the preview and tests.
-import type { BtDevice, WifiNetwork, ClaudeChatDone, ClaudeChatState, AgentBridge, Attached, TrayIconX, CalendarNext, Alert, AssistantCounts, BridgeState, PermissionEvent, RecentItem, AlertsView, AllCommands, AllEvents, CallArgs, CommandName, Commands, ClipChange, ClipItem, ClipPlain, ComposerEvent, ConsentAnswer, LockState, MirrorState, MirrorView, Notice, TrayIcon, ShelfItem, TimerState, PrivacyState, RecapWeek, ConsentRequest, ModuleEntry, PluginCommands, PluginInfo, SurfacesView, Media, MonitorInfo, PinnedApp, SearchResult, Settings, Status, Audio, AudioSession, SysmonTick, VolumeOsd, WindowInfo } from "./bridge";
+import type { CcStep, BtDevice, WifiNetwork, ClaudeChatDone, ClaudeChatState, AgentBridge, Attached, TrayIconX, CalendarNext, Alert, AssistantCounts, BridgeState, PermissionEvent, RecentItem, AlertsView, AllCommands, AllEvents, CallArgs, CommandName, Commands, ClipChange, ClipItem, ClipPlain, ComposerEvent, ConsentAnswer, LockState, MirrorState, MirrorView, Notice, TrayIcon, ShelfItem, TimerState, PrivacyState, RecapWeek, ConsentRequest, ModuleEntry, PluginCommands, PluginInfo, SurfacesView, Media, MonitorInfo, PinnedApp, SearchResult, Settings, Status, Audio, AudioSession, SysmonTick, VolumeOsd, WindowInfo } from "./bridge";
 import { APP_NAMES, iconOf } from "./fakeIcons";
 import { EMPTY_SURFACES, MODULES, PLUGINS } from "./plugin.fixtures";
 import { BRAND } from "./brand";
@@ -35,7 +35,7 @@ const TRACKS = [
 
 type W4Names = "search_index_state" | "search_open" | "search_ask" | "clip_list" | "clip_copy" | "clipboard_write" | "clip_pin" | "clip_delete" | "clip_clear" | "clip_reveal" | "clip_share" | "clip_edit" | "clip_drag" | "clip_visible" | "lock_state" | "lock_now" | "lock_release";
 type W5Names = "window_preview" | "share_open" | "shelf_list" | "shelf_ask" | "shelf_add" | "shelf_open" | "shelf_locate" | "shelf_pin" | "shelf_remove" | "shelf_copy_files" | "shelf_share" | "shelf_show_in_folder" | "shelf_zip" | "shelf_drag" | "timer_get" | "timer_start" | "timer_control" | "privacy_get" | "tray_open" | "tray_menu" | "mirror_state" | "mirror_enable" | "mirror_disable" | "mirror_list" | "mirror_dismiss" | "mirror_open_app" | "mirror_ask";
-type W7Names = "recent_files" | "open_recent" | "app_recent" | "app_recent_open" | "set_start_items" | "app_show_in_folder" | "launch_app_admin" | "open_start_menu" | "open_calendar" | "quit_app" | "island_hide" | "island_hidden" | "tray_icons" | "assistant_counts" | "assistant_open" | "calendar_next" | "claude_bridge_state" | "claude_bridge_install" | "claude_bridge_remove" | "agent_bridges" | "agent_bridge_install" | "agent_bridge_remove" | "agent_bridge_preview" | "permission_history" | "first_connect_get" | "first_connect_ack" | "shelf_suggest" | "shelf_memory" | "assistant_start" | "composer_kinds" | "composer_scan" | "composer_attach_file" | "window_pick" | "cc_focus_terminal" | "cc_send" | "cc_diff" | "cc_diff_open" | "open_task_manager" | "focus_strip" | "focus_island" | "typing_focus" | "agent_usage";
+type W7Names = "recent_files" | "open_recent" | "app_recent" | "app_recent_open" | "set_start_items" | "app_show_in_folder" | "launch_app_admin" | "open_start_menu" | "open_calendar" | "quit_app" | "island_hide" | "island_hidden" | "tray_icons" | "assistant_counts" | "assistant_open" | "calendar_next" | "claude_bridge_state" | "claude_bridge_install" | "claude_bridge_remove" | "agent_bridges" | "agent_bridge_install" | "agent_bridge_remove" | "agent_bridge_preview" | "permission_history" | "first_connect_get" | "first_connect_ack" | "shelf_suggest" | "shelf_memory" | "assistant_start" | "composer_kinds" | "composer_scan" | "composer_attach_file" | "window_pick" | "cc_focus_terminal" | "cc_send" | "cc_diff" | "cc_diff_open" | "cc_plan" | "open_task_manager" | "focus_strip" | "focus_island" | "typing_focus" | "agent_usage";
 /** Peeka Phase C: clipboard, download and copy-code commands; Settings > About demo restart. */
 /** The Modules card's Claude chat. */
 type W9Names = "claude_chat_state" | "claude_chat_send" | "claude_chat_stop" | "claude_chat_new";
@@ -108,6 +108,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
   let calendar: CalendarNext = structuredClone(DEFAULT_CALENDAR);
   let bridgeState: BridgeState = { installed: true, healthy: true, lastEventAgoS: 120 };
   let agentUsage = structuredClone(AGENT_USAGE);
+  let ccPlan: CcStep[] = [];
   const AGENTS0: AgentBridge[] = [
     { id: "codex", name: "Codex CLI", file: "~\\.codex\\hooks.json", present: true, installed: false, healthy: false, lastEventAgoS: null },
     { id: "cursor", name: "Cursor", file: "~\\.cursor\\hooks.json", present: false, installed: false, healthy: false, lastEventAgoS: null },
@@ -169,7 +170,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       plain("c10", "text", 60, { text: "#3A7BFF", hint: "color" }),
       plain("c11", "text", 180, { text: "git switch -c feature/notch", hint: "command" }),
     ];
-    lock = { locked: false, reason: null }; agentUsage = structuredClone(AGENT_USAGE);
+    lock = { locked: false, reason: null }; agentUsage = structuredClone(AGENT_USAGE); ccPlan = [];
     hidden = false; firstConnect = false; recap = null; calendar = structuredClone(DEFAULT_CALENDAR); bridgeState = { installed: true, healthy: true, lastEventAgoS: 120 };
     settings = {
       autostart: true, taskbarHide: "full", clipHistory: true, clipMedia: true, clipPasswordMin: 60,
@@ -573,6 +574,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     composer_attach_file: () => ({ kind: "file", label: "q3-report.xlsx" }),
     cc_diff: (a) => { if (lock.locked) throw "denied"; if (a.sid === "none") throw "missing"; return { file: "src/lib/notes.ts", add: 2, del: 1, lines: [" export const ccLimit = (on: boolean) =>", "-  on;", "+  on && !resumed;", "+// resumes on the next stop"], more: 0 }; },
     cc_send: (a) => { if (lock.locked) throw "denied"; if (a.sid === "none") throw "unknown"; log.push({ cmd: "cc_send", args: a }); },
+    cc_plan: (a) => { if (lock.locked) throw "denied"; return a.sid === "none" ? [] : structuredClone(ccPlan); },
     cc_diff_open: (a) => { if (lock.locked) throw "denied"; log.push({ cmd: "cc_diff_open", args: a }); },
   };
 
@@ -626,6 +628,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     /** The next mascot press is a drag that ends on a window (`window_pick` result once; default null = a plain click). */
     setWindowPick: (r: Attached[] | null) => { picked = r; },
     setPlugins: (list: PluginInfo[]) => { plugins = structuredClone(list); emit("plugins_changed", null); },
+    setCcPlan: (steps: CcStep[]) => { ccPlan = structuredClone(steps); },
     setAgentUsage: (list: typeof agentUsage) => { agentUsage = structuredClone(list); },
     /** Wave 5 hooks: trigger Rust's timer, shelf and privacy events by hand; `previewDelay` mimics preview load time. */
     /** Fidelity hook: change status fields (quiet, end time) by hand. */

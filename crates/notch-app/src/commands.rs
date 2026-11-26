@@ -2354,6 +2354,14 @@ pub fn cc_diff(app: AppHandle, sid: String) -> Res<serde_json::Value> {
     Ok(serde_json::json!({ "file": e.rel, "add": e.add, "del": e.del, "lines": e.lines, "more": e.more }))
 }
 
+/// The session's task list from the hook's local cache; empty = none. Never while locked or presenting (`denied`).
+#[tauri::command]
+pub fn cc_plan(app: AppHandle, sid: String) -> Res<Vec<notch_core::plugins::cc_hooks::Step>> {
+    cmd::unlocked(crate::privacy::closed(&app))?;
+    let dir = notch_core::data_dir().ok_or(CmdError::Missing)?.join("cc-diff");
+    Ok(notch_core::plugins::cc_hooks::read_plan(&dir, &sid))
+}
+
 /// "Open in editor": that edited file with its default app; not a file Windows would run (`denied`).
 #[tauri::command]
 pub fn cc_diff_open(app: AppHandle, sid: String) -> Res<()> {

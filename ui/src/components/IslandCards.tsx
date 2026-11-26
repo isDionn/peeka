@@ -3,7 +3,7 @@ import { ArrowUpRight, Bell, Calendar, ChevronRight, Clipboard, Cpu, Gauge, Inbo
 import { bridge, type Alert, type TimerState, type Media, type TabExt, type ModuleEntry, type PluginInfo, type ProtrusionItem, type ShelfItem, type Status, type SurfacesView, type SysmonTick, type VolumeOsd } from "../bridge";
 import type { ApprovalItem } from "../plugin-api";
 import type { CcSession } from "../lib/notes";
-import { SessionList } from "./Notes";
+import { planCount, SessionList, useCcPlan } from "./Notes";
 import { LOCK_MUSIC } from "./SideBubble";
 import { capTabs, flat, MASCOT_STATES, riskOf } from "../lib/plugin";
 import { AlertIcon } from "../lib/alertIcon";
@@ -276,6 +276,8 @@ function GeneralTiles({ ids, go, media, meeting, timer, sys, approvals, onApprov
   const closeSess = () => { setSessOpen(false); ccHead.current?.focus(); };
   const now = bridge.now().getTime(), c = clips[0], a = approvals[0], on = (id: string) => ids.includes(id);
   const low = battery?.percent != null && battery.percent < 20 && !battery.charging && !battery.plugged;
+  const latest = generic ? undefined : cc.list.filter((s) => s.agent === "claude").sort((x, y) => y.at - x.at)[0];
+  const plan = planCount(useCcPlan(latest?.sid ?? null, latest?.at ?? 0));
   // Allow / Deny here only where the strip's peek offers Allow (ApprovalBump): low risk, a plain yes/no. Anything else opens the approval card.
   const direct = !!a && riskOf(a.risk) !== "high" && !a.choices?.length && !a.freeText && readableAtAGlance(a) && a.options.includes("allow");
   const box = a ? { key: "appr:" + a.id, tone: " attn", head: generic ? "Waiting for your approval" : `${flat(a.plugin.name, 24)} needs your approval`, sub: generic || approvals.length > 1 ? `${approvals.length} waiting` : flat(a.title, 60),
@@ -318,7 +320,7 @@ function GeneralTiles({ ids, go, media, meeting, timer, sys, approvals, onApprov
       <div className="genTile glass genGlance">
         {on("sessions") && !brandHides("module.cc") && <div className="genRow" style={{ gridArea: "cc" }}>
           <button ref={ccHead} type="button" className="genHead" aria-label="Claude Code sessions, show list" aria-expanded={sessOpen} onClick={() => setSessOpen(true)}><Terminal aria-hidden="true" />Claude Code<ChevronRight aria-hidden="true" /></button>
-          <div className="t13 genLine genVal">{cc.n ? <><span className="b6 genLive">{cc.n} session{cc.n === 1 ? "" : "s"} open</span>{cc.last && <span className="l3">{ago((Date.now() - cc.last.at) / 1000)}</span>}</> : <span className="l3">No open sessions</span>}</div>
+          <div className="t13 genLine genVal">{cc.n ? <><span className="b6 genLive">{cc.n} session{cc.n === 1 ? "" : "s"} open</span>{plan && <span className="num l2" title="Claude Code's task list">{plan}</span>}{cc.last && <span className="l3">{ago((Date.now() - cc.last.at) / 1000)}</span>}</> : <span className="l3">No open sessions</span>}</div>
         </div>}
         {on("clipboard") && (
           <div className={"genRow" + (fresh ? " info" : "")} style={{ gridArea: "clip" }}>

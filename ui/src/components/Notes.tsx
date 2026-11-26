@@ -1,7 +1,7 @@
 // Small peeks: notification burst, usage limit reached, "N sessions" chip. Logic lives in lib/notes.ts; Island picks, this file only draws.
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowUp, Bell, Cpu, Download, FilePen, Gauge, Headphones } from "lucide-react";
-import { bridge, type CcDiff, type CcEdit } from "../bridge";
+import { ArrowUp, Bell, Check, Circle, CircleDot, Cpu, Download, FilePen, Gauge, Headphones } from "lucide-react";
+import { bridge, type CcDiff, type CcEdit, type CcStep } from "../bridge";
 import { agentOf, burstLabel, originLabel, type Burst, type CcSession, type CcState } from "../lib/notes";
 import { flat } from "../lib/plugin";
 import { BRAND } from "../brand";
@@ -82,12 +82,45 @@ export function SessionList({ n, list, last, locked, limited = false }: { n: num
           : <div className="sessRow" key={x.sid} role="group" aria-label={name}>
               <div className="sessHead">{mixed && <span className="agentDot" style={{ background: agentOf(x.agent).color }} aria-hidden="true" />}<span className="sideName">{mixed && `${agentOf(x.agent).name} · `}{name}</span><span className="t12 sessState" data-state={x.state}>{STATE[x.state]}</span></div>
               <div className="sessMeta t12 l3"><span className="sideName">{x.tool ? flat(x.tool, 24) : "event"}, {Math.max(0, Math.round((Date.now() - x.at) / 1000))}s ago</span>{originLabel(x.origin) && <span>{originLabel(x.origin)}</span>}</div>
+              {x.agent === "claude" && <SessionPlan sid={x.sid} tick={x.at} />}
               {x.agent === "claude" && x.origin !== "desktop" && <SessionSend sid={x.sid} name={name} waiting={x.state === "waiting"} />}
             </div>;
       })}
       {list.length === 0 && !locked && last && <div className="sideRow"><span className="l3 sideName">Last activity: {last.tool ? flat(last.tool, 24) : "event"}, {ago}s ago</span></div>}
       {n > list.length && <div className="sideRow"><span className="l3 sideName">{list.length ? `${n - list.length} more can't be told apart` : "Sessions can't be told apart"}</span></div>}
     </div>
+  );
+}
+
+/** Claude Code's task list for a session, read again whenever `tick` (its last event) changes. Empty while locked. */
+export function useCcPlan(sid: string | null, tick: number) {
+  const [steps, setSteps] = useState<CcStep[]>([]);
+  useEffect(() => {
+    let live = true;
+    if (!sid) setSteps([]);
+    else bridge.call("cc_plan", { sid }).then((s) => live && setSteps(s), () => live && setSteps([]));
+    return () => { live = false; };
+  }, [sid, tick]);
+  return steps;
+}
+export const planCount = (steps: CcStep[]) => (steps.length ? `${steps.filter((s) => s.status === "completed").length}/${steps.length}` : "");
+
+const STEP_ICON = { completed: Check, in_progress: CircleDot, pending: Circle };
+/** "3/5" and the current step; a click shows every step. */
+function SessionPlan({ sid, tick }: { sid: string; tick: number }) {
+  const steps = useCcPlan(sid, tick);
+  const [open, setOpen] = useState(false);
+  if (!steps.length) return null;
+  const now = steps.find((s) => s.status === "in_progress") ?? steps.find((s) => s.status === "pending");
+  return (
+    <>
+      <button type="button" className="sessPlan t12" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span className="num b6">{planCount(steps)}</span><span className="sideName l2">{now ? flat(now.text, 60) : "All done"}</span>
+      </button>
+      {open && <ul className="sessSteps t12">
+        {steps.map((s) => { const Icon = STEP_ICON[s.status]; return <li key={s.id} data-status={s.status}><Icon aria-label={s.status.replace("_", " ")} /><span className="sideName">{flat(s.text, 120)}</span></li>; })}
+      </ul>}
+    </>
   );
 }
 

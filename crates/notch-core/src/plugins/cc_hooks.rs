@@ -379,6 +379,73 @@ pub fn read_diff(dir: &Path, sid: &str) -> Option<Edit> {
     serde_json::from_slice(&std::fs::read(&path).ok()?).ok()
 }
 
+/// One step of Claude Code's own task list. `status`: pending, in_progress or completed.
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Step {
+    pub id: String,
+    pub text: String,
+    pub status: String,
+}
+
+const STEPS_MAX: usize = 50;
+
+/// The task list after this PostToolUse: `TodoWrite` replaces it, `TaskCreate` adds a step, `TaskUpdate` changes one
+/// (field names: `sdk-tools.d.ts` of the Claude Agent SDK). None = another event or tool, or nothing changed.
+/// shortcut: the file is read and rewritten without a lock; two task calls in the same instant could lose one step
+/// until its next update.
+pub fn plan_of(raw: &Value, mut steps: Vec<Step>) -> Option<Vec<Step>> {
+    if raw.get("hook_event_name")?.as_str()? != "PostToolUse" {
+        return None;
+    }
+    let input = raw.get("tool_input")?;
+    let text = |v: &Value| v.as_str().map(|s| s.chars().filter(|c| !c.is_control()).take(120).collect::<String>());
+    let status = |v: &Value| v.as_str().filter(|s| matches!(*s, "pending" | "in_progress" | "completed")).map(str::to_owned);
+    match raw.get("tool_name")?.as_str()? {
+        "TodoWrite" => {
+            steps = input["todos"]
+                .as_array()?
+                .iter()
+                .enumerate()
+                .filter_map(|(i, t)| Some(Step { id: i.to_string(), text: text(&t["content"])?, status: status(&t["status"])? }))
+                .collect();
+        }
+        "TaskCreate" => {
+            let id = text(raw.pointer("/tool_response/task/id")?)?;
+            steps.retain(|s| s.id != id);
+            steps.push(Step { id, text: text(&input["subject"])?, status: "pending".into() });
+        }
+        "TaskUpdate" => {
+            let id = input["taskId"].as_str()?;
+            if input["status"] == "deleted" {
+                steps.retain(|s| s.id != id);
+            } else {
+                let s = steps.iter_mut().find(|s| s.id == id)?;
+                s.status = status(&input["status"]).unwrap_or_else(|| s.status.clone());
+                s.text = text(&input["subject"]).unwrap_or_else(|| s.text.clone());
+            }
+        }
+        _ => return None,
+    }
+    steps.truncate(STEPS_MAX);
+    Some(steps)
+}
+
+/// `<dir>/plans/<sid>.json`: local only, like the diff cache; removed at SessionEnd.
+fn plan_file(dir: &Path, sid: &str) -> Option<std::path::PathBuf> {
+    is_sid(sid).then(|| dir.join("plans").join(format!("{sid}.json")))
+}
+
+pub fn read_plan(dir: &Path, sid: &str) -> Vec<Step> {
+    plan_file(dir, sid).and_then(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default()
+}
+
+fn write_plan(dir: &Path, sid: &str, raw: &Value) -> Option<()> {
+    let steps = plan_of(raw, read_plan(dir, sid))?;
+    let path = plan_file(dir, sid)?;
+    std::fs::create_dir_all(path.parent()?).ok()?;
+    std::fs::write(path, serde_json::to_vec(&steps).ok()?).ok()
+}
+
 /// What `peeka.exe --cc-hook <agent>` sends: [`hook_params`], plus `edit: {file, add, del}` for an [`edit_of`] (the diff
 /// itself goes only to `<dir>/<sid>.json`). SessionEnd removes that session's cached diff.
 pub fn hook_line(a: &Agent, raw: &Value, salt: Option<&[u8]>, dir: Option<&Path>) -> Option<Value> {
@@ -388,6 +455,13 @@ pub fn hook_line(a: &Agent, raw: &Value, salt: Option<&[u8]>, dir: Option<&Path>
         if let Some(f) = cache.as_ref().and_then(|(d, s)| diff_file(d, s)) {
             let _ = std::fs::remove_file(f);
         }
+        if let Some(f) = cache.as_ref().and_then(|(d, s)| plan_file(d, s)) {
+            let _ = std::fs::remove_file(f);
+        }
+    }
+    // The task list stays in its local file; the page reads it on demand (`cc_plan`).
+    if let Some((d, s)) = cache.as_ref().filter(|_| a.id == "claude") {
+        let _ = write_plan(d, s, raw);
     }
     // Edit/Write with old_string/new_string is Claude Code's payload; other agents' edits are not read.
     if let Some(e) = edit_of(raw).filter(|_| a.id == "claude") {
@@ -749,6 +823,20 @@ mod tests {
     use crate::test_util::Tmp;
 
     const EXE: &str = r"C:\Program Files\Peeka\peeka.exe";
+
+    #[test]
+    fn the_task_list_follows_claude_codes_task_tools() {
+        let post = |tool: &str, input: Value, out: Value| {
+            json!({"hook_event_name": "PostToolUse", "tool_name": tool, "tool_input": input, "tool_response": out})
+        };
+        let a = plan_of(&post("TaskCreate", json!({"subject": "Read code"}), json!({"task": {"id": "1"}})), vec![]).unwrap();
+        let b = plan_of(&post("TaskUpdate", json!({"taskId": "1", "status": "completed"}), Value::Null), a).unwrap();
+        assert_eq!((b[0].text.as_str(), b[0].status.as_str()), ("Read code", "completed"));
+        assert!(plan_of(&post("TaskUpdate", json!({"taskId": "1", "status": "deleted"}), Value::Null), b.clone()).unwrap().is_empty());
+        let todos = json!({"todos": [{"content": "x", "status": "in_progress", "activeForm": "x"}]});
+        assert_eq!(plan_of(&post("TodoWrite", todos, Value::Null), b.clone()).unwrap().len(), 1);
+        assert!(plan_of(&post("Bash", json!({}), Value::Null), b).is_none());
+    }
 
     #[test]
     fn the_sanitizer_passes_only_names() {

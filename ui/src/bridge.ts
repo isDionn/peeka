@@ -154,6 +154,7 @@ export interface ShelfItem { id: string; name: string; sub: string; kind: "pdf" 
 
 /* ---------- Bluetooth earbuds (mockup bt): no case battery ---------- */
 export interface CcEdit { sid: string | null; file: string | null; add: number | null; del: number | null }
+export interface CcStep { id: string; text: string; status: "pending" | "in_progress" | "completed" }
 export interface CcDiff { file: string; add: number; del: number; lines: string[]; more: number }
 export interface DownloadDone { id: string; name: string; size: number }
 export interface FullscreenScreens { island: boolean; strips: string[] }
@@ -447,6 +448,8 @@ export interface Commands {
   cc_send: { args: { sid: string; text: string }; ret: void };
   /** The last Edit/Write of hook session `sid` (`cc_edit.sid`), read on demand from the hook's local cache: at most 200 lines (`more` = lines past that). `denied` while locked or presenting, `missing` when nothing is cached (or it is older than 30 min). */
   cc_diff: { args: { sid: string }; ret: CcDiff };
+  /** Claude Code's task list of that session, from the hook's local cache; empty = none, `denied` while locked. */
+  cc_plan: { args: { sid: string }; ret: CcStep[] };
   /** "Open in editor": that file with its default app. `denied` while locked/presenting or for a runnable file, `missing` when it's gone. */
   cc_diff_open: { args: { sid: string }; ret: void };
   /** Elevated window menu and alert button: opens Task Manager. */

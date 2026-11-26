@@ -95,6 +95,12 @@ button.peek { color: inherit; cursor: pointer; width: 44px; height: 14px; displa
 .sessHead { font: 600 13px/1.2 var(--font); }
 .sessRow .sideName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sessRow .agentDot { width: 8px; height: 8px; flex: none; border-radius: 50%; }
+.sessPlan { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: var(--l1); font-family: var(--font); text-align: left; white-space: nowrap; cursor: pointer; }
+.sessPlan:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.sessSteps { max-height: 120px; overflow: auto; margin: 0; padding: 0; list-style: none; }
+.sessSteps li { display: flex; align-items: center; gap: 6px; height: 20px; white-space: nowrap; }
+.sessSteps li svg { width: 12px; height: 12px; flex: none; }
+.sessSteps li[data-status="completed"] { color: var(--l3); }
 .sessState { flex: none; font-weight: 500; color: var(--l3); }
 .sessState[data-state="working"] { color: var(--l1); }
 .sessState[data-state="waiting"] { color: #FF9F0A; }

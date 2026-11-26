@@ -142,6 +142,7 @@ export const COMMAND_NAMES = [
   "agent_bridge_preview",
   "cc_focus_terminal",
   "cc_send",
+  "cc_plan",
   "cc_diff",
   "cc_diff_open",
   "permission_history",
