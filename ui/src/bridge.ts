@@ -113,7 +113,8 @@ export interface AlertsView { items: Alert[]; top: string | null; dropStripMs: n
 /** System monitor sample (Rust `SysmonTick`); unreadable fields are null (nothing made up). Memory and disk are bytes, network is bytes/s. */
 export interface SysmonTick { cpu: number | null; gpu: number | null; memUsed: number | null; memTotal: number | null; down: number | null; up: number | null; diskUsed: number | null; diskTotal: number | null; uptimeS: number | null; /** Program using the most CPU (exe name without ".exe"; all processes of a program are summed); null until the first sample or if nothing passes 1%. Refreshed every ~10 s while the card is open. */ topCpu: string | null }
 /** Volume key or volume change: our own volume indicator only. */
-export interface VolumeOsd { percent: number; muted: boolean; device?: string | null }
+export interface VolumeOsd { percent: number; muted: boolean; device?: string | null; /** Set by the page: the indicator shows a lock key instead. */ lock?: LockKey }
+export interface LockKey { key: "caps" | "num"; on: boolean }
 
 /* ---------- search ---------- */
 export type SearchKind = "app" | "window" | "file" | "setting" | "plugin";
@@ -518,6 +519,8 @@ export interface Events {
   /** The default speaker's peak [left, right], 0..1 linear, about 30 a second (the level only, never the sound). */
   audio_level: [number, number];
   volume_osd: VolumeOsd;
+  /** Caps / Num Lock was toggled. */
+  lock_key: LockKey;
   /** Whether the strips are hidden because of fullscreen (Rust). */
   "notch://fullscreen": boolean;
   /** Short plain-text notice from Rust. */

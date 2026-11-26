@@ -323,6 +323,17 @@ describe("11 volume indicator while Claude is live", () => {
   });
 });
 
+describe("lock keys", () => {
+  it("Caps Lock shows briefly on the island strip and is announced", async () => {
+    render(<Island monitor="m1" init={{ view: null }} />);
+    await settle(300);
+    act(() => fakeBridge.lockKey({ key: "caps", on: true }));
+    await settle(200);
+    expect(center().textContent).toContain("Caps Lock on");
+    expect(screen.getByText("Caps Lock on", { selector: "[role=status], [aria-live]" })).toBeTruthy();
+  });
+});
+
 describe("11 no clock in the island (RC7 owner: the strip's right side has it)", () => {
   it("the resting center without an assistant shows no time, and a volume peek still comes and goes", async () => {
     fakeBridge.setPlugins([]);

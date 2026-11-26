@@ -226,6 +226,47 @@ impl WinTap {
     }
 }
 
+/// Caps / Num Lock as the keyboard hook sees them: the state is read once and flipped on every fresh press (auto-repeat
+/// does not toggle). shortcut: Windows's "press Shift to turn off Caps Lock" and presses inside elevated windows are
+/// not seen; read the real state if that bites.
+#[derive(Default)]
+pub struct LockKeys {
+    pub caps: bool,
+    pub num: bool,
+    held: [bool; 2],
+}
+
+impl LockKeys {
+    /// (is Caps Lock, now on) when this event toggled one.
+    pub fn key(&mut self, vk: u32, down: bool) -> Option<(bool, bool)> {
+        let (i, caps) = match vk {
+            0x14 => (0, true),
+            0x90 => (1, false),
+            _ => return None,
+        };
+        let fresh = down && !self.held[i];
+        self.held[i] = down;
+        if !fresh {
+            return None;
+        }
+        let on = if caps { &mut self.caps } else { &mut self.num };
+        *on = !*on;
+        Some((caps, *on))
+    }
+}
+
+#[cfg(test)]
+mod lock_key_tests {
+    #[test]
+    fn a_press_toggles_once_however_long_it_is_held() {
+        let mut k = super::LockKeys::default();
+        assert_eq!(k.key(0x14, true), Some((true, true)));
+        assert_eq!((k.key(0x14, true), k.key(0x14, false)), (None, None));
+        assert_eq!(k.key(0x14, true), Some((true, false)));
+        assert_eq!((k.key(0x90, true), k.key(0x41, true)), (Some((false, true)), None));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

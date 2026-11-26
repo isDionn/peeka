@@ -486,6 +486,10 @@ fn setup(app: &AppHandle) -> Result<(), String> {
         // A lone Win tap opens Peeka's Start while Peeka hides the taskbar (`taskbar::apply` turns it on and off).
         if notch_core::brand::START_KEY_HOOK {
             let handle = app.clone();
+            notch_win::winkey::watch_locks(move |caps, on| {
+                let _ = handle.emit("lock_key", serde_json::json!({ "key": if caps { "caps" } else { "num" }, "on": on }));
+            });
+            let handle = app.clone();
             notch_win::winkey::start(move |at| {
                 let Some(n) = handle.try_state::<Notch>() else { return };
                 let monitor = cursor_monitor(&n).map(|i| i.to_string()).unwrap_or_default();

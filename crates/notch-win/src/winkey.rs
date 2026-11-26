@@ -22,6 +22,34 @@ static STARTED: AtomicBool = AtomicBool::new(false);
 #[cfg(windows)]
 static HOOK: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 
+/// Where Caps / Num Lock toggles go (`watch_locks`).
+#[cfg(windows)]
+static LOCKS: std::sync::OnceLock<std::sync::mpsc::Sender<(bool, bool)>> = std::sync::OnceLock::new();
+#[cfg(windows)]
+static LOCK_STATE: std::sync::Mutex<Option<notch_core::shortcuts::LockKeys>> = std::sync::Mutex::new(None);
+
+/// `on_toggle(is Caps Lock, now on)` for every toggle the hook sees. Call before `start`, from the main thread.
+#[cfg(windows)]
+pub fn watch_locks(on_toggle: impl Fn(bool, bool) + Send + 'static) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CAPITAL, VK_NUMLOCK};
+    let (tx, rx) = std::sync::mpsc::channel();
+    if LOCKS.set(tx).is_err() {
+        return;
+    }
+    // SAFETY: plain key-state reads; the low bit is the toggle.
+    let on = |vk: u16| unsafe { GetKeyState(i32::from(vk)) } & 1 != 0;
+    let mut state = notch_core::shortcuts::LockKeys::default();
+    (state.caps, state.num) = (on(VK_CAPITAL.0), on(VK_NUMLOCK.0));
+    if let Ok(mut s) = LOCK_STATE.lock() {
+        *s = Some(state);
+    }
+    std::thread::spawn(move || {
+        for (caps, on) in rx {
+            on_toggle(caps, on);
+        }
+    });
+}
+
 /// Lone taps open Peeka's Start (true) or Windows's (false).
 #[cfg(windows)]
 pub fn set_on(on: bool) {
@@ -52,6 +80,13 @@ unsafe extern "system" fn hook_proc(
         let at = Instant::now();
         // SAFETY: for HC_ACTION, lparam points at a KBDLLHOOKSTRUCT for the call's duration.
         let k = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+        // Injected presses (on-screen keyboard, remappers) toggle the lock too.
+        let down_now = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
+        if let Some((caps, on)) = LOCK_STATE.try_lock().ok().and_then(|mut s| s.as_mut()?.key(k.vkCode, down_now)) {
+            if let Some(tx) = LOCKS.get() {
+                let _ = tx.send((caps, on));
+            }
+        }
         if k.flags.0 & LLKHF_INJECTED.0 == 0 {
             let down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
             // SAFETY: plain key-state reads.

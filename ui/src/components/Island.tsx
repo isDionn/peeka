@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Clipboard, FileText, LayoutGrid, Lock, Search, Settings as SettingsIcon, ShieldCheck, Volume2, VolumeX, X } from "lucide-react";
-import { bridge, UNSUPPORTED_EVENT, type Alert, type Attached, type ApprovalItem, type AssistantCounts, type BluetoothEvent, type CcEdit, type ClipPlain, type CpuHigh, type DownloadDone, type Media, type MusicStopped, type ProtrusionItem, type Status, type TimerState, type VolumeOsd } from "../bridge";
+import { bridge, UNSUPPORTED_EVENT, type Alert, type Attached, type ApprovalItem, type AssistantCounts, type BluetoothEvent, type CcEdit, type ClipPlain, type CpuHigh, type DownloadDone, type Media, type MusicStopped, type ProtrusionItem, type Status, type TimerState, type VolumeOsd, type LockKey } from "../bridge";
 import { timerLeft, useAlerts, useBluetooth, useComposer, useConsent, useHitRects, useInput, useLock, useMainAssistant, useMedia, useMirror, useNow, usePlugins, useMeetingReminder, useSecond, useStuckApproval, useSettings, useShelf, useShelfDrag, useStatus, useSurfaces, useSysmon, useTimer } from "../hooks";
 import { pickProtrusion } from "../lib/alerts";
 import { cap99, flat, pluginName } from "../lib/plugin";
@@ -104,6 +104,7 @@ type Kind = "rest" | "hov" | "edit" | "music" | "alert" | "osd" | "approval" | "
 interface Spec { key: string; mode: "peek" | "bump" | "card"; kw?: number; label: string; node: ReactNode }
 
 const OSD_MS = 1800;
+const lockText = (l: LockKey) => `${l.key === "caps" ? "Caps Lock" : "Num Lock"} ${l.on ? "on" : "off"}`;
 // clicking the mascot: the slap shows first, the ask box/Modules opens ~180 ms later (squash peak + spring back)
 const SLAP_OPEN_MS = 180;
 const DONE_MS = 3200; // task done strip (mockup bit)
@@ -223,7 +224,7 @@ const centerOf = (kind: Kind, o: CenterOpts): ReactNode => {
     );
     case "music-card": return <span className="ms">{main && <Lead plugin={{ id: main.id, name: main.name, main: true }} mascot="music" />}<Bars still={o.quiet} /><span className="l2">{media?.playing ? "Playing" : "Paused"}</span></span>;
     case "alert": return alert && <AlertCenter alert={alert} main={main} />;
-    case "osd": return <span className="ms">{osd?.muted ? <VolumeX /> : <Volume2 />}{osd?.muted ? <span className="b6">Muted</span> : <><span className="b6">Volume</span>{osd?.device && <span className="l3">{osd.device}</span>}</>}</span>;
+    case "osd": return osd?.lock ? <span className="ms"><span className="b6">{lockText(osd.lock)}</span></span> : <span className="ms">{osd?.muted ? <VolumeX /> : <Volume2 />}{osd?.muted ? <span className="b6">Muted</span> : <><span className="b6">Volume</span>{osd?.device && <span className="l3">{osd.device}</span>}</>}</span>;
     case "welcome": return <span className="ms"><span className="b6">{BRAND.productName}</span></span>;
     default: return rest;
   }
@@ -493,6 +494,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   useEffect(() => {
     const offs = [
       bridge.on("volume_osd", setOsd),
+      bridge.on("lock_key", (lock) => setOsd({ percent: 0, muted: false, lock })),
       bridge.on("notch://fullscreen", setFullscreen),
       bridge.on("music_stopped", setStopped),
       bridge.on("download_done", setDl),
@@ -748,7 +750,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
       case "hov": return { key: "hov", mode: "peek", label: "Open card", node: <button className="peek" tabIndex={-1} aria-label="Open card" onClick={() => setUser("modules")}><i /></button> };
       case "music": return media && { key: "music", mode: "bump", label: "Music", node: <MusicBump media={media} pos={pos} /> };
       case "alert": return alert && { key: "alert:" + alert.id, mode: "bump", label: alert.title, node: <AlertBumpFid alert={alert} onLater={() => setSeen((s) => new Set(s).add(alert.id))} onDetail={() => setUser("modules")} /> };
-      case "osd": return osd && { key: "osd", mode: "bump", label: "Volume", node: <OsdBump osd={osd} /> };
+      case "osd": return osd && !osd.lock ? { key: "osd", mode: "bump", label: "Volume", node: <OsdBump osd={osd} /> } : null;
       case "shot": return shotNow && { key: "shot:" + shotNow.id, mode: "bump", label: shotNow.screenshot ? "Screenshot" : STRIP_TXT[stripKind(shotNow) ?? "image"], node: <ShotBump item={shotNow} main={main} big={hover} /> };
       case "lowbat": return batt && { key: "lowbat", mode: "bump", label: "Battery low", node: <LowBatteryBump b={batt} /> };
       case "burst": return burst && { key: "burst", mode: "bump", label: priv ? "New notifications" : `${burst.n} new notifications`, node: <BurstBump onOpen={openBurst} /> };
@@ -955,7 +957,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   // a shown peek is announced to screen readers (approval: immediately, others: in turn) and the island button's name carries the peek (F-01, F-28)
   const bump = mode === "bump" && !!spec;
   useEffect(() => { if (!stage.current?.contains(document.activeElement)) setKbIn(false); }, [kind, spec?.key]); // blur may not fire when the focused element unmounts
-  const say = !bump ? "" : kind === "approval" && approvalTop ? `${pluginName(approvalTop.plugin)} is asking for approval: ${flat(approvalTop.title, 120)}`
+  const say = kind === "osd" && osd?.lock ? lockText(osd.lock) : !bump ? "" : kind === "approval" && approvalTop ? `${pluginName(approvalTop.plugin)} is asking for approval: ${flat(approvalTop.title, 120)}`
     : kind === "alert" && alert ? [alert.title, alert.subtitle].filter(Boolean).join(", ") : kind === "music" && media ? (priv ? LOCK_MUSIC : `Playing: ${trackTitle(media)}`) : spec!.label;
   // side bubble: activities after the main strip. None while a card is open, presenting/busy, or the island is hidden. While locked, only a generic icon.
   const bubbleCtx = { away: summary ? awayText : null, net: netNote, media, timer, alert, prot, done, locked: priv, battery: batt, burst, stopped, dl, update: upd, cpu: cpuHigh, edit };

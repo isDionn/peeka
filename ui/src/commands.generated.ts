@@ -185,6 +185,7 @@ export const EVENT_NAMES = [
   "sysmon_tick",
   "audio_level",
   "volume_osd",
+  "lock_key",
   "plugins_changed",
   "consent_changed",
   "plugin_surfaces_changed",
