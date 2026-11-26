@@ -257,6 +257,11 @@ export interface Commands {
   quit: { args: void; ret: void };
   /** Settings > About: restart Peeka in demo mode (`on`) or normally. Peeka quits right after; Err = nothing happened. */
   demo_restart: { args: { on: boolean }; ret: void };
+  /** Settings JSON written to Downloads (returns its name) and shown in its folder. */
+  settings_backup: { args: void; ret: string };
+  /** Windows's Open dialog; a Peeka settings file replaces the settings and Peeka restarts. `invalid` = not one. */
+  settings_restore: { args: void; ret: void };
+  settings_reset: { args: void; ret: void };
   get_settings: { args: void; ret: Settings };
   set_settings: { args: { patch: Partial<Settings> }; ret: { ok: boolean; error: string | null } };
   /** Clickable rectangles (CSS pixels inside the window). Clicks outside pass through to the window below. Shared by the strip and island pages. */

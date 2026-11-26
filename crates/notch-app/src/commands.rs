@@ -850,13 +850,59 @@ pub fn quit(app: AppHandle) {
 /// the guard does not relaunch the old mode). Nothing is spawned = nothing quits.
 #[tauri::command]
 pub fn demo_restart(app: AppHandle, on: bool) -> Res<()> {
-    let args = notch_core::supervise::restart_args(on, std::process::id());
+    restart(&app, on)
+}
+
+fn restart(app: &AppHandle, demo: bool) -> Res<()> {
+    let args = notch_core::supervise::restart_args(demo, std::process::id());
     notch_win::taskbar::spawn_self(&args.iter().map(String::as_str).collect::<Vec<_>>()).map_err(|error| {
-        crate::app::notice(&app, &format!("Could not restart Peeka: {error}"));
+        crate::app::notice(app, &format!("Could not restart Peeka: {error}"));
         CmdError::Io
     })?;
     app.exit(0);
     Ok(())
+}
+
+/// Settings › About "Back up": one JSON file in Downloads, shown in its folder. Nothing is sent.
+#[tauri::command]
+pub fn settings_backup(n: State<'_, Notch>) -> Res<String> {
+    not_in_demo()?;
+    let name = format!("peeka-settings-{}.json", notch_win::diagnostics::local_stamp().0);
+    let path = notch_win::downloads::folder().ok_or(CmdError::Io)?.join(&name);
+    settings::save(&path, &n.settings.lock()).map_err(|_| CmdError::Io)?;
+    notch_win::downloads::show_in_folder(&path);
+    Ok(name)
+}
+
+/// Peeka applies every setting at start, so a replaced file takes a restart. The one it replaces stays as
+/// `settings.json.bak`.
+fn replace_settings(app: &AppHandle, n: &Notch, next: notch_core::settings::Settings) -> Res<()> {
+    let old = settings::settings_path(&n.data_dir);
+    if old.exists() {
+        std::fs::copy(&old, old.with_extension("json.bak")).map_err(|_| CmdError::Io)?;
+    }
+    n.save(&next).map_err(|_| CmdError::Io)?;
+    *n.settings.lock() = next;
+    restart(app, false)
+}
+
+/// Settings › About "Restore": Windows's Open dialog; cancel changes nothing.
+#[tauri::command]
+pub fn settings_restore(app: AppHandle, n: State<'_, Notch>) -> Res<()> {
+    not_in_demo()?;
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    let Some(path) = notch_win::picker::open_file(island_hwnd(&app)?) else { return Ok(()) };
+    let small = std::fs::metadata(&path).is_ok_and(|m| m.len() <= 1 << 20);
+    let next = small.then(|| std::fs::read(&path).ok()).flatten().and_then(|b| settings::import(&b)).ok_or(CmdError::Invalid)?;
+    replace_settings(&app, &n, next)
+}
+
+/// Settings › About "Reset": back to the first-run settings. Agent hooks, plugins and clipboard history are not touched.
+#[tauri::command]
+pub fn settings_reset(app: AppHandle, n: State<'_, Notch>) -> Res<()> {
+    not_in_demo()?;
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    replace_settings(&app, &n, Default::default())
 }
 
 #[tauri::command]

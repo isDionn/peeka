@@ -41,7 +41,7 @@ type W7Names = "recent_files" | "open_recent" | "app_recent" | "app_recent_open"
 type W9Names = "claude_chat_state" | "claude_chat_send" | "claude_chat_stop" | "claude_chat_new";
 /** Wi-Fi / Bluetooth long-press pickers (same sample data as Rust demo mode). */
 type W10Names = "wifi_networks" | "wifi_connect" | "bt_devices" | "bt_set";
-type W8Names = "save_diagnostics" | "diagnostics_open_folder" | "demo_restart" | "notif_copy_code" | "clip_open" | "clip_to_shelf" | "clip_preview" | "clip_ocr" | "clip_paste_plain" | "download_open" | "download_show_in_folder" | "update_open" | "update_dismiss";
+type W8Names = "settings_backup" | "settings_restore" | "settings_reset" | "save_diagnostics" | "diagnostics_open_folder" | "demo_restart" | "notif_copy_code" | "clip_open" | "clip_to_shelf" | "clip_preview" | "clip_ocr" | "clip_paste_plain" | "download_open" | "download_show_in_folder" | "update_open" | "update_dismiss";
 const svg = (inner: string) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`);
 const GLYPH = {
   bluetooth: svg('<path d="m7 7 10 10-5 5V2l5 5L7 17"/>'),
@@ -501,6 +501,9 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     // The real app restarts; the fake just flips the mode so the preview shows the other state.
     save_diagnostics: () => { log.push({ cmd: "save_diagnostics", args: undefined }); const name = "peeka-diag-2026-10-26_12-00-00.txt"; emit("diagnostics_saved", name); return name; },
     diagnostics_open_folder: () => { log.push({ cmd: "diagnostics_open_folder", args: undefined }); },
+    settings_backup: () => { log.push({ cmd: "settings_backup", args: undefined }); return "peeka-settings-2026-10-26_12-00-00.json"; },
+    settings_restore: () => { log.push({ cmd: "settings_restore", args: undefined }); },
+    settings_reset: () => { log.push({ cmd: "settings_reset", args: undefined }); },
     demo_restart: (a) => { log.push({ cmd: "demo_restart", args: a }); settings = { ...settings, demo: a.on }; emit("settings_changed", structuredClone(settings)); },
     notif_copy_code: (a) => { if (lock.locked) throw "denied"; if (!notices.some((n) => n.id === a.id && n.hasCode)) throw "missing"; log.push({ cmd: "notif_copy_code", args: a }); },
     clip_open: (a) => { const c = find(a.id); if (!c || lock.locked || c.kind === "password") throw "denied"; if (c.kind === "text") throw "invalid"; log.push({ cmd: "clip_open", args: a }); },

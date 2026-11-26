@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
-import { ChevronRight, Clipboard, FileText, Ghost, Info, Keyboard, LayoutGrid, LayoutPanelTop, Lock, Plus, Puzzle, Trash2, X } from "lucide-react";
+import { ChevronRight, Clipboard, FileText, Ghost, Info, Keyboard, LayoutGrid, LayoutPanelTop, Lock, Plus, Puzzle, RotateCcw, Trash2, X } from "lucide-react";
 import { bridge, type AppRef, type MirrorBlocker, type MirrorState, type Settings, type ShortcutId } from "../bridge";
 import { formatCombo } from "../lib/shortcut";
 import { resetFirstRun } from "../lib/firstRun";
@@ -270,6 +270,23 @@ function Diagnostics() {
   );
 }
 
+/** Settings to a file and back, or to first-run defaults. Restore and reset restart Peeka. */
+function Backup() {
+  const [note, setNote] = useState<string | null>(null);
+  const backup = () => bridge.call("settings_backup").then((f) => setNote(`Saved ${f} in Downloads`), () => setNote("Couldn't save the backup"));
+  const restore = () => bridge.call("settings_restore").catch((e) => setNote(String(e).includes("invalid") ? "That isn't a settings backup" : "Couldn't restore"));
+  return (
+    <>
+      <Row title="Backup" sub={note ?? `Your settings as one file, to move to another PC. Restoring restarts ${BRAND.productName}`}>
+        <span style={{ display: "flex", gap: 8 }}><button className="btn kk glass" onClick={backup}>Back up</button><button className="btn kk glass" onClick={restore}>Restore</button></span>
+      </Row>
+      <Row title="Reset settings" sub={`Back to first-run settings; ${BRAND.productName} restarts. Plugins, agent hooks and clipboard history stay`}>
+        <HoldButton label="Reset" icon={<RotateCcw />} danger onDone={() => { bridge.call("settings_reset").catch(() => setNote("Couldn't reset")); }} />
+      </Row>
+    </>
+  );
+}
+
 function About({ settings, onQuit }: { settings: Settings; onQuit?: () => void }) {
   return (
     <>
@@ -281,6 +298,7 @@ function About({ settings, onQuit }: { settings: Settings; onQuit?: () => void }
           : <Row title="Updates" sub="No update channel; this build never checks on its own"><span /></Row>}
         <Row title="Emergency shortcut" sub="Restores the taskbar"><Kbd keys={settings.shortcuts.emergency} /></Row>
         <Diagnostics />
+        {!settings.demo && <Backup />}
         {!brandHides("settings.demo") && <Row title="Demo mode" sub={settings.demo ? `Sample data, nothing is saved. ${BRAND.productName} restarts normally` : `Try ${BRAND.productName} with sample data. Nothing is saved; ${BRAND.productName} restarts`}><button className="btn kk glass" style={{ width: 92 }} onClick={() => bridge.call("demo_restart", { on: !settings.demo }).catch(() => undefined)}>{settings.demo ? "Stop demo" : "Try demo"}</button></Row>}
         {onQuit && <Row title={`Quit ${BRAND.productName}`} sub="The Windows taskbar comes back. You'll be asked to confirm first"><button className="btn kk glass destructive" onClick={onQuit}>Quit</button></Row>}
       </div>

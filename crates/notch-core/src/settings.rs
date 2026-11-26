@@ -440,6 +440,14 @@ pub fn load(path: &Path) -> Settings {
     }
 }
 
+/// Settings › About "Restore": a backup file's bytes. Only a Peeka settings file counts (another JSON would otherwise
+/// read as all defaults and wipe what is there).
+pub fn import(bytes: &[u8]) -> Option<Settings> {
+    let v: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    (v.get("version")?.is_u64() && v.get("pins")?.is_array()).then_some(())?;
+    serde_json::from_value(v).ok()
+}
+
 /// Write to a temp file, then rename over: a crash mid-write never leaves half a file.
 pub fn save(path: &Path, settings: &Settings) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
@@ -460,6 +468,15 @@ mod tests {
     }
     fn folder(name: &str, ids: &[&str]) -> StartItem {
         StartItem::Folder { name: name.into(), app_ids: ids.iter().map(|s| s.to_string()).collect() }
+    }
+
+    #[test]
+    fn import_takes_a_settings_file_and_nothing_else() {
+        let bytes = serde_json::to_vec(&Settings { island_only: true, ..Settings::default() }).unwrap();
+        assert!(import(&bytes).unwrap().island_only);
+        for other in [&b"{}"[..], br#"{"version":"1.0.0","name":"x"}"#, b"[]", b"nonsense"] {
+            assert!(import(other).is_none());
+        }
     }
 
     #[test]
