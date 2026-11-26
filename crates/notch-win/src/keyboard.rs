@@ -52,3 +52,77 @@ pub fn ctrl_alt_types(vk: u16, shift: bool) -> Option<String> {
 pub fn ctrl_alt_types(_vk: u16, _shift: bool) -> Option<String> {
     None
 }
+
+/// The language of the layout the window in front types with ("TR", "EN"); None with one layout, or when
+/// Windows would not say (console windows).
+#[cfg(windows)]
+pub fn front_language() -> Option<String> {
+    use windows::Win32::Globalization::{GetLocaleInfoW, LOCALE_SISO639LANGNAME};
+    let (_, layouts, front) = front_layout()?;
+    if layouts.len() < 2 || front == 0 {
+        return None;
+    }
+    // The low word of a layout handle is its language id, which is the locale id with the default sort.
+    let mut name = [0u16; 9];
+    // SAFETY: `name` is a live buffer and the slice tells the call its length.
+    let n = unsafe { GetLocaleInfoW((front & 0xFFFF) as u32, LOCALE_SISO639LANGNAME, Some(&mut name)) };
+    (n > 1).then(|| String::from_utf16_lossy(&name[..n as usize - 1]).to_uppercase())
+}
+
+/// Asks the window in front to switch to the next installed layout.
+#[cfg(windows)]
+pub fn next_layout() -> bool {
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
+    use windows::Win32::UI::WindowsAndMessaging::{PostMessageW, WM_INPUTLANGCHANGEREQUEST};
+    let Some((hwnd, layouts, front)) = front_layout() else { return false };
+    let Some(next) = next_of(&layouts, front) else { return false };
+    // SAFETY: posting to a window handle we just got; a gone window only makes the call fail.
+    unsafe { PostMessageW(Some(hwnd), WM_INPUTLANGCHANGEREQUEST, WPARAM(0), LPARAM(next as isize)) }.is_ok()
+}
+
+/// (the window in front, every installed layout, that window's layout)
+#[cfg(windows)]
+fn front_layout() -> Option<(windows::Win32::Foundation::HWND, Vec<usize>, usize)> {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyboardLayout, GetKeyboardLayoutList};
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    let mut layouts = [Default::default(); 32];
+    // SAFETY: plain queries; the slice is valid for writes of its full length, which the call is told.
+    unsafe {
+        let hwnd = GetForegroundWindow();
+        if hwnd.is_invalid() {
+            return None;
+        }
+        let count = usize::try_from(GetKeyboardLayoutList(Some(&mut layouts))).unwrap_or(0).min(layouts.len());
+        let front = GetKeyboardLayout(GetWindowThreadProcessId(hwnd, None));
+        Some((hwnd, layouts[..count].iter().map(|l| l.0 as usize).collect(), front.0 as usize))
+    }
+}
+
+/// The layout after `current`, wrapping; None when there is nothing to switch to.
+fn next_of(layouts: &[usize], current: usize) -> Option<usize> {
+    if layouts.len() < 2 {
+        return None;
+    }
+    let at = layouts.iter().position(|&l| l == current).map_or(0, |i| i + 1);
+    Some(layouts[at % layouts.len()])
+}
+
+#[cfg(not(windows))]
+pub fn front_language() -> Option<String> {
+    None
+}
+
+#[cfg(not(windows))]
+pub fn next_layout() -> bool {
+    false
+}
+
+#[cfg(test)]
+mod layout_tests {
+    #[test]
+    fn the_next_layout_wraps_and_needs_two() {
+        let next = super::next_of;
+        assert_eq!((next(&[1, 2, 3], 1), next(&[1, 2, 3], 3), next(&[1, 2], 9)), (Some(2), Some(1), Some(1)));
+        assert_eq!((next(&[1], 1), next(&[], 0)), (None, None));
+    }
+}

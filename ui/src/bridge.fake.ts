@@ -196,6 +196,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     set_pins: ({ appIds }) => { pins = [...appIds]; emit("pins_changed", null); return pinned(); },
     import_taskbar_pins: () => { pins = [...new Set([...pins, "explorer", "terminal", "discord"])]; emit("pins_changed", null); return pinned(); },
     show_desktop: () => { log.push({ cmd: "show_desktop", args: null }); },
+    next_keyboard_layout: () => { log.push({ cmd: "next_keyboard_layout", args: null }); },
     activate_window: ({ hwnd, toggle }) => { const off = toggle && windows.some((w) => w.hwnd === hwnd && w.active); windows.forEach((w) => (w.active = !off && w.hwnd === hwnd)); emit("windows_changed", { monitor: windows.find((w) => w.hwnd === hwnd)?.monitor ?? "m1" }); },
     close_window: ({ hwnd }) => { const m = windows.find((w) => w.hwnd === hwnd)?.monitor ?? "m1"; windows = windows.filter((w) => w.hwnd !== hwnd); emit("windows_changed", { monitor: m }); },
     new_window: ({ appId }) => { windows.push({ ...ref(appId), hwnd: nextHwnd++, title: ref(appId).name, active: false, monitor: "m1" }); emit("windows_changed", { monitor: "m1" }); },
@@ -627,6 +628,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     setAgentUsage: (list: typeof agentUsage) => { agentUsage = structuredClone(list); },
     /** Wave 5 hooks: trigger Rust's timer, shelf and privacy events by hand; `previewDelay` mimics preview load time. */
     /** Fidelity hook: change status fields (quiet, end time) by hand. */
+    setKeyboard: (keyboard: string | null) => emit("input_tick", { lastInputAgoMs: 0, cursor: null, keyboard }),
     setStatus: (p: Partial<Status>) => { status = { ...status, ...p }; emit("status_changed", { ...status }); },
     /** The next `set_audio_output` calls fail with `refused` (IPolicyConfig refusing on a real PC). */
     setAudioRefuse: (on: boolean) => { audioRefuse = on; },

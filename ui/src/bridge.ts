@@ -173,6 +173,7 @@ export interface InputTick {
   lastInputAgoMs: number; cursor: { x: number; y: number } | null;
   /** Windows presentation mode (QUNS_PRESENTATION_MODE): no pranks. */ presentation?: boolean;
   /** Windows busy (QUNS_BUSY, fullscreen D3D or Store app): no pranks. */ busy?: boolean;
+  /** The front window's keyboard language ("TR"); null with a single layout. */ keyboard?: string | null;
 }
 
 
@@ -222,6 +223,7 @@ export interface Commands {
   import_taskbar_pins: { args: void; ret: PinnedApp[] };
   /** The strip's right-edge "Show desktop": Win+D (a second call brings the windows back). `unsupported` in demo. */
   show_desktop: { args: void; ret: void };
+  next_keyboard_layout: { args: void; ret: void };
   activate_window: { args: { hwnd: number; toggle?: boolean }; ret: void };
   close_window: { args: { hwnd: number }; ret: void };
   new_window: { args: { appId: string }; ret: void };

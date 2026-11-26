@@ -380,6 +380,16 @@ export function useBluetooth(pin = false, ms = 3000, initial: BluetoothEvent | n
   return [b, () => setB(null)] as const;
 }
 
+/** The front window's keyboard language for the strip; null with a single layout (or before the first input). */
+export function useKeyboardLang() {
+  const [lang, setLang] = useState<string | null>(null);
+  useEffect(() => {
+    const off = bridge.on("input_tick", (t) => setLang(t.keyboard ?? null));
+    return () => { off.then((f) => f()); };
+  }, []);
+  return lang;
+}
+
 /**
  * Last input and cursor. Rust sends `input_tick` (GetLastInputInfo + cursor); until it arrives, and in the browser preview, the page's own mouse/keyboard
  * events stand in. `cursor` undefined = Rust isn't feeding it (Mascot listens to its own pointermove).

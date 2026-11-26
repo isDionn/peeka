@@ -11,6 +11,7 @@ pub const COMMANDS: &[&str] = &[
     "set_pins",
     "import_taskbar_pins",
     "show_desktop",
+    "next_keyboard_layout",
     "activate_window",
     "close_window",
     "new_window",

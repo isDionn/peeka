@@ -217,7 +217,8 @@ fn input_feed(app: AppHandle) {
                     .zip(place)
                     .and_then(|(c, (rect, scale))| notch_core::input::island_cursor(c, rect, scale));
                 let presence = n.attention.lock().presence;
-                if let Some(t) = feed.feed(tick, ago, cursor, presence, sharing(&app), t0.elapsed().as_millis() as u64)
+                let keyboard = notch_win::keyboard::front_language();
+                if let Some(t) = feed.feed(tick, ago, cursor, presence, sharing(&app), keyboard, t0.elapsed().as_millis() as u64)
                 {
                     let _ = app.emit("input_tick", t);
                 }

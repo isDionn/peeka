@@ -23,6 +23,15 @@ const panel = (k: string) => document.querySelector(`[data-panel=${k}]`)!;
 const trigger = (k: string) => k === "notif" ? act(() => announceNotif()) : fireEvent.click(document.querySelector(`[data-panel-trigger="${k}"]`)!);
 
 describe("strip pins", () => {
+  it("keyboard language: shown only when Rust reports one, a click asks for the next layout", async () => {
+    render(<Shell monitor="m1" />);
+    await settle();
+    expect(screen.queryByRole("button", { name: /Keyboard language/ })).toBeNull();
+    act(() => fakeBridge.setKeyboard("TR"));
+    fireEvent.click(screen.getByRole("button", { name: "Keyboard language TR, switch" }));
+    expect(logged("next_keyboard_layout")).toHaveLength(1);
+  });
+
   it("logos only (owner, after RC1): no visible names; the name stays in aria-label, no native title tooltip", async () => {
     render(<Shell monitor="m1" />);
     await settle();

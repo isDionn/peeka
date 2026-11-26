@@ -3,7 +3,7 @@ import { Battery, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Chevr
 import { bridge, type MonitorInfo, type PinnedApp, type Status, type WindowInfo } from "../bridge";
 import { clockParts } from "../lib/clock";
 import { dragLayout, fitStrip, mergePins, reorder, type StripItem } from "../lib/mergePins";
-import { useNow, usePrivacy, useSurfaces } from "../hooks";
+import { useKeyboardLang, useNow, usePrivacy, useSurfaces } from "../hooks";
 import { StripLine, Waves } from "./Fidelity";
 import { onX, sendX, stripSides, tabLeaves, focusViaKeys } from "../lib/xwin";
 import { installKbModality } from "../lib/kbModality";
@@ -191,6 +191,7 @@ const ISLAND_HALF = 224;
 export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMenu, onReorder, center, tall = true, onHang }: StripProps) {
   const now = useNow();
   const { date, time, label } = clockParts(now);
+  const lang = useKeyboardLang();
   // no pins on secondary displays (reference frame k): windows there are tabs only
   const { pinned, tabs } = useMemo(() => mergePins(monitor.primary ? pins : [], windows), [pins, windows, monitor.primary]);
   const left = useRef<HTMLDivElement>(null);
@@ -333,6 +334,7 @@ export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMe
         {monitor.primary && (
           <>
             <ExtStripKey surfaces={surf} />
+            {lang && <button className="key b6" aria-label={`Keyboard language ${lang}, switch`} title="Switch keyboard language" onClick={() => { bridge.call("next_keyboard_layout").catch(() => undefined); }}>{lang}</button>}
             <PromotedTray monitor={monitor.id} />
             <button className={"key keyIcon" + (openPanel === "tray" ? " shown" : "")} title="Hidden icons" aria-label="Hidden icons" aria-haspopup="dialog" {...trigger("tray")}><ChevronDown /></button>
             <button className={"key statusGroup" + (openPanel === "status" ? " shown" : "")} aria-haspopup="dialog" aria-label={statusLabel(status)} title="Volume, network, battery and more" {...trigger("status")}>

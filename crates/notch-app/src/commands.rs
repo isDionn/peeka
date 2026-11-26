@@ -372,6 +372,13 @@ pub async fn show_desktop() -> Res<()> {
     notch_win::apps::toggle_desktop().then_some(()).ok_or(CmdError::Refused)
 }
 
+/// The strip's language button: the window in front switches to the next keyboard layout.
+#[tauri::command]
+pub async fn next_keyboard_layout() -> Res<()> {
+    not_in_demo()?;
+    notch_win::keyboard::next_layout().then_some(()).ok_or(CmdError::Refused)
+}
+
 #[tauri::command]
 pub fn activate_window(n: State<'_, Notch>, hwnd: isize, toggle: Option<bool>) -> Res<()> {
     apps::find_window(&n.items.lock(), hwnd).ok_or(CmdError::Unknown)?;

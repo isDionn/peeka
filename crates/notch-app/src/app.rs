@@ -213,6 +213,7 @@ pub fn run() {
             crate::commands::set_pins,
             crate::commands::import_taskbar_pins,
             crate::commands::show_desktop,
+            crate::commands::next_keyboard_layout,
             crate::commands::activate_window,
             crate::commands::close_window,
             crate::commands::new_window,
