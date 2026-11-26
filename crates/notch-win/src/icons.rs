@@ -268,6 +268,19 @@ pub fn name(parsing_name: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    #[cfg(windows)]
+    #[test]
+    #[ignore = "real machine: asks the shell for a thumbnail"]
+    fn the_shell_draws_a_picture_file() {
+        let path = std::env::temp_dir().join("peeka-quicklook-test.png");
+        let bgra: Vec<u8> = [40u8, 120, 200, 255].repeat(64 * 64);
+        std::fs::write(&path, super::bgra_to_png(&bgra, 64, 64).unwrap()).unwrap();
+        crate::com();
+        let url = super::file_picture(&path.to_string_lossy(), 640);
+        let _ = std::fs::remove_file(&path);
+        assert!(url.is_some_and(|u| u.starts_with("data:image/png;base64,")));
+    }
+
     #[test]
     fn a_png_data_url_with_alpha_kept_or_made_opaque() {
         let url = bgra_to_data_url(&[1, 2, 3, 128, 0, 0, 0, 0], 2, 1).unwrap();

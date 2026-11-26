@@ -32,7 +32,9 @@ pub fn current() -> Option<notch_core::screens::VirtualDesktop> {
 mod tests {
     #[test]
     fn this_machine_reads_a_sane_position_or_nothing() {
-        if let Some(d) = super::current() {
+        let d = super::current();
+        eprintln!("virtual desktop: {d:?}"); // seen with --nocapture
+        if let Some(d) = d {
             assert!(d.current >= 1 && d.current <= d.count);
         }
     }
