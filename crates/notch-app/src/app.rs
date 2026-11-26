@@ -473,11 +473,9 @@ fn setup(app: &AppHandle) -> Result<(), String> {
         if let Err(error) = notch_win::autostart::set(settings.autostart) {
             eprintln!("[notch] autostart: {error}");
         }
-        // the exe may have moved since the verb was written
-        if settings.explorer_menu {
-            if let Err(error) = notch_win::autostart::explorer_menu(true) {
-                eprintln!("[notch] {error}");
-            }
+        // the exe may have moved since the verb was written; off also removes one a reset or restore left behind
+        if let Err(error) = notch_win::autostart::explorer_menu(settings.explorer_menu) {
+            eprintln!("[notch] {error}");
         }
     }
     app.manage(Notch {
