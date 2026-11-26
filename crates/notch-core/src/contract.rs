@@ -29,6 +29,8 @@ pub const COMMANDS: &[&str] = &[
     "set_radio",
     "set_dnd",
     "set_keep_awake",
+    "set_dark_mode",
+    "set_power_mode",
     "open_windows_settings",
     "open_tray",
     "power",

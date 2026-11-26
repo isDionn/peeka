@@ -45,6 +45,9 @@ export interface Status {
   battery: { percent: number | null; charging: boolean; /** Plugged in (at 100% charging turns false). */ plugged: boolean; remaining: string | null } | null; // null on machines without a battery
   /** "Keep awake" is on: no idle sleep, until turned off or Peeka quits. */
   keepAwake: boolean;
+  /** Absent / null: unreadable here, no tile. */
+  darkMode?: boolean | null;
+  powerMode?: "efficiency" | "balanced" | "performance" | null;
 }
 /** One active output device (Rust `AudioOutput`); `id` is Windows's endpoint id, sent back unchanged. */
 export interface AudioOutput { id: string; name: string; default: boolean }
@@ -255,6 +258,8 @@ export interface Commands {
   set_radio: { args: { kind: "wifi" | "bluetooth"; on: boolean }; ret: void };
   set_dnd: { args: { on: boolean }; ret: void };
   set_keep_awake: { args: { on: boolean }; ret: void };
+  set_dark_mode: { args: { on: boolean }; ret: void };
+  set_power_mode: { args: { mode: "efficiency" | "balanced" | "performance" }; ret: void };
   /** Windows settings link. Rust accepts only a fixed list: ms-settings:, :network-wifi, :bluetooth, :quiethours. */
   open_windows_settings: { args: { uri: string }; ret: void };
   /** Read hidden icons: read-only tray list (fallback for Wave 0 test 4). */

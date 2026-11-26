@@ -131,7 +131,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     status = {
       volume: 64, muted: false, brightness: 80,
       wifi: { on: true, name: "Home-5G" }, bluetooth: { on: true, name: "Buds Pro" }, dnd: false,
-      dndUntil: null, network: "internet", keepAwake: false,
+      dndUntil: null, network: "internet", keepAwake: false, darkMode: true, powerMode: "balanced",
       battery: hasBattery ? { percent: 78, charging: false, plugged: false, remaining: "3h 10m" } : null,
     };
     audio = { micMuted: false, outputs: [
@@ -239,6 +239,8 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       emit("status_changed", status);
     },
     set_dnd: ({ on }) => { status = { ...status, dnd: on }; emit("status_changed", status); },
+    set_dark_mode: ({ on }) => { status = { ...status, darkMode: on }; emit("status_changed", status); },
+    set_power_mode: ({ mode }) => { status = { ...status, powerMode: mode }; emit("status_changed", status); },
     set_keep_awake: ({ on }) => { status = { ...status, keepAwake: on }; emit("status_changed", status); },
     open_windows_settings: () => undefined,
     open_tray: () => structuredClone(TRAY),

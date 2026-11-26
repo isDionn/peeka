@@ -222,6 +222,8 @@ pub fn status(n: &Notch) -> Status {
     s.dnd = n.settings.lock().dnd;
     s.brightness = *n.brightness.lock();
     s.keep_awake = KEEP_AWAKE.load(Ordering::SeqCst);
+    s.dark_mode = notch_win::quick::dark_mode();
+    s.power_mode = notch_win::quick::power_mode();
     s
 }
 
@@ -235,6 +237,21 @@ pub fn set_keep_awake(app: AppHandle, n: State<'_, Notch>, on: bool) -> Res<()> 
     KEEP_AWAKE.store(on, Ordering::SeqCst);
     emit_status(&app, &n);
     Ok(())
+}
+
+/// async: the theme broadcast waits for other windows.
+#[tauri::command]
+pub async fn set_dark_mode(app: AppHandle, n: State<'_, Notch>, on: bool) -> Res<()> {
+    let ok = notch_win::quick::set_dark_mode(on);
+    emit_status(&app, &n);
+    ok.then_some(()).ok_or(CmdError::Refused)
+}
+
+#[tauri::command]
+pub fn set_power_mode(app: AppHandle, n: State<'_, Notch>, mode: notch_core::status::PowerMode) -> Res<()> {
+    let ok = notch_win::quick::set_power_mode(mode);
+    emit_status(&app, &n);
+    ok.then_some(()).ok_or(CmdError::Refused)
 }
 
 fn emit_status(app: &AppHandle, n: &Notch) {

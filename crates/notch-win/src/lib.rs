@@ -33,6 +33,7 @@ pub mod update;
 pub mod outline;
 pub mod picker;
 pub mod power;
+pub mod quick;
 pub mod presence;
 pub mod preview;
 pub mod privacy;

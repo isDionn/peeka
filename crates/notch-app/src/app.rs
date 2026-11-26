@@ -236,6 +236,8 @@ pub fn run() {
             crate::commands::set_radio,
             crate::commands::set_dnd,
             crate::commands::set_keep_awake,
+            crate::commands::set_dark_mode,
+            crate::commands::set_power_mode,
             crate::commands::open_windows_settings,
             crate::commands::open_tray,
             crate::commands::tray_open,
