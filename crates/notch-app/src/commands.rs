@@ -958,7 +958,11 @@ pub async fn set_settings(app: AppHandle, n: State<'_, Notch>, patch: UiPatch) -
     let clip = (next.clip_config() != old.clip_config()).then(|| next.clip_config());
     let (keys, http) = (next.capture_volume_keys, next.alerts_api);
     let island_only = next.island_only;
+    let capture_changed = next.hide_from_capture != old.hide_from_capture;
     *n.settings.lock() = next;
+    if capture_changed {
+        crate::app::apply_capture(&app);
+    }
     if keys != old.capture_volume_keys {
         if keys {
             crate::live::keys_start(&app);

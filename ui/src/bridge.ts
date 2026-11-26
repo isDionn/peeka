@@ -68,6 +68,8 @@ export interface Settings extends ClipSettings {
   updateCheck: boolean;
   /** The glow takes its colour from a thin band under the strip (`screen_tint`; pixels stay in memory, never stored or given to plugins). On by default. */
   screenTint: boolean;
+  /** The strip and island are left out of screen shares, recordings and screenshots. Off by default. */
+  hideFromCapture: boolean;
   /** Color app icons (decision 14: off by default, monochrome). */
   colorIcons: boolean;
   /** Starts with Windows (HKCU Run, on by default). */

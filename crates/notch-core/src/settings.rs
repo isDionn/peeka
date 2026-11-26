@@ -95,6 +95,9 @@ pub struct Settings {
     /// strip with everything unpinned stays so; Settings' "Import Windows taskbar pins" adds them again on request.
     #[serde(default)]
     pub taskbar_pins_imported: bool,
+    /// The strip and island are left out of screen shares, recordings and screenshots (the owner still sees them).
+    #[serde(default)]
+    pub hide_from_capture: bool,
 }
 
 /// One cell of Start's pinned grid: an app, or a folder of at least two apps (owner 2026-10-26).
@@ -199,6 +202,7 @@ impl Default for Settings {
             start_items: None,
             tray_items: None,
             taskbar_pins_imported: false,
+            hide_from_capture: false,
         }
     }
 }
@@ -232,6 +236,7 @@ pub struct UiSettings {
     pub start_items: Option<Vec<StartItem>>,
     /// The Hidden icons panel's order and groups; null = Windows's order.
     pub tray_items: Option<Vec<StartItem>>,
+    pub hide_from_capture: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -265,6 +270,7 @@ pub struct UiPatch {
     pub update_check: Option<bool>,
     /// The Hidden icons panel's order and groups, cleaned like Start's grid.
     pub tray_items: Option<Vec<StartItem>>,
+    pub hide_from_capture: Option<bool>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -314,6 +320,7 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         taskbar_hide: s.taskbar_hide,
         start_items: s.start_items.clone(),
         tray_items: s.tray_items.clone(),
+        hide_from_capture: s.hide_from_capture,
     }
 }
 
@@ -362,6 +369,9 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.update_check {
         next.update_check = v;
+    }
+    if let Some(v) = patch.hide_from_capture {
+        next.hide_from_capture = v;
     }
     if let Some(v) = patch.clip_media {
         next.clip_media = v;

@@ -771,9 +771,26 @@ pub fn layout(app: &AppHandle) {
             }
         }
     }
+    apply_capture(app); // a window just built starts visible to capture
     notch_win::taskbar::hide_secondary(secondary && !island_only); // before `set_appbars` wakes the taskbar worker
     crate::taskbar::set_appbars(n.appbar.handles());
     fullscreen_poke(); // a strip built during fullscreen (monitor plugged in) hides at once, not after the 1 s re-check
+}
+
+/// Settings "Hide from screen sharing": every Peeka window in or out of screen capture.
+pub fn apply_capture(app: &AppHandle) {
+    use notch_core::capture::Affinity;
+    let Some(n) = app.try_state::<Notch>() else { return };
+    let on = n.settings.lock().hide_from_capture;
+    for (label, w) in app.webview_windows() {
+        let Ok(hwnd) = w.hwnd() else { continue };
+        let a = notch_win::capture::IslandAffinity(hwnd.0 as isize);
+        if label == "island" {
+            n.capture.lock().set_always(on, &a); // the clipboard card's exclusion stays
+        } else {
+            a.exclude(on);
+        }
+    }
 }
 
 pub fn shortcut_of(keys: &str) -> Option<Shortcut> {

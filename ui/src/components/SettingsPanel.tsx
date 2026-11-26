@@ -109,6 +109,9 @@ function Appearance({ settings }: { settings: Settings }) {
           <Row title="Alert endpoint for scripts" sub={`Simple alert HTTP on 127.0.0.1. The key is in the ${BRAND.productName} folder`}>
             <Switch on={settings.alertsApi} label="Alert endpoint for scripts" onChange={(v) => bridge.call("set_settings", { patch: { alertsApi: v } })} />
           </Row>
+          <Row title="Hide from screen sharing" sub={`The strip and island are left out of shares, recordings and your screenshots. You still see them`}>
+            <Switch on={settings.hideFromCapture} label="Hide from screen sharing" onChange={(v) => bridge.call("set_settings", { patch: { hideFromCapture: v } })} />
+          </Row>
           <MirrorSetting />
           <Row title="Download complete alert" sub="Watches the Downloads folder. Reads only name and size, never contents">
             <Switch on={settings.watchDownloads} label="Download complete alert" onChange={(v) => bridge.call("set_settings", { patch: { watchDownloads: v } })} />

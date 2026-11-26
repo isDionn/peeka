@@ -12,6 +12,8 @@ pub trait Affinity {
 #[derive(Debug, Default)]
 pub struct CaptureGuard {
     open: u32,
+    /// Settings "Hide from screen sharing": excluded whatever is open.
+    always: bool,
 }
 
 impl CaptureGuard {
@@ -22,6 +24,12 @@ impl CaptureGuard {
         a.exclude(true)
     }
 
+    /// The setting changed, or a window was built (it starts at WDA_NONE).
+    pub fn set_always(&mut self, on: bool, a: &dyn Affinity) -> bool {
+        self.always = on;
+        a.exclude(on || self.open > 0)
+    }
+
     /// One clipboard view has closed. The flag goes off only when none is left; a close with none open is ignored.
     pub fn close(&mut self, a: &dyn Affinity) {
         if self.open == 0 {
@@ -29,7 +37,7 @@ impl CaptureGuard {
         }
         self.open -= 1;
         if self.open == 0 {
-            a.exclude(false);
+            a.exclude(self.always);
         }
     }
 
@@ -70,5 +78,17 @@ mod tests {
         g.close(&a);
         assert_eq!(a.0.borrow().len(), 3, "a stray close changes nothing");
         assert!(!g.is_open());
+    }
+
+    #[test]
+    fn hide_from_capture_survives_the_clipboard_card_closing() {
+        let (a, mut g) = (Rec::default(), CaptureGuard::default());
+        g.set_always(true, &a);
+        g.open(&a);
+        g.close(&a);
+        assert_eq!(a.0.borrow().last(), Some(&"exclude"));
+        assert!(!g.is_open(), "the tint does not pause for the setting");
+        g.set_always(false, &a);
+        assert_eq!(a.0.borrow().last(), Some(&"none"));
     }
 }
