@@ -22,6 +22,35 @@ static STARTED: AtomicBool = AtomicBool::new(false);
 #[cfg(windows)]
 static HOOK: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 
+/// Wakes the lock watcher (`watch_locks`) after a key that can toggle Caps / Num Lock.
+#[cfg(windows)]
+static LOCKS: std::sync::OnceLock<std::sync::mpsc::Sender<()>> = std::sync::OnceLock::new();
+
+/// `on_toggle(is Caps Lock, now on)` whenever the real lock state changed after such a key. Call before `start`.
+/// shortcut: keys pressed in elevated windows never reach the hook; the next key outside them reports the state.
+#[cfg(windows)]
+pub fn watch_locks(on_toggle: impl Fn(bool, bool) + Send + 'static) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CAPITAL, VK_NUMLOCK};
+    let (tx, rx) = std::sync::mpsc::channel();
+    if LOCKS.set(tx).is_err() {
+        return;
+    }
+    std::thread::spawn(move || {
+        // SAFETY: plain key-state reads; the low bit is the toggle.
+        let on = |vk: u16| unsafe { GetKeyState(i32::from(vk)) } & 1 != 0;
+        let mut state = notch_core::shortcuts::LockKeys::default();
+        let _ = state.read(on(VK_CAPITAL.0), on(VK_NUMLOCK.0));
+        while rx.recv().is_ok() {
+            // The low-level hook runs before Windows applies the key.
+            std::thread::sleep(std::time::Duration::from_millis(40));
+            while rx.try_recv().is_ok() {}
+            for (caps, now) in state.read(on(VK_CAPITAL.0), on(VK_NUMLOCK.0)) {
+                on_toggle(caps, now);
+            }
+        }
+    });
+}
+
 /// Lone taps open Peeka's Start (true) or Windows's (false).
 #[cfg(windows)]
 pub fn set_on(on: bool) {
@@ -52,6 +81,12 @@ unsafe extern "system" fn hook_proc(
         let at = Instant::now();
         // SAFETY: for HC_ACTION, lparam points at a KBDLLHOOKSTRUCT for the call's duration.
         let k = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
+        // Injected presses (on-screen keyboard, remappers) toggle the lock too.
+        if notch_core::shortcuts::may_toggle_lock(k.vkCode) {
+            if let Some(tx) = LOCKS.get() {
+                let _ = tx.send(());
+            }
+        }
         if k.flags.0 & LLKHF_INJECTED.0 == 0 {
             let down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
             // SAFETY: plain key-state reads.

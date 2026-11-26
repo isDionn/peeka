@@ -6,6 +6,17 @@ use serde::{Deserialize, Serialize};
 
 /// The strip's height in CSS px; times the monitor scale on screen.
 pub const STRIP_HEIGHT: f64 = 30.0;
+/// The height in use: `STRIP_HEIGHT` unless the owner picked another strip size (`set_strip_height`, at layout).
+static STRIP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(STRIP_HEIGHT as u32);
+
+pub fn strip_height() -> f64 {
+    f64::from(STRIP.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+pub fn set_strip_height(css: u32) {
+    STRIP.store(css, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// The short strip window's height in CSS px: the strip line's blurred glow (notch.css `#line::after`: bottom at 34,
 /// blur 9 px reaches 3 sigma = 27 px further) must not be cut. Mirrored in ui/src/lib/stripTall.ts.
 pub const STRIP_IDLE_HEIGHT: f64 = 64.0;
@@ -68,7 +79,7 @@ pub fn sort_monitors(list: &mut [Monitor]) {
 
 /// The strip a monitor wants reserved at its top edge.
 pub fn strip_rect(m: &Monitor) -> Rect {
-    Rect { bottom: m.rect.top + px(STRIP_HEIGHT, m.scale), ..m.rect }
+    Rect { bottom: m.rect.top + px(strip_height(), m.scale), ..m.rect }
 }
 
 /// The strip window, tall: from the reserved bar's top down to 1 px above the monitor's bottom, so the panels hanging under

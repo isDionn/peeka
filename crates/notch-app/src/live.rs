@@ -63,8 +63,9 @@ pub fn start(app: &AppHandle) {
         let _ = app.emit("media_changed", m);
     } else {
         let handle = app.clone();
-        notch_win::media::watch(move |m| {
+        notch_win::media::watch(move |mut m| {
             if let Some(n) = handle.try_state::<Notch>() {
+                m = m.map(|m| crate::commands::with_app_icon(&n, m));
                 *n.media.lock() = m.clone();
             }
             crate::extras::on_media(&handle, m.as_ref().is_some_and(|m| m.playing));

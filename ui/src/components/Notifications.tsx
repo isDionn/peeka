@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowUpRight, Folder, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Bell, BellOff, Folder, Sparkles, X } from "lucide-react";
 import { bridge, type Alert, type Notice } from "../bridge";
-import { useAlerts, useInput, useLock, useMainAssistant, useMirror } from "../hooks";
+import { useAlerts, useInput, useLock, useMainAssistant, useMirror, useSettings } from "../hooks";
 import { sendX } from "../lib/xwin";
 import { ageLabel } from "../lib/alerts";
 import { AlertIcon } from "../lib/alertIcon";
 import { groupNotifications } from "../lib/notifications";
+import { swipeAway } from "../lib/swipeAway";
 import { NotchIcon } from "./IslandCards";
 import { EmptyBoard } from "./CardsExtra";
 import { Lead } from "./Plugin";
@@ -67,7 +68,7 @@ export function NotificationList({ onReview, onClose, onEmpty }: { onReview: (a:
   const groups = groupNotifications(mirror);
   const rows = [
     ...alerts.map((a) => (
-          <div key={a.id} role="listitem" className="notif plat glass">
+          <div key={a.id} role="listitem" className="notif plat glass" {...swipeAway((card) => { held.hold({ currentTarget: card }, a.id); bridge.call("dismiss_alert", { id: a.id }); })}>
             {main && a.icon && MASCOT_STATES.has(a.icon)
               ? <Lead plugin={{ id: main.id, name: main.name, main: true }} mascot={a.icon} size={24} />
               : <span className="app"><AlertIcon name={a.icon} /></span>}
@@ -115,11 +116,15 @@ function NoticeGroup({ items, onClose, onHold }: { items: Notice[]; onClose?: ()
 export function MirrorCard({ n, onClose, onHold }: { n: Notice; onClose?: () => void; onHold?: (e: { currentTarget: HTMLElement }, id: string) => void }) {
   const main = useMainAssistant();
   const code = useCopyCode(n);
+  const muted = useSettings()?.mutedApps ?? [];
+  const toggleMute = () => bridge.call("set_settings", { patch: { mutedApps: n.muted ? muted.filter((a) => a.toLowerCase() !== n.app.toLowerCase()) : [...muted, n.app] } }).catch(() => undefined);
+  const muteLabel = n.muted ? `Unmute ${n.app}` : `Mute ${n.app}`;
   const [err, setErr] = useState<string | null>(null);
   const tile = SAFE_ICON.test(n.tile) ? ({ WebkitMaskImage: `url("${n.tile}")`, maskImage: `url("${n.tile}")` } as CSSProperties) : null;
   const ask = () => bridge.call("mirror_ask", { id: n.id }).then(() => { sendX({ t: "ask" }); onClose?.(); }).catch((e) => setErr(e === "not_connected" ? "Main assistant isn't connected" : "Couldn't reply right now"));
   return (
-    <div role="listitem" className="notif notifM plat glass" data-mirror={n.id}>
+    <div role="listitem" className="notif notifM plat glass" data-mirror={n.id}
+      {...swipeAway((card) => { onHold?.({ currentTarget: card }, n.id); bridge.call("mirror_dismiss", { id: n.id }).catch(() => undefined); })}>
       <span className="app">{tile ? <span className="appIcon mono" style={tile} aria-hidden="true" /> : <b aria-hidden="true">{initial(n.app)}</b>}</span>
       <div className="mBody">
         <div className="t12 l3 b4">{n.app}</div>
@@ -133,6 +138,7 @@ export function MirrorCard({ n, onClose, onHold }: { n: Notice; onClose?: () => 
           {err && <span className="t12 l3" role="alert">{err}</span>}
         </div>
       </div>
+      <button className="mini" title={muteLabel} aria-label={`${muteLabel}, ${n.title}`} aria-pressed={!!n.muted} onClick={toggleMute}>{n.muted ? <BellOff /> : <Bell />}</button>
       <button className="mini" title="Remove" aria-label={`${n.app}, ${n.title}, remove`} onClick={(e) => { if (delOk()) { onHold?.(e, n.id); bridge.call("mirror_dismiss", { id: n.id }).catch(() => undefined); } }}><X /></button>
     </div>
   );
@@ -167,9 +173,9 @@ export function ReviewCard({ alert, onClose }: { alert: Alert; onClose: () => vo
 }
 
 /* ---- top-right Windows notification card (mockup n, n2): 360 px, closes after 6 s, a thin line at the bottom shows the time left ---- */
-function NoticeShell({ children }: { children: React.ReactNode }) {
+function NoticeShell({ children, onAway }: { children: React.ReactNode; onAway?: () => void }) {
   return (
-    <div id="right" className="dangling toast" data-hit role="dialog" aria-label="Windows notification" style={{ width: 360 }}>
+    <div id="right" className="dangling toast" data-hit role="dialog" aria-label="Windows notification" style={{ width: 360 }} {...(onAway ? swipeAway(onAway) : null)}>
       <div className="cut"><div className="body" style={{ position: "relative" }}>{children}</div></div>
     </div>
   );
@@ -183,8 +189,9 @@ const Tile = ({ n }: { n: Notice }) => {
 export function NoticeToast({ n, onClose, onAsk }: { n: Notice; onClose?: () => void; /** `mirror_ask` returned; `turn` is the assistant's draft turn. */ onAsk?: (turn: number) => void }) {
   const main = useMainAssistant();
   const code = useCopyCode(n);
+  const dismiss = () => bridge.call("mirror_dismiss", { id: n.id }).then(() => onClose?.()).catch(() => undefined);
   return (
-    <NoticeShell>
+    <NoticeShell onAway={dismiss}>
       <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
         <Tile n={n} />
         <div style={{ flex: 1, minWidth: 0 }}><div className="b6">{n.title}</div>{n.body && <div className="t13 l2 b4">{n.body}</div>}</div>
@@ -193,7 +200,7 @@ export function NoticeToast({ n, onClose, onAsk }: { n: Notice; onClose?: () => 
       <div className="buttons">
         {n.canOpen && <button className="btn glass" style={{ flex: 1 }} onClick={() => bridge.call("mirror_open_app", { id: n.id }).then(() => onClose?.()).catch(() => undefined)}>{n.openLabel}</button>}
         <button className="btn assistant" style={{ flex: 1 }} disabled={!main} onClick={() => bridge.call("mirror_ask", { id: n.id }).then((r) => onAsk?.(r.turn)).catch(() => undefined)}><Sparkles />Reply with {main ? pluginName(main) : "assistant"}</button>
-        <button className="btn glass icon" title="Close" aria-label="Close" onClick={() => bridge.call("mirror_dismiss", { id: n.id }).then(() => onClose?.()).catch(() => undefined)}><X /></button>
+        <button className="btn glass icon" title="Close" aria-label="Close" onClick={dismiss}><X /></button>
       </div>
       {code.show && <div className="buttons"><button className="btn glass" style={{ flex: 1 }} onClick={code.run}>Copy code</button></div>}
       {code.done && <div className="t12 l3" role="status">{CODE_DONE}</div>}

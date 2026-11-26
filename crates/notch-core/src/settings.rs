@@ -23,6 +23,39 @@ pub enum HideMode {
     Off,
 }
 
+/// Strip height, strip icons and island cards each come in three sizes; the page draws them from `data-*` / `--BAR`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UiSize {
+    Small,
+    #[default]
+    Normal,
+    Large,
+}
+
+impl UiSize {
+    /// The strip's height in CSS px (mirrored in ui/src/hooks.ts).
+    pub fn strip_px(self) -> u32 {
+        match self {
+            UiSize::Small => 26,
+            UiSize::Normal => 30,
+            UiSize::Large => 36,
+        }
+    }
+}
+
+/// When the strip is on screen. Only `Fixed` reserves the top 30 px; the other two draw over windows when shown.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum StripMode {
+    #[default]
+    Fixed,
+    /// Out of the way while the front window overlaps it; back at the top edge.
+    Dodge,
+    /// Out of the way until the cursor touches the top edge.
+    Edge,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Settings {
     /// File format version; a file without one is 0 and `load` migrates it (see `VERSION`).
@@ -80,6 +113,17 @@ pub struct Settings {
     /// file gets it on.
     #[serde(default = "yes")]
     pub screen_tint: bool,
+    /// The island grows without the spring's overshoot. Off by default.
+    #[serde(default)]
+    pub calm_motion: bool,
+    #[serde(default)]
+    pub strip_mode: StripMode,
+    /// App names whose Windows notifications are listed silently (`mirror::mute`).
+    #[serde(default)]
+    pub muted_apps: Vec<String>,
+    /// Exe names (lower case): while one is in front, the strip on its monitor goes away.
+    #[serde(default)]
+    pub strip_hide_apps: Vec<String>,
     /// Once a day Peeka asks GitHub for the latest release number (`update`): the only network call. On by default.
     #[serde(default = "yes")]
     pub update_check: bool,
@@ -91,10 +135,36 @@ pub struct Settings {
     /// None = Windows's order, as before; written with `set_settings` (`trayItems`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tray_items: Option<Vec<StartItem>>,
+    /// The island opens on a click only; hovering shows no peek.
+    #[serde(default)]
+    pub island_click_open: bool,
+    /// How long the pointer rests on the island before it reacts.
+    #[serde(default = "hover_ms")]
+    pub island_hover_ms: u32,
+    /// Processor use (percent) that, held for a minute, shows the "CPU is busy" notice; 0 = never.
+    #[serde(default = "cpu_line")]
+    pub cpu_alert_percent: u8,
+    #[serde(default)]
+    pub strip_size: UiSize,
+    #[serde(default)]
+    pub icon_size: UiSize,
+    #[serde(default)]
+    pub island_size: UiSize,
+    /// Tray ids (`exe:<path>`) kept out of the Hidden icons grid and the strip; search still finds them.
+    #[serde(default)]
+    pub tray_hidden: Vec<String>,
     /// The Windows taskbar's pins were copied once (owner RC5; only while `pins` was empty). Not a setting: after it, a
     /// strip with everything unpinned stays so; Settings' "Import Windows taskbar pins" adds them again on request.
     #[serde(default)]
     pub taskbar_pins_imported: bool,
+}
+
+fn cpu_line() -> u8 {
+    crate::sysmon::CPU_HIGH_PERCENT as u8
+}
+
+fn hover_ms() -> u32 {
+    120
 }
 
 /// One cell of Start's pinned grid: an app, or a folder of at least two apps (owner 2026-10-26).
@@ -147,6 +217,17 @@ pub fn clean_start_items(items: Vec<StartItem>) -> Vec<StartItem> {
     out
 }
 
+/// A list of app names or exe names from the page: trimmed, no control characters, each once (case aside), bounded.
+pub fn clean_app_names(names: Vec<String>) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    names
+        .into_iter()
+        .map(|n| n.chars().filter(|c| !c.is_control()).take(64).collect::<String>().trim().to_string())
+        .filter(|n| !n.is_empty() && seen.insert(n.to_lowercase()))
+        .take(100)
+        .collect()
+}
+
 /// 1: colour icons became the default; a version-0 `"color_icons": false` was the old default, not a choice.
 pub const VERSION: u32 = 1;
 
@@ -195,9 +276,20 @@ impl Default for Settings {
             celebrate: true,
             watch_downloads: true,
             screen_tint: true,
+            calm_motion: false,
+            strip_mode: StripMode::Fixed,
+            muted_apps: vec![],
+            strip_hide_apps: vec![],
             update_check: true,
             start_items: None,
             tray_items: None,
+            tray_hidden: vec![],
+            island_click_open: false,
+            island_hover_ms: hover_ms(),
+            cpu_alert_percent: cpu_line(),
+            strip_size: UiSize::Normal,
+            icon_size: UiSize::Normal,
+            island_size: UiSize::Normal,
             taskbar_pins_imported: false,
         }
     }
@@ -225,6 +317,10 @@ pub struct UiSettings {
     pub celebrate: bool,
     pub watch_downloads: bool,
     pub screen_tint: bool,
+    pub calm_motion: bool,
+    pub strip_mode: StripMode,
+    pub muted_apps: Vec<String>,
+    pub strip_hide_apps: Vec<UiException>,
     pub update_check: bool,
     /// Read-only here; the page changes it with `taskbar_set_mode` ("full" | "auto" | "off").
     pub taskbar_hide: HideMode,
@@ -232,6 +328,13 @@ pub struct UiSettings {
     pub start_items: Option<Vec<StartItem>>,
     /// The Hidden icons panel's order and groups; null = Windows's order.
     pub tray_items: Option<Vec<StartItem>>,
+    pub tray_hidden: Vec<String>,
+    pub strip_size: UiSize,
+    pub icon_size: UiSize,
+    pub island_size: UiSize,
+    pub island_click_open: bool,
+    pub island_hover_ms: u32,
+    pub cpu_alert_percent: u8,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -262,9 +365,20 @@ pub struct UiPatch {
     pub celebrate: Option<bool>,
     pub watch_downloads: Option<bool>,
     pub screen_tint: Option<bool>,
+    pub calm_motion: Option<bool>,
+    pub strip_mode: Option<StripMode>,
+    pub muted_apps: Option<Vec<String>>,
+    pub strip_hide_apps: Option<Vec<UiExceptionIn>>,
     pub update_check: Option<bool>,
     /// The Hidden icons panel's order and groups, cleaned like Start's grid.
     pub tray_items: Option<Vec<StartItem>>,
+    pub tray_hidden: Option<Vec<String>>,
+    pub strip_size: Option<UiSize>,
+    pub icon_size: Option<UiSize>,
+    pub island_size: Option<UiSize>,
+    pub island_click_open: Option<bool>,
+    pub island_hover_ms: Option<u32>,
+    pub cpu_alert_percent: Option<u8>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -293,7 +407,16 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
             UiException { app_id: format!("exe:{low}"), name, icon, keys: keys.clone() }
         })
         .collect();
+    let strip_hide_apps = s
+        .strip_hide_apps
+        .iter()
+        .map(|exe| {
+            let (name, icon) = name_icon(exe).unwrap_or_else(|| (exe.trim_end_matches(".exe").to_string(), String::new()));
+            UiException { app_id: format!("exe:{exe}"), name, icon, keys: String::new() }
+        })
+        .collect();
     UiSettings {
+        strip_hide_apps,
         demo: false,
         secondary_strips: s.secondary_strips,
         island_only: s.island_only,
@@ -310,10 +433,20 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         celebrate: s.celebrate,
         watch_downloads: s.watch_downloads,
         screen_tint: s.screen_tint,
+        calm_motion: s.calm_motion,
+        strip_mode: s.strip_mode,
+        muted_apps: s.muted_apps.clone(),
         update_check: s.update_check,
         taskbar_hide: s.taskbar_hide,
         start_items: s.start_items.clone(),
         tray_items: s.tray_items.clone(),
+        tray_hidden: s.tray_hidden.clone(),
+        strip_size: s.strip_size,
+        icon_size: s.icon_size,
+        island_size: s.island_size,
+        island_click_open: s.island_click_open,
+        island_hover_ms: s.island_hover_ms,
+        cpu_alert_percent: s.cpu_alert_percent,
     }
 }
 
@@ -360,6 +493,15 @@ pub fn apply_patch(
     if let Some(v) = patch.screen_tint {
         next.screen_tint = v;
     }
+    if let Some(v) = patch.muted_apps {
+        next.muted_apps = clean_app_names(v);
+    }
+    if let Some(v) = patch.strip_mode {
+        next.strip_mode = v;
+    }
+    if let Some(v) = patch.calm_motion {
+        next.calm_motion = v;
+    }
     if let Some(v) = patch.update_check {
         next.update_check = v;
     }
@@ -368,6 +510,34 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.tray_items {
         next.tray_items = Some(clean_start_items(v));
+    }
+    if let Some(v) = patch.strip_size {
+        next.strip_size = v;
+    }
+    if let Some(v) = patch.icon_size {
+        next.icon_size = v;
+    }
+    if let Some(v) = patch.island_size {
+        next.island_size = v;
+    }
+    if let Some(v) = patch.island_click_open {
+        next.island_click_open = v;
+    }
+    if let Some(v) = patch.island_hover_ms {
+        next.island_hover_ms = v.min(2000);
+    }
+    if let Some(v) = patch.cpu_alert_percent {
+        next.cpu_alert_percent = v.min(100);
+    }
+    if let Some(v) = patch.tray_hidden {
+        // The same id rules as the grid's: each once, sane length.
+        next.tray_hidden = clean_start_items(v.into_iter().map(|app_id| StartItem::App { app_id }).collect())
+            .into_iter()
+            .filter_map(|it| match it {
+                StartItem::App { app_id } => Some(app_id),
+                StartItem::Folder { .. } => None,
+            })
+            .collect();
     }
     if let Some(v) = patch.clip_password_min {
         // Shorter only, never past an hour.
@@ -391,27 +561,36 @@ pub fn apply_patch(
         }
     }
     if let Some(list) = patch.shortcut_exceptions {
-        if list.len() > MAX_EXCEPTIONS {
-            return Err("The exception list is too long.".into());
-        }
-        let mut exes: Vec<String> = Vec::with_capacity(list.len());
-        for e in &list {
-            let exe = e
-                .app_id
-                .strip_prefix("exe:")
-                .map(crate::apps::exe_name)
-                .or_else(|| exe_of(&e.app_id))
-                .filter(|x| shortcuts::valid_exe(x))
-                .ok_or("Cannot add an exception for this app (its executable was not found).")?;
-            if !exes.contains(&exe) {
-                exes.push(exe);
-            }
-        }
+        let exes = exes_of(&list, &exe_of)?;
         if let Some(k) = next.shortcuts.iter_mut().find(|k| k.id == ShortcutId::Search) {
             k.exceptions = exes;
         }
     }
+    if let Some(list) = patch.strip_hide_apps {
+        next.strip_hide_apps = exes_of(&list, &exe_of)?;
+    }
     Ok(next)
+}
+
+/// The page's app list as exe file names, each once.
+fn exes_of(list: &[UiExceptionIn], exe_of: &impl Fn(&str) -> Option<String>) -> Result<Vec<String>, String> {
+    if list.len() > MAX_EXCEPTIONS {
+        return Err("The exception list is too long.".into());
+    }
+    let mut exes: Vec<String> = Vec::with_capacity(list.len());
+    for e in list {
+        let exe = e
+            .app_id
+            .strip_prefix("exe:")
+            .map(crate::apps::exe_name)
+            .or_else(|| exe_of(&e.app_id))
+            .filter(|x| shortcuts::valid_exe(x))
+            .ok_or("Cannot add an exception for this app (its executable was not found).")?;
+        if !exes.contains(&exe) {
+            exes.push(exe);
+        }
+    }
+    Ok(exes)
 }
 
 pub fn settings_path(data_dir: &Path) -> PathBuf {
@@ -491,6 +670,15 @@ mod tests {
         let next = apply_patch(&old, patch, |_| None, |_| None).unwrap();
         assert_eq!(next.tray_items, Some(vec![folder("Folder", &["exe:a", "exe:b"]), app("exe:c")]));
         assert_eq!(next.start_items, None, "Start's grid is untouched");
+        let patch: UiPatch = serde_json::from_str(r#"{"trayHidden":["exe:C:/A.exe","","exe:C:/A.exe"]}"#).unwrap();
+        assert_eq!(apply_patch(&next, patch, |_| None, |_| None).unwrap().tray_hidden, ["exe:C:/A.exe"]);
+        let patch: UiPatch = serde_json::from_str(r#"{"stripSize":"large","islandSize":"small"}"#).unwrap();
+        let sized = apply_patch(&next, patch, |_| None, |_| None).unwrap();
+        assert_eq!((sized.strip_size.strip_px(), sized.icon_size, sized.island_size), (36, UiSize::Normal, UiSize::Small));
+        assert_eq!(sized.island_hover_ms, 120);
+        let patch: UiPatch = serde_json::from_str(r#"{"islandClickOpen":true,"islandHoverMs":99999}"#).unwrap();
+        let clicky = apply_patch(&next, patch, |_| None, |_| None).unwrap();
+        assert_eq!((clicky.island_click_open, clicky.island_hover_ms), (true, 2000));
         assert_eq!(to_ui(&next, |_| None).tray_items, next.tray_items);
         // a patch without the field keeps them
         assert_eq!(apply_patch(&next, UiPatch::default(), |_| None, |_| None).unwrap().tray_items, next.tray_items);
@@ -553,6 +741,16 @@ mod tests {
         assert_eq!((json["mascotPranks"].as_bool(), json["colorIcons"].as_bool()), (Some(true), Some(true)));
         assert_eq!((json["celebrate"].as_bool(), json["watchDownloads"].as_bool()), (Some(true), Some(true)));
         assert_eq!(json["screenTint"].as_bool(), Some(true));
+        assert_eq!(json["calmMotion"].as_bool(), Some(false));
+        assert_eq!(json["stripMode"].as_str(), Some("fixed"));
+        let p: UiPatch = serde_json::from_str(r#"{"stripHideApps":[{"appId":"exe:Zoom.exe"},{"appId":"exe:zoom.exe"}]}"#).unwrap();
+        let next = apply_patch(&s, p, |_: &str| None, |_: &str| None).unwrap();
+        assert_eq!((next.strip_hide_apps.clone(), to_ui(&next, |_| None).strip_hide_apps[0].name.as_str()), (vec!["zoom.exe".to_string()], "zoom"));
+        assert_eq!(clean_app_names(vec![" Mail ".into(), "mail".into(), "\n".into(), "Teams".into()]), ["Mail", "Teams"]);
+        let p: UiPatch = serde_json::from_str(r#"{"stripMode":"edge"}"#).unwrap();
+        assert_eq!(apply_patch(&s, p, |_: &str| None, |_: &str| None).unwrap().strip_mode, StripMode::Edge);
+        let p: UiPatch = serde_json::from_str(r#"{"calmMotion":true}"#).unwrap();
+        assert!(apply_patch(&s, p, |_: &str| None, |_: &str| None).unwrap().calm_motion);
         let p: UiPatch =
             serde_json::from_str(r#"{"colorIcons":false,"mascotPranks":false,"celebrate":false,"watchDownloads":false,"screenTint":false}"#)
                 .unwrap();

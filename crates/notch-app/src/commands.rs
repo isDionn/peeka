@@ -140,6 +140,16 @@ fn pin_ref(n: &Notch, p: &apps::Pin) -> AppRef {
     app_ref(n, &p.app_id, &shown)
 }
 
+/// The now-playing card's badge: the player's icon, when the player is in the app list.
+pub(crate) fn with_app_icon(n: &Notch, mut m: notch_core::media::Media) -> notch_core::media::Media {
+    let apps = n.apps.lock().0.clone();
+    if let Some(i) = notch_core::media::find_app(&m.source, apps.iter().map(|a| (a.app_id.as_str(), a.exe.as_deref(), a.name.as_str()))) {
+        m.app_icon = Some(icon(n, &apps[i].app_id)).filter(|u| !u.is_empty());
+        m.app_color_icon = color(n, &apps[i].app_id);
+    }
+    m
+}
+
 fn app_ref(n: &Notch, app_id: &str, name: &str) -> AppRef {
     AppRef { app_id: app_id.to_string(), name: name.to_string(), color_icon: color(n, app_id), icon: icon(n, app_id) }
 }
@@ -372,6 +382,13 @@ pub async fn show_desktop() -> Res<()> {
     notch_win::apps::toggle_desktop().then_some(()).ok_or(CmdError::Refused)
 }
 
+/// The strip's language button: the window in front switches to the next keyboard layout.
+#[tauri::command]
+pub async fn next_keyboard_layout() -> Res<()> {
+    not_in_demo()?;
+    notch_win::keyboard::next_layout().then_some(()).ok_or(CmdError::Refused)
+}
+
 #[tauri::command]
 pub fn activate_window(n: State<'_, Notch>, hwnd: isize, toggle: Option<bool>) -> Res<()> {
     apps::find_window(&n.items.lock(), hwnd).ok_or(CmdError::Unknown)?;
@@ -380,6 +397,20 @@ pub fn activate_window(n: State<'_, Notch>, hwnd: isize, toggle: Option<bool>) -
         return notch_win::apps::minimise(hwnd).then_some(()).ok_or(CmdError::Refused);
     }
     Win32Control.focus(hwnd).then_some(()).ok_or(CmdError::Refused)
+}
+
+/// The window preview's minimize / maximize buttons (a second maximize restores).
+#[tauri::command]
+pub fn size_window(n: State<'_, Notch>, hwnd: isize, maximize: bool) -> Res<()> {
+    if apps::find_window(&n.items.lock(), hwnd).ok_or(CmdError::Unknown)?.1.elevated {
+        return Err(CmdError::Denied);
+    }
+    let done = if maximize {
+        notch_win::apps::toggle_maximize(hwnd) && Win32Control.focus(hwnd)
+    } else {
+        notch_win::apps::minimise(hwnd)
+    };
+    done.then_some(()).ok_or(CmdError::Refused)
 }
 
 #[tauri::command]
@@ -907,8 +938,9 @@ pub async fn set_settings(app: AppHandle, n: State<'_, Notch>, patch: UiPatch) -
         return fail("Settings could not be saved.".into());
     }
     let island_changed = next.island_only != old.island_only;
-    let strips_changed = next.secondary_strips != old.secondary_strips || island_changed;
+    let strips_changed = next.secondary_strips != old.secondary_strips || island_changed || next.strip_mode != old.strip_mode || next.strip_size != old.strip_size;
     let icons_changed = next.color_icons != old.color_icons;
+    let muted_changed = next.muted_apps != old.muted_apps;
     let clip = (next.clip_config() != old.clip_config()).then(|| next.clip_config());
     let (keys, http) = (next.capture_volume_keys, next.alerts_api);
     let island_only = next.island_only;
@@ -935,6 +967,9 @@ pub async fn set_settings(app: AppHandle, n: State<'_, Notch>, patch: UiPatch) -
         let _ = app.run_on_main_thread(move || crate::app::layout(&handle));
     }
     let _ = app.emit("settings_changed", ui_settings(&n));
+    if muted_changed {
+        crate::mirror::emit(&app);
+    }
     if icons_changed {
         // The strips fetch pins and windows again, now with (or without) `colorIcon`.
         let _ = app.emit("pins_changed", ());

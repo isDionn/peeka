@@ -323,6 +323,41 @@ describe("11 volume indicator while Claude is live", () => {
   });
 });
 
+describe("lock keys", () => {
+  it("Caps Lock shows briefly on the island strip and is announced", async () => {
+    render(<Island monitor="m1" init={{ view: null }} />);
+    await settle(300);
+    act(() => fakeBridge.lockKey({ key: "caps", on: true }));
+    await settle(200);
+    expect(center().textContent).toContain("Caps Lock on");
+    expect(screen.getByText("Caps Lock on", { selector: "[role=status], [aria-live]" })).toBeTruthy();
+  });
+});
+
+describe("island volume wheel", () => {
+  it("a wheel notch over the island shows the volume indicator", async () => {
+    render(<Island monitor="m1" init={{ view: null }} />);
+    await settle(300);
+    fireEvent.wheel(center(), { deltaY: -100 });
+    await settle(200);
+    expect(center().textContent).toContain("Volume");
+  });
+});
+
+describe("strip modes", () => {
+  it("a retreated strip gives the island its own band, and the band leaves with the strip's return", async () => {
+    render(<Island monitor="m1" init={{ view: null }} />);
+    await settle(300);
+    expect(document.querySelector(".fsBand")).toBeNull();
+    act(() => fakeBridge.stripAway(true));
+    await settle(100);
+    expect(document.querySelector(".fsBand")).toBeTruthy();
+    act(() => fakeBridge.stripAway(false));
+    await settle(100);
+    expect(document.querySelector(".fsBand")).toBeNull();
+  });
+});
+
 describe("11 no clock in the island (RC7 owner: the strip's right side has it)", () => {
   it("the resting center without an assistant shows no time, and a volume peek still comes and goes", async () => {
     fakeBridge.setPlugins([]);

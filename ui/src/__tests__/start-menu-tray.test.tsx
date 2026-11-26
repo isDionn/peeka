@@ -122,6 +122,33 @@ describe("Start menu", () => {
   });
 });
 
+describe("Hidden icons: search and always hidden", () => {
+  const names = () => [...screen.getByRole("group", { name: "Hidden icons" }).querySelectorAll("button")].map((b) => b.getAttribute("aria-label"));
+
+  it("typing filters, hidden ones stay findable but leave the grid, and nothing rewrites the saved order", async () => {
+    render(<TrayList monitor="m1" onClose={() => undefined} />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Choose always hidden icons" }));
+    fireEvent.click(screen.getByRole("button", { name: "Steam" }));
+    await settle();
+    expect((await fakeBridge.call("get_settings")).trayHidden).toEqual(["exe:c:/apps/steam.exe"]);
+    fireEvent.click(screen.getByRole("button", { name: "Choose always hidden icons" }));
+    expect(names()).not.toContain("Steam");
+    fireEvent.keyDown(screen.getByRole("button", { name: "OneDrive" }), { key: "s" });
+    fireEvent.change(screen.getByRole("textbox", { name: "Search icons" }), { target: { value: "stea" } });
+    expect(names()).toEqual(["Steam"]);
+    const box = screen.getByRole("textbox", { name: "Search icons" });
+    box.focus();
+    const steam = (await fakeBridge.call("tray_icons", { monitor: "m1" })).find((t) => t.name === "Steam")!;
+    act(() => fakeBridge.emit("tray_icon", { ...steam, badge: 1 }));
+    expect(document.activeElement).toBe(box);
+    fireEvent.keyDown(screen.getByRole("textbox", { name: "Search icons" }), { key: "Enter" });
+    await settle();
+    expect(logged("tray_open")[0].args).toEqual({ id: "exe:c:/apps/steam.exe" });
+    expect((await fakeBridge.call("get_settings")).trayItems ?? null).toBeNull();
+  });
+});
+
 describe("Hidden icons: order and groups", () => {
   const tray = async () => { render(<TrayList monitor="m1" onClose={() => undefined} />); await settle(); };
   const cells = () => [...screen.getByRole("group", { name: "Hidden icons" }).querySelectorAll<HTMLElement>(":scope .startGrid > .appGrid > .appCell")];

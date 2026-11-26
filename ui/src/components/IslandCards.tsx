@@ -17,6 +17,7 @@ import { Mascot } from "../mascot";
 import "./cards.css";
 import { durationSec, fmtTime, timeSlot, trackTitle } from "../lib/media";
 import { ClipboardView } from "./Pano";
+import { AppIcon, SAFE_ICON } from "./common";
 import { ShelfCard, TimerBump, TimerCenter } from "./Extras";
 import { ClaudeChatTab } from "./ClaudeChat";
 import { sendX } from "../lib/xwin";
@@ -88,7 +89,10 @@ export function MusicCard({ media, pos, calm = false }: { media: Media; pos: num
   return (
     <div className="body">
       <div className={"player" + (main ? " rider" : "")} data-scrub={scrub !== null ? "" : undefined}>
-        {media.art ? <img className="cover" data-share="cover" src={media.art} alt="" /> : <span className="cover notchIcon" data-share="cover"><Music /></span>}
+        <span className="coverWrap">
+          {media.art ? <img className="cover" data-share="cover" src={media.art} alt="" /> : <span className="cover notchIcon" data-share="cover"><Music /></span>}
+          {media.appIcon && SAFE_ICON.test(media.appIcon) && <span className="coverApp" role="img" aria-label={`Playing in ${media.app}`} title={media.app}><AppIcon src={media.appIcon} color={media.appColorIcon} size={16} /></span>}
+        </span>
         <div style={{ minWidth: 0 }}>
           <div className="t20 b6" data-share="title" title={trackTitle(media)} style={{ width: "max-content", maxWidth: "100%" }}>{trackTitle(media)}</div>
           <div className="t15 b4 l2 queue" title={sub}>{sub}</div>

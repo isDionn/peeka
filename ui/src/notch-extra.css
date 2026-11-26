@@ -88,6 +88,10 @@ html[data-narrow] .pin.openPinned { position: relative; }
 .preview .pvClose svg{width:14px;height:14px}
 .preview .pvWin:hover .pvClose,.preview .pvClose:focus-visible{opacity:1}
 .preview .pvClose:hover{background:#C42B1C}
+.preview .pvMax{right:34px}
+.preview .pvMin{right:62px}
+.preview .pvMax:hover,.preview .pvMin:hover{background:#3a3a3c}
+.preview .pvMax svg{width:11px;height:11px}
 .preview .pvMedia{flex-basis:100%;height:28px;display:flex;align-items:center;justify-content:center;gap:6px}
 .privacyDot{width:7px;height:7px;border-radius:50%;background:var(--orange);flex:none;margin:0 3px 0 2px;animation:pulse 1.8s ease-out infinite}
 .privacyDot[data-only="camera"]{background:var(--green)}

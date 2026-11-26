@@ -57,6 +57,7 @@ export interface ShortcutException { appId: string; name: string; icon: string; 
 /** One cell of Start's pinned grid: an app, or a folder of two or more apps (Rust `settings::StartItem`). */
 export type StartItem = { kind: "app"; appId: string } | { kind: "folder"; name: string; appIds: string[] };
 
+export type UiSize = "small" | "normal" | "large";
 export interface Settings extends ClipSettings {
   /** Idle mascot pranks (once every 45-90 min, at most 6 a day). On by default. */
   mascotPranks: boolean;
@@ -68,6 +69,14 @@ export interface Settings extends ClipSettings {
   updateCheck: boolean;
   /** The glow takes its colour from a thin band under the strip (`screen_tint`; pixels stay in memory, never stored or given to plugins). On by default. */
   screenTint: boolean;
+  /** The island grows without the spring's overshoot. Off by default. */
+  calmMotion: boolean;
+  /** "fixed" reserves the screen edge; "dodge" leaves while a window overlaps; "edge" shows only at the top edge. */
+  stripMode: "fixed" | "dodge" | "edge";
+  /** App names whose Windows notifications are listed silently. */
+  mutedApps: string[];
+  /** While one of these is in front, the strip on its monitor goes away (written as `{ appId }` rows). */
+  stripHideApps: { appId: string; name: string; icon: string }[];
   /** Color app icons (decision 14: off by default, monochrome). */
   colorIcons: boolean;
   /** Starts with Windows (HKCU Run, on by default). */
@@ -78,6 +87,17 @@ export interface Settings extends ClipSettings {
   startItems?: StartItem[] | null;
   /** The Hidden icons panel's order and groups (same shape; app ids are the tray's `exe:<path>`); absent / null = Windows's order. Written with `set_settings`. */
   trayItems?: StartItem[] | null;
+  /** Tray ids kept out of the Hidden icons grid and the strip ("always hidden"); search still finds them. */
+  trayHidden: string[];
+  /** Strip height (26 / 30 / 36 px), strip icon size and island card size. */
+  stripSize: UiSize;
+  iconSize: UiSize;
+  islandSize: UiSize;
+  /** The island opens on a click only; and how long the pointer rests on it before it reacts. */
+  islandClickOpen: boolean;
+  islandHoverMs: number;
+  /** Processor percent that, held a minute, shows the busy notice; 0 = never. */
+  cpuAlertPercent: number;
   secondaryStrips: boolean;
   /** No strip anywhere, only the island; the Windows taskbar and the Win key are left alone. */
   islandOnly: boolean;
@@ -95,7 +115,7 @@ export interface Rect { x: number; y: number; w: number; h: number; paint?: true
 export type PowerAction = "lock" | "sleep" | "restart" | "shutdown";
 /** Now playing (Rust `notch_core::media::Media`). The position is the value at `positionAt` (Unix ms): the UI advances it while playing. `durationMs` 0 = the player gives no duration. */
 export interface Media {
-  title: string; artist: string; album: string; /** "Spotify", "Chrome" */ app: string; /** Cover data URL or null. */ art: string | null;
+  title: string; artist: string; album: string; /** "Spotify", "Chrome" */ app: string; /** Cover data URL or null. */ art: string | null; /** The player's app icon and its colour copy, when it is a listed app. */ appIcon?: string | null; appColorIcon?: string | null;
   playing: boolean; positionMs: number; positionAt: number; durationMs: number; canNext: boolean; canPrevious: boolean; canSeek: boolean;
 }
 /** A row in Peeka's alert list (Rust `notch_core::alerts::Alert`). Text is plain; links open only through `open_alert`. */
@@ -111,7 +131,8 @@ export interface AlertsView { items: Alert[]; top: string | null; dropStripMs: n
 /** System monitor sample (Rust `SysmonTick`); unreadable fields are null (nothing made up). Memory and disk are bytes, network is bytes/s. */
 export interface SysmonTick { cpu: number | null; gpu: number | null; memUsed: number | null; memTotal: number | null; down: number | null; up: number | null; diskUsed: number | null; diskTotal: number | null; uptimeS: number | null; /** Program using the most CPU (exe name without ".exe"; all processes of a program are summed); null until the first sample or if nothing passes 1%. Refreshed every ~10 s while the card is open. */ topCpu: string | null }
 /** Volume key or volume change: our own volume indicator only. */
-export interface VolumeOsd { percent: number; muted: boolean; device?: string | null }
+export interface VolumeOsd { percent: number; muted: boolean; device?: string | null; /** Set by the page: the indicator shows a lock key instead. */ lock?: LockKey }
+export interface LockKey { key: "caps" | "num"; on: boolean }
 
 /* ---------- search ---------- */
 export type SearchKind = "app" | "window" | "file" | "setting" | "plugin";
@@ -171,6 +192,7 @@ export interface InputTick {
   lastInputAgoMs: number; cursor: { x: number; y: number } | null;
   /** Windows presentation mode (QUNS_PRESENTATION_MODE): no pranks. */ presentation?: boolean;
   /** Windows busy (QUNS_BUSY, fullscreen D3D or Store app): no pranks. */ busy?: boolean;
+  /** The front window's keyboard language ("TR"); null with a single layout. */ keyboard?: string | null;
 }
 
 
@@ -180,7 +202,7 @@ export type MirrorBlocker = "access_denied" | "unavailable";
 /** `registered` = the optional listener route (package identity); `history` = the no-setup route (Windows's notification history, read-only). */
 export interface MirrorState { registered: boolean; access: string; history: boolean; enabled: boolean; on: boolean; blocker: MirrorBlocker | null }
 /** Windows notification. Card only in the top right; no strip ripple (`ripple` always false); `tile` is an alpha mask, `tileMono` always true. */
-export interface Notice { id: string; app: string; title: string; body: string | null; tile: string; tileMono: boolean; ripple: boolean; openLabel: string; canOpen: boolean; at: number; /** The notification has a one-time verification code (show "Copy code"; Rust always sends this, old fakes don't). The code itself never reaches the page as a SEPARATE field; only `notif_copy_code` puts it on the clipboard. The notification mirror is off by default; while off there are no notifications, and so no codes. */ hasCode?: boolean }
+export interface Notice { /** The owner silenced this app: no card, peek or unread dot. */ muted?: boolean; id: string; app: string; title: string; body: string | null; tile: string; tileMono: boolean; ripple: boolean; openLabel: string; canOpen: boolean; at: number; /** The notification has a one-time verification code (show "Copy code"; Rust always sends this, old fakes don't). The code itself never reaches the page as a SEPARATE field; only `notif_copy_code` puts it on the clipboard. The notification mirror is off by default; while off there are no notifications, and so no codes. */ hasCode?: boolean }
 /** `quiet`: do not disturb / fullscreen / presentation: no card opens by itself. */
 export interface MirrorView { items: Notice[]; quiet: boolean }
 
@@ -220,6 +242,8 @@ export interface Commands {
   import_taskbar_pins: { args: void; ret: PinnedApp[] };
   /** The strip's right-edge "Show desktop": Win+D (a second call brings the windows back). `unsupported` in demo. */
   show_desktop: { args: void; ret: void };
+  next_keyboard_layout: { args: void; ret: void };
+  size_window: { args: { hwnd: number; maximize: boolean }; ret: void };
   activate_window: { args: { hwnd: number; toggle?: boolean }; ret: void };
   close_window: { args: { hwnd: number }; ret: void };
   new_window: { args: { appId: string }; ret: void };
@@ -513,6 +537,10 @@ export interface Events {
   /** The default speaker's peak [left, right], 0..1 linear, about 30 a second (the level only, never the sound). */
   audio_level: [number, number];
   volume_osd: VolumeOsd;
+  /** Caps / Num Lock was toggled. */
+  lock_key: LockKey;
+  /** The strip behind the island retreated (dodge / edge mode). */
+  strip_away: boolean;
   /** Whether the strips are hidden because of fullscreen (Rust). */
   "notch://fullscreen": boolean;
   /** Short plain-text notice from Rust. */

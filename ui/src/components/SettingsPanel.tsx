@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { ChevronRight, Clipboard, FileText, Ghost, Info, Keyboard, LayoutGrid, LayoutPanelTop, Lock, Plus, Puzzle, Trash2, X } from "lucide-react";
-import { bridge, type AppRef, type MirrorBlocker, type MirrorState, type Settings, type ShortcutId } from "../bridge";
+import { bridge, type AppRef, type MirrorBlocker, type MirrorState, type Settings, type ShortcutId, type UiSize } from "../bridge";
 import { formatCombo } from "../lib/shortcut";
 import { resetFirstRun } from "../lib/firstRun";
 import { sendX } from "../lib/xwin";
@@ -27,6 +27,23 @@ function TaskbarMode({ value, disabled }: { value: Settings["taskbarHide"]; disa
   );
 }
 
+const STRIP_MODES: Record<Settings["stripMode"], [string, string]> = {
+  fixed: ["Fixed", "Always visible, hidden in full screen. Reserves its height at the top of the screen"],
+  dodge: ["Dodge", "Leaves while a window overlaps it. Touch the top edge to bring it back"],
+  edge: ["At edge", "Shows only when you touch the top edge of the screen"],
+};
+
+const SIZES: [UiSize, string][] = [["small", "Small"], ["normal", "Default"], ["large", "Large"]];
+function SizeRow({ title, sub, value, set }: { title: string; sub: string; value: UiSize; set: (v: UiSize) => void }) {
+  return (
+    <Row title={title} sub={sub}>
+      <div className="seg glass segSmall" role="radiogroup" aria-label={title} onKeyDown={radioKeys}>
+        {SIZES.map(([v, name]) => <button key={v} className={"segb" + (value === v ? " on" : "")} role="radio" aria-checked={value === v} tabIndex={value === v ? 0 : -1} onClick={() => set(v)}>{name}</button>)}
+      </div>
+    </Row>
+  );
+}
+
 /** Blocker reason: the row, the Windows setting (only addresses on Rust's allowlist open) and a manual path if that fails. */
 const BLOCKERS: Record<MirrorBlocker, { text: string; uri: string | null; link: string; manual: string }> = {
   access_denied: { text: "Windows didn't allow it", uri: "ms-settings:privacy-notifications", link: "Open notification permissions", manual: "Windows Settings › Privacy & security › Notifications" },
@@ -34,7 +51,7 @@ const BLOCKERS: Record<MirrorBlocker, { text: string; uri: string | null; link: 
 };
 
 /** Settings › Appearance › Windows notifications (optional, off by default). The switch calls `mirror_enable` / `mirror_disable`; any blocker shows below it. */
-function MirrorSetting() {
+function MirrorSetting({ muted }: { muted: string[] }) {
   const [st, setSt] = useState<MirrorState | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   useEffect(() => { bridge.call("mirror_state").then(setSt).catch(() => undefined); }, []);
@@ -46,6 +63,11 @@ function MirrorSetting() {
       <Row title="Windows notifications" sub="Shown as cards in the Notifications list at top right. They stay on this PC and are never sent anywhere">
         <Switch on={!!st?.enabled} label="Windows notifications" onChange={toggle} />
       </Row>
+      {muted.map((app) => (
+        <Row key={app} title={app} sub="Muted: listed without a card or dot">
+          <button className="btn kk glass" aria-label={`Unmute ${app}`} onClick={() => bridge.call("set_settings", { patch: { mutedApps: muted.filter((a) => a !== app) } })}>Unmute</button>
+        </Row>
+      ))}
       {b && (
         <div className="row mWarning" role="status" data-blocker={st!.blocker}>
           <div className="t12 l2">{b.text}</div>
@@ -69,6 +91,43 @@ function ImportPins() {
 }
 
 /** Settings › Appearance (mockup ayg): two cards. Settings outside the mockup (volume keys, script endpoint, Windows notifications, autostart, taskbar mode) are the only UI for owner decisions; they live under "More settings". */
+/** Apps (games, calls) that take the strip off their monitor while in front. */
+function HideStripIn({ list }: { list: Settings["stripHideApps"] }) {
+  const [adding, setAdding] = useState(false);
+  const [apps, setApps] = useState<AppRef[]>([]);
+  useEffect(() => { if (adding) bridge.call("list_apps").then(setApps); }, [adding]);
+  const save = (next: Settings["stripHideApps"]) => bridge.call("set_settings", { patch: { stripHideApps: next } });
+  const free = apps.filter((a) => !list.some((e) => e.appId === a.appId));
+  return (
+    <>
+      <div className="sectionHead">
+        <span>Hide the strip while these apps are in front</span>
+        <button className="btn kk glass" aria-label="Add an app that hides the strip" aria-expanded={adding} onClick={() => setAdding(!adding)}><Plus />Add</button>
+      </div>
+      {adding && (
+        <div className="list glass addException" role="group" aria-label="Apps that can hide the strip" style={{ "--indent": "36px" } as CSSProperties}>
+          {free.map((a) => (
+            <button key={a.appId} className="row" onClick={() => { save([...list, { appId: a.appId, name: a.name, icon: a.icon }]); setAdding(false); }}>
+              <AppIcon src={a.icon} /><span className="text" style={{ textAlign: "left" }}>{a.name}</span>
+            </button>
+          ))}
+          {!free.length && <div className="noResults">No more apps to add.</div>}
+        </div>
+      )}
+      {list.length > 0 && (
+        <div className="list glass exceptions" style={{ "--indent": "36px" } as CSSProperties}>
+          {list.map((e) => (
+            <div key={e.appId} className="row">
+              <span className="app"><AppIcon src={e.icon} size={13} /></span><span className="text">{e.name}</span>
+              <button className="mini" aria-label={`Show the strip over ${e.name} again`} onClick={() => save(list.filter((x) => x.appId !== e.appId))}><X /></button>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 function Appearance({ settings }: { settings: Settings }) {
   const [more, setMore] = useState(false);
   const mode = settings.taskbarHide;
@@ -76,15 +135,45 @@ function Appearance({ settings }: { settings: Settings }) {
     <>
       <div className="t17 b6">Appearance</div>
       <div className="list glass" style={NO_INDENT}>
-        <Row title="Strip" sub="Always visible, hidden in full screen. Reserves the top 30 px of the screen"><span className="t12 l2">Always</span></Row>
+        <Row title="Strip" sub={STRIP_MODES[settings.stripMode][1]}>
+          <div className="seg glass segSmall" role="radiogroup" aria-label="Strip" onKeyDown={radioKeys}>
+            {(Object.keys(STRIP_MODES) as Settings["stripMode"][]).map((m) => (
+              <button key={m} disabled={settings.islandOnly} className={"segb" + (settings.stripMode === m ? " on" : "")} role="radio" aria-checked={settings.stripMode === m} tabIndex={settings.stripMode === m ? 0 : -1} onClick={() => bridge.call("set_settings", { patch: { stripMode: m } })}>{STRIP_MODES[m][0]}</button>
+            ))}
+          </div>
+        </Row>
+        <SizeRow title="Strip height" sub="26, 30 or 36 px" value={settings.stripSize} set={(stripSize) => bridge.call("set_settings", { patch: { stripSize } })} />
+        <SizeRow title="Strip icons" sub="Icons on the strip" value={settings.iconSize} set={(iconSize) => bridge.call("set_settings", { patch: { iconSize } })} />
+        <SizeRow title="Island size" sub="The cards that open from the island" value={settings.islandSize} set={(islandSize) => bridge.call("set_settings", { patch: { islandSize } })} />
+        <Row title="Island opens" sub={settings.islandClickOpen ? "Only when you click it" : "A peek on hover, the card on click"}>
+          <div className="seg glass segSmall" role="radiogroup" aria-label="Island opens" onKeyDown={radioKeys}>
+            {[false, true].map((click) => <button key={String(click)} className={"segb" + (settings.islandClickOpen === click ? " on" : "")} role="radio" aria-checked={settings.islandClickOpen === click} tabIndex={settings.islandClickOpen === click ? 0 : -1} onClick={() => bridge.call("set_settings", { patch: { islandClickOpen: click } })}>{click ? "On click" : "On hover"}</button>)}
+          </div>
+        </Row>
+        {!settings.islandClickOpen && (
+          <Row title="Hover delay" sub="How long the pointer rests before the island reacts">
+            <div className="seg glass segSmall" role="radiogroup" aria-label="Hover delay" onKeyDown={radioKeys}>
+              {[0, 120, 300, 600].map((ms) => <button key={ms} className={"segb" + (settings.islandHoverMs === ms ? " on" : "")} role="radio" aria-checked={settings.islandHoverMs === ms} tabIndex={settings.islandHoverMs === ms ? 0 : -1} onClick={() => bridge.call("set_settings", { patch: { islandHoverMs: ms } })}>{ms} ms</button>)}
+            </div>
+          </Row>
+        )}
+        <Row title="Busy processor notice" sub={settings.cpuAlertPercent ? `When CPU stays above ${settings.cpuAlertPercent}% for a minute` : "Never shown"}>
+          <div className="seg glass segSmall" role="radiogroup" aria-label="Busy processor notice" onKeyDown={radioKeys}>
+            {[0, 50, 70, 80, 90, 95].map((v) => <button key={v} className={"segb" + (settings.cpuAlertPercent === v ? " on" : "")} role="radio" aria-checked={settings.cpuAlertPercent === v} tabIndex={settings.cpuAlertPercent === v ? 0 : -1} onClick={() => bridge.call("set_settings", { patch: { cpuAlertPercent: v } })}>{v ? v + "%" : "Off"}</button>)}
+          </div>
+        </Row>
         <Row title="Hide island for now" sub="For 1 hour or until you press it again. Approvals still come through"><Kbd keys={settings.shortcuts.hide_island} /></Row>
         <Row title="Color app icons" sub="Show the real color icon on hover">
           <Switch on={settings.colorIcons} label="Color app icons" onChange={(v) => bridge.call("set_settings", { patch: { colorIcons: v } })} />
+        </Row>
+        <Row title="Calm animations" sub="The island opens without bouncing">
+          <Switch on={settings.calmMotion} label="Calm animations" onChange={(v) => bridge.call("set_settings", { patch: { calmMotion: v } })} />
         </Row>
         <Row title="Strip on other displays" sub="Start, Search, windows and clock">
           <Switch on={settings.secondaryStrips} label="Strip on other displays" onChange={(v) => bridge.call("set_settings", { patch: { secondaryStrips: v } })} />
         </Row>
       </div>
+      {!settings.islandOnly && <HideStripIn list={settings.stripHideApps} />}
       <div className="list glass" style={NO_INDENT}>
         <Row title="Windows taskbar" sub={`${mode === "off" ? "Windows taskbar is on" : mode === "auto" ? "Auto-hiding" : "Hidden"}. Emergency shortcut: ${settings.shortcuts.emergency}`}>
           {mode === "off"
@@ -109,7 +198,7 @@ function Appearance({ settings }: { settings: Settings }) {
           <Row title="Alert endpoint for scripts" sub={`Simple alert HTTP on 127.0.0.1. The key is in the ${BRAND.productName} folder`}>
             <Switch on={settings.alertsApi} label="Alert endpoint for scripts" onChange={(v) => bridge.call("set_settings", { patch: { alertsApi: v } })} />
           </Row>
-          <MirrorSetting />
+          <MirrorSetting muted={settings.mutedApps} />
           <Row title="Download complete alert" sub="Watches the Downloads folder. Reads only name and size, never contents">
             <Switch on={settings.watchDownloads} label="Download complete alert" onChange={(v) => bridge.call("set_settings", { patch: { watchDownloads: v } })} />
           </Row>

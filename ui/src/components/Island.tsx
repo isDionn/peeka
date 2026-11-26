@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Clipboard, FileText, LayoutGrid, Lock, Search, Settings as SettingsIcon, ShieldCheck, Volume2, VolumeX, X } from "lucide-react";
-import { bridge, UNSUPPORTED_EVENT, type Alert, type Attached, type ApprovalItem, type AssistantCounts, type BluetoothEvent, type CcEdit, type ClipPlain, type CpuHigh, type DownloadDone, type Media, type MusicStopped, type ProtrusionItem, type Status, type TimerState, type VolumeOsd } from "../bridge";
+import { bridge, UNSUPPORTED_EVENT, type Alert, type Attached, type ApprovalItem, type AssistantCounts, type BluetoothEvent, type CcEdit, type ClipPlain, type CpuHigh, type DownloadDone, type Media, type MusicStopped, type ProtrusionItem, type Status, type TimerState, type VolumeOsd, type LockKey } from "../bridge";
 import { timerLeft, useAlerts, useBluetooth, useComposer, useConsent, useHitRects, useInput, useLock, useMainAssistant, useMedia, useMirror, useNow, usePlugins, useMeetingReminder, useSecond, useStuckApproval, useSettings, useShelf, useShelfDrag, useStatus, useSurfaces, useSysmon, useTimer } from "../hooks";
 import { pickProtrusion } from "../lib/alerts";
 import { cap99, flat, pluginName } from "../lib/plugin";
@@ -19,6 +19,7 @@ import { trackTitle } from "../lib/media";
 import { focusables, useFocusTrap } from "../lib/useFocusTrap";
 import { isTextEntry } from "../lib/justPressed";
 import { createShape, shoulderOf, type Shape } from "../motion/shape";
+import { createGestures, type GestureActions } from "../lib/gestures";
 import { mountShoulders, type ShoulderLayers } from "../motion/shoulder";
 import { GlowField } from "./Glow";
 import { AWAY_IDLE_MS, awayLabel, createAway, SUMMARY_MS, type AwayCounts } from "../lib/away";
@@ -103,6 +104,7 @@ type Kind = "rest" | "hov" | "edit" | "music" | "alert" | "osd" | "approval" | "
 interface Spec { key: string; mode: "peek" | "bump" | "card"; kw?: number; label: string; node: ReactNode }
 
 const OSD_MS = 1800;
+const lockText = (l: LockKey) => `${l.key === "caps" ? "Caps Lock" : "Num Lock"} ${l.on ? "on" : "off"}`;
 // clicking the mascot: the slap shows first, the ask box/Modules opens ~180 ms later (squash peak + spring back)
 const SLAP_OPEN_MS = 180;
 const DONE_MS = 3200; // task done strip (mockup bit)
@@ -222,7 +224,7 @@ const centerOf = (kind: Kind, o: CenterOpts): ReactNode => {
     );
     case "music-card": return <span className="ms">{main && <Lead plugin={{ id: main.id, name: main.name, main: true }} mascot="music" />}<Bars still={o.quiet} /><span className="l2">{media?.playing ? "Playing" : "Paused"}</span></span>;
     case "alert": return alert && <AlertCenter alert={alert} main={main} />;
-    case "osd": return <span className="ms">{osd?.muted ? <VolumeX /> : <Volume2 />}{osd?.muted ? <span className="b6">Muted</span> : <><span className="b6">Volume</span>{osd?.device && <span className="l3">{osd.device}</span>}</>}</span>;
+    case "osd": return osd?.lock ? <span className="ms"><span className="b6">{lockText(osd.lock)}</span></span> : <span className="ms">{osd?.muted ? <VolumeX /> : <Volume2 />}{osd?.muted ? <span className="b6">Muted</span> : <><span className="b6">Volume</span>{osd?.device && <span className="l3">{osd.device}</span>}</>}</span>;
     case "welcome": return <span className="ms"><span className="b6">{BRAND.productName}</span></span>;
     default: return rest;
   }
@@ -246,7 +248,25 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const main = useMainAssistant();
   const plugins = usePlugins();
   const [status] = useStatus();
+  // mouse gestures on the island (lib/gestures.ts); the volume is remembered between notches until Windows reports it back
+  const gestureActs = useRef<GestureActions>(null!);
+  const sentVol = useRef({ v: 0, at: 0 });
+  const [gest] = useState(() => createGestures(() => gestureActs.current));
+  const mediaCtl = (action: "play_pause" | "next" | "previous") => { if (media) bridge.call("media_control", { action }).catch(() => undefined); };
+  gestureActs.current = {
+    playPause: () => mediaCtl("play_pause"),
+    track: mediaCtl,
+    volume: (steps) => {
+      const now = Date.now(), from = now - sentVol.current.at < 600 ? sentVol.current.v : status?.volume;
+      if (from == null) return;
+      const value = Math.max(0, Math.min(100, from + 4 * steps));
+      sentVol.current = { v: value, at: now };
+      setOsd({ percent: value, muted: value === 0 }); // Rust shows its indicator for the volume keys only
+      bridge.call("set_volume", { value }).catch(() => undefined);
+    },
+  };
   const settings = useSettings();
+  const clickOpen = !!settings?.islandClickOpen; // hovering opens nothing; a click does
   const timer = useTimer();
   const shelf = useShelf();
   const input = useInput();
@@ -284,6 +304,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const [bt, dismissBt] = useBluetooth(pin || hold, 3000, init?.bt ?? null); // auto-close pauses while the pointer is over it (O2)
   const shelfDrag = useShelfDrag() || !!init?.shelfDrag;
   const [fullscreen, setFullscreen] = useState(false);
+  const [stripAway, setStripAway] = useState(false);
   const hidden = useIslandHidden(); // Ctrl+Shift+A / right-click: the island hides for 1 hour or until pressed again (Rust manages it); approvals and security still open peeks
   const [offline, setOffline] = useState(!!init?.offline);
   const [done, setDone] = useState<{ title: string; took: string } | null>(init?.done ?? null);
@@ -318,7 +339,8 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   useEffect(() => { if (!batt) return; const powered = batt.charging || batt.plugged, t = tiers.feed(batt.percent, powered); if (powered) setBattTier(null); else if (t) setBattTier(t); }, [batt, tiers]);
   useEffect(() => { if (!battTier || pin || hold) return; const t = setTimeout(() => setBattTier(null), 15_000); return () => clearTimeout(t); }, [battTier, pin, hold]);
   // notification burst (33): 6 new notifications in 5 s become one peek. Usage limit reached (15): Claude Code `stop_failure`+`rate_limit`, 30 s.
-  const mir = useMirror();
+  const allMir = useMirror();
+  const mir = useMemo(() => ({ ...allMir, items: allMir.items.filter((n) => !n.muted) }), [allMir]); // silenced apps raise nothing here
   const burstFeed = useRef(createBurst()).current;
   const [burst, setBurst] = useState<Burst | null>(init?.burst ?? null);
   useEffect(() => { if (!mir.ready) return; const b = burstFeed.feed(mir.items, Date.now()); if (b && !mir.quiet) setBurst(b); }, [mir, burstFeed]);
@@ -416,7 +438,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const planK: Kind | null = pk === "approval" ? "approval" : pk === "alert" ? "alert" : pk === "timerEnd" && timerDone ? "timerdone" : pk === "timer" || pk === "timerEnd" ? "timer" : pk === "net" ? "net" : pk === "battery" || pk === "batteryCrit" ? "lowbat" : pk === "burst" ? "burst" : pk === "rateLimit" ? "quota" : pk === "musicStopped" ? "musicstop" : pk === "download" ? "download" : pk === "update" ? "update" : pk === "edit" ? "edit" : pk === "cpu" ? "cpu" : pk === "summary" ? "away" : pk === "done" ? "jobdone"
     : pk === "music" ? (pinned === "music" || (musicAuto && !calm) || (hold && !mkHover) ? "music" : null) /* owner: music controls only under the pointer or keyboard focus, never on their own over windows */ : pk === "live" || pk === "meeting" || pk === "other" ? "plugin" : null;
   const transient: Kind | null = osd ? "osd" : diag ? "diag" : pk === "clip" ? "shot" : shelfDrag ? "shelfdrag" : bt && !calm ? "bt" : charge && !calm ? "charge" : null;
-  const base: Kind = viewK ?? (pk === "approval" ? "approval" : transient ?? planK ?? (hover && !mkHover ? "hov" : "rest"));
+  const base: Kind = viewK ?? (pk === "approval" ? "approval" : transient ?? planK ?? (hover && !mkHover && !clickOpen ? "hov" : "rest"));
   const pinnedLive = pinned !== null && acts.some((a) => a.kind === pinned);
   useEffect(() => { if (pinned !== null && !pinnedLive) setPinned(null); }, [pinned, pinnedLive]); // the brought-forward activity ended: the order returns on its own
   // while Search / Settings is open on the strip page, a short label in the center (say it once); if something else is in the peek, it stays
@@ -425,7 +447,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   // the card, leaving closes it again. Approvals, alerts and plugin peeks (Rust's attention budget already gates them) still peek as usual.
   const fsHandle = fullscreen && user === null && !hold && kind !== "approval" && kind !== "alert" && kind !== "plugin";
   const byHandle = useRef(false);
-  const openByHandle = () => { clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => { byHandle.current = true; setHover(true); setUser("modules"); }, 120); };
+  const openByHandle = () => { if (clickOpen) return; clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => { byHandle.current = true; setHover(true); setUser("modules"); }, hoverMs); };
   useEffect(() => { if (!hold && byHandle.current) { byHandle.current = false; setUser((u) => (u === "modules" ? null : u)); } }, [hold]);
   const hitHang = useHitRects("island", monitor, kind === "panel" ? "panel:" + panelLabel : kind);
   const plainPanel = panelLabel === "status" || panelLabel === "start"; // while Status / Start is open the counts live in the panel (say it once); the ghost stays
@@ -470,13 +492,16 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const ccFeed = useRef<ReturnType<typeof createCcMood> | null>(null);
   useEffect(() => { const f = createCcMood(setCcMood); ccFeed.current = f; return () => { f.dispose(); ccFeed.current = null; }; }, []);
   const hoverTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const hoverIntent = (on: boolean) => { if (hidden) on = false; clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => setHover(on), on ? 120 : 200); };
+  const hoverMs = settings?.islandHoverMs ?? 120;
+  const hoverIntent = (on: boolean) => { if (hidden) on = false; clearTimeout(hoverTimer.current); hoverTimer.current = setTimeout(() => setHover(on), on ? hoverMs : 200); };
   useEffect(() => () => clearTimeout(hoverTimer.current), []);
 
   useEffect(() => {
     const offs = [
       bridge.on("volume_osd", setOsd),
+      bridge.on("lock_key", (lock) => setOsd({ percent: 0, muted: false, lock })),
       bridge.on("notch://fullscreen", setFullscreen),
+      bridge.on("strip_away", setStripAway),
       bridge.on("music_stopped", setStopped),
       bridge.on("download_done", setDl),
       bridge.on("update_available", setUpd),
@@ -731,7 +756,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
       case "hov": return { key: "hov", mode: "peek", label: "Open card", node: <button className="peek" tabIndex={-1} aria-label="Open card" onClick={() => setUser("modules")}><i /></button> };
       case "music": return media && { key: "music", mode: "bump", label: "Music", node: <MusicBump media={media} pos={pos} /> };
       case "alert": return alert && { key: "alert:" + alert.id, mode: "bump", label: alert.title, node: <AlertBumpFid alert={alert} onLater={() => setSeen((s) => new Set(s).add(alert.id))} onDetail={() => setUser("modules")} /> };
-      case "osd": return osd && { key: "osd", mode: "bump", label: "Volume", node: <OsdBump osd={osd} /> };
+      case "osd": return osd && !osd.lock ? { key: "osd", mode: "bump", label: "Volume", node: <OsdBump osd={osd} /> } : null;
       case "shot": return shotNow && { key: "shot:" + shotNow.id, mode: "bump", label: shotNow.screenshot ? "Screenshot" : STRIP_TXT[stripKind(shotNow) ?? "image"], node: <ShotBump item={shotNow} main={main} big={hover} /> };
       case "lowbat": return batt && { key: "lowbat", mode: "bump", label: "Battery low", node: <LowBatteryBump b={batt} /> };
       case "burst": return burst && { key: "burst", mode: "bump", label: priv ? "New notifications" : `${burst.n} new notifications`, node: <BurstBump onOpen={openBurst} /> };
@@ -825,7 +850,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const mw = Math.max(cSize.w, holdW);
   const mode = spec?.mode ?? "none";
   // no strip above (fullscreen app, Island only) and a card open: no empty band over it, the card hangs from the screen's top edge
-  const noBand = (fullscreen || !!settings?.islandOnly) && !fsHandle && mode === "card";
+  const noBand = (fullscreen || stripAway || !!settings?.islandOnly) && !fsHandle && mode === "card";
   const tw = mode === "none" ? mw : mode === "peek" ? mw + 40 : mode === "card" ? spec!.kw! : Math.max(mw + 24, sSize.w);
   const th = mode === "none" ? 0 : mode === "peek" ? 14 : sSize.h;
   const bumpHover = hover && mode === "bump";
@@ -845,11 +870,14 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const islandEl = useRef<HTMLDivElement>(null), cutEl = useRef<HTMLDivElement>(null), layersEl = useRef<HTMLDivElement>(null), toneEl = useRef<HTMLDivElement>(null);
   const engine = useRef<{ shape: Shape; sh: ShoulderLayers } | null>(null);
   const [slices, setSlices] = useState<HTMLElement[]>([]);
+  const calmMotion = useRef(false);
+  calmMotion.current = !!settings?.calmMotion;
   useLayoutEffect(() => {
     const sh = mountShoulders(layersEl.current!);
     const body = cutEl.current!;
     const shape = createShape(islandEl.current!, body, {
       tone: toneEl.current,
+      calm: () => calmMotion.current,
       layers: [sh.layer, (s) => {
         const line = body.querySelector<HTMLElement>(".islandLine");
         if (line) line.style.transform = `translateY(${s.h - s.bh}px)`; // the line rides the shape's bottom edge, not the box's
@@ -935,7 +963,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   // a shown peek is announced to screen readers (approval: immediately, others: in turn) and the island button's name carries the peek (F-01, F-28)
   const bump = mode === "bump" && !!spec;
   useEffect(() => { if (!stage.current?.contains(document.activeElement)) setKbIn(false); }, [kind, spec?.key]); // blur may not fire when the focused element unmounts
-  const say = !bump ? "" : kind === "approval" && approvalTop ? `${pluginName(approvalTop.plugin)} is asking for approval: ${flat(approvalTop.title, 120)}`
+  const say = kind === "osd" && osd?.lock ? lockText(osd.lock) : !bump ? "" : kind === "approval" && approvalTop ? `${pluginName(approvalTop.plugin)} is asking for approval: ${flat(approvalTop.title, 120)}`
     : kind === "alert" && alert ? [alert.title, alert.subtitle].filter(Boolean).join(", ") : kind === "music" && media ? (priv ? LOCK_MUSIC : `Playing: ${trackTitle(media)}`) : spec!.label;
   // side bubble: activities after the main strip. None while a card is open, presenting/busy, or the island is hidden. While locked, only a generic icon.
   const bubbleCtx = { away: summary ? awayText : null, net: netNote, media, timer, alert, prot, done, locked: priv, battery: batt, burst, stopped, dl, update: upd, cpu: cpuHigh, edit };
@@ -949,8 +977,8 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
       <div className="srOnly" role="alert" aria-live="assertive" aria-atomic="true">{kind === "approval" ? say : ""}</div>
       {fsHandle
         ? <button className="fsHandle" data-hit aria-label="Open island" onPointerEnter={openByHandle} onPointerLeave={() => hoverIntent(false)} onClick={() => { byHandle.current = true; setUser("modules"); }} />
-        : (fullscreen || settings?.islandOnly) && !noBand && <div className="fsBand" data-hit style={{ width: Math.max(mw + 24, 2 * lineGap + 28, settings?.islandOnly ? ISLAND_ONLY_W : 0) }} onPointerEnter={() => hoverIntent(true)} onClick={() => afterPick(onCenter)}><div className="glowHost"><GlowField monitor={ISLAND_TINT} /></div></div>}{/* no strip behind the island (fullscreen app, or Island only): its own strip-coloured band under the centre */}
-      <button ref={center} className="islandCenter" data-hit aria-expanded={mode === "card" ? true : bump ? undefined : false} aria-label={ariaOverride ?? (bump ? `${say}. Open Modules` : `${parts.join(", ")}${mode === "card" ? "" : ". Open card"}`)}
+        : (fullscreen || stripAway || settings?.islandOnly) && !noBand && <div className="fsBand" data-hit style={{ width: Math.max(mw + 24, 2 * lineGap + 28, settings?.islandOnly ? ISLAND_ONLY_W : 0) }} onPointerEnter={() => hoverIntent(true)} onClick={() => afterPick(onCenter)}><div className="glowHost"><GlowField monitor={ISLAND_TINT} /></div></div>}{/* no strip behind the island (fullscreen app, or Island only): its own strip-coloured band under the centre */}
+      <button ref={center} {...gest} className="islandCenter" data-hit aria-expanded={mode === "card" ? true : bump ? undefined : false} aria-label={ariaOverride ?? (bump ? `${say}. Open Modules` : `${parts.join(", ")}${mode === "card" ? "" : ". Open card"}`)}
         style={{ width: mw + 24, transform: "translateX(-50%)" }} data-hv={kind === "hov" || bumpHover ? "" : undefined}
         title={bumpHover ? "Open Modules" : undefined} onClick={(e) => { if (!(e.target as Element).closest?.(".mascot")) return afterPick(onCenter); const act = moodShown === "error" && restShown ? () => setUser("error") : card?.takesAsk ? () => openAsk("ext") : owner.current ? () => openAsk("composer") : onCenter; setTimeout(() => afterPick(act), SLAP_OPEN_MS); }}
         onPointerEnter={() => hoverIntent(true)} onPointerLeave={() => { hoverIntent(false); setMkHover(false); }}
@@ -969,7 +997,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
         // at rest the hover peek's footprint (same size as its "hov" spec: mw + 40 by 14) is already in the window region, as paint only: a pointer near the
         // ghost or clock grows nothing, so the peek is never drawn half (RC1 owner's PC: a grey band beside the ghost, the rest of the peek missing)
         : restShown ? <div className="islandHit islandShadow" data-paint style={{ width: mw + 40 + 2 * SHADOW_SIDE, height: 14 + SHADOW_BOTTOM }} /> : null}
-      <div id="island" ref={islandEl} className="dangling shaped" data-hover={hover ? "" : undefined}
+      <div id="island" ref={islandEl} {...(mode === "card" ? null : gest) /* a card scrolls and drags on its own */} className="dangling shaped" data-hover={hover ? "" : undefined}
         onClick={kind === "hov" ? () => setUser("modules") : undefined /* the whole hover peek opens the card, not only its 44 px handle (RC4 owner: "can't be clicked") */} onPointerEnter={() => hoverIntent(true)} onPointerLeave={() => hoverIntent(false)}>
         <div className="nm-layers" ref={layersEl} />
         <div className="cut" ref={cutEl}>

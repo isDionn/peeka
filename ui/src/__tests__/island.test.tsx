@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBridge } from "../bridge.fake";
 import { Island } from "../components/Island";
@@ -183,5 +183,46 @@ describe("island: typing focus for card text fields", () => {
     fireEvent.keyDown(document, { key: "Escape" }); // closes the card with the field focused
     await settle(); await settle();
     expect(typing()).toEqual([true, false, true, false]);
+  });
+});
+
+describe("now playing: source app badge", () => {
+  it("draws the player's icon on the cover, only when Rust sends one", async () => {
+    fakeBridge.reset();
+    render(<Island monitor="m1" init={{ view: "music-card" }} />);
+    await settle();
+    const badge = () => document.querySelector(".coverApp");
+    expect(badge()).toBeNull();
+    act(() => fakeBridge.setMedia({ title: "Song", artist: "A", album: "B", app: "Spotify", art: null, appIcon: "data:image/png;base64,AAAA", playing: true, positionMs: 0, positionAt: Date.now(), durationMs: 200000, canNext: true, canPrevious: true, canSeek: true }));
+    await settle();
+    expect(badge()!.getAttribute("aria-label")).toBe("Playing in Spotify");
+    cleanup();
+    fakeBridge.reset();
+  });
+});
+
+describe("island open mode", () => {
+  const hoverCenter = async () => {
+    render(<Island monitor="m1" init={{ view: null }} />);
+    await settle();
+    act(() => fakeBridge.setMedia(null)); // a music bump would brighten the center too
+    await settle();
+    const center = document.querySelector("button.islandCenter") as HTMLElement;
+    fireEvent.pointerEnter(center);
+    await act(async () => { await new Promise((r) => setTimeout(r, 250)); });
+    return center;
+  };
+
+  it("on hover peeks after the delay; on click does not, and a click still opens", async () => {
+    fakeBridge.reset();
+    expect((await hoverCenter()).dataset.hv).toBe("");
+    cleanup();
+    await fakeBridge.call("set_settings", { patch: { islandClickOpen: true } });
+    const center = await hoverCenter();
+    expect(center.dataset.hv).toBeUndefined();
+    fireEvent.click(center);
+    await settle();
+    expect(document.querySelector("#island")!.textContent).not.toBe("");
+    fakeBridge.reset();
   });
 });

@@ -28,9 +28,14 @@ export interface ShapeOptions {
   layers?: ShapeLayer[];
   /** card-colour layer inside the body: fades in as the shape grows (at peek height the body is strip-coloured) */
   tone?: HTMLElement | null;
+  /** true = growing uses the no-overshoot spring too; read on every `to`, so a setting applies at once */
+  calm?: () => boolean;
   /** the host box changed, or the motion started / stopped: a few times per animation, never per frame */
   onBox?: (bw: number, bh: number, moving: boolean) => void;
 }
+
+/** Calm setting: the opening spring's speed without its overshoot. */
+const CALM_OPEN = { response: SPRINGS.open.response, damping: 1 };
 
 export const notchRadius = (h: number) => Math.min(h * 0.6, 34, 15 + Math.max(0, h - 40) * 0.3);
 /** Shoulder fillet follows the corner: at most 60 % of it and never over 12 px (polish audit #3; the island line gap uses the same rule). */
@@ -106,7 +111,7 @@ export function createShape(host: HTMLElement, body: HTMLElement, o: ShapeOption
       const closed = hs.x < 0.4 && hs.t < 0.4;
       if (closed && h < 0.4) { this.snap(w, h); return; } // resting: the width follows without motion
       const grow = h > hs.x + 0.5 || (Math.abs(h - hs.x) <= 0.5 && w > ws.x);
-      const p = grow ? SPRINGS.open : SPRINGS.close;
+      const p = !grow ? SPRINGS.close : o.calm?.() ? CALM_OPEN : SPRINGS.open;
       ws.retarget(w, p);
       hs.retarget(h, p);
       const changed = setBox(Math.max(closed ? 0 : bw, w, ws.x), Math.max(closed ? 0 : bh, h, hs.x));

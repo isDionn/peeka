@@ -104,8 +104,13 @@ fn on_poll(app: &AppHandle, arrived: Vec<RawToast>, gone: Vec<u32>) {
 }
 
 pub fn view(app: &AppHandle) -> MirrorView {
-    let quiet = app.try_state::<Notch>().is_some_and(|n| n.settings.lock().dnd);
-    get(app).map_or(MirrorView { items: vec![], quiet }, |m| m.store.lock().view(quiet))
+    let (quiet, muted) = app.try_state::<Notch>().map_or_else(Default::default, |n| {
+        let s = n.settings.lock();
+        (s.dnd, s.muted_apps.clone())
+    });
+    let mut view = get(app).map_or(MirrorView { items: vec![], quiet }, |m| m.store.lock().view(quiet));
+    mirror::mute(&mut view.items, &muted);
+    view
 }
 
 pub fn emit(app: &AppHandle) {

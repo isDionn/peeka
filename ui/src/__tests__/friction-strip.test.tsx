@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBridge } from "../bridge.fake";
 import { panelMaxH } from "../components/common";
 import { SearchPanel } from "../components/SearchPanel";
+import { WindowPreview } from "../components/WindowPreview";
+import type { StripItem } from "../lib/mergePins";
 import { Shell } from "../components/Shell";
 import { onX, type XMsg } from "../lib/xwin";
 import { announceNotif } from "../lib/lineChan";
@@ -22,7 +24,49 @@ const panel = (k: string) => document.querySelector(`[data-panel=${k}]`)!;
 // Notifications has no strip button (the clock opens Windows's calendar): the island asks for it
 const trigger = (k: string) => k === "notif" ? act(() => announceNotif()) : fireEvent.click(document.querySelector(`[data-panel-trigger="${k}"]`)!);
 
+describe("search modes", () => {
+  it("Tab cycles the mode and filters the rows; Shift+Tab goes back", async () => {
+    render(<SearchPanel onClose={() => undefined} />);
+    await settle();
+    const input = screen.getByLabelText("Search");
+    fireEvent.change(input, { target: { value: "s" } });
+    await settle();
+    const groups = () => screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
+    expect(groups().length).toBeGreaterThan(1);
+    fireEvent.keyDown(input, { key: "Tab" });
+    expect(groups()).toEqual(["Apps"]);
+    expect(screen.getByRole("status").textContent).toBe("Apps");
+    fireEvent.keyDown(input, { key: "Tab", shiftKey: true });
+    expect(groups().length).toBeGreaterThan(1);
+  });
+});
+
+describe("window preview controls", () => {
+  it("minimize, maximize and middle-click close act on that window", async () => {
+    const w = { appId: "exe:x", name: "X", icon: "", hwnd: 7, title: "Doc", active: false, monitor: "m1" };
+    const item = { appId: "exe:x", name: "X", icon: "", windows: [w] } as unknown as StripItem;
+    const call = vi.spyOn(fakeBridge, "call");
+    render(<WindowPreview item={item} x={100} onEnter={() => undefined} onLeave={() => undefined} onPick={() => undefined} />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Minimize Doc" }));
+    fireEvent.click(screen.getByRole("button", { name: "Maximize Doc" }));
+    fireEvent(screen.getByRole("button", { name: "Doc" }), new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+    expect(logged("size_window").map((l) => l.args)).toEqual([{ hwnd: 7, maximize: false }, { hwnd: 7, maximize: true }]);
+    expect(call).toHaveBeenCalledWith("close_window", { hwnd: 7 });
+    call.mockRestore();
+  });
+});
+
 describe("strip pins", () => {
+  it("keyboard language: shown only when Rust reports one, a click asks for the next layout", async () => {
+    render(<Shell monitor="m1" />);
+    await settle();
+    expect(screen.queryByRole("button", { name: /Keyboard language/ })).toBeNull();
+    act(() => fakeBridge.setKeyboard("TR"));
+    fireEvent.click(screen.getByRole("button", { name: "Keyboard language TR, switch" }));
+    expect(logged("next_keyboard_layout")).toHaveLength(1);
+  });
+
   it("logos only (owner, after RC1): no visible names; the name stays in aria-label, no native title tooltip", async () => {
     render(<Shell monitor="m1" />);
     await settle();

@@ -226,6 +226,40 @@ impl WinTap {
     }
 }
 
+/// Whether pressing `vk` can change Caps / Num Lock: the two keys themselves, and Shift (Windows's "press Shift to
+/// turn off Caps Lock").
+pub fn may_toggle_lock(vk: u32) -> bool {
+    matches!(vk, 0x14 | 0x90 | 0x10 | 0xA0 | 0xA1)
+}
+
+/// Caps / Num Lock as last read from Windows.
+#[derive(Default)]
+pub struct LockKeys {
+    pub caps: bool,
+    pub num: bool,
+}
+
+impl LockKeys {
+    /// Takes a fresh reading; returns (is Caps Lock, now on) for each one that really changed.
+    pub fn read(&mut self, caps: bool, num: bool) -> Vec<(bool, bool)> {
+        let changed = [(true, self.caps, caps), (false, self.num, num)];
+        (self.caps, self.num) = (caps, num);
+        changed.into_iter().filter(|(_, was, now)| was != now).map(|(is_caps, _, now)| (is_caps, now)).collect()
+    }
+}
+
+#[cfg(test)]
+mod lock_key_tests {
+    #[test]
+    fn only_a_real_change_is_reported() {
+        let mut k = super::LockKeys::default();
+        assert_eq!(k.read(true, false), [(true, true)]);
+        assert_eq!(k.read(true, false), []);
+        assert_eq!(k.read(false, true), [(true, false), (false, true)]);
+        assert!(super::may_toggle_lock(0xA1) && !super::may_toggle_lock(0x41));
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

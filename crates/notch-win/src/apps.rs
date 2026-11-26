@@ -297,6 +297,23 @@ pub fn minimise(hwnd: isize) -> bool {
     unsafe { ShowWindowAsync(sys::hwnd(hwnd), SW_MINIMIZE) }.as_bool()
 }
 
+/// The preview's maximize button: maximizes, or restores a window that already is.
+#[cfg(windows)]
+pub fn toggle_maximize(hwnd: isize) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{IsIconic, IsZoomed, ShowWindowAsync, SW_MAXIMIZE, SW_RESTORE};
+    let h = sys::hwnd(hwnd);
+    // SAFETY: a handle Notch listed; a stale one just fails.
+    unsafe {
+        let restore = IsZoomed(h).as_bool() && !IsIconic(h).as_bool();
+        ShowWindowAsync(h, if restore { SW_RESTORE } else { SW_MAXIMIZE }).as_bool()
+    }
+}
+
+#[cfg(not(windows))]
+pub fn toggle_maximize(_hwnd: isize) -> bool {
+    false
+}
+
 /// The foreground window covers its whole monitor (borderless fullscreen video / game).
 #[cfg(windows)]
 pub fn foreground_covers() -> bool {
@@ -325,6 +342,48 @@ pub fn foreground_cover_monitor() -> Option<usize> {
         maximized,
     };
     notch_core::screens::covering_monitor(&w, &crate::monitors::list())
+}
+
+/// The monitor the front window's centre is on.
+#[cfg(windows)]
+pub fn foreground_monitor(monitors: &[notch_core::model::Monitor]) -> Option<usize> {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    // SAFETY: no arguments; a null result gives no rect.
+    monitor_of(&sys::rect(unsafe { GetForegroundWindow() })?, monitors)
+}
+
+#[cfg(not(windows))]
+pub fn foreground_monitor(_monitors: &[notch_core::model::Monitor]) -> Option<usize> {
+    None
+}
+
+/// The front window lies over this strip bar (`screens::overlaps_bar`).
+#[cfg(windows)]
+pub fn foreground_overlaps(bar: notch_core::model::Rect) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, IsIconic, IsWindowVisible};
+    // SAFETY: no arguments; a null result is checked.
+    let h = unsafe { GetForegroundWindow() };
+    if h.is_invalid() {
+        return false;
+    }
+    let class = sys::class(h);
+    // SAFETY: plain queries on the foreground handle; a stale one answers false.
+    let visible = unsafe { IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() };
+    let Some(rect) = sys::rect(h) else { return false };
+    let w = notch_core::screens::FgWindow {
+        rect,
+        class: &class,
+        ours: sys::pid(h) == std::process::id(),
+        visible,
+        cloaked: sys::cloaked(h),
+        maximized: false,
+    };
+    notch_core::screens::overlaps_bar(&w, bar)
+}
+
+#[cfg(not(windows))]
+pub fn foreground_overlaps(_bar: notch_core::model::Rect) -> bool {
+    false
 }
 
 /// Start's "Run as administrator": the `runas` verb, so Windows shows its own UAC prompt. `target` is an exe or `.lnk`

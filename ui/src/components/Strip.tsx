@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Battery, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, ChevronDown, Moon, Search, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
+import { Battery, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Bell, ChevronDown, Moon, Search, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
 import { bridge, type MonitorInfo, type PinnedApp, type Status, type WindowInfo } from "../bridge";
 import { clockParts } from "../lib/clock";
 import { dragLayout, fitStrip, mergePins, reorder, type StripItem } from "../lib/mergePins";
-import { useNow, usePrivacy, useSurfaces } from "../hooks";
+import { useAlerts, useKeyboardLang, useMirror, useNow, usePrivacy, useSurfaces } from "../hooks";
 import { StripLine, Waves } from "./Fidelity";
 import { onX, sendX, stripSides, tabLeaves, focusViaKeys } from "../lib/xwin";
 import { installKbModality } from "../lib/kbModality";
@@ -191,6 +191,8 @@ const ISLAND_HALF = 224;
 export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMenu, onReorder, center, tall = true, onHang }: StripProps) {
   const now = useNow();
   const { date, time, label } = clockParts(now);
+  const lang = useKeyboardLang();
+  const notes = useUnread(openPanel === "notif");
   // no pins on secondary displays (reference frame k): windows there are tabs only
   const { pinned, tabs } = useMemo(() => mergePins(monitor.primary ? pins : [], windows), [pins, windows, monitor.primary]);
   const left = useRef<HTMLDivElement>(null);
@@ -333,6 +335,7 @@ export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMe
         {monitor.primary && (
           <>
             <ExtStripKey surfaces={surf} />
+            {lang && <button className="key b6" aria-label={`Keyboard language ${lang}, switch`} title="Switch keyboard language" onClick={() => { bridge.call("next_keyboard_layout").catch(() => undefined); }}>{lang}</button>}
             <PromotedTray monitor={monitor.id} />
             <button className={"key keyIcon" + (openPanel === "tray" ? " shown" : "")} title="Hidden icons" aria-label="Hidden icons" aria-haspopup="dialog" {...trigger("tray")}><ChevronDown /></button>
             <button className={"key statusGroup" + (openPanel === "status" ? " shown" : "")} aria-haspopup="dialog" aria-label={statusLabel(status)} title="Volume, network, battery and more" {...trigger("status")}>
@@ -342,6 +345,9 @@ export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMe
               {status?.battery && batteryIcon(status.battery)}
             </button>
           </>
+        )}
+        {monitor.primary && notes.total > 0 && (
+          <button className={"key keyIcon notifKey" + (openPanel === "notif" ? " shown" : "")} title="Notifications" aria-label={notes.unread ? "Notifications, new" : "Notifications"} aria-haspopup="dialog" {...trigger("notif")}><Bell />{notes.unread && <span className="unreadDot" />}</button>
         )}
         <button className={"key" + (openPanel === "calendar" ? " shown" : "")} title="Calendar" aria-label={`${label}, Calendar`} aria-haspopup="dialog" {...trigger("calendar")}>
           <span className="l2">{date}</span><span className="b6 num">{time}</span>
@@ -361,6 +367,22 @@ export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMe
     {pvShown && live && <WindowPreview item={live} x={pv.x} onEnter={() => clearTimeout(pvTimer.current)} onLeave={() => hover(undefined)} onPick={(w) => { setPv(null); bridge.call("activate_window", { hwnd: w.hwnd, toggle: true }); }} />}
     </>
   );
+}
+
+/** The strip's bell: how many notifications are listed, and whether one arrived since the list was last open. */
+function useUnread(open: boolean) {
+  const { alerts } = useAlerts();
+  const mirror = useMirror().items;
+  const key = [...alerts.map((a) => a.id), ...mirror.filter((n) => !n.muted).map((n) => n.id)].join("\n");
+  const seen = useRef(new Set<string>());
+  const [unread, setUnread] = useState(false);
+  useEffect(() => {
+    const ids = key ? key.split("\n") : [];
+    // an id that left the list is forgotten: the same alert coming back later is new again
+    seen.current = new Set(open ? ids : ids.filter((i) => seen.current.has(i)));
+    setUnread(ids.some((i) => !seen.current.has(i)));
+  }, [key, open]);
+  return { total: alerts.length + mirror.length, unread };
 }
 
 /** Plain name for the connection level (the status card uses it too). */

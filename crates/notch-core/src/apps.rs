@@ -307,6 +307,35 @@ impl Hit {
     }
 }
 
+/// A mistyped `q` still finds `text` (both folded): some word of it starts with something at most 1 edit away
+/// (4-7 letters) or 2 (8 and more); a swap of neighbours is one edit. Under 4 letters nothing is forgiven.
+pub fn typo(q: &str, text: &str) -> bool {
+    let q: Vec<char> = q.chars().take(40).collect();
+    let max = match q.len() {
+        0..=3 => return false,
+        4..=7 => 1,
+        _ => 2,
+    };
+    let text: Vec<char> = text.chars().take(200).collect();
+    (0..text.len()).filter(|&i| i == 0 || !text[i - 1].is_alphanumeric()).any(|start| {
+        let word = &text[start..text.len().min(start + q.len() + max)];
+        // Optimal string alignment, row by row over q; the last row's minimum is the best prefix of `word`.
+        let (mut before, mut prev): (Vec<usize>, Vec<usize>) = (vec![], (0..=word.len()).collect());
+        for i in 1..=q.len() {
+            let mut row = vec![i; word.len() + 1];
+            for j in 1..=word.len() {
+                let cost = usize::from(q[i - 1] != word[j - 1]);
+                row[j] = (prev[j - 1] + cost).min(prev[j] + 1).min(row[j - 1] + 1);
+                if i > 1 && j > 1 && q[i - 1] == word[j - 2] && q[i - 2] == word[j - 1] {
+                    row[j] = row[j].min(before[j - 2] + 1);
+                }
+            }
+            before = std::mem::replace(&mut prev, row);
+        }
+        prev.iter().min().is_some_and(|&d| d <= max)
+    })
+}
+
 /// Ctrl+K, Wave 1: apps and open windows only. An empty query gives two windows and two apps as suggestions.
 pub fn search(query: &str, apps: &[ListedApp], items: &[AppItem]) -> Vec<Hit> {
     const EACH: usize = 5;
@@ -316,12 +345,14 @@ pub fn search(query: &str, apps: &[ListedApp], items: &[AppItem]) -> Vec<Hit> {
         let w = windows.take(2).map(|(_, w)| Hit::Window(w.hwnd));
         return w.chain(apps.iter().take(2).map(|a| Hit::App(a.app_id.clone()))).collect();
     }
-    let a = apps.iter().filter(|a| fold(&a.name).contains(&q)).take(EACH).map(|a| Hit::App(a.app_id.clone()));
-    let w = windows
-        .filter(|(i, w)| fold(&w.title).contains(&q) || fold(&i.name).contains(&q))
-        .take(EACH)
-        .map(|(_, w)| Hit::Window(w.hwnd));
-    a.chain(w).collect()
+    // Exact matches first; mistyped ones only fill what is left of the five.
+    let has = |text: &str| fold(text).contains(&q);
+    let near = |text: &str| !has(text) && typo(&q, &fold(text));
+    let a = apps.iter().filter(|a| has(&a.name)).chain(apps.iter().filter(|a| near(&a.name)));
+    let a = a.take(EACH).map(|a| Hit::App(a.app_id.clone()));
+    let exact = windows.clone().filter(|(i, w)| has(&w.title) || has(&i.name));
+    let close = windows.filter(|(i, w)| !has(&w.title) && !has(&i.name) && (near(&w.title) || near(&i.name)));
+    a.chain(exact.chain(close).take(EACH).map(|(_, w)| Hit::Window(w.hwnd))).collect()
 }
 
 /// Start an app the page saw in either list: the strip's (pins + windows) or the Start panel's.
@@ -567,6 +598,10 @@ mod tests {
         assert_eq!(*ctl.log.borrow(), ["launch c:\\p\\Word.lnk", "launch c:\\b.exe"]);
         assert_eq!(launch_target("lnk:c:\\x.exe"), None, "lnk: is only ever a shortcut");
         assert_eq!(search("INKS", &apps, &items), [Hit::App(apps[0].app_id.clone())], "İ folds to i");
+        assert_eq!(search("inksacpe", &apps, &items), [Hit::App(apps[0].app_id.clone())], "swapped letters");
+        assert_eq!(search("wrod", &apps, &items), [Hit::App(apps[1].app_id.clone())]);
+        assert!(typo("stduio", "visual studio code") && typo("chorme", "google chrome"));
+        assert!(!typo("wrd", "word") && !typo("paint", "word") && !typo("zzzz", "notepad"));
         assert_eq!(search("w9", &apps, &items), [Hit::Window(9)]);
         assert_eq!(search(" ", &apps, &items).len(), 3);
         assert_eq!(Hit::parse(&Hit::Window(-5).id()), Some(Hit::Window(-5)));

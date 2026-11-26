@@ -50,7 +50,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
     const prev = seenNotices.current;
     seenNotices.current = ids;
     // new Windows notification: brief top-right card (6 s); not shown when quiet, locked, or another panel is open
-    const fresh = prev ? mirror.items.find((n) => !prev.has(n.id)) : undefined;
+    const fresh = prev ? mirror.items.find((n) => !n.muted && !prev.has(n.id)) : undefined;
     if (fresh && primary && !mirror.quiet && !lock.locked) setToast((t) => (t || panelRef.current !== null ? t : { n: fresh }));
   }, [mirror, primary, lock.locked]);
   useEffect(() => { if (panel !== null || lock.locked) setToast(null); }, [panel, lock.locked]); // locking also closes an open notification card
@@ -118,7 +118,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
     return () => { document.removeEventListener("focusin", fin); document.removeEventListener("focusout", fout); };
   }, []);
   // Start too: its box is focused on open, but an unfocused window fires no focusin, so Win + typing would go nowhere
-  const searching = panel === "search" || panel === "start" || (inText && panel !== null); // a hidden field that kept focus in a closed panel doesn't count
+  const searching = panel === "search" || panel === "start" || panel === "tray" || (inText && panel !== null); // a hidden field that kept focus in a closed panel doesn't count
   useEffect(() => {
     if (!searching) return;
     const arg = { label: `strip-${monitorId}` };

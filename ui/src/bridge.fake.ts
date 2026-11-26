@@ -1,5 +1,5 @@
 // Fake back end used outside Tauri: realistic data, in-memory state, the same event path. Used by the preview and tests.
-import type { BtDevice, WifiNetwork, ClaudeChatDone, ClaudeChatState, AgentBridge, Attached, TrayIconX, CalendarNext, Alert, AssistantCounts, BridgeState, PermissionEvent, RecentItem, AlertsView, AllCommands, AllEvents, CallArgs, CommandName, Commands, ClipChange, ClipItem, ClipPlain, ComposerEvent, ConsentAnswer, LockState, MirrorState, MirrorView, Notice, TrayIcon, ShelfItem, TimerState, PrivacyState, RecapWeek, ConsentRequest, ModuleEntry, PluginCommands, PluginInfo, SurfacesView, Media, MonitorInfo, PinnedApp, SearchResult, Settings, Status, Audio, AudioSession, SysmonTick, VolumeOsd, WindowInfo } from "./bridge";
+import type { BtDevice, WifiNetwork, ClaudeChatDone, ClaudeChatState, AgentBridge, Attached, TrayIconX, CalendarNext, Alert, AssistantCounts, BridgeState, PermissionEvent, RecentItem, AlertsView, AllCommands, AllEvents, CallArgs, CommandName, Commands, ClipChange, ClipItem, ClipPlain, ComposerEvent, ConsentAnswer, LockState, MirrorState, MirrorView, Notice, TrayIcon, ShelfItem, TimerState, PrivacyState, RecapWeek, ConsentRequest, ModuleEntry, PluginCommands, PluginInfo, SurfacesView, Media, MonitorInfo, PinnedApp, SearchResult, Settings, Status, Audio, AudioSession, SysmonTick, VolumeOsd, LockKey, WindowInfo } from "./bridge";
 import { APP_NAMES, iconOf } from "./fakeIcons";
 import { EMPTY_SURFACES, MODULES, PLUGINS } from "./plugin.fixtures";
 import { BRAND } from "./brand";
@@ -174,6 +174,11 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     settings = {
       autostart: true, taskbarHide: "full", clipHistory: true, clipMedia: true, clipPasswordMin: 60,
       secondaryStrips: true, islandOnly: false, captureVolumeKeys: true, alertsApi: false, mascotPranks: true, celebrate: true, watchDownloads: true, updateCheck: true, screenTint: true, colorIcons: false,
+      calmMotion: false,
+      stripMode: "fixed",
+      mutedApps: [],
+      trayHidden: [], stripSize: "normal", iconSize: "normal", islandSize: "normal", islandClickOpen: false, islandHoverMs: 120, cpuAlertPercent: 95,
+      stripHideApps: [],
       shortcuts: { search: "Ctrl+K", ask: "Ctrl+Space", focus_island: "Ctrl+Shift+Enter", hide_island: "Ctrl+Shift+A", emergency: "Ctrl+Alt+Shift+T" },
       shortcutExceptions: EXCEPTION_APPS.map((appId) => ({ ...ref(appId), name: APP_NAMES[appId] ?? EXCEPTION_NAMES[appId] ?? appId, keys: appId === "vscode" ? "Ctrl+K, Ctrl+Space" : "Ctrl+K" })),
     };
@@ -195,6 +200,8 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     set_pins: ({ appIds }) => { pins = [...appIds]; emit("pins_changed", null); return pinned(); },
     import_taskbar_pins: () => { pins = [...new Set([...pins, "explorer", "terminal", "discord"])]; emit("pins_changed", null); return pinned(); },
     show_desktop: () => { log.push({ cmd: "show_desktop", args: null }); },
+    size_window: (args) => { log.push({ cmd: "size_window", args }); },
+    next_keyboard_layout: () => { log.push({ cmd: "next_keyboard_layout", args: null }); },
     activate_window: ({ hwnd, toggle }) => { const off = toggle && windows.some((w) => w.hwnd === hwnd && w.active); windows.forEach((w) => (w.active = !off && w.hwnd === hwnd)); emit("windows_changed", { monitor: windows.find((w) => w.hwnd === hwnd)?.monitor ?? "m1" }); },
     close_window: ({ hwnd }) => { const m = windows.find((w) => w.hwnd === hwnd)?.monitor ?? "m1"; windows = windows.filter((w) => w.hwnd !== hwnd); emit("windows_changed", { monitor: m }); },
     new_window: ({ appId }) => { windows.push({ ...ref(appId), hwnd: nextHwnd++, title: ref(appId).name, active: false, monitor: "m1" }); emit("windows_changed", { monitor: "m1" }); },
@@ -248,6 +255,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       if (sc) { const used = Object.values({ ...settings.shortcuts, ...sc }); if (new Set(used).size !== used.length) return { ok: false, error: "This shortcut is already used for something else." }; }
       settings = { ...settings, ...patch, shortcuts: { ...settings.shortcuts, ...sc } };
       emit("settings_changed", structuredClone(settings));
+      if (patch.mutedApps) mirrorEmit();
       return { ok: true, error: null };
     },
     get_media: () => mediaNow(),
@@ -378,7 +386,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
   let scanDenied = false;
   let picked: Attached[] | null = null;
   let quiet = false;
-  const mirrorView = (): MirrorView => ({ items: structuredClone(notices), quiet });
+  const mirrorView = (): MirrorView => ({ items: notices.map((n) => ({ ...n, muted: settings.mutedApps.includes(n.app) })), quiet });
   const mirrorEmit = () => emit("notifications_changed", mirrorView());
   const mirrorSet = (p: Partial<MirrorState>) => {
     const m = { ...mirror, ...p };
@@ -611,6 +619,8 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       emit("alerts_changed", view());
     },
     volumeOsd: (v: VolumeOsd) => emit("volume_osd", v),
+    lockKey: (v: LockKey) => emit("lock_key", v),
+    stripAway: (v: boolean) => emit("strip_away", v),
     get sysmonRuns() { return sysmonRuns; },
     get sysmonOn() { return sysmonTimer !== null; },
     /** Commands the fake handles (test: same as the Rust list?). */
@@ -626,6 +636,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     setAgentUsage: (list: typeof agentUsage) => { agentUsage = structuredClone(list); },
     /** Wave 5 hooks: trigger Rust's timer, shelf and privacy events by hand; `previewDelay` mimics preview load time. */
     /** Fidelity hook: change status fields (quiet, end time) by hand. */
+    setKeyboard: (keyboard: string | null) => emit("input_tick", { lastInputAgoMs: 0, cursor: null, keyboard }),
     setStatus: (p: Partial<Status>) => { status = { ...status, ...p }; emit("status_changed", { ...status }); },
     /** The next `set_audio_output` calls fail with `refused` (IPolicyConfig refusing on a real PC). */
     setAudioRefuse: (on: boolean) => { audioRefuse = on; },

@@ -32,6 +32,9 @@ function Title({ text, q }: { text: string; q: string }) {
  * Ctrl+K panel (mockup ara0-ara2): apps, open windows, files (Windows Search index; a one-line warning when it's off), settings,
  * plugin groups and "ask the assistant" at the bottom (absent when no main assistant is connected). Arrow keys move across all groups.
  */
+/** Tab cycles these in the search box; null = everything. */
+const MODES = [[null, "All"], ["app", "Apps"], ["window", "Windows"], ["file", "Files"], ["setting", "Settings"]] as const;
+
 export function SearchPanel({ onClose, initialQuery = "", initialSel = 0 }: { onClose: () => void; initialQuery?: string; initialSel?: number }) {
   const [q, setQ] = useState(initialQuery);
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -50,14 +53,16 @@ export function SearchPanel({ onClose, initialQuery = "", initialSel = 0 }: { on
     return () => { live = false; };
   }, [q]); // eslint-disable-line react-hooks/exhaustive-deps
   const query = q.trim();
-  const groups = useMemo(() => groupResults(results, q, index === "off"), [results, q, index]);
+  const [m, setM] = useState(0);
+  const [mode, modeName] = MODES[m];
+  const groups = useMemo(() => groupResults(mode ? results.filter((r) => r.kind === mode) : results, q, index === "off" && (!mode || mode === "file")), [results, q, index, mode]);
   const ordered = useMemo(() => flatten(groups), [groups]);
-  const timer = useMemo(() => parseTimer(q), [q]); // local action: first row, never goes to the assistant (no tokens spent)
-  const answer = useMemo(() => parseSearchAnswer(q), [q]);
+  const timer = useMemo(() => (mode ? null : parseTimer(q)), [q, mode]); // local action: first row, never goes to the assistant (no tokens spent)
+  const answer = useMemo(() => (mode ? null : parseSearchAnswer(q)), [q, mode]);
   const ai = answer ? 1 : 0;
   const ti = timer ? 1 : 0;
   // assistant slots (Y3): the extension's commands come after the timer, its groups after Peeka's results; empty without one
-  const x = useExtSearch(query, !!main, onClose);
+  const x = useExtSearch(query, !!main && !mode, onClose);
   const lead = x.lead.length;
   const askIx = main ? ordered.length + ai + ti + lead + x.tailCount : -1; // "ask the assistant" is the last navigable row
   const total = ordered.length + ai + ti + lead + x.tailCount + (main ? 1 : 0);
@@ -81,6 +86,7 @@ export function SearchPanel({ onClose, initialQuery = "", initialSel = 0 }: { on
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setTouched(true); setSel((s) => Math.max(0, Math.min(total - 1, s + (e.key === "ArrowDown" ? 1 : -1)))); }
     else if (e.key === "Enter") { e.preventDefault(); if (cur >= 0) act(cur); }
+    else if (e.key === "Tab" && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); setM((v) => (v + (e.shiftKey ? MODES.length - 1 : 1)) % MODES.length); setSel(0); setTouched(false); }
   };
   useEffect(() => { list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: "nearest" }); }, [sel]);
 
@@ -94,6 +100,7 @@ export function SearchPanel({ onClose, initialQuery = "", initialSel = 0 }: { on
         <input data-autofocus value={q} onChange={(e) => { setQ(e.target.value); setTouched(false); }} onKeyDown={onKey}
           onKeyDownCapture={(e) => { if (e.key === "Escape" && q && noRows) { e.preventDefault(); e.stopPropagation(); setQ(""); } }} placeholder="Search apps, windows, files and settings" aria-label="Search" autoComplete="off"
           role="combobox" aria-controls={id} aria-expanded="true" aria-activedescendant={total && cur >= 0 ? `${id}-${cur}` : undefined} />
+        {mode && <span className="t12 l2" role="status">{modeName}</span>}
         <Kbd keys="Esc" />
       </div>
       <div className="results plat glass" id={id} role="listbox" aria-label="Results" ref={list}>
@@ -144,7 +151,7 @@ export function SearchPanel({ onClose, initialQuery = "", initialSel = 0 }: { on
         )}
       </div>
       <div className="searchFoot">
-        <span className="key-hint"><kbd>↑</kbd><kbd>↓</kbd> select</span><span className="key-hint"><kbd>↵</kbd> open</span>
+        <span className="key-hint"><kbd>↑</kbd><kbd>↓</kbd> select</span><span className="key-hint"><kbd>↵</kbd> open</span><span className="key-hint"><kbd>Tab</kbd> mode</span>
         {main && <span className="key-hint">{ask.split("+").map((k) => <kbd key={k}>{k}</kbd>)} {askLabel(main)}</span>}
       </div>
     </div>

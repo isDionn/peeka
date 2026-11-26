@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { bridge, type Alert, type ApprovalItem, type ProtrusionItem, type CalendarNext, type Media, type MonitorInfo, type PinnedApp, type Rect, type Settings, type Status, type SysmonTick, type WindowInfo } from "./bridge";
 import { liveAlerts, nextExpiry, sortAlerts } from "./lib/alerts";
 import { livePosition } from "./lib/media";
-import { meetingReminder, type ReminderItem } from "./lib/meetingReminder";
+import { getSnoozed, meetingReminder, onSnooze, type ReminderItem } from "./lib/meetingReminder";
 import { SHOW_MS, stuckApproval, stuckPeek } from "./lib/stuckApproval";
 import { collectHitRects, sameRects } from "./lib/hitRects";
 import { ISLAND_IDLE_HEIGHT, STRIP_IDLE_HEIGHT } from "./lib/windowTall";
@@ -57,10 +57,20 @@ export function useStatus() {
   return [status, setStatus] as const;
 }
 
+/** = Rust `UiSize::strip_px`. */
+const STRIP_PX = { small: 26, normal: 30, large: 36 };
+
 export function useSettings() {
   const [settings, setSettings] = useState<Settings | null>(null);
   useEffect(() => {
-    const take = (s: Settings) => { setSettings(s); document.documentElement.toggleAttribute("data-color", !!s.colorIcons); };
+    const take = (s: Settings) => {
+      setSettings(s);
+      const root = document.documentElement;
+      root.toggleAttribute("data-color", !!s.colorIcons);
+      root.style.setProperty("--BAR", STRIP_PX[s.stripSize ?? "normal"] + "px");
+      root.dataset.icons = s.iconSize ?? "normal";
+      root.dataset.islandSize = s.islandSize ?? "normal";
+    };
     bridge.call("get_settings").then(take);
     const off = bridge.on("settings_changed", take);
     return () => { off.then((f) => f()); };
@@ -185,7 +195,9 @@ export function useMeetingReminder(generic: boolean): ReminderItem | null {
     const tick = setInterval(() => setNow(Date.now()), 15_000), reload = setInterval(load, 60_000);
     return () => { alive = false; clearInterval(tick); clearInterval(reload); };
   }, []);
-  return useMemo(() => meetingReminder(cal, now, generic), [cal, now, generic]);
+  const [held, setHeld] = useState(getSnoozed);
+  useEffect(() => onSnooze(() => { setHeld(getSnoozed()); setNow(Date.now()); }), []);
+  return useMemo(() => meetingReminder(cal, now, generic, held), [cal, now, generic, held]);
 }
 
 /** One peek, once per approval, when an approval has waited 3 min (lib/stuckApproval.ts). */
@@ -378,6 +390,16 @@ export function useBluetooth(pin = false, ms = 3000, initial: BluetoothEvent | n
   useEffect(() => { const off = bridge.on("bluetooth_connected", setB); return () => { off.then((f) => f()); }; }, []);
   useEffect(() => { if (!b || pin) return; const t = setTimeout(() => setB(null), ms); return () => clearTimeout(t); }, [b, pin, ms]);
   return [b, () => setB(null)] as const;
+}
+
+/** The front window's keyboard language for the strip; null with a single layout (or before the first input). */
+export function useKeyboardLang() {
+  const [lang, setLang] = useState<string | null>(null);
+  useEffect(() => {
+    const off = bridge.on("input_tick", (t) => setLang(t.keyboard ?? null));
+    return () => { off.then((f) => f()); };
+  }, []);
+  return lang;
 }
 
 /**

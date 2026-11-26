@@ -316,6 +316,18 @@ pub fn typing_focus_out(hwnd: isize) {
     }
 }
 
+/// Puts a retreating strip away or back without activating it (the page's window stays "shown" for Tauri).
+#[cfg(windows)]
+pub fn set_shown_quietly(hwnd: isize, shown: bool) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{ShowWindow, SW_HIDE, SW_SHOWNA};
+    // SAFETY: a strip window of this process; a stale handle just fails.
+    let _ = unsafe { ShowWindow(HWND(hwnd as _), if shown { SW_SHOWNA } else { SW_HIDE }) };
+}
+
+#[cfg(not(windows))]
+pub fn set_shown_quietly(_hwnd: isize, _shown: bool) {}
+
 /// Physical px on the virtual screen; None = Windows would not say (secure desktop).
 #[cfg(windows)]
 pub fn cursor() -> Option<(i32, i32)> {
