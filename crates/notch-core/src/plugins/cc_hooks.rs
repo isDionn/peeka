@@ -490,6 +490,14 @@ pub fn hook_line(a: &Agent, raw: &Value, salt: Option<&[u8]>, dir: Option<&Path>
         }
     }
     let starts = p["kind"] == "session_start" || p["kind"] == "prompt";
+    // sessions that never sent SessionEnd: their task text and folder path go after a day
+    if let Some((d, _)) = cache.as_ref().filter(|_| starts) {
+        for old in ["plans", "cwd"].iter().filter_map(|s| std::fs::read_dir(d.join(s)).ok()).flatten().flatten() {
+            if old.metadata().ok().and_then(|m| m.modified().ok()).and_then(|t| t.elapsed().ok()).is_some_and(|a| a.as_secs() > 86_400) {
+                let _ = std::fs::remove_file(old.path());
+            }
+        }
+    }
     if let (true, Some((d, s)), Some(cwd)) = (starts, &cache, raw["cwd"].as_str()) {
         if let Some(f) = cwd_file(d, s) {
             let _ = std::fs::create_dir_all(d.join("cwd")).and_then(|()| std::fs::write(f, cwd));

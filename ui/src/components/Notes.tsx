@@ -154,8 +154,9 @@ function SessionRow({ x, fallback, mixed }: { x: CcSession; fallback: string; mi
           : <span className="sideName">{mixed && `${agentOf(x.agent).name} · `}{name}</span>}
         <span className="t12 sessState" data-state={x.state}>{STATE[x.state]}</span>
         <button type="button" className="mini" title="Rename" aria-label={`Rename ${name}`} onClick={() => setEditing(true)}><Pencil /></button>
-        {branch !== undefined && <button type="button" className="mini" title="Open folder" aria-label={`Open folder of ${name}`} onClick={() => act("cc_open_folder", "open the folder")}><FolderOpen /></button>}
-        {terminal && x.state === "working" && <button type="button" className="mini" title="Stop (sends Esc to its terminal)" aria-label={`Stop ${name}`} onClick={() => act("cc_stop", "stop it")}><Square /></button>}
+        {/* always drawn, only disabled: nothing may shift under the pointer */}
+        {<button type="button" className="mini" disabled={branch === undefined} title="Open folder" aria-label={`Open folder of ${name}`} onClick={() => act("cc_open_folder", "open the folder")}><FolderOpen /></button>}
+        {terminal && <button type="button" className="mini" disabled={x.state !== "working"} title="Stop (sends Esc to its terminal)" aria-label={`Stop ${name}`} onClick={() => act("cc_stop", "stop it")}><Square /></button>}
       </div>
       <div className="sessMeta t12 l3"><span className="sideName">{x.tool ? flat(x.tool, 24) : "event"}, {Math.max(0, Math.round((Date.now() - x.at) / 1000))}s ago</span>{branch && <span title="Git branch">{flat(branch, 32)}</span>}{originLabel(x.origin) && <span>{originLabel(x.origin)}</span>}</div>
       {failed && <div className="t12 sessNote" role="status">{failed}</div>}

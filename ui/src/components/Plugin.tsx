@@ -236,7 +236,7 @@ export function ApprovalCard({ a, generic = false }: { a: ApprovalItem; generic?
         {high ? (
           <>
             <button className="btn primary" data-autofocus data-shortcut="deny" onClick={() => answer(a, "deny")}><X />Deny</button>
-            {opts.has("allow") && <HoldButton big guarded className="permissionHold" label="Allow" icon={null} disabled={unread} onDone={() => answer(a, "allow")} />}
+            {opts.has("allow") && <HoldButton big guarded className="permissionHold" label="Allow" icon={null} disabled={unread} onDone={() => { if (!unread) answer(a, "allow"); }} />}
           </>
         ) : asks ? (
           <>
@@ -246,8 +246,8 @@ export function ApprovalCard({ a, generic = false }: { a: ApprovalItem; generic?
           </>
         ) : (
           <>
-            {opts.has("allow") && <GuardBtn className="btn primary" data-autofocus data-shortcut="allow" disabled={unread} onClick={() => answer(a, "allow")}>Allow</GuardBtn>}
-            {opts.has("always") && <GuardBtn className="btn glass" title={"Always allow: " + plain(a.alwaysLabel, 80)} disabled={unread} onClick={() => answer(a, "always")}>Always allow</GuardBtn>}
+            {opts.has("allow") && <GuardBtn className="btn primary" data-autofocus data-shortcut="allow" disabled={unread} onClick={() => { if (!unread) answer(a, "allow"); }}>Allow</GuardBtn>}
+            {opts.has("always") && <GuardBtn className="btn glass" title={"Always allow: " + plain(a.alwaysLabel, 80)} disabled={unread} onClick={() => { if (!unread) answer(a, "always"); }}>Always allow</GuardBtn>}
             {opts.has("deny") && <GuardBtn className="btn glass destructive" data-shortcut="deny" onClick={() => answer(a, "deny")}><X />Deny</GuardBtn>}
           </>
         )}
