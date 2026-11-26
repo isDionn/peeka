@@ -137,6 +137,11 @@ describe("Hidden icons: search and always hidden", () => {
     fireEvent.keyDown(screen.getByRole("button", { name: "OneDrive" }), { key: "s" });
     fireEvent.change(screen.getByRole("textbox", { name: "Search icons" }), { target: { value: "stea" } });
     expect(names()).toEqual(["Steam"]);
+    const box = screen.getByRole("textbox", { name: "Search icons" });
+    box.focus();
+    const steam = (await fakeBridge.call("tray_icons", { monitor: "m1" })).find((t) => t.name === "Steam")!;
+    act(() => fakeBridge.emit("tray_icon", { ...steam, badge: 1 }));
+    expect(document.activeElement).toBe(box);
     fireEvent.keyDown(screen.getByRole("textbox", { name: "Search icons" }), { key: "Enter" });
     await settle();
     expect(logged("tray_open")[0].args).toEqual({ id: "exe:c:/apps/steam.exe" });

@@ -88,7 +88,8 @@ export function TrayList({ monitor, onClose }: { monitor: string; onClose: () =>
   }), [byId]);
   const grid = useRef<HTMLDivElement>(null);
   // icons arrive async: nothing could take focus when the panel opened, so focus goes to the first icon (or the grid) once the list arrives (F-09)
-  useEffect(() => { if (list?.length) grid.current?.querySelector<HTMLElement>("button")?.focus(); }, [list]);
+  const arrived = !!list?.length; // once: a live icon update must not take focus from the search box
+  useEffect(() => { if (arrived) grid.current?.querySelector<HTMLElement>("button")?.focus(); }, [arrived]);
   return (
     <div className="body tray trayGrid" onKeyDown={type}>
       <div className="trayHead t12 b6">
