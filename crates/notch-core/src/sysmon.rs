@@ -61,6 +61,7 @@ pub fn cpu_percent(prev: CpuTimes, now: CpuTimes) -> Option<f32> {
     Some((total.saturating_sub(idle) as f64 * 100.0 / total as f64).clamp(0.0, 100.0) as f32)
 }
 
+/// The default line; the owner picks another or turns the notice off (Settings `cpu_alert_percent`, 0 = off).
 pub const CPU_HIGH_PERCENT: f32 = 95.0;
 /// How often the background check reads the total (one cheap kernel call each).
 pub const CPU_SAMPLE_MS: u64 = 15_000;
@@ -85,12 +86,12 @@ impl CpuWatch {
         now >= self.next_at
     }
 
-    /// A reading. True = the load has held at or above `CPU_HIGH_PERCENT` for `CPU_HOLD_MS` (once per episode, and
+    /// A reading. True = the load has held at or above `line` percent for `CPU_HOLD_MS` (once per episode, and
     /// not within `CPU_COOLDOWN_MS` of the last one). A reading below the line starts the count over.
-    pub fn feed(&mut self, times: CpuTimes, now: u64) -> bool {
+    pub fn feed(&mut self, times: CpuTimes, now: u64, line: f32) -> bool {
         self.next_at = now + CPU_SAMPLE_MS;
         let Some((before, at)) = self.prev.replace((times, now)) else { return false };
-        if cpu_percent(before, times).is_none_or(|p| p < CPU_HIGH_PERCENT) {
+        if cpu_percent(before, times).is_none_or(|p| p < line) {
             self.since = None;
             return false;
         }
@@ -275,7 +276,7 @@ mod tests {
         t.1 += total / 2;
         t.2 += total / 2;
         t.0 += total - busy;
-        w.feed(*t, now)
+        w.feed(*t, now, CPU_HIGH_PERCENT)
     }
 
     #[test]
@@ -286,6 +287,19 @@ mod tests {
         assert!(!w.due(14_999) && w.due(15_000));
         let says: Vec<bool> = (1..=6).map(|i| feed(&mut w, &mut t, i * CPU_SAMPLE_MS, 99)).collect();
         assert_eq!(says, [false, false, false, true, false, false], "95 % held 60 s at the 4th reading, then once");
+    }
+
+    #[test]
+    fn the_owners_own_line_is_the_one_that_counts() {
+        let (mut w, mut t) = (CpuWatch::default(), (0, 0, 0));
+        let says: Vec<bool> = (0..=5)
+            .map(|i| {
+                let now = i * CPU_SAMPLE_MS;
+                t = (t.0 + 400, t.1 + 500, t.2 + 500); // 60 % busy
+                w.feed(t, now, 50.0)
+            })
+            .collect();
+        assert_eq!(says, [false, false, false, false, true, false]);
     }
 
     #[test]

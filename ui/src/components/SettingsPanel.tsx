@@ -157,6 +157,11 @@ function Appearance({ settings }: { settings: Settings }) {
             </div>
           </Row>
         )}
+        <Row title="Busy processor notice" sub={settings.cpuAlertPercent ? `When CPU stays above ${settings.cpuAlertPercent}% for a minute` : "Never shown"}>
+          <div className="seg glass segSmall" role="radiogroup" aria-label="Busy processor notice" onKeyDown={radioKeys}>
+            {[0, 50, 70, 80, 90, 95].map((v) => <button key={v} className={"segb" + (settings.cpuAlertPercent === v ? " on" : "")} role="radio" aria-checked={settings.cpuAlertPercent === v} tabIndex={settings.cpuAlertPercent === v ? 0 : -1} onClick={() => bridge.call("set_settings", { patch: { cpuAlertPercent: v } })}>{v ? v + "%" : "Off"}</button>)}
+          </div>
+        </Row>
         <Row title="Hide island for now" sub="For 1 hour or until you press it again. Approvals still come through"><Kbd keys={settings.shortcuts.hide_island} /></Row>
         <Row title="Color app icons" sub="Show the real color icon on hover">
           <Switch on={settings.colorIcons} label="Color app icons" onChange={(v) => bridge.call("set_settings", { patch: { colorIcons: v } })} />

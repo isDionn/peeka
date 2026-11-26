@@ -20,7 +20,9 @@ it("the size pickers set the bar height and the page's size attributes", async (
   pick("Strip height", "Large");
   pick("Strip icons", "Small");
   pick("Island size", "Large");
+  pick("Busy processor notice", "70%");
   await settle();
   const root = document.documentElement;
   expect([root.style.getPropertyValue("--BAR"), root.dataset.icons, root.dataset.islandSize]).toEqual(["36px", "small", "large"]);
+  expect((await fakeBridge.call("get_settings")).cpuAlertPercent).toBe(70);
 });

@@ -141,6 +141,9 @@ pub struct Settings {
     /// How long the pointer rests on the island before it reacts.
     #[serde(default = "hover_ms")]
     pub island_hover_ms: u32,
+    /// Processor use (percent) that, held for a minute, shows the "CPU is busy" notice; 0 = never.
+    #[serde(default = "cpu_line")]
+    pub cpu_alert_percent: u8,
     #[serde(default)]
     pub strip_size: UiSize,
     #[serde(default)]
@@ -154,6 +157,10 @@ pub struct Settings {
     /// strip with everything unpinned stays so; Settings' "Import Windows taskbar pins" adds them again on request.
     #[serde(default)]
     pub taskbar_pins_imported: bool,
+}
+
+fn cpu_line() -> u8 {
+    crate::sysmon::CPU_HIGH_PERCENT as u8
 }
 
 fn hover_ms() -> u32 {
@@ -279,6 +286,7 @@ impl Default for Settings {
             tray_hidden: vec![],
             island_click_open: false,
             island_hover_ms: hover_ms(),
+            cpu_alert_percent: cpu_line(),
             strip_size: UiSize::Normal,
             icon_size: UiSize::Normal,
             island_size: UiSize::Normal,
@@ -326,6 +334,7 @@ pub struct UiSettings {
     pub island_size: UiSize,
     pub island_click_open: bool,
     pub island_hover_ms: u32,
+    pub cpu_alert_percent: u8,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -369,6 +378,7 @@ pub struct UiPatch {
     pub island_size: Option<UiSize>,
     pub island_click_open: Option<bool>,
     pub island_hover_ms: Option<u32>,
+    pub cpu_alert_percent: Option<u8>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -436,6 +446,7 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         island_size: s.island_size,
         island_click_open: s.island_click_open,
         island_hover_ms: s.island_hover_ms,
+        cpu_alert_percent: s.cpu_alert_percent,
     }
 }
 
@@ -514,6 +525,9 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.island_hover_ms {
         next.island_hover_ms = v.min(2000);
+    }
+    if let Some(v) = patch.cpu_alert_percent {
+        next.cpu_alert_percent = v.min(100);
     }
     if let Some(v) = patch.tray_hidden {
         // The same id rules as the grid's: each once, sane length.

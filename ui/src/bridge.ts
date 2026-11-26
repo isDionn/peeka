@@ -96,6 +96,8 @@ export interface Settings extends ClipSettings {
   /** The island opens on a click only; and how long the pointer rests on it before it reacts. */
   islandClickOpen: boolean;
   islandHoverMs: number;
+  /** Processor percent that, held a minute, shows the busy notice; 0 = never. */
+  cpuAlertPercent: number;
   secondaryStrips: boolean;
   /** No strip anywhere, only the island; the Windows taskbar and the Win key are left alone. */
   islandOnly: boolean;

@@ -93,14 +93,15 @@ fn music_stopped(app: &AppHandle, name: String) {
 }
 
 /// The background "processor pinned" check (scenario 31): every 15 s one `GetSystemTimes` read (~0.001 % of a core,
-/// measured), nothing in between. At 95 % or more for 60 s it names the busiest program once and says `cpu_high`
+/// measured), nothing in between. At the owner's line (95 % by default) or more for 60 s it names the busiest program once and says `cpu_high`
 /// `{app}` (`app` null when no program passes 1 %). The expensive per-process read runs only then, on its own thread.
 fn cpu_check(app: &AppHandle, x: &Extras, now: u64) {
-    if crate::app::demo() || !x.cpu.lock().due(now) {
+    let line = app.try_state::<Notch>().map_or(0, |n| n.settings.lock().cpu_alert_percent);
+    if line == 0 || crate::app::demo() || !x.cpu.lock().due(now) {
         return;
     }
     let Some(times) = notch_win::cpu::system_times() else { return };
-    if x.cpu.lock().feed(times, now) {
+    if x.cpu.lock().feed(times, now, f32::from(line)) {
         let app = app.clone();
         std::thread::spawn(move || {
             let busiest = notch_win::cpu::top_blocking(Duration::from_secs(1));
