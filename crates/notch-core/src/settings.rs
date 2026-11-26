@@ -667,17 +667,6 @@ pub fn settings_path(data_dir: &Path) -> PathBuf {
 /// next save cannot destroy what the owner may still want back.
 /// An older file is migrated once and written back.
 pub fn load(path: &Path) -> Settings {
-    let mut s = read(path);
-    // a shortcut added by a newer Peeka: an older file gets its default, unless the owner already uses those keys
-    for d in shortcuts::defaults() {
-        if !s.shortcuts.iter().any(|k| k.id == d.id || shortcuts::normalize(&k.keys) == shortcuts::normalize(&d.keys)) {
-            s.shortcuts.push(d);
-        }
-    }
-    s
-}
-
-fn read(path: &Path) -> Settings {
     match std::fs::read(path) {
         Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes).map(|mut s| {
             shortcuts::fill_missing(&mut s.shortcuts);
@@ -737,6 +726,17 @@ mod tests {
         let path = t.path().join("settings.json");
         save(&path, &old).unwrap();
         assert!(load(&path).shortcuts.iter().any(|k| k.id == ShortcutId::NextSession));
+    }
+
+    #[test]
+    fn a_new_shortcut_never_takes_keys_the_owner_uses() {
+        let t = Tmp::new();
+        let mut old = Settings::default();
+        old.shortcuts.retain(|k| k.id != ShortcutId::Switcher);
+        old.shortcuts.iter_mut().find(|k| k.id == ShortcutId::Ask).unwrap().keys = "Alt+Q".into();
+        let path = t.path().join("settings.json");
+        save(&path, &old).unwrap();
+        assert!(!load(&path).shortcuts.iter().any(|k| k.id == ShortcutId::Switcher));
     }
 
     #[test]
