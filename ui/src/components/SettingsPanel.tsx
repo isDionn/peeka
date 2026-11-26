@@ -153,6 +153,7 @@ function MascotSettings({ settings }: { settings: Settings }) {
 }
 
 const LIFETIMES = [5, 15, 30, 60] as const;
+const CLEAR_AFTER = [[0, "Off"], [30, "30 s"], [60, "1 min"], [120, "2 min"]] as const;
 /** Settings › Clipboard (mockup ayp, ADR-0063 §3): password lifetime can only be shortened (60 min max); "Delete all" on press and hold. */
 function ClipboardSettings({ settings }: { settings: Settings }) {
   const set = (patch: Partial<Settings>) => bridge.call("set_settings", { patch });
@@ -165,6 +166,11 @@ function ClipboardSettings({ settings }: { settings: Settings }) {
         <Row title="Password lifetime" sub="Stored encrypted (DPAPI), then deleted">
           <div className="seg glass segSmall segEqual" role="radiogroup" aria-label="Password lifetime" onKeyDown={radioKeys}>
             {LIFETIMES.map((m) => <button key={m} className={"segb" + (settings.clipPasswordMin === m ? " on" : "")} role="radio" aria-checked={settings.clipPasswordMin === m} tabIndex={settings.clipPasswordMin === m ? 0 : -1} onClick={() => set({ clipPasswordMin: m })}>{m} min</button>)}
+          </div>
+        </Row>
+        <Row title="Clear copied secrets" sub="Removes a copied password or key from the clipboard. Windows history (Win+V) keeps its own copy">
+          <div className="seg glass segSmall segEqual" role="radiogroup" aria-label="Clear copied secrets" onKeyDown={radioKeys}>
+            {CLEAR_AFTER.map(([s, label]) => <button key={s} className={"segb" + (settings.clipClearSecs === s ? " on" : "")} role="radio" aria-checked={settings.clipClearSecs === s} tabIndex={settings.clipClearSecs === s ? 0 : -1} onClick={() => set({ clipClearSecs: s })}>{label}</button>)}
           </div>
         </Row>
         <Row title="Delete all" sub="Can't be undone"><HoldButton label="Delete all" icon={<Trash2 />} danger onDone={() => { bridge.call("clip_clear", {}).catch(() => undefined); }} /></Row>

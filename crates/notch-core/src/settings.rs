@@ -98,6 +98,9 @@ pub struct Settings {
     /// The strip and island are left out of screen shares, recordings and screenshots (the owner still sees them).
     #[serde(default)]
     pub hide_from_capture: bool,
+    /// A copied password or key leaves the clipboard after this many seconds (`clip::CLEAR_SECONDS`; 0 = never).
+    #[serde(default)]
+    pub clip_clear_secs: u32,
 }
 
 /// One cell of Start's pinned grid: an app, or a folder of at least two apps (owner 2026-10-26).
@@ -203,6 +206,7 @@ impl Default for Settings {
             tray_items: None,
             taskbar_pins_imported: false,
             hide_from_capture: false,
+            clip_clear_secs: 0,
         }
     }
 }
@@ -237,6 +241,7 @@ pub struct UiSettings {
     /// The Hidden icons panel's order and groups; null = Windows's order.
     pub tray_items: Option<Vec<StartItem>>,
     pub hide_from_capture: bool,
+    pub clip_clear_secs: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -271,6 +276,7 @@ pub struct UiPatch {
     /// The Hidden icons panel's order and groups, cleaned like Start's grid.
     pub tray_items: Option<Vec<StartItem>>,
     pub hide_from_capture: Option<bool>,
+    pub clip_clear_secs: Option<u32>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -321,6 +327,7 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         start_items: s.start_items.clone(),
         tray_items: s.tray_items.clone(),
         hide_from_capture: s.hide_from_capture,
+        clip_clear_secs: s.clip_clear_secs,
     }
 }
 
@@ -372,6 +379,12 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.hide_from_capture {
         next.hide_from_capture = v;
+    }
+    if let Some(v) = patch.clip_clear_secs {
+        if !crate::clip::CLEAR_SECONDS.contains(&v) {
+            return Err("Copied secrets can be cleared after 30, 60 or 120 seconds.".into());
+        }
+        next.clip_clear_secs = v;
     }
     if let Some(v) = patch.clip_media {
         next.clip_media = v;

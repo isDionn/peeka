@@ -154,6 +154,13 @@ fn a_shorter_lifetime_applies_to_stored_passwords() {
 }
 
 #[test]
+fn only_another_apps_secret_text_is_marked_for_clearing() {
+    assert!(text("hunter2", bitwarden()).is_secret());
+    assert!(!text("hello", Origin::default()).is_secret());
+    assert!(!Copied { clip: Clip::Text("hunter2".into()), origin: flagged(), own: true }.is_secret());
+}
+
+#[test]
 fn own_writes_and_flagged_media_are_never_stored() {
     let tmp = Tmp::new();
     let (mut p, x) = (clip_history(&tmp), Xor::default());

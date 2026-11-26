@@ -1461,9 +1461,14 @@ pub fn clip_list(app: AppHandle) -> Res<Vec<ItemView>> {
 #[tauri::command]
 pub async fn clip_copy(app: AppHandle, id: String) -> Res<()> {
     let locked = crate::plugins::locked(&app);
-    let payload = clip_history(&app)?.clip_history.lock().payload(&id, locked, &notch_win::dpapi::Dpapi)?;
-    if !notch_win::clipboard::write(&payload) {
-        return Err(CmdError::Refused);
+    let (payload, secret) = {
+        let state = clip_history(&app)?;
+        let history = state.clip_history.lock();
+        (history.payload(&id, locked, &notch_win::dpapi::Dpapi)?, history.is_password(&id))
+    };
+    let seq = notch_win::clipboard::write_seq(&payload).ok_or(CmdError::Refused)?;
+    if secret {
+        crate::clip_history::arm_clear(&app, seq); // Peeka's own copy-back of a password too
     }
     drop(payload); // a password's plaintext is zeroed here
     let change = clip_history(&app)?.clip_history.lock().bump(&id, crate::live::now_ms());

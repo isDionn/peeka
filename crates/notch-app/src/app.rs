@@ -590,6 +590,7 @@ fn shutdown(app: &AppHandle) {
     notch_win::winkey::unhook();
     crate::live::http_stop(app);
     crate::mirror::clear_now(app);
+    crate::clip_history::clear_now(app);
     crate::plugins::stop(app);
     crate::claude_chat::kill();
     notch_win::sysmon::stop();
