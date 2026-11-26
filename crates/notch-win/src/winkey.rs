@@ -22,13 +22,12 @@ static STARTED: AtomicBool = AtomicBool::new(false);
 #[cfg(windows)]
 static HOOK: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
 
-/// Where Caps / Num Lock toggles go (`watch_locks`).
+/// Wakes the lock watcher (`watch_locks`) after a key that can toggle Caps / Num Lock.
 #[cfg(windows)]
-static LOCKS: std::sync::OnceLock<std::sync::mpsc::Sender<(bool, bool)>> = std::sync::OnceLock::new();
-#[cfg(windows)]
-static LOCK_STATE: std::sync::Mutex<Option<notch_core::shortcuts::LockKeys>> = std::sync::Mutex::new(None);
+static LOCKS: std::sync::OnceLock<std::sync::mpsc::Sender<()>> = std::sync::OnceLock::new();
 
-/// `on_toggle(is Caps Lock, now on)` for every toggle the hook sees. Call before `start`, from the main thread.
+/// `on_toggle(is Caps Lock, now on)` whenever the real lock state changed after such a key. Call before `start`.
+/// shortcut: keys pressed in elevated windows never reach the hook; the next key outside them reports the state.
 #[cfg(windows)]
 pub fn watch_locks(on_toggle: impl Fn(bool, bool) + Send + 'static) {
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_CAPITAL, VK_NUMLOCK};
@@ -36,16 +35,18 @@ pub fn watch_locks(on_toggle: impl Fn(bool, bool) + Send + 'static) {
     if LOCKS.set(tx).is_err() {
         return;
     }
-    // SAFETY: plain key-state reads; the low bit is the toggle.
-    let on = |vk: u16| unsafe { GetKeyState(i32::from(vk)) } & 1 != 0;
-    let mut state = notch_core::shortcuts::LockKeys::default();
-    (state.caps, state.num) = (on(VK_CAPITAL.0), on(VK_NUMLOCK.0));
-    if let Ok(mut s) = LOCK_STATE.lock() {
-        *s = Some(state);
-    }
     std::thread::spawn(move || {
-        for (caps, on) in rx {
-            on_toggle(caps, on);
+        // SAFETY: plain key-state reads; the low bit is the toggle.
+        let on = |vk: u16| unsafe { GetKeyState(i32::from(vk)) } & 1 != 0;
+        let mut state = notch_core::shortcuts::LockKeys::default();
+        let _ = state.read(on(VK_CAPITAL.0), on(VK_NUMLOCK.0));
+        while rx.recv().is_ok() {
+            // The low-level hook runs before Windows applies the key.
+            std::thread::sleep(std::time::Duration::from_millis(40));
+            while rx.try_recv().is_ok() {}
+            for (caps, now) in state.read(on(VK_CAPITAL.0), on(VK_NUMLOCK.0)) {
+                on_toggle(caps, now);
+            }
         }
     });
 }
@@ -81,10 +82,9 @@ unsafe extern "system" fn hook_proc(
         // SAFETY: for HC_ACTION, lparam points at a KBDLLHOOKSTRUCT for the call's duration.
         let k = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
         // Injected presses (on-screen keyboard, remappers) toggle the lock too.
-        let down_now = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
-        if let Some((caps, on)) = LOCK_STATE.try_lock().ok().and_then(|mut s| s.as_mut()?.key(k.vkCode, down_now)) {
+        if notch_core::shortcuts::may_toggle_lock(k.vkCode) {
             if let Some(tx) = LOCKS.get() {
-                let _ = tx.send((caps, on));
+                let _ = tx.send(());
             }
         }
         if k.flags.0 & LLKHF_INJECTED.0 == 0 {
