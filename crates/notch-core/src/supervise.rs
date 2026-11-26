@@ -31,6 +31,19 @@ pub fn is_autostart(args: &[String]) -> bool {
     args.iter().skip(1).any(|a| a == AUTOSTART_ARG)
 }
 
+/// Explorer's "Send to Shelf" verb: `--shelf <path>`.
+pub const SHELF_ARG: &str = "--shelf";
+
+/// The verb's command line; Explorer puts the right-clicked path in `%1`.
+pub fn shelf_command(exe: &Path) -> String {
+    format!("\"{}\" {SHELF_ARG} \"%1\"", exe.display())
+}
+
+/// The paths after `--shelf`; only absolute ones.
+pub fn shelf_args(args: &[String]) -> Vec<PathBuf> {
+    args.iter().skip_while(|a| *a != SHELF_ARG).skip(1).map(PathBuf::from).filter(|p| p.is_absolute()).collect()
+}
+
 /// Sample data, nothing written to disk (`app::demo`).
 pub const DEMO_ARG: &str = "--demo";
 /// `--after <pid>`: wait for that Peeka to end before starting (a restart; single-instance would send us away).
@@ -107,6 +120,14 @@ pub fn write_history(path: &Path, history: &[u64]) {
 mod tests {
     use super::*;
     use crate::test_util::Tmp;
+
+    #[test]
+    fn the_explorer_verb_quotes_the_exe_and_only_absolute_paths_come_back() {
+        assert_eq!(shelf_command(Path::new(r"C:\a b\peeka.exe")), r#""C:\a b\peeka.exe" --shelf "%1""#);
+        let args = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(shelf_args(&args(&["peeka.exe", "--shelf", r"C:\x y.txt", "rel.txt"])), [PathBuf::from(r"C:\x y.txt")]);
+        assert!(shelf_args(&args(&["peeka.exe", r"C:\x.txt"])).is_empty());
+    }
 
     #[test]
     fn restart_args_round_trip_and_pick_the_mode() {

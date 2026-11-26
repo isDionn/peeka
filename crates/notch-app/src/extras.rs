@@ -286,18 +286,22 @@ pub fn on_drop(app: &AppHandle, d: &DragDropEvent) {
         }
         DragDropEvent::Drop { paths, .. } => {
             let _ = app.emit("shelf_drag", false);
-            let dropped = paths
-                .iter()
-                .filter_map(|p| {
-                    let m = std::fs::metadata(p).ok()?;
-                    Some((p.clone(), (!m.is_dir()).then_some(m.len())))
-                })
-                .collect();
-            let changed = extras(app).is_some_and(|x| x.shelf.lock().add(dropped));
-            if changed {
-                let _ = app.emit("shelf_changed", ());
-            }
+            shelve(app, paths.clone());
         }
         _ => {}
+    }
+}
+
+/// Existing paths onto the shelf (a drop, or Explorer's "Send to Shelf").
+pub fn shelve(app: &AppHandle, paths: Vec<std::path::PathBuf>) {
+    let found = paths
+        .into_iter()
+        .filter_map(|p| {
+            let m = std::fs::metadata(&p).ok()?;
+            Some((p, (!m.is_dir()).then_some(m.len())))
+        })
+        .collect();
+    if extras(app).is_some_and(|x| x.shelf.lock().add(found)) {
+        let _ = app.emit("shelf_changed", ());
     }
 }

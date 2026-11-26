@@ -42,3 +42,43 @@ pub fn set(on: bool) -> Result<(), String> {
 pub fn set(_on: bool) -> Result<(), String> {
     Ok(())
 }
+
+/// Explorer's right-click "Send to <product> Shelf" on files and folders, per user (`HKCU\Software\Classes`; on
+/// Windows 11 under "Show more options"). The uninstaller removes the same keys (`windows/hooks.nsh`).
+#[cfg(windows)]
+pub fn explorer_menu(on: bool) -> Result<(), String> {
+    use notch_core::brand::{CODE_NAME, PRODUCT_NAME};
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SUCCESS};
+    use windows::Win32::System::Registry::{RegDeleteTreeW, RegSetKeyValueW, HKEY_CURRENT_USER, REG_SZ};
+    let set = |key: &str, name: &str, data: &str| {
+        let (key, name, data) = (crate::to_wide(key), crate::to_wide(name), crate::to_wide(data));
+        // SAFETY: NUL-terminated wide strings that outlive the call; cbData is the byte length including the NUL.
+        let code = unsafe {
+            RegSetKeyValueW(HKEY_CURRENT_USER, PCWSTR(key.as_ptr()), PCWSTR(name.as_ptr()), REG_SZ.0, Some(data.as_ptr().cast()), (data.len() * 2) as u32)
+        };
+        (code == ERROR_SUCCESS).then_some(()).ok_or(format!("Explorer menu: {}", code.0))
+    };
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    for class in ["*", "Directory"] {
+        let verb = format!(r"Software\Classes\{class}\shell\{CODE_NAME}.shelf");
+        if on {
+            set(&verb, "", &format!("Send to {PRODUCT_NAME} Shelf"))?;
+            set(&verb, "Icon", &exe.to_string_lossy())?;
+            set(&format!(r"{verb}\command"), "", &notch_core::supervise::shelf_command(&exe))?;
+        } else {
+            let wide = crate::to_wide(&verb);
+            // SAFETY: as above; only our own verb key goes.
+            let code = unsafe { RegDeleteTreeW(HKEY_CURRENT_USER, PCWSTR(wide.as_ptr())) };
+            if code != ERROR_SUCCESS && code != ERROR_FILE_NOT_FOUND {
+                return Err(format!("Explorer menu: {}", code.0));
+            }
+        }
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+pub fn explorer_menu(_on: bool) -> Result<(), String> {
+    Ok(())
+}

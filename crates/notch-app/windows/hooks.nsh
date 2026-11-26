@@ -6,4 +6,7 @@
   Pop $R0
   Sleep 500
   ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --restore-taskbar'
+  ; Explorer's "Send to Shelf" verb (Settings; `autostart::explorer_menu`)
+  DeleteRegKey HKCU "Software\Classes\*\shell\notch.shelf"
+  DeleteRegKey HKCU "Software\Classes\Directory\shell\notch.shelf"
 !macroend

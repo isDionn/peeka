@@ -63,6 +63,9 @@ pub struct Settings {
     /// Shelf: unpinned items leave after this many days; 0 = they stay (the default).
     #[serde(default)]
     pub shelf_keep_days: u32,
+    /// Explorer's right-click "Send to Shelf" (HKCU registry); off until the owner turns it on.
+    #[serde(default)]
+    pub explorer_menu: bool,
     /// Wave 5: the mascot's idle pranks (decision 8, on by default) and colour app icons (on by default, owner 2026-10-19: one-colour cut-outs turn colourful logos into white squares).
     #[serde(default = "yes")]
     pub mascot_pranks: bool,
@@ -193,6 +196,7 @@ impl Default for Settings {
             clip_media: true,
             clip_password_min: 60,
             shelf_keep_days: 0,
+            explorer_menu: false,
             mascot_pranks: true,
             color_icons: true,
             mirror: false,
@@ -225,6 +229,7 @@ pub struct UiSettings {
     pub clip_media: bool,
     pub clip_password_min: u32,
     pub shelf_keep_days: u32,
+    pub explorer_menu: bool,
     pub mascot_pranks: bool,
     pub color_icons: bool,
     pub celebrate: bool,
@@ -263,6 +268,7 @@ pub struct UiPatch {
     pub clip_media: Option<bool>,
     pub clip_password_min: Option<u32>,
     pub shelf_keep_days: Option<u32>,
+    pub explorer_menu: Option<bool>,
     pub mascot_pranks: Option<bool>,
     pub color_icons: Option<bool>,
     pub celebrate: Option<bool>,
@@ -312,6 +318,7 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         clip_media: s.clip_media,
         clip_password_min: s.clip_password_min,
         shelf_keep_days: s.shelf_keep_days,
+        explorer_menu: s.explorer_menu,
         mascot_pranks: s.mascot_pranks,
         color_icons: s.color_icons,
         celebrate: s.celebrate,
@@ -382,6 +389,9 @@ pub fn apply_patch(
             return Err("Password lifetime can be 5, 15, 30 or 60 minutes.".into());
         }
         next.clip_password_min = v;
+    }
+    if let Some(v) = patch.explorer_menu {
+        next.explorer_menu = v;
     }
     if let Some(v) = patch.shelf_keep_days {
         if ![0, 1, 7].contains(&v) {

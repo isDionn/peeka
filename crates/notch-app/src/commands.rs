@@ -885,6 +885,9 @@ pub async fn set_settings(app: AppHandle, n: State<'_, Notch>, patch: UiPatch) -
     if next.autostart != old.autostart && !crate::app::demo() && notch_win::autostart::set(next.autostart).is_err() {
         return fail("Could not change the start-with-Windows setting.".into());
     }
+    if next.explorer_menu != old.explorer_menu && !crate::app::demo() && notch_win::autostart::explorer_menu(next.explorer_menu).is_err() {
+        return fail("Could not change the Explorer menu.".into());
+    }
     // The adapter must bind before the setting says "on" (the port may be taken).
     if next.alerts_api && !old.alerts_api {
         if crate::app::demo() {
@@ -903,6 +906,9 @@ pub async fn set_settings(app: AppHandle, n: State<'_, Notch>, patch: UiPatch) -
         }
         if next.autostart != old.autostart {
             let _ = notch_win::autostart::set(old.autostart);
+        }
+        if next.explorer_menu != old.explorer_menu && !crate::app::demo() {
+            let _ = notch_win::autostart::explorer_menu(old.explorer_menu);
         }
         return fail("Settings could not be saved.".into());
     }

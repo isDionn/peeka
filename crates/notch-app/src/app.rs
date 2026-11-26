@@ -203,8 +203,9 @@ pub fn notice(app: &AppHandle, text: &str) {
 
 pub fn run() {
     tauri::Builder::default()
-        // A second launch only wakes the first (no second set of strips, no second taskbar worker).
-        .plugin(tauri_plugin_single_instance::init(|_app, _args, _cwd| {}))
+        // A second launch only wakes the first (no second set of strips, no second taskbar worker); Explorer's "Send to
+        // Shelf" (`--shelf <path>`) arrives this way.
+        .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| crate::extras::shelve(app, supervise::shelf_args(&args))))
         .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(on_shortcut).build())
         .invoke_handler(tauri::generate_handler![
             crate::commands::get_monitor,
@@ -430,6 +431,12 @@ fn setup(app: &AppHandle) -> Result<(), String> {
         if let Err(error) = notch_win::autostart::set(settings.autostart) {
             eprintln!("[notch] autostart: {error}");
         }
+        // the exe may have moved since the verb was written
+        if settings.explorer_menu {
+            if let Err(error) = notch_win::autostart::explorer_menu(true) {
+                eprintln!("[notch] {error}");
+            }
+        }
     }
     app.manage(Notch {
         data_dir: data_dir.clone(),
@@ -525,6 +532,8 @@ fn setup(app: &AppHandle) -> Result<(), String> {
     app.manage(crate::downloads::State::default());
     crate::update::start(app);
     crate::extras::start(app);
+    // shortcut: a second "Send to Shelf" arriving before this line (several files, Peeka not running) is lost
+    crate::extras::shelve(app, supervise::shelf_args(&args));
     crate::mirror::start(app);
     crate::plugins::start(app, data_dir.clone());
     crate::recap::start(app, &data_dir);

@@ -174,6 +174,9 @@ function ClipboardSettings({ settings }: { settings: Settings }) {
             {SHELF_KEEP.map(([d, label]) => <button key={d} className={"segb" + (settings.shelfKeepDays === d ? " on" : "")} role="radio" aria-checked={settings.shelfKeepDays === d} tabIndex={settings.shelfKeepDays === d ? 0 : -1} onClick={() => set({ shelfKeepDays: d })}>{label}</button>)}
           </div>
         </Row>
+        <Row title="Send to Shelf in Explorer" sub="Right-click a file or folder. On Windows 11 it is under “Show more options”">
+          <Switch on={settings.explorerMenu} label="Send to Shelf in Explorer" onChange={(v) => set({ explorerMenu: v })} />
+        </Row>
       </div>
     </>
   );
