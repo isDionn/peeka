@@ -203,7 +203,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
         <SearchPanel onClose={close} initialQuery={init?.query} initialSel={init?.sel} />
       </Panel>
       <Panel glow={glow} side="center" width={780} label={`${BRAND.productName} settings`} dataKind="settings" open={SETTINGS_PAGES.includes(shown)} onClose={close}>
-        {settings && <SettingsPanel page={panel === "shortcuts" || panel === "plugins" || panel === "modules" || panel === "clipboard" || panel === "mascot" || panel === "checkup" ? panel : "appearance"} onPage={(p: SettingsPage) => setPanel(p)} settings={settings} onQuit={() => setPanel("quit")} />}
+        {settings && <SettingsPanel page={panel === "shortcuts" || panel === "plugins" || panel === "modules" || panel === "clipboard" || panel === "mascot" || panel === "checkup" ? panel : "appearance"} onPage={(p: SettingsPage) => setPanel(p)} settings={settings} onQuit={() => setPanel("quit")} window={`strip-${monitorId}`} />}
       </Panel>
       <Panel glow={glow} side="center" width={400} label={`Quit ${BRAND.productName}`} dataKind="quit" open={shown === "quit"} onClose={close}>
         <QuitConfirm onCancel={close} />

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronRight, Clipboard, FileText, Ghost, HeartPulse, Info, Keyboard, LayoutGrid, LayoutPanelTop, Lock, Plus, Puzzle, RotateCcw, Trash2, X } from "lucide-react";
 import { bridge, type AppRef, type MirrorBlocker, type MirrorState, type Settings, type ShortcutId } from "../bridge";
 import { formatCombo } from "../lib/shortcut";
@@ -8,6 +8,7 @@ import { AppIcon, HoldButton, Kbd, NO_INDENT, radioKeys, Row, Switch } from "./c
 import { Modules, Plugins } from "./PluginSettings";
 import { PluginExtras } from "./PluginExtras";
 import { Checkup } from "./Checkup";
+import { findSettings, type Entry, type Where } from "./SettingsSearch";
 import { BRAND, brandHides } from "../brand";
 import "../fidelity-settings.css";
 
@@ -70,8 +71,9 @@ function ImportPins() {
 }
 
 /** Settings › Appearance (mockup ayg): two cards. Settings outside the mockup (volume keys, script endpoint, Windows notifications, autostart, taskbar mode) are the only UI for owner decisions; they live under "More settings". */
-function Appearance({ settings }: { settings: Settings }) {
+function Appearance({ settings, openMore }: { settings: Settings; openMore?: boolean }) {
   const [more, setMore] = useState(false);
+  useEffect(() => { if (openMore) setMore(true); }, [openMore]);
   const mode = settings.taskbarHide;
   return (
     <>
@@ -318,18 +320,51 @@ function About({ settings, onQuit }: { settings: Settings; onQuit?: () => void }
   );
 }
 
-export function SettingsPanel({ page, onPage, settings, onQuit }: { page: SettingsPage; onPage: (p: SettingsPage) => void; settings: Settings; onQuit?: () => void }) {
+export function SettingsPanel({ page, onPage, settings, onQuit, window: label = "island" }: { page: SettingsPage; onPage: (p: SettingsPage) => void; settings: Settings; onQuit?: () => void; window?: string }) {
   const [about, setAbout] = useState(false); // About has no page id (mockup: empty id); it opens via local state
+  const [q, setQ] = useState("");
+  const [target, setTarget] = useState<Entry | null>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const hits = findSettings(q, [...NAV.map(([id]) => id), "about"]);
+  const typing = (on: boolean) => { bridge.call("typing_focus", { label, on }).catch(() => undefined); };
+  // the panel closed while the field had the keyboard: give it back
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => () => { if (field.current && document.activeElement === field.current) typing(false); }, []);
+  const pageName = (w: Where) => NAV.find(([id]) => id === w)?.[1] ?? "About";
+  const pick = (e: Entry) => {
+    setQ("");
+    setAbout(e.where === "about");
+    if (e.where !== "about") onPage(e.where);
+    setTarget(e);
+  };
+  // bring the picked row into view and mark it ("More settings" opens first, hence the timer)
+  useEffect(() => {
+    if (!target) return;
+    const id = setTimeout(() => {
+      const row = [...(inner.current?.querySelectorAll(".row") ?? [])].find((r) => r.textContent?.startsWith(target.title));
+      row?.classList.add("found");
+      row?.scrollIntoView?.({ block: "nearest" });
+    }, 30);
+    return () => { clearTimeout(id); inner.current?.querySelector(".found")?.classList.remove("found"); };
+  }, [target]);
   return (
     <div className="body">
       <div className="settings">
         <nav className="settingsNav" aria-label="Settings sections">
+          <input ref={field} className="settingsFind" type="search" value={q} placeholder="Find a setting" aria-label="Find a setting" autoComplete="off" spellCheck={false}
+            onChange={(e) => setQ(e.target.value)} onFocus={() => typing(true)} onBlur={() => typing(false)}
+            onKeyDown={(e) => { if (e.key === "Escape" && q) { e.stopPropagation(); setQ(""); } else if (e.key === "Enter" && hits[0]) pick(hits[0]); }} />
           {NAV.map(([id, title, Icon]) => (
-            <button key={id} className={"settingsItem" + (!about && id === page ? " on" : "")} aria-current={!about && id === page ? "page" : undefined} data-autofocus={id === page ? "" : undefined} onClick={() => { setAbout(false); onPage(id); }}><Icon />{title}</button>
+            <button key={id} className={"settingsItem" + (!about && id === page ? " on" : "")} aria-current={!about && id === page ? "page" : undefined} data-autofocus={id === page ? "" : undefined} onClick={() => { setQ(""); setTarget(null); setAbout(false); onPage(id); }}><Icon />{title}</button>
           ))}
-          <button className={"settingsItem" + (about ? " on" : "")} aria-current={about ? "page" : undefined} onClick={() => setAbout(true)}><Info />About</button>
+          <button className={"settingsItem" + (about ? " on" : "")} aria-current={about ? "page" : undefined} onClick={() => { setQ(""); setTarget(null); setAbout(true); }}><Info />About</button>
         </nav>
-        <div className="settingsInner">{about ? <About settings={settings} onQuit={onQuit} /> : page === "appearance" ? <Appearance settings={settings} /> : page === "shortcuts" ? <Shortcuts settings={settings} /> : page === "plugins" ? <><Plugins /><PluginExtras /></> : page === "clipboard" ? <ClipboardSettings settings={settings} /> : page === "mascot" ? <MascotSettings settings={settings} /> : page === "checkup" ? <Checkup shortcutNames={SHORTCUT_NAMES} toPlugins={() => onPage("plugins")} /> : <Modules />}</div>
+        <div className="settingsInner" ref={inner}>{q.trim() ? (
+          <div className="list glass" style={NO_INDENT} aria-label="Found settings" role="group">
+            {hits.map((e) => <button key={e.where + e.title} className="row" onClick={() => pick(e)}><span className="text" style={{ textAlign: "left" }}>{e.title}</span><span className="t12 l3">{pageName(e.where)}</span></button>)}
+            {!hits.length && <div className="noResults">No setting by that name.</div>}
+          </div>
+        ) : about ? <About settings={settings} onQuit={onQuit} /> : page === "appearance" ? <Appearance settings={settings} openMore={target?.more} /> : page === "shortcuts" ? <Shortcuts settings={settings} /> : page === "plugins" ? <><Plugins /><PluginExtras /></> : page === "clipboard" ? <ClipboardSettings settings={settings} /> : page === "mascot" ? <MascotSettings settings={settings} /> : page === "checkup" ? <Checkup shortcutNames={SHORTCUT_NAMES} toPlugins={() => onPage("plugins")} /> : <Modules />}</div>
       </div>
     </div>
   );
