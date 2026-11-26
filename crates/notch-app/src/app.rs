@@ -211,6 +211,7 @@ pub fn run() {
             crate::commands::get_monitor,
             crate::commands::list_windows,
             crate::commands::switch_windows,
+            crate::commands::virtual_desktop,
             crate::commands::get_pins,
             crate::commands::set_pins,
             crate::commands::import_taskbar_pins,
@@ -970,6 +971,7 @@ fn fullscreen_watch(app: AppHandle) {
         // Scenarios 39 / 40: the strips hidden by a fullscreen app (per monitor), the last badge.
         let mut hidden_strips: Vec<usize> = vec![];
         let mut badge: Option<(usize, usize)> = None;
+        let mut desktop = None;
         // An approval over a fullscreen app drops the strips once, for 4 s (owner decision 16).
         let (mut dropped_for, mut drop_until): (Option<String>, Option<Instant>) = (None, None);
         loop {
@@ -978,6 +980,12 @@ fn fullscreen_watch(app: AppHandle) {
                 while rx.try_recv().is_ok() {}
             }
             let Some(n) = app.try_state::<Notch>() else { continue };
+            // A desktop switch brings another window to the front, which wakes this loop.
+            let now_desktop = notch_win::vdesk::current();
+            if now_desktop != desktop {
+                desktop = now_desktop;
+                let _ = app.emit("virtual_desktop_changed", desktop);
+            }
             let presence = notch_win::presence::read();
             let strips = strip_monitors(&n);
             let island_monitor = n.monitors.lock().iter().find(|m| m.primary).map_or(0, |m| m.index);

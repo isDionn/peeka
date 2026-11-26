@@ -128,11 +128,35 @@ pub fn plan_layout(monitors: &[Monitor], secondary: bool, island_only: bool) -> 
     }
 }
 
+/// The Windows virtual desktop in front, 1-based, and how many there are.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+pub struct VirtualDesktop {
+    pub current: u32,
+    pub count: u32,
+}
+
+/// Explorer's registry values: `VirtualDesktopIDs` is the 16-byte ids in order, `CurrentVirtualDesktop` one of them.
+pub fn desktop_position(ids: &[u8], current: &[u8]) -> Option<VirtualDesktop> {
+    if current.len() != 16 || ids.len() % 16 != 0 {
+        return None;
+    }
+    let at = ids.chunks_exact(16).position(|id| id == current)?;
+    Some(VirtualDesktop { current: at as u32 + 1, count: (ids.len() / 16) as u32 })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::clickthrough::{region_boxes, CssRect};
     use crate::model::{sort_monitors, ISLAND_HEIGHT, ISLAND_WIDTH};
+
+    #[test]
+    fn the_current_desktop_is_found_by_its_id() {
+        let ids = [[1u8; 16], [2; 16], [3; 16]].concat();
+        assert_eq!(desktop_position(&ids, &[2; 16]), Some(VirtualDesktop { current: 2, count: 3 }));
+        assert_eq!(desktop_position(&ids, &[9; 16]), None);
+        assert_eq!(desktop_position(&[], &[]), None);
+    }
 
     fn mon(left: i32, w: i32, h: i32, scale: f64, primary: bool) -> Monitor {
         let rect = Rect { left, top: 0, right: left + w, bottom: h };

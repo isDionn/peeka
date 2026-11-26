@@ -193,6 +193,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     list_windows: () => windows.map((w) => ({ ...w })), // like Rust: every strip lists every monitor's windows
     switch_windows: () => [...windows].sort((a, b) => +b.active - +a.active).map((w) => ({ ...w })),
     pick_color: () => "#3A7BFF",
+    virtual_desktop: () => null,
     get_pins: pinned,
     set_pins: ({ appIds }) => { pins = [...appIds]; emit("pins_changed", null); return pinned(); },
     import_taskbar_pins: () => { pins = [...new Set([...pins, "explorer", "terminal", "discord"])]; emit("pins_changed", null); return pinned(); },

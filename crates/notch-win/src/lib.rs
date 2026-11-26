@@ -31,6 +31,7 @@ pub mod wpn;
 pub mod zip;
 pub mod ocr;
 pub mod update;
+pub mod vdesk;
 pub mod outline;
 pub mod picker;
 pub mod power;

@@ -3,7 +3,7 @@ import { Battery, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, Chevr
 import { bridge, type MonitorInfo, type PinnedApp, type Status, type WindowInfo } from "../bridge";
 import { clockParts } from "../lib/clock";
 import { dragLayout, fitStrip, mergePins, reorder, type StripItem } from "../lib/mergePins";
-import { useNow, usePrivacy, useSurfaces } from "../hooks";
+import { useNow, usePrivacy, useSurfaces, useVirtualDesktop } from "../hooks";
 import { StripLine, Waves } from "./Fidelity";
 import { onX, sendX, stripSides, tabLeaves, focusViaKeys } from "../lib/xwin";
 import { installKbModality } from "../lib/kbModality";
@@ -282,6 +282,7 @@ export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMe
   // when the island page says "open notifications" (a click on the task-done strip), the clock panel opens
   useEffect(() => listenLine((m) => { if (m.k === "notif" && openPanel !== "notif") onPanel("notif"); }), [openPanel, onPanel]);
   const islandHidden = useIslandHidden();
+  const desktop = useVirtualDesktop();
   // Tab order across windows: Tab from the last left control goes to the island, Shift+Tab from the first right control to the island's end; focus lands here when the island hands it back
   const bar = useRef<HTMLElement>(null);
   const crossTab = monitor.primary && !center && !islandHidden;
@@ -354,6 +355,7 @@ export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMe
       <div className="side">
         {monitor.primary && (
           <>
+            {desktop && desktop.count > 1 && <span className="deskNo num" role="status" aria-label={`Desktop ${desktop.current} of ${desktop.count}`} title={`Desktop ${desktop.current} of ${desktop.count}`}>{desktop.current}/{desktop.count}</span>}
             <ExtStripKey surfaces={surf} />
             <PromotedTray monitor={monitor.id} />
             <button className={"key keyIcon" + (openPanel === "tray" ? " shown" : "")} title="Hidden icons" aria-label="Hidden icons" aria-haspopup="dialog" {...trigger("tray")}><ChevronDown /></button>

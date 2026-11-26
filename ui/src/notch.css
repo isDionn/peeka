@@ -83,6 +83,7 @@ svg.lucide{width:16px;height:16px;stroke-width:1.8;flex:none;display:block}
 .tabPill i{position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.28) 50%,transparent 80%);transform:translateX(-110%)}
 .assistantImg{width:15px;height:15px;object-fit:contain;filter:grayscale(1) brightness(1.9)}
 .statusGroup{gap:10px}
+.deskNo{font:600 12px/16px var(--font);color:var(--l2);padding:0 8px}
 .micDot{width:6px;height:6px;border-radius:50%;background:var(--orange);box-shadow:0 0 6px color-mix(in srgb,var(--orange) 70%,transparent)}
 body[data-battery="0"] .batteryGroup{display:none}
 .spin{animation:spin 1s linear infinite}

@@ -161,6 +161,8 @@ export interface CcDiff { file: string; add: number; del: number; lines: string[
 export interface DownloadDone { id: string; name: string; size: number }
 export interface FullscreenScreens { island: boolean; strips: string[] }
 export interface ApprovalBadge { monitor: string; count: number }
+/** The Windows virtual desktop in front (1-based) and how many there are. */
+export interface VirtualDesktop { current: number; count: number }
 export interface CpuHigh { app: string | null }
 export interface MusicStopped { name: string; app: string | null }
 export interface BluetoothEvent { name: string; /** 0..100; null if the device doesn't report it (just "connected"). */ battery: number | null }
@@ -218,6 +220,8 @@ export interface Commands {
   list_windows: { args: { monitor: string }; ret: WindowInfo[] };
   /** The window switcher (Alt+Q): every window, front-most first. */
   switch_windows: { args: void; ret: WindowInfo[] };
+  /** null = Windows doesn't say (only one desktop so far). */
+  virtual_desktop: { args: void; ret: VirtualDesktop | null };
   get_pins: { args: void; ret: PinnedApp[] };
   /** Order of pinned apps; pin / unpin / drag-reorder all call this. */
   set_pins: { args: { appIds: string[] }; ret: PinnedApp[] };
@@ -548,6 +552,7 @@ export interface Events {
   cpu_high: CpuHigh;
   /** What a fullscreen app hides, per monitor (39): a fullscreen video on the second screen hides only that screen's strip, the main island stays. `island`: whether the island is hidden (same value as `notch://fullscreen`); `strips`: monitor ids of hidden strips. A strip page can read its own monitor from this list. */
   fullscreen_screens: FullscreenScreens;
+  virtual_desktop_changed: VirtualDesktop | null;
   /** While an approval waits and the mouse is on another monitor (40): an "N approvals" badge on that monitor's secondary strip (the island window stays on the primary screen only; opening the card on that screen isn't part of this event, it's UI work). `null` = no badge. Doesn't fire for a monitor without a strip or one hidden by fullscreen. */
   approval_badge: ApprovalBadge | null;
   /** A new file finished in Downloads (size unchanged across two looks; .crdownload/.part/.tmp don't count). No path: use `id` with `download_open` / `download_show_in_folder`. Doesn't fire while `watchDownloads` is off or while locked. */

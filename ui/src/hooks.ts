@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { bridge, type Alert, type ApprovalItem, type ProtrusionItem, type CalendarNext, type Media, type MonitorInfo, type PinnedApp, type Rect, type Settings, type Status, type SysmonTick, type WindowInfo } from "./bridge";
+import { bridge, type Alert, type ApprovalItem, type ProtrusionItem, type CalendarNext, type Media, type MonitorInfo, type PinnedApp, type Rect, type Settings, type Status, type SysmonTick, type VirtualDesktop, type WindowInfo } from "./bridge";
 import { liveAlerts, nextExpiry, sortAlerts } from "./lib/alerts";
 import { livePosition } from "./lib/media";
 import { meetingReminder, type ReminderItem } from "./lib/meetingReminder";
@@ -55,6 +55,16 @@ export function useStatus() {
     return () => { off.then((f) => f()); };
   }, []);
   return [status, setStatus] as const;
+}
+
+export function useVirtualDesktop() {
+  const [desktop, setDesktop] = useState<VirtualDesktop | null>(null);
+  useEffect(() => {
+    bridge.call("virtual_desktop").then(setDesktop).catch(() => undefined);
+    const off = bridge.on("virtual_desktop_changed", setDesktop);
+    return () => { off.then((f) => f()); };
+  }, []);
+  return desktop;
 }
 
 export function useSettings() {

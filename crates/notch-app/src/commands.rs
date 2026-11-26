@@ -305,6 +305,12 @@ pub async fn switch_windows(n: State<'_, Notch>) -> Res<Vec<WindowInfo>> {
     Ok(list)
 }
 
+/// The strip's "2/3" (virtual desktop in front); `virtual_desktop_changed` follows it.
+#[tauri::command]
+pub fn virtual_desktop() -> Res<Option<notch_core::screens::VirtualDesktop>> {
+    Ok(notch_win::vdesk::current())
+}
+
 #[tauri::command]
 pub async fn get_pins(n: State<'_, Notch>) -> Res<Vec<AppRef>> {
     let pins = n.settings.lock().pins.clone();
