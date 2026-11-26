@@ -126,7 +126,7 @@ mod tests {
     #[test]
     fn a_snapshot_lists_this_test_process() {
         let me = std::process::id();
-        assert!(snapshot().0.contains_key(&me));
+        assert!(snapshot().0.get(&me).is_some_and(|(_, _, private)| *private > 0), "listed, with its memory read");
     }
 
     /// Real machine, by hand: `cargo test -p notch-win --lib -- --ignored live_cpu --nocapture`.
