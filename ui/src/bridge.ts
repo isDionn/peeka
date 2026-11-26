@@ -72,6 +72,8 @@ export interface Settings extends ClipSettings {
   calmMotion: boolean;
   /** "fixed" reserves the screen edge; "dodge" leaves while a window overlaps; "edge" shows only at the top edge. */
   stripMode: "fixed" | "dodge" | "edge";
+  /** App names whose Windows notifications are listed silently. */
+  mutedApps: string[];
   /** Color app icons (decision 14: off by default, monochrome). */
   colorIcons: boolean;
   /** Starts with Windows (HKCU Run, on by default). */
@@ -186,7 +188,7 @@ export type MirrorBlocker = "access_denied" | "unavailable";
 /** `registered` = the optional listener route (package identity); `history` = the no-setup route (Windows's notification history, read-only). */
 export interface MirrorState { registered: boolean; access: string; history: boolean; enabled: boolean; on: boolean; blocker: MirrorBlocker | null }
 /** Windows notification. Card only in the top right; no strip ripple (`ripple` always false); `tile` is an alpha mask, `tileMono` always true. */
-export interface Notice { id: string; app: string; title: string; body: string | null; tile: string; tileMono: boolean; ripple: boolean; openLabel: string; canOpen: boolean; at: number; /** The notification has a one-time verification code (show "Copy code"; Rust always sends this, old fakes don't). The code itself never reaches the page as a SEPARATE field; only `notif_copy_code` puts it on the clipboard. The notification mirror is off by default; while off there are no notifications, and so no codes. */ hasCode?: boolean }
+export interface Notice { /** The owner silenced this app: no card, peek or unread dot. */ muted?: boolean; id: string; app: string; title: string; body: string | null; tile: string; tileMono: boolean; ripple: boolean; openLabel: string; canOpen: boolean; at: number; /** The notification has a one-time verification code (show "Copy code"; Rust always sends this, old fakes don't). The code itself never reaches the page as a SEPARATE field; only `notif_copy_code` puts it on the clipboard. The notification mirror is off by default; while off there are no notifications, and so no codes. */ hasCode?: boolean }
 /** `quiet`: do not disturb / fullscreen / presentation: no card opens by itself. */
 export interface MirrorView { items: Notice[]; quiet: boolean }
 

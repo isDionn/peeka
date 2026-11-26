@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { ArrowUpRight, Folder, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Bell, BellOff, Folder, Sparkles, X } from "lucide-react";
 import { bridge, type Alert, type Notice } from "../bridge";
-import { useAlerts, useInput, useLock, useMainAssistant, useMirror } from "../hooks";
+import { useAlerts, useInput, useLock, useMainAssistant, useMirror, useSettings } from "../hooks";
 import { sendX } from "../lib/xwin";
 import { ageLabel } from "../lib/alerts";
 import { AlertIcon } from "../lib/alertIcon";
@@ -116,6 +116,9 @@ function NoticeGroup({ items, onClose, onHold }: { items: Notice[]; onClose?: ()
 export function MirrorCard({ n, onClose, onHold }: { n: Notice; onClose?: () => void; onHold?: (e: { currentTarget: HTMLElement }, id: string) => void }) {
   const main = useMainAssistant();
   const code = useCopyCode(n);
+  const muted = useSettings()?.mutedApps ?? [];
+  const toggleMute = () => bridge.call("set_settings", { patch: { mutedApps: n.muted ? muted.filter((a) => a.toLowerCase() !== n.app.toLowerCase()) : [...muted, n.app] } }).catch(() => undefined);
+  const muteLabel = n.muted ? `Unmute ${n.app}` : `Mute ${n.app}`;
   const [err, setErr] = useState<string | null>(null);
   const tile = SAFE_ICON.test(n.tile) ? ({ WebkitMaskImage: `url("${n.tile}")`, maskImage: `url("${n.tile}")` } as CSSProperties) : null;
   const ask = () => bridge.call("mirror_ask", { id: n.id }).then(() => { sendX({ t: "ask" }); onClose?.(); }).catch((e) => setErr(e === "not_connected" ? "Main assistant isn't connected" : "Couldn't reply right now"));
@@ -135,6 +138,7 @@ export function MirrorCard({ n, onClose, onHold }: { n: Notice; onClose?: () => 
           {err && <span className="t12 l3" role="alert">{err}</span>}
         </div>
       </div>
+      <button className="mini" title={muteLabel} aria-label={`${muteLabel}, ${n.title}`} aria-pressed={!!n.muted} onClick={toggleMute}>{n.muted ? <BellOff /> : <Bell />}</button>
       <button className="mini" title="Remove" aria-label={`${n.app}, ${n.title}, remove`} onClick={(e) => { if (delOk()) { onHold?.(e, n.id); bridge.call("mirror_dismiss", { id: n.id }).catch(() => undefined); } }}><X /></button>
     </div>
   );

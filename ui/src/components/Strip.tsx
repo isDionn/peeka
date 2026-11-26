@@ -373,7 +373,7 @@ export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMe
 function useUnread(open: boolean) {
   const { alerts } = useAlerts();
   const mirror = useMirror().items;
-  const key = [...alerts.map((a) => a.id), ...mirror.map((n) => n.id)].join("\n");
+  const key = [...alerts.map((a) => a.id), ...mirror.filter((n) => !n.muted).map((n) => n.id)].join("\n");
   const seen = useRef(new Set<string>());
   const [unread, setUnread] = useState(false);
   useEffect(() => {

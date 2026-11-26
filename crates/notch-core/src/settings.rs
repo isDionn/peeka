@@ -97,6 +97,9 @@ pub struct Settings {
     pub calm_motion: bool,
     #[serde(default)]
     pub strip_mode: StripMode,
+    /// App names whose Windows notifications are listed silently (`mirror::mute`).
+    #[serde(default)]
+    pub muted_apps: Vec<String>,
     /// Once a day Peeka asks GitHub for the latest release number (`update`): the only network call. On by default.
     #[serde(default = "yes")]
     pub update_check: bool,
@@ -164,6 +167,17 @@ pub fn clean_start_items(items: Vec<StartItem>) -> Vec<StartItem> {
     out
 }
 
+/// A list of app names or exe names from the page: trimmed, no control characters, each once (case aside), bounded.
+pub fn clean_app_names(names: Vec<String>) -> Vec<String> {
+    let mut seen = std::collections::HashSet::new();
+    names
+        .into_iter()
+        .map(|n| n.chars().filter(|c| !c.is_control()).take(64).collect::<String>().trim().to_string())
+        .filter(|n| !n.is_empty() && seen.insert(n.to_lowercase()))
+        .take(100)
+        .collect()
+}
+
 /// 1: colour icons became the default; a version-0 `"color_icons": false` was the old default, not a choice.
 pub const VERSION: u32 = 1;
 
@@ -214,6 +228,7 @@ impl Default for Settings {
             screen_tint: true,
             calm_motion: false,
             strip_mode: StripMode::Fixed,
+            muted_apps: vec![],
             update_check: true,
             start_items: None,
             tray_items: None,
@@ -246,6 +261,7 @@ pub struct UiSettings {
     pub screen_tint: bool,
     pub calm_motion: bool,
     pub strip_mode: StripMode,
+    pub muted_apps: Vec<String>,
     pub update_check: bool,
     /// Read-only here; the page changes it with `taskbar_set_mode` ("full" | "auto" | "off").
     pub taskbar_hide: HideMode,
@@ -285,6 +301,7 @@ pub struct UiPatch {
     pub screen_tint: Option<bool>,
     pub calm_motion: Option<bool>,
     pub strip_mode: Option<StripMode>,
+    pub muted_apps: Option<Vec<String>>,
     pub update_check: Option<bool>,
     /// The Hidden icons panel's order and groups, cleaned like Start's grid.
     pub tray_items: Option<Vec<StartItem>>,
@@ -335,6 +352,7 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         screen_tint: s.screen_tint,
         calm_motion: s.calm_motion,
         strip_mode: s.strip_mode,
+        muted_apps: s.muted_apps.clone(),
         update_check: s.update_check,
         taskbar_hide: s.taskbar_hide,
         start_items: s.start_items.clone(),
@@ -384,6 +402,9 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.screen_tint {
         next.screen_tint = v;
+    }
+    if let Some(v) = patch.muted_apps {
+        next.muted_apps = clean_app_names(v);
     }
     if let Some(v) = patch.strip_mode {
         next.strip_mode = v;
@@ -586,6 +607,7 @@ mod tests {
         assert_eq!(json["screenTint"].as_bool(), Some(true));
         assert_eq!(json["calmMotion"].as_bool(), Some(false));
         assert_eq!(json["stripMode"].as_str(), Some("fixed"));
+        assert_eq!(clean_app_names(vec![" Mail ".into(), "mail".into(), "\n".into(), "Teams".into()]), ["Mail", "Teams"]);
         let p: UiPatch = serde_json::from_str(r#"{"stripMode":"edge"}"#).unwrap();
         assert_eq!(apply_patch(&s, p, |_: &str| None, |_: &str| None).unwrap().strip_mode, StripMode::Edge);
         let p: UiPatch = serde_json::from_str(r#"{"calmMotion":true}"#).unwrap();

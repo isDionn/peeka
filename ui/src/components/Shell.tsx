@@ -50,7 +50,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
     const prev = seenNotices.current;
     seenNotices.current = ids;
     // new Windows notification: brief top-right card (6 s); not shown when quiet, locked, or another panel is open
-    const fresh = prev ? mirror.items.find((n) => !prev.has(n.id)) : undefined;
+    const fresh = prev ? mirror.items.find((n) => !n.muted && !prev.has(n.id)) : undefined;
     if (fresh && primary && !mirror.quiet && !lock.locked) setToast((t) => (t || panelRef.current !== null ? t : { n: fresh }));
   }, [mirror, primary, lock.locked]);
   useEffect(() => { if (panel !== null || lock.locked) setToast(null); }, [panel, lock.locked]); // locking also closes an open notification card

@@ -131,6 +131,8 @@ pub struct Notice {
     /// The sender has an app id Notch can open.
     pub can_open: bool,
     pub at: u64,
+    /// The owner silenced this app: listed, but it opens no card or peek and sets no unread dot (`mute`).
+    pub muted: bool,
     /// The notification holds a one-time code (a verification code). The code itself is not here: only
     /// `notif_copy_code` can put it on the clipboard.
     pub has_code: bool,
@@ -364,6 +366,7 @@ impl Notice {
             open_label: OPEN_LABEL,
             can_open: !aumid.is_empty(),
             at: now,
+            muted: false,
             has_code: code.is_some(),
             aumid,
             code,
@@ -403,6 +406,14 @@ impl Seen {
 pub struct MirrorView {
     pub items: Vec<Notice>,
     pub quiet: bool,
+}
+
+/// Marks the notices of silenced apps (Settings `muted_apps`, app names compared without case).
+pub fn mute(items: &mut [Notice], muted: &[String]) {
+    for n in items {
+        let app = n.app.to_lowercase();
+        n.muted = muted.iter().any(|m| m.to_lowercase() == app);
+    }
 }
 
 /// The clipboard clear after "Kodu kopyala": the clipboard's change counter right after the write, and when to look
@@ -496,6 +507,16 @@ impl Store {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_muted_app_is_marked_whatever_the_case() {
+        let raw = |app: &str| RawToast { id: 1, app: app.into(), aumid: String::new(), texts: vec!["Hi".into()] };
+        let mut items = vec![Notice::from_raw(&raw("Discord"), String::new(), 0).unwrap(), Notice::from_raw(&raw("Mail"), String::new(), 0).unwrap()];
+        mute(&mut items, &["DISCORD".into()]);
+        assert_eq!(items.iter().map(|n| n.muted).collect::<Vec<_>>(), [true, false]);
+        mute(&mut items, &[]);
+        assert!(!items[0].muted);
+    }
 
     fn raw(id: u32, app: &str, aumid: &str, texts: &[&str]) -> RawToast {
         RawToast { id, app: app.into(), aumid: aumid.into(), texts: texts.iter().map(|t| t.to_string()).collect() }

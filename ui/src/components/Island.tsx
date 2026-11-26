@@ -338,7 +338,8 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   useEffect(() => { if (!batt) return; const powered = batt.charging || batt.plugged, t = tiers.feed(batt.percent, powered); if (powered) setBattTier(null); else if (t) setBattTier(t); }, [batt, tiers]);
   useEffect(() => { if (!battTier || pin || hold) return; const t = setTimeout(() => setBattTier(null), 15_000); return () => clearTimeout(t); }, [battTier, pin, hold]);
   // notification burst (33): 6 new notifications in 5 s become one peek. Usage limit reached (15): Claude Code `stop_failure`+`rate_limit`, 30 s.
-  const mir = useMirror();
+  const allMir = useMirror();
+  const mir = useMemo(() => ({ ...allMir, items: allMir.items.filter((n) => !n.muted) }), [allMir]); // silenced apps raise nothing here
   const burstFeed = useRef(createBurst()).current;
   const [burst, setBurst] = useState<Burst | null>(init?.burst ?? null);
   useEffect(() => { if (!mir.ready) return; const b = burstFeed.feed(mir.items, Date.now()); if (b && !mir.quiet) setBurst(b); }, [mir, burstFeed]);

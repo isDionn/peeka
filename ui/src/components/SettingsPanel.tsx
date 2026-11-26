@@ -40,7 +40,7 @@ const BLOCKERS: Record<MirrorBlocker, { text: string; uri: string | null; link: 
 };
 
 /** Settings › Appearance › Windows notifications (optional, off by default). The switch calls `mirror_enable` / `mirror_disable`; any blocker shows below it. */
-function MirrorSetting() {
+function MirrorSetting({ muted }: { muted: string[] }) {
   const [st, setSt] = useState<MirrorState | null>(null);
   const [hint, setHint] = useState<string | null>(null);
   useEffect(() => { bridge.call("mirror_state").then(setSt).catch(() => undefined); }, []);
@@ -52,6 +52,11 @@ function MirrorSetting() {
       <Row title="Windows notifications" sub="Shown as cards in the Notifications list at top right. They stay on this PC and are never sent anywhere">
         <Switch on={!!st?.enabled} label="Windows notifications" onChange={toggle} />
       </Row>
+      {muted.map((app) => (
+        <Row key={app} title={app} sub="Muted: listed without a card or dot">
+          <button className="btn kk glass" aria-label={`Unmute ${app}`} onClick={() => bridge.call("set_settings", { patch: { mutedApps: muted.filter((a) => a !== app) } })}>Unmute</button>
+        </Row>
+      ))}
       {b && (
         <div className="row mWarning" role="status" data-blocker={st!.blocker}>
           <div className="t12 l2">{b.text}</div>
@@ -124,7 +129,7 @@ function Appearance({ settings }: { settings: Settings }) {
           <Row title="Alert endpoint for scripts" sub={`Simple alert HTTP on 127.0.0.1. The key is in the ${BRAND.productName} folder`}>
             <Switch on={settings.alertsApi} label="Alert endpoint for scripts" onChange={(v) => bridge.call("set_settings", { patch: { alertsApi: v } })} />
           </Row>
-          <MirrorSetting />
+          <MirrorSetting muted={settings.mutedApps} />
           <Row title="Download complete alert" sub="Watches the Downloads folder. Reads only name and size, never contents">
             <Switch on={settings.watchDownloads} label="Download complete alert" onChange={(v) => bridge.call("set_settings", { patch: { watchDownloads: v } })} />
           </Row>
