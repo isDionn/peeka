@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeBridge } from "../bridge.fake";
 import { panelMaxH } from "../components/common";
 import { SearchPanel } from "../components/SearchPanel";
+import { WindowPreview } from "../components/WindowPreview";
+import type { StripItem } from "../lib/mergePins";
 import { Shell } from "../components/Shell";
 import { onX, type XMsg } from "../lib/xwin";
 import { announceNotif } from "../lib/lineChan";
@@ -36,6 +38,22 @@ describe("search modes", () => {
     expect(screen.getByRole("status").textContent).toBe("Apps");
     fireEvent.keyDown(input, { key: "Tab", shiftKey: true });
     expect(groups().length).toBeGreaterThan(1);
+  });
+});
+
+describe("window preview controls", () => {
+  it("minimize, maximize and middle-click close act on that window", async () => {
+    const w = { appId: "exe:x", name: "X", icon: "", hwnd: 7, title: "Doc", active: false, monitor: "m1" };
+    const item = { appId: "exe:x", name: "X", icon: "", windows: [w] } as unknown as StripItem;
+    const call = vi.spyOn(fakeBridge, "call");
+    render(<WindowPreview item={item} x={100} onEnter={() => undefined} onLeave={() => undefined} onPick={() => undefined} />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "Minimize Doc" }));
+    fireEvent.click(screen.getByRole("button", { name: "Maximize Doc" }));
+    fireEvent(screen.getByRole("button", { name: "Doc" }), new MouseEvent("auxclick", { bubbles: true, button: 1 }));
+    expect(logged("size_window").map((l) => l.args)).toEqual([{ hwnd: 7, maximize: false }, { hwnd: 7, maximize: true }]);
+    expect(call).toHaveBeenCalledWith("close_window", { hwnd: 7 });
+    call.mockRestore();
   });
 });
 

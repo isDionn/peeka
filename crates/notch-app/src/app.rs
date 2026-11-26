@@ -216,6 +216,7 @@ pub fn run() {
             crate::commands::next_keyboard_layout,
             crate::commands::activate_window,
             crate::commands::close_window,
+            crate::commands::size_window,
             crate::commands::new_window,
             crate::commands::launch_app,
             crate::commands::list_apps,

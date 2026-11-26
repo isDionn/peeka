@@ -224,6 +224,7 @@ export interface Commands {
   /** The strip's right-edge "Show desktop": Win+D (a second call brings the windows back). `unsupported` in demo. */
   show_desktop: { args: void; ret: void };
   next_keyboard_layout: { args: void; ret: void };
+  size_window: { args: { hwnd: number; maximize: boolean }; ret: void };
   activate_window: { args: { hwnd: number; toggle?: boolean }; ret: void };
   close_window: { args: { hwnd: number }; ret: void };
   new_window: { args: { appId: string }; ret: void };

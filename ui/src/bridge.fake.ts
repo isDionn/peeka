@@ -196,6 +196,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     set_pins: ({ appIds }) => { pins = [...appIds]; emit("pins_changed", null); return pinned(); },
     import_taskbar_pins: () => { pins = [...new Set([...pins, "explorer", "terminal", "discord"])]; emit("pins_changed", null); return pinned(); },
     show_desktop: () => { log.push({ cmd: "show_desktop", args: null }); },
+    size_window: (args) => { log.push({ cmd: "size_window", args }); },
     next_keyboard_layout: () => { log.push({ cmd: "next_keyboard_layout", args: null }); },
     activate_window: ({ hwnd, toggle }) => { const off = toggle && windows.some((w) => w.hwnd === hwnd && w.active); windows.forEach((w) => (w.active = !off && w.hwnd === hwnd)); emit("windows_changed", { monitor: windows.find((w) => w.hwnd === hwnd)?.monitor ?? "m1" }); },
     close_window: ({ hwnd }) => { const m = windows.find((w) => w.hwnd === hwnd)?.monitor ?? "m1"; windows = windows.filter((w) => w.hwnd !== hwnd); emit("windows_changed", { monitor: m }); },

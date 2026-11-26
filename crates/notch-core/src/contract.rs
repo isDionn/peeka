@@ -14,6 +14,7 @@ pub const COMMANDS: &[&str] = &[
     "next_keyboard_layout",
     "activate_window",
     "close_window",
+    "size_window",
     "new_window",
     "launch_app",
     "list_apps",

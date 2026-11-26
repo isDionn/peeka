@@ -573,7 +573,7 @@ describe("window preview", () => {
     await settle();
     fireEvent.pointerEnter(chrome());
     await settle(300);
-    fireEvent.click(document.querySelector<HTMLElement>('.preview .small[data-hwnd="3"]')!.nextElementSibling as HTMLElement);
+    fireEvent.click(document.querySelector('.preview .small[data-hwnd="3"]')!.parentElement!.querySelector('[title="Close window"]')!);
     await settle();
     const left = (await fakeBridge.call("list_windows", { monitor: "m1" })).map((w) => w.hwnd);
     expect(left).not.toContain(3);

@@ -389,6 +389,20 @@ pub fn activate_window(n: State<'_, Notch>, hwnd: isize, toggle: Option<bool>) -
     Win32Control.focus(hwnd).then_some(()).ok_or(CmdError::Refused)
 }
 
+/// The window preview's minimize / maximize buttons (a second maximize restores).
+#[tauri::command]
+pub fn size_window(n: State<'_, Notch>, hwnd: isize, maximize: bool) -> Res<()> {
+    if apps::find_window(&n.items.lock(), hwnd).ok_or(CmdError::Unknown)?.1.elevated {
+        return Err(CmdError::Denied);
+    }
+    let done = if maximize {
+        notch_win::apps::toggle_maximize(hwnd) && Win32Control.focus(hwnd)
+    } else {
+        notch_win::apps::minimise(hwnd)
+    };
+    done.then_some(()).ok_or(CmdError::Refused)
+}
+
 #[tauri::command]
 pub fn close_window(n: State<'_, Notch>, hwnd: isize) -> Res<()> {
     Ok(apps::close_window(&Win32Control, &n.items.lock(), hwnd)?)

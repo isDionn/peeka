@@ -297,6 +297,23 @@ pub fn minimise(hwnd: isize) -> bool {
     unsafe { ShowWindowAsync(sys::hwnd(hwnd), SW_MINIMIZE) }.as_bool()
 }
 
+/// The preview's maximize button: maximizes, or restores a window that already is.
+#[cfg(windows)]
+pub fn toggle_maximize(hwnd: isize) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{IsIconic, IsZoomed, ShowWindowAsync, SW_MAXIMIZE, SW_RESTORE};
+    let h = sys::hwnd(hwnd);
+    // SAFETY: a handle Notch listed; a stale one just fails.
+    unsafe {
+        let restore = IsZoomed(h).as_bool() && !IsIconic(h).as_bool();
+        ShowWindowAsync(h, if restore { SW_RESTORE } else { SW_MAXIMIZE }).as_bool()
+    }
+}
+
+#[cfg(not(windows))]
+pub fn toggle_maximize(_hwnd: isize) -> bool {
+    false
+}
+
 /// The foreground window covers its whole monitor (borderless fullscreen video / game).
 #[cfg(windows)]
 pub fn foreground_covers() -> bool {
