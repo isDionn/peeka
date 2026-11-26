@@ -348,6 +348,22 @@ pub async fn list_windows(n: State<'_, Notch>, monitor: String) -> Res<Vec<Windo
     Ok(windows_on(&n, &items, notch_win::apps::foreground()))
 }
 
+/// The window switcher's list: front-most first (Windows's Z-order, so the second row is the one used before).
+#[tauri::command]
+pub async fn switch_windows(n: State<'_, Notch>) -> Res<Vec<WindowInfo>> {
+    let items = snapshot(&n);
+    let z = notch_win::apps::z_order();
+    let mut list = windows_on(&n, &items, notch_win::apps::foreground());
+    list.sort_by_key(|w| z.iter().position(|h| *h == w.hwnd).unwrap_or(usize::MAX));
+    Ok(list)
+}
+
+/// The strip's "2/3" (virtual desktop in front); `virtual_desktop_changed` follows it.
+#[tauri::command]
+pub fn virtual_desktop() -> Res<Option<notch_core::screens::VirtualDesktop>> {
+    Ok(notch_win::vdesk::current())
+}
+
 #[tauri::command]
 pub async fn get_pins(n: State<'_, Notch>) -> Res<Vec<AppRef>> {
     let pins = n.settings.lock().pins.clone();
@@ -1128,6 +1144,9 @@ pub async fn set_settings(app: AppHandle, n: State<'_, Notch>, patch: UiPatch) -
     if next.autostart != old.autostart && !crate::app::demo() && notch_win::autostart::set(next.autostart).is_err() {
         return fail("Could not change the start-with-Windows setting.".into());
     }
+    if next.explorer_menu != old.explorer_menu && !crate::app::demo() && notch_win::autostart::explorer_menu(next.explorer_menu).is_err() {
+        return fail("Could not change the Explorer menu.".into());
+    }
     // The adapter must bind before the setting says "on" (the port may be taken).
     if next.alerts_api && !old.alerts_api {
         if crate::app::demo() {
@@ -1146,6 +1165,9 @@ pub async fn set_settings(app: AppHandle, n: State<'_, Notch>, patch: UiPatch) -
         }
         if next.autostart != old.autostart {
             let _ = notch_win::autostart::set(old.autostart);
+        }
+        if next.explorer_menu != old.explorer_menu && !crate::app::demo() {
+            let _ = notch_win::autostart::explorer_menu(old.explorer_menu);
         }
         return fail("Settings could not be saved.".into());
     }
@@ -1612,6 +1634,13 @@ pub fn lock_state(app: AppHandle) -> notch_core::lock::LockState {
         .unwrap_or(notch_core::lock::LockState { locked: false, reason: None })
 }
 
+/// "Pick a color": waits for the next click (`notch_win::colorpick`); null = cancelled. `denied` while locked.
+#[tauri::command]
+pub async fn pick_color(app: AppHandle) -> Res<Option<String>> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    tauri::async_runtime::spawn_blocking(notch_win::colorpick::pick).await.map_err(|_| CmdError::Refused)
+}
+
 /// The owner's "Lock".
 #[tauri::command]
 pub fn lock_now(app: AppHandle) {
@@ -1961,7 +1990,9 @@ pub fn share_open(app: AppHandle, id: String) -> Res<()> {
 #[tauri::command]
 pub fn shelf_list(app: AppHandle) -> Res<Vec<ShelfItem>> {
     let extras = extras(&app)?;
+    let days = app.state::<Notch>().settings.lock().shelf_keep_days;
     let mut shelf = extras.shelf.lock();
+    shelf.sweep(days);
     shelf.refresh();
     Ok(shelf.list())
 }
@@ -2015,6 +2046,23 @@ pub fn shelf_add(app: AppHandle) -> Res<()> {
 }
 
 /// "Open" with the default app (a folder opens in Explorer). Not a file Windows would run (`denied`).
+/// Quick look (Space on a shelf tile): the file's thumbnail as a data URL, null when Windows has none. The path never
+/// reaches the page. Async: a big video or PDF takes a moment.
+#[tauri::command]
+pub async fn shelf_preview(app: AppHandle, id: String) -> Res<Option<String>> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    let path = extras(&app)?.shelf.lock().path(&id).ok_or(CmdError::Unknown)?.to_path_buf();
+    if !path.exists() {
+        return Err(CmdError::Missing);
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        notch_win::com();
+        notch_win::icons::file_picture(&path.to_string_lossy(), 640)
+    })
+    .await
+    .map_err(|_| CmdError::Refused)
+}
+
 #[tauri::command]
 pub fn shelf_open(app: AppHandle, id: String) -> Res<()> {
     cmd::unlocked(crate::plugins::locked(&app))?;
@@ -2050,6 +2098,44 @@ pub fn shelf_pin(app: AppHandle, id: String, on: bool) -> Res<()> {
 #[tauri::command]
 pub fn shelf_remove(app: AppHandle, ids: Vec<String>) -> Res<()> {
     let changed = extras(&app)?.shelf.lock().remove(&ids);
+    shelf_changed(&app, changed);
+    Ok(())
+}
+
+/// "Move to folder": Windows's folder dialog, then the files move there (never over another file). The number moved;
+/// null = cancelled. Async: the dialog runs on the main thread, the move off it.
+#[tauri::command]
+pub async fn shelf_move(app: AppHandle, ids: Vec<String>) -> Res<Option<usize>> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    let rows: Vec<_> = ids.iter().cloned().zip(shelf_paths(&app, &ids)?).collect();
+    let owner = island_hwnd(&app)?;
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        let _ = tx.send(notch_win::picker::open_folder(owner));
+    })
+    .map_err(|_| CmdError::Unknown)?;
+    let moved = tauri::async_runtime::spawn_blocking(move || rx.recv().ok().flatten().map(|dir| notch_core::shelf::move_into(rows, &dir)))
+        .await
+        .map_err(|_| CmdError::Io)?;
+    let Some(moved) = moved else { return Ok(None) };
+    let n = moved.len();
+    let changed = extras(&app)?.shelf.lock().moved(moved);
+    shelf_changed(&app, changed);
+    Ok(Some(n))
+}
+
+/// Undoes the last Remove or "Move to folder" (within a minute); `unknown` if there is nothing to undo.
+#[tauri::command]
+pub async fn shelf_undo(app: AppHandle) -> Res<()> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    let mut undo = extras(&app)?.shelf.lock().take_undo().ok_or(CmdError::Unknown)?;
+    let undo = tauri::async_runtime::spawn_blocking(move || {
+        notch_core::shelf::move_back(&mut undo);
+        undo
+    })
+    .await
+    .map_err(|_| CmdError::Io)?;
+    let changed = extras(&app)?.shelf.lock().restore(undo);
     shelf_changed(&app, changed);
     Ok(())
 }
@@ -2110,6 +2196,20 @@ pub fn shelf_drag(app: AppHandle, ids: Vec<String>) -> Res<()> {
     cmd::unlocked(crate::plugins::locked(&app))?;
     let paths = shelf_paths(&app, &ids)?;
     notch_win::drag::files(&paths).then_some(()).ok_or(CmdError::Refused)
+}
+
+/// The calling strip: a dragged file is over this app's icon (null = over none). `unknown` for an app that is not on
+/// the strip.
+#[tauri::command]
+pub fn drop_target(window: tauri::Window, app: AppHandle, n: State<'_, Notch>, app_id: Option<String>) -> Res<()> {
+    if let Some(id) = &app_id {
+        let known = n.items.lock().iter().any(|i| &i.app_id == id) || n.settings.lock().pins.iter().any(|p| &p.app_id == id);
+        if !known {
+            return Err(CmdError::Unknown);
+        }
+    }
+    *extras(&app)?.drop_target.lock() = app_id.map(|id| (window.label().to_string(), id));
+    Ok(())
 }
 
 #[tauri::command]

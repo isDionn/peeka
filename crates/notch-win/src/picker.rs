@@ -5,22 +5,28 @@
 /// (Tauri's main thread: a sync command), which is already in a COM apartment; the dialog is modal to `owner`.
 #[cfg(windows)]
 pub fn open_file(owner: isize) -> Option<std::path::PathBuf> {
-    pick(owner, false).pop()
+    pick(owner, windows::Win32::UI::Shell::FOS_FILEMUSTEXIST).pop()
 }
 
 /// `open_file` with multi-select; empty = cancelled or the dialog failed.
 #[cfg(windows)]
 pub fn open_files(owner: isize) -> Vec<std::path::PathBuf> {
-    pick(owner, true)
+    use windows::Win32::UI::Shell::{FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST};
+    pick(owner, FOS_FILEMUSTEXIST | FOS_ALLOWMULTISELECT)
+}
+
+/// A folder the owner picked ("Move to folder"); same threading rule as `open_file`.
+#[cfg(windows)]
+pub fn open_folder(owner: isize) -> Option<std::path::PathBuf> {
+    pick(owner, windows::Win32::UI::Shell::FOS_PICKFOLDERS).pop()
 }
 
 #[cfg(windows)]
-fn pick(owner: isize, multi: bool) -> Vec<std::path::PathBuf> {
+fn pick(owner: isize, extra: windows::Win32::UI::Shell::FILEOPENDIALOGOPTIONS) -> Vec<std::path::PathBuf> {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::System::Com::{CoCreateInstance, CoTaskMemFree, CLSCTX_INPROC_SERVER};
     use windows::Win32::UI::Shell::{
-        FileOpenDialog, IFileOpenDialog, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM,
-        SIGDN_FILESYSPATH,
+        FileOpenDialog, IFileOpenDialog, FOS_FORCEFILESYSTEM, SIGDN_FILESYSPATH,
     };
 
     // A no-op where the thread already has an apartment (the main thread does).
@@ -30,8 +36,7 @@ fn pick(owner: isize, multi: bool) -> Vec<std::path::PathBuf> {
     unsafe {
         let run = || -> windows::core::Result<Vec<std::path::PathBuf>> {
             let dlg: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
-            let multi = if multi { FOS_ALLOWMULTISELECT } else { Default::default() };
-            dlg.SetOptions(dlg.GetOptions()? | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | multi)?;
+            dlg.SetOptions(dlg.GetOptions()? | FOS_FORCEFILESYSTEM | extra)?;
             dlg.Show(Some(HWND(owner as _)))?; // cancel is an error too
             let items = dlg.GetResults()?;
             let mut out = vec![];

@@ -34,7 +34,7 @@ const TRACKS = [
 ];
 
 type W4Names = "search_index_state" | "search_open" | "search_ask" | "clip_list" | "clip_copy" | "clipboard_write" | "clip_pin" | "clip_delete" | "clip_clear" | "clip_reveal" | "clip_share" | "clip_edit" | "clip_drag" | "clip_visible" | "lock_state" | "lock_now" | "lock_release";
-type W5Names = "window_preview" | "share_open" | "shelf_list" | "shelf_ask" | "shelf_add" | "shelf_open" | "shelf_locate" | "shelf_pin" | "shelf_remove" | "shelf_copy_files" | "shelf_share" | "shelf_show_in_folder" | "shelf_zip" | "shelf_drag" | "timer_get" | "timer_start" | "timer_control" | "privacy_get" | "tray_open" | "tray_menu" | "mirror_state" | "mirror_enable" | "mirror_disable" | "mirror_list" | "mirror_dismiss" | "mirror_open_app" | "mirror_ask";
+type W5Names = "window_preview" | "share_open" | "shelf_list" | "shelf_ask" | "shelf_add" | "shelf_open" | "shelf_preview" | "shelf_locate" | "shelf_pin" | "shelf_remove" | "shelf_move" | "shelf_undo" | "drop_target" | "shelf_copy_files" | "shelf_share" | "shelf_show_in_folder" | "shelf_zip" | "shelf_drag" | "timer_get" | "timer_start" | "timer_control" | "privacy_get" | "tray_open" | "tray_menu" | "mirror_state" | "mirror_enable" | "mirror_disable" | "mirror_list" | "mirror_dismiss" | "mirror_open_app" | "mirror_ask";
 type W7Names = "recent_files" | "open_recent" | "app_recent" | "app_recent_open" | "set_start_items" | "app_show_in_folder" | "launch_app_admin" | "open_start_menu" | "open_calendar" | "quit_app" | "island_hide" | "island_hidden" | "tray_icons" | "assistant_counts" | "assistant_open" | "calendar_next" | "claude_bridge_state" | "claude_bridge_install" | "claude_bridge_remove" | "agent_bridges" | "agent_bridge_install" | "agent_bridge_remove" | "agent_bridge_preview" | "permission_history" | "first_connect_get" | "first_connect_ack" | "shelf_suggest" | "shelf_memory" | "assistant_start" | "composer_kinds" | "composer_scan" | "composer_attach_file" | "window_pick" | "cc_focus_terminal" | "cc_send" | "cc_diff" | "cc_diff_open" | "cc_plan" | "cc_stop" | "cc_info" | "cc_open_folder" | "cc_focus" | "open_task_manager" | "focus_strip" | "focus_island" | "typing_focus" | "agent_usage";
 /** Peeka Phase C: clipboard, download and copy-code commands; Settings > About demo restart. */
 /** The Modules card's Claude chat. */
@@ -174,14 +174,14 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     lock = { locked: false, reason: null }; agentUsage = structuredClone(AGENT_USAGE); ccPlan = [];
     hidden = false; firstConnect = false; recap = null; calendar = structuredClone(DEFAULT_CALENDAR); bridgeState = { installed: true, healthy: true, lastEventAgoS: 120 };
     settings = {
-      autostart: true, taskbarHide: "full", clipHistory: true, clipMedia: true, clipPasswordMin: 60, clipHello: false, clipClearSecs: 0,
-      secondaryStrips: true, islandOnly: false, captureVolumeKeys: true, alertsApi: false, mascotPranks: true, celebrate: true, watchDownloads: true, updateCheck: true, screenTint: true, colorIcons: false, hideFromCapture: false,
+      autostart: true, taskbarHide: "full", clipHistory: true, clipMedia: true, clipPasswordMin: 60, clipHello: false, clipClearSecs: 0, shelfKeepDays: 0, explorerMenu: false,
+      secondaryStrips: true, islandOnly: false, captureVolumeKeys: true, alertsApi: false, mascotPranks: true, eco: true, celebrate: true, watchDownloads: true, updateCheck: true, screenTint: true, colorIcons: false, hideFromCapture: false,
       calmMotion: false,
       stripMode: "fixed",
       mutedApps: [],
       trayHidden: [], stripSize: "normal", iconSize: "normal", islandSize: "normal", islandClickOpen: false, islandHoverMs: 120, cpuAlertPercent: 95,
       stripHideApps: [],
-      shortcuts: { search: "Ctrl+K", ask: "Ctrl+Space", focus_island: "Ctrl+Shift+Enter", hide_island: "Ctrl+Shift+A", next_session: "Ctrl+Alt+Shift+N", emergency: "Ctrl+Alt+Shift+T" },
+      shortcuts: { search: "Ctrl+K", ask: "Ctrl+Space", focus_island: "Ctrl+Shift+Enter", hide_island: "Ctrl+Shift+A", next_session: "Ctrl+Alt+Shift+N", switcher: "Alt+Q", emergency: "Ctrl+Alt+Shift+T" },
       shortcutExceptions: EXCEPTION_APPS.map((appId) => ({ ...ref(appId), name: APP_NAMES[appId] ?? EXCEPTION_NAMES[appId] ?? appId, keys: appId === "vscode" ? "Ctrl+K, Ctrl+Space" : "Ctrl+K" })),
     };
   };
@@ -198,6 +198,9 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     recap_copy_image: ({ png }) => { if (lock.locked) throw "denied"; log.push({ cmd: "recap_copy_image", args: { bytes: png.length } }); },
     get_monitor: ({ monitor }): MonitorInfo => ({ id: monitor, primary: monitor === "m1", hasBattery, radios: "ok", brightness: true, user: "Local account", hz: 144 }),
     list_windows: () => windows.map((w) => ({ ...w })), // like Rust: every strip lists every monitor's windows
+    switch_windows: () => [...windows].sort((a, b) => +b.active - +a.active).map((w) => ({ ...w })),
+    pick_color: () => "#3A7BFF",
+    virtual_desktop: () => null,
     get_pins: pinned,
     set_pins: ({ appIds }) => { pins = [...appIds]; emit("pins_changed", null); return pinned(); },
     import_taskbar_pins: () => { pins = [...new Set([...pins, "explorer", "terminal", "discord"])]; emit("pins_changed", null); return pinned(); },
@@ -283,7 +286,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       if (sysmonTimer) return;
       let cpu = 23;
       const GB = 1024 ** 3;
-      const tick = () => { cpu = Math.max(8, Math.min(70, cpu + (Math.random() - 0.5) * 14)); emit("sysmon_tick", { cpu: Math.round(cpu), memUsed: 18.2 * GB, memTotal: 32 * GB, gpu: 11, down: 120_000, up: 30_000, diskUsed: 245 * GB, diskTotal: 512 * GB, uptimeS: 3 * 86_400 + 4 * 3_600 + 12 * 60, topCpu: "chrome" } satisfies SysmonTick); };
+      const tick = () => { cpu = Math.max(8, Math.min(70, cpu + (Math.random() - 0.5) * 14)); emit("sysmon_tick", { cpu: Math.round(cpu), memUsed: 18.2 * GB, memTotal: 32 * GB, gpu: 11, down: 120_000, up: 30_000, diskUsed: 245 * GB, diskTotal: 512 * GB, uptimeS: 3 * 86_400 + 4 * 3_600 + 12 * 60, topCpu: [{ name: "chrome", value: 14 }, { name: "Code", value: 6 }, { name: "explorer", value: 2 }], topMem: [{ name: "chrome", value: 3.1 * GB }, { name: "Code", value: 1.4 * GB }, { name: "Discord", value: 0.6 * GB }] } satisfies SysmonTick); };
       tick(); sysmonTimer = setInterval(tick, 1000);
     },
     sysmon_stop: () => { if (sysmonTimer) clearInterval(sysmonTimer); sysmonTimer = null; },
@@ -368,8 +371,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     search_ask: (a) => { if (!plugins.some((x) => x.main && x.connected)) throw "not_connected"; log.push({ cmd: "search_ask", args: a }); return { turn: ++turn }; },
     clip_list: () => structuredClone(unlocked()).sort((a, b) => +b.pinned - +a.pinned || b.createdAt - a.createdAt),
     clip_copy: (a) => { const c = find(a.id); if (!c || (lock.locked && c.kind === "password")) deny(); log.push({ cmd: "clip_copy", args: a }); },
-    clipboard_write: (a) => { log.push({ cmd: "clipboard_write", args: a }); },
-    clip_pin: (a) => { const c = find(a.id); if (!c || c.kind === "password") deny(); clips = clips.map((x) => (x.id === a.id ? { ...x, pinned: a.on } : x)); log.push({ cmd: "clip_pin", args: a }); clipEmit({ reason: "updated", item: find(a.id) ?? null }); },
+    clipboard_write: (a) => { log.push({ cmd: "clipboard_write", args: a }); },    clip_pin: (a) => { const c = find(a.id); if (!c || c.kind === "password") deny(); clips = clips.map((x) => (x.id === a.id ? { ...x, pinned: a.on } : x)); log.push({ cmd: "clip_pin", args: a }); clipEmit({ reason: "updated", item: find(a.id) ?? null }); },
     clip_delete: (a) => { const c = find(a.id); clips = clips.filter((x) => x.id !== a.id); log.push({ cmd: "clip_delete", args: a }); clipEmit({ reason: "removed", item: c ?? null }); },
     clip_clear: (a) => { const only = !!a?.passwords; clips = only ? clips.filter((c) => c.kind !== "password") : []; log.push({ cmd: "clip_clear", args: a ?? null }); clipEmit({ reason: "cleared", item: null }); },
     clip_reveal: (a) => { const c = find(a.id); if (!c || c.kind !== "password" || lock.locked) deny(); log.push({ cmd: "clip_reveal", args: a }); return { text: FAKE_SECRET, ttlMs: 5000 }; },
@@ -384,6 +386,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
 
   /* ---- Wave 5: window preview, share, shelf, timer, privacy (bridge.ts) ---- */
   let shelf: ShelfItem[] = [];
+  let shelfBefore: ShelfItem[] | null = null;
   /** Rust's rules for the shelf actions: ids from the list only, nothing while locked. */
   const shelfAct = (cmd: string, args: unknown, ids: string[]) => { if (lock.locked || !ids.length || !ids.every((id) => shelf.some((x) => x.id === id))) deny(); log.push({ cmd, args }); };
   let timer: TimerState | null = null;
@@ -415,9 +418,13 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     shelf_ask: (a) => { if (!plugins.some((x) => x.main && x.connected)) throw "not_connected"; log.push({ cmd: "shelf_ask", args: a }); },
     shelf_add: () => { if (lock.locked) deny(); log.push({ cmd: "shelf_add", args: null }); },
     shelf_open: (a) => shelfAct("shelf_open", a, [a.id]),
+    shelf_preview: (a) => { shelfAct("shelf_preview", a, [a.id]); return shelf.find((x) => x.id === a.id)?.kind === "other" ? null : "data:image/png;base64,iVBORw0KGgo="; },
     shelf_locate: (a) => shelfAct("shelf_locate", a, [a.id]),
     shelf_pin: (a) => { shelfAct("shelf_pin", a, [a.id]); const f = shelf.find((x) => x.id === a.id)!; shelf = [...shelf.filter((x) => x !== f)]; f.pinned = a.on; shelf.splice(a.on ? 0 : shelf.filter((x) => x.pinned).length, 0, f); emit("shelf_changed", null); },
-    shelf_remove: (a) => { log.push({ cmd: "shelf_remove", args: a }); shelf = shelf.filter((x) => !a.ids.includes(x.id)); emit("shelf_changed", null); },
+    shelf_move: (a) => { shelfAct("shelf_move", a, a.ids); shelfBefore = shelf; emit("shelf_changed", null); return a.ids.length; },
+    drop_target: (a) => { log.push({ cmd: "drop_target", args: a }); },
+    shelf_undo: () => { if (!shelfBefore) throw "unknown"; log.push({ cmd: "shelf_undo", args: null }); shelf = shelfBefore; shelfBefore = null; emit("shelf_changed", null); },
+    shelf_remove: (a) => { log.push({ cmd: "shelf_remove", args: a }); shelfBefore = shelf; shelf = shelf.filter((x) => !a.ids.includes(x.id)); emit("shelf_changed", null); },
     shelf_copy_files: (a) => shelfAct("shelf_copy_files", a, a.ids),
     shelf_share: (a) => shelfAct("shelf_share", a, a.ids),
     shelf_show_in_folder: (a) => shelfAct("shelf_show_in_folder", a, [a.id]),
@@ -617,7 +624,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     },
     now: () => fixed ?? new Date(),
     setHealth: (ids: string[]) => { health = ids; },
-    reset: () => { reset(); health = []; audioRefuse = false; wifiNets = structuredClone(WIFI0); btDevs = structuredClone(BT0); filesIndex = true; scanDenied = false; picked = null; surfaces = EMPTY_SURFACES; consent = null; shelf = []; timer = null; privacy = { mic: [], camera: [], screen: false }; previewDelay = 0; mirror = { registered: false, access: "unknown", history: true, enabled: false, on: false, blocker: null }; notices = []; quiet = false; agents = structuredClone(AGENTS0); plugins = structuredClone(PLUGINS); modules = structuredClone(MODULES); log.length = 0; turn = 0; answer = null; pageReq = 0; if (chatTimer) clearInterval(chatTimer); chatTimer = null; chatState = { available: true, version: "2.1.290", signedIn: true, busy: false }; chatError = null; chatHistory = 0; },
+    reset: () => { reset(); health = []; audioRefuse = false; wifiNets = structuredClone(WIFI0); btDevs = structuredClone(BT0); filesIndex = true; scanDenied = false; picked = null; surfaces = EMPTY_SURFACES; consent = null; shelf = []; shelfBefore = null; timer = null; privacy = { mic: [], camera: [], screen: false }; previewDelay = 0; mirror = { registered: false, access: "unknown", history: true, enabled: false, on: false, blocker: null }; notices = []; quiet = false; agents = structuredClone(AGENTS0); plugins = structuredClone(PLUGINS); modules = structuredClone(MODULES); log.length = 0; turn = 0; answer = null; pageReq = 0; if (chatTimer) clearInterval(chatTimer); chatTimer = null; chatState = { available: true, version: "2.1.290", signedIn: true, busy: false }; chatError = null; chatHistory = 0; },
     /** Test and preview hooks: trigger by hand what Rust would do. */
     emit,
     /** Fidelity 3: the main assistant's bridge state and the "first connection" card. */
@@ -687,6 +694,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
   if (typeof window !== "undefined") {
     window.addEventListener("keydown", (e) => {
       if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); emit("shortcut", { name: "search", monitor: "m1" }); }
+      else if (e.altKey && !e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "q") { e.preventDefault(); emit("shortcut", { name: "switcher", monitor: "m1" }); }
       else if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key === " ") { e.preventDefault(); emit("shortcut", { name: "ask", monitor: "m1" }); }
       else if (e.ctrlKey && e.shiftKey && !e.altKey && e.key === "Enter") { e.preventDefault(); emit("shortcut", { name: "focus_island", monitor: "m1" }); }
     });

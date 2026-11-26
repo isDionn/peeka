@@ -13,7 +13,7 @@ const cache = new Map<number, string>();
 export const clearPreviewCache = () => cache.clear();
 
 /** The window's last known image (right away) and a fresh one (when it arrives). On failure the cached image or null stays. */
-function usePreview(hwnd: number): string | null {
+export function usePreview(hwnd: number): string | null {
   const [src, setSrc] = useState<string | null>(cache.get(hwnd) ?? null);
   useEffect(() => {
     let live = true;

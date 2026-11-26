@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowUpRight, Bell, Calendar, ChevronRight, Clipboard, Cpu, Gauge, Inbox, LayoutGrid, MessageCircle, Music, PanelTop, RefreshCw, Settings as Gear, Pause, Play, SkipBack, SkipForward, Terminal, Timer, X, type LucideIcon } from "lucide-react";
-import { bridge, type Alert, type TimerState, type Media, type TabExt, type ModuleEntry, type PluginInfo, type ProtrusionItem, type ShelfItem, type Status, type SurfacesView, type SysmonTick, type VolumeOsd } from "../bridge";
+import { ArrowUpRight, Bell, Calendar, ChevronRight, Clipboard, Cpu, Gauge, Inbox, LayoutGrid, MessageCircle, Music, PanelTop, RefreshCw, Settings as Gear, Pause, Play, SkipBack, SkipForward, Terminal, Timer, X, type LucideIcon, NotebookPen } from "lucide-react";
+import { bridge, type Alert, type TimerState, type Media, type TabExt, type ModuleEntry, type PluginInfo, type ProtrusionItem, type ShelfItem, type Status, type SurfacesView, type SysmonTick, type TopApp, type VolumeOsd } from "../bridge";
 import type { ApprovalItem } from "../plugin-api";
 import { ccSummary, type CcSession } from "../lib/notes";
 import { planCount, SessionList, useCcPlan } from "./Notes";
@@ -9,7 +9,7 @@ import { capTabs, flat, MASCOT_STATES, riskOf } from "../lib/plugin";
 import { AlertIcon } from "../lib/alertIcon";
 import { ageLabel } from "../lib/alerts";
 import { actionLabel } from "../lib/alerts";
-import { timerLeft, useAlerts, useClips, useMainAssistant, useSecond } from "../hooks";
+import { timerLeft, useAlerts, useClips, useMainAssistant, useSecond, SYS_HISTORY, type SysSample } from "../hooks";
 import { answer, GuardBtn, readableAtAGlance, Lead, SummaryBoxes, TabBlocks, TabGlyph, tabLabel } from "./Plugin";
 import { MeetingCard, ShelfSuggestRow } from "./Fidelity";
 import { WaveMascot } from "./CardsExtra";
@@ -20,6 +20,7 @@ import { durationSec, fmtTime, timeSlot, trackTitle } from "../lib/media";
 import { ClipboardView } from "./Pano";
 import { AppIcon, SAFE_ICON } from "./common";
 import { ShelfCard, TimerBump, TimerCenter } from "./Extras";
+import { QuickNotes } from "./QuickNotes";
 import { ClaudeChatTab } from "./ClaudeChat";
 import { sendX } from "../lib/xwin";
 import { BRAND, brandHides } from "../brand";
@@ -161,7 +162,25 @@ export function TimerStart({ timer = null }: { timer?: TimerState | null }) {
   );
 }
 
-const SystemBox = ({ sys, cpu, battery }: { sys: SysmonTick | null; cpu: number[]; battery: Status["battery"] }) => {
+/** One history line, newest at the right edge; unread seconds are skipped, never drawn as zero. */
+const Spark = ({ values, max }: { values: (number | null)[]; max: number }) => (
+  <svg className="spark" viewBox={`0 0 ${SYS_HISTORY - 1} 30`} preserveAspectRatio="none" aria-hidden="true">
+    <polyline points={values.flatMap((v, i) => v === null ? [] : [`${SYS_HISTORY - values.length + i},${(29 - Math.max(0, Math.min(1, v / max)) * 28).toFixed(1)}`]).join(" ")} />
+  </svg>
+);
+
+/** Always `TOP_APPS` rows, so the card doesn't shift when a reading arrives. */
+const TopList = ({ label, apps, value }: { label: string; apps?: TopApp[]; value: (v: number) => string }) => (
+  <div>
+    <div className="b6">{label}</div>
+    {[0, 1, 2].map((i) => <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><span>{apps?.[i] ? flat(apps[i].name, 24) : dash}</span><span className="num">{apps?.[i] ? value(apps[i].value) : ""}</span></div>)}
+  </div>
+);
+
+const SystemBox = ({ sys, hist, battery }: { sys: SysmonTick | null; hist: SysSample[]; battery: Status["battery"] }) => {
+  const nets = hist.map((s) => s.net);
+  // the network line scales to its own peak, never below 100 KB/s so idle noise stays flat
+  const netMax = Math.max(102_400, ...nets.map((n) => n ?? 0));
   const gb = (n: number | null) => (n === null ? dash : (n / 1024 ** 3).toLocaleString("en-US", { maximumFractionDigits: 1 }));
   const speed = (n: number | null) => n === null ? dash : (n / 1024 ** 2).toLocaleString("en-US", { maximumFractionDigits: 1 });
   const uptime = (n: number | null) => {
@@ -176,8 +195,11 @@ const SystemBox = ({ sys, cpu, battery }: { sys: SysmonTick | null; cpu: number[
       <div className="sysCols sysTop">
         <div>
           <Meter label="CPU" text={sys?.cpu == null ? dash : Math.round(sys.cpu) + "%"} ratio={sys?.cpu == null ? null : sys.cpu / 100} hot={(sys?.cpu ?? 0) >= 80} />
-          <div className="t12 l3" style={{ display: "flex", justifyContent: "space-between" }}><span>Top app</span><span className="num">{sys?.topCpu ? flat(sys.topCpu, 24) : dash}</span></div>{/* the row is always there: the card doesn't shift when a reading arrives */}
-          <div className="spark" aria-hidden="true">{Array.from({ length: 16 }, (_, i) => cpu[cpu.length - 16 + i]).map((v, i) => <i key={i} className={v === undefined ? "empty" : undefined} style={{ height: v === undefined ? "4%" : Math.max(4, Math.min(100, v)) + "%" }} />)}</div>
+          <Spark values={hist.map((s) => s.cpu)} max={100} />
+          <div className="t12 l3">Memory</div>
+          <Spark values={hist.map((s) => s.mem)} max={100} />
+          <div className="t12 l3">Network</div>
+          <Spark values={nets} max={netMax} />
         </div>
         <div>
           <Meter label="Memory" text={sys?.memUsed == null || sys.memTotal == null ? dash : `${gb(sys.memUsed)} / ${gb(sys.memTotal)} GB`} ratio={sys?.memUsed == null || !sys.memTotal ? null : sys.memUsed / sys.memTotal} />
@@ -185,6 +207,10 @@ const SystemBox = ({ sys, cpu, battery }: { sys: SysmonTick | null; cpu: number[
           <Meter label="C: drive" text={sys?.diskUsed == null || sys.diskTotal == null ? dash : `${gb(sys.diskUsed)} / ${gb(sys.diskTotal)} GB`} ratio={sys?.diskUsed == null || !sys.diskTotal ? null : sys.diskUsed / sys.diskTotal} />
           {battery?.percent != null && <Meter label="Battery" text={charge} ratio={battery.percent / 100} />}{/* owner: no battery, no row */}
         </div>
+      </div>
+      <div className="sysCols t12 l3" style={{ marginTop: 10 }}>
+        <TopList label="Top CPU" apps={sys?.topCpu} value={(v) => Math.round(v) + "%"} />
+        <TopList label="Top memory" apps={sys?.topMem} value={(v) => gb(v) + " GB"} />
       </div>
       <div className="sysCols t12 l3" style={{ marginTop: 10 }}>
         <div style={{ display: "flex", justifyContent: "space-between" }}><span>Network</span><span className="num">{`↓ ${speed(sys?.down ?? null)} · ↑ ${speed(sys?.up ?? null)} MB/s`}</span></div>
@@ -401,11 +427,11 @@ function AlertsTab() {
 export const MOD_NARROW = 620;
 
 /** Core tabs (mockup j): Peeka's own; then a divider and plugin tabs. `id` matches the Settings › Modules id (wire name, stays Turkish). */
-const CORE: [string, string, LucideIcon][] = [["general", "General", LayoutGrid], ["music", "Music", Music], ["clipboard", "Clipboard", Clipboard], ["shelf", "Shelf", Inbox], ["calendar", "Calendar", Calendar], ["timer", "Timer", Timer], ["system", "System", Cpu], ["usage", "Usage", Gauge], ["notifications", "Notifications", Bell], ["claude", "Claude", MessageCircle], ["commands", "Commands", Terminal]];
+const CORE: [string, string, LucideIcon][] = [["general", "General", LayoutGrid], ["music", "Music", Music], ["clipboard", "Clipboard", Clipboard], ["shelf", "Shelf", Inbox], ["calendar", "Calendar", Calendar], ["timer", "Timer", Timer], ["notes", "Notes", NotebookPen], ["system", "System", Cpu], ["usage", "Usage", Gauge], ["notifications", "Notifications", Bell], ["claude", "Claude", MessageCircle], ["commands", "Commands", Terminal]];
 
 /** Modules card (mockup j): 11 tabs + gear; General = assistant | Claude Code | System. System monitoring runs while the card is open (Island starts it). */
 export const ModulesCard = memo(ModulesCardImpl); // Island re-renders every frame during the spring; the card only re-renders when its props change
-function ModulesCardImpl({ media, pos, sys, cpu, surf, shelf, main, meeting, onPage, onClose, onApproval, start, timer = null, generic = false, battery = null, sessN = 0, sessList = NO_SESS, lastCc = null, limited = false, onSettings }: { /** Island only (no strip): the gears open settings in the island instead. */ onSettings?: (page: "modules" | "plugins") => void; /** Locked, presenting or screen shared (Island `priv`). */ generic?: boolean; battery?: Status["battery"]; sessN?: number; sessList?: CcSession[]; lastCc?: CcSessions["last"]; limited?: boolean; start?: string; timer?: TimerState | null; meeting: ProtrusionItem | null; onPage: (page: string, title: string) => void; onClose: () => void; media: Media | null; pos: number; sys: SysmonTick | null; cpu: number[]; surf: SurfacesView; shelf: ShelfItem[]; main: PluginInfo | null; onApproval: (id: string) => void }) {
+function ModulesCardImpl({ media, pos, sys, hist, surf, shelf, main, meeting, onPage, onClose, onApproval, start, timer = null, generic = false, battery = null, sessN = 0, sessList = NO_SESS, lastCc = null, limited = false, onSettings }: { /** Island only (no strip): the gears open settings in the island instead. */ onSettings?: (page: "modules" | "plugins") => void; /** Locked, presenting or screen shared (Island `priv`). */ generic?: boolean; battery?: Status["battery"]; sessN?: number; sessList?: CcSession[]; lastCc?: CcSessions["last"]; limited?: boolean; start?: string; timer?: TimerState | null; meeting: ProtrusionItem | null; onPage: (page: string, title: string) => void; onClose: () => void; media: Media | null; pos: number; sys: SysmonTick | null; hist: SysSample[]; surf: SurfacesView; shelf: ShelfItem[]; main: PluginInfo | null; onApproval: (id: string) => void }) {
   // Settings › Modules: disabled ones are hidden, plugin tabs follow the saved order (all on until the list arrives)
   const [mods, setMods] = useState<ModuleEntry[] | null>(null);
   useEffect(() => { bridge.call("modules_get").then(setMods).catch(() => undefined); }, []);
@@ -460,7 +486,8 @@ function ModulesCardImpl({ media, pos, sys, cpu, surf, shelf, main, meeting, onP
       : p === "music" ? <MusicTab media={media} pos={pos} />
       : p === "calendar" ? (meeting ? <MeetingCard item={meeting} /> : <div className="box glass"><h4><Calendar />Calendar</h4><div className="t13 l2 b4">No upcoming meetings. Meetings come from a calendar plugin.</div></div>)
       : p === "timer" ? <TimerStart timer={timer} />
-      : p === "system" ? <SystemBox sys={sys} cpu={cpu} battery={battery} />
+      : p === "notes" ? <QuickNotes generic={generic} />
+      : p === "system" ? <SystemBox sys={sys} hist={hist} battery={battery} />
       : p === "usage" ? <UsageBox generic={generic} onSettings={() => openPanel("plugins")} />
       : p === "notifications" ? <AlertsTab />
       : p === "claude" ? <ClaudeChatTab />

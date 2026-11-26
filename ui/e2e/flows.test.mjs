@@ -82,7 +82,7 @@ describe("every card reaches Modules > General (at most 2 steps) and closes", ()
   const tabCard = (tab) => ({ name: `Modules › ${tab}`, url: P("j"), pre: (p) => p.locator(`${MOD} [role=tab][aria-label="${tab}"]`).click() });
   const CARDS = [
     { name: "music card", url: P("b2") },
-    ...["General", "Music", "Clipboard", "Shelf", "Calendar", "Timer", "System", "Notifications", "Compass", "Compass › Claude Code", "Compass › Team"].map(tabCard),
+    ...["General", "Music", "Clipboard", "Shelf", "Calendar", "Timer", "Notes", "System", "Notifications", "Compass", "Compass › Claude Code", "Compass › Team"].map(tabCard),
     { name: "clipboard card", url: P("h") }, { name: "shelf card", url: P("g") }, { name: "calendar (meeting) card", url: P("f") },
     { name: "chat (composer) card", url: P("s") }, { name: "chat, reply arrived", url: P("d2") },
     { name: "approval card (low risk)", url: P("c2") }, { name: "approval card (high risk)", url: P("c2r") }, { name: "approval card (with options)", url: P("c3") },

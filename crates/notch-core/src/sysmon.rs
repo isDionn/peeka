@@ -20,23 +20,30 @@ pub struct SysmonTick {
     pub disk_used: Option<u64>,
     pub disk_total: Option<u64>,
     pub uptime_s: Option<u64>,
-    /// The program using the most processor now (every process of one exe added up), by exe name without `.exe`;
-    /// None until the first measurement or when nothing passes `TOP_MIN_PERCENT`.
-    pub top_cpu: Option<String>,
+    /// The programs using the most processor now (percent of the whole processor), busiest first, at most `TOP_APPS`;
+    /// empty until the first measurement or when nothing passes `TOP_MIN_PERCENT`.
+    pub top_cpu: Vec<TopApp>,
+    /// The programs holding the most memory (private bytes), biggest first, at most `TOP_APPS`.
+    pub top_mem: Vec<TopApp>,
 }
+
+/// Every process of one exe added up, by exe name without `.exe`.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct TopApp {
+    pub name: String,
+    pub value: f64,
+}
+
+pub const TOP_APPS: usize = 3;
 
 /// Below this share of the whole processor no program is named "the busiest".
 pub const TOP_MIN_PERCENT: f64 = 1.0;
 /// Names that are the machine's bookkeeping, never "the app that is tiring the computer".
 const NOT_AN_APP: &[&str] = &["system idle process", "system", "registry", "memory compression", "secure system"];
 
-/// Per-process processor time used in a window -> the busiest program. `samples` = (exe file name, time used in the
-/// window in 100 ns units), one row per process: the processes of one exe (a browser's many) are added up.
-/// `elapsed` = the window in 100 ns units, `cores` = logical processors. A share is of the whole processor.
-pub fn top_process(samples: &[(String, u64)], elapsed: u64, cores: u32) -> Option<String> {
-    if elapsed == 0 || cores == 0 {
-        return None;
-    }
+/// One (exe file name, amount) row per process -> one per program, biggest first: the processes of one exe (a browser's
+/// many) are added up, Windows's own bookkeeping is left out.
+fn ranked(samples: &[(String, u64)]) -> Vec<(&str, u64)> {
     let mut per_exe: HashMap<String, (u64, &str)> = HashMap::new();
     for (name, used) in samples {
         let key = name.to_lowercase();
@@ -45,10 +52,36 @@ pub fn top_process(samples: &[(String, u64)], elapsed: u64, cores: u32) -> Optio
         }
         per_exe.entry(key).or_insert((0, name)).0 += used;
     }
-    let (used, name) = per_exe.into_values().max_by_key(|(used, name)| (*used, std::cmp::Reverse(name.len())))?;
-    let share = used as f64 * 100.0 / (elapsed as f64 * f64::from(cores));
-    let app = name.strip_suffix(".exe").or_else(|| name.strip_suffix(".EXE")).unwrap_or(name);
-    (share >= TOP_MIN_PERCENT).then(|| app.to_string())
+    let mut apps: Vec<(&str, u64)> = per_exe
+        .into_values()
+        .map(|(used, name)| (name.strip_suffix(".exe").or_else(|| name.strip_suffix(".EXE")).unwrap_or(name), used))
+        .collect();
+    apps.sort_by_key(|(name, used)| (std::cmp::Reverse(*used), name.len(), *name));
+    apps
+}
+
+/// Processor time used in a window (100 ns units per process) -> the busiest programs. `elapsed` = the window in 100 ns
+/// units, `cores` = logical processors. A share is of the whole processor.
+pub fn top_cpu(samples: &[(String, u64)], elapsed: u64, cores: u32) -> Vec<TopApp> {
+    if elapsed == 0 || cores == 0 {
+        return vec![];
+    }
+    ranked(samples)
+        .into_iter()
+        .map(|(name, used)| TopApp { name: name.to_string(), value: used as f64 * 100.0 / (elapsed as f64 * f64::from(cores)) })
+        .take_while(|a| a.value >= TOP_MIN_PERCENT)
+        .take(TOP_APPS)
+        .collect()
+}
+
+/// Private bytes per process -> the programs holding the most.
+pub fn top_mem(samples: &[(String, u64)]) -> Vec<TopApp> {
+    ranked(samples).into_iter().take(TOP_APPS).map(|(name, used)| TopApp { name: name.to_string(), value: used as f64 }).collect()
+}
+
+/// The busiest program, for `cpu_high`.
+pub fn top_process(samples: &[(String, u64)], elapsed: u64, cores: u32) -> Option<String> {
+    top_cpu(samples, elapsed, cores).into_iter().next().map(|a| a.name)
 }
 
 /// `GetSystemTimes` totals in 100 ns units: (idle, kernel, user). Kernel time includes idle time.
@@ -231,7 +264,7 @@ mod tests {
             json,
             serde_json::json!({
                 "cpu": null, "gpu": null, "memUsed": null, "memTotal": null, "down": null, "up": null,
-                "diskUsed": null, "diskTotal": null, "uptimeS": null, "topCpu": null
+                "diskUsed": null, "diskTotal": null, "uptimeS": null, "topCpu": [], "topMem": []
             })
         );
     }
@@ -257,6 +290,10 @@ mod tests {
         assert_eq!(top_process(&[], window, 8), None);
         assert_eq!(top_process(&v, 0, 8), None);
         assert_eq!(top_process(&v, window, 0), None);
+        let names = |l: Vec<TopApp>| l.into_iter().map(|a| a.name).collect::<Vec<_>>();
+        let many = procs(&[("a.exe", 5), ("b.exe", 9), ("System", 99), ("c.exe", 7), ("a.exe", 5), ("d.exe", 1)]);
+        assert_eq!(names(top_mem(&many)), ["a", "b", "c"], "added up, three at most, System never");
+        assert_eq!(top_mem(&many)[0].value, 10.0);
         assert_eq!(top_process(&procs(&[("svc", 400_000_000)]), window, 8).as_deref(), Some("svc"), "no .exe to cut");
     }
 

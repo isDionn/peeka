@@ -83,6 +83,7 @@ svg.lucide{width:16px;height:16px;stroke-width:1.8;flex:none;display:block}
 .tabPill i{position:absolute;inset:0;background:linear-gradient(100deg,transparent 20%,rgba(255,255,255,.28) 50%,transparent 80%);transform:translateX(-110%)}
 .assistantImg{width:15px;height:15px;object-fit:contain;filter:grayscale(1) brightness(1.9)}
 .statusGroup{gap:10px}
+.deskNo{font:600 12px/16px var(--font);color:var(--l2);padding:0 8px}
 .micDot{width:6px;height:6px;border-radius:50%;background:var(--orange);box-shadow:0 0 6px color-mix(in srgb,var(--orange) 70%,transparent)}
 body[data-battery="0"] .batteryGroup{display:none}
 .spin{animation:spin 1s linear infinite}
@@ -294,8 +295,8 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(3);background:#ff
 .box h4 svg.lucide{width:14px;height:14px}
 .meter{height:4px;border-radius:2px;background:rgba(255,255,255,.1);overflow:hidden;margin:6px 0 4px}
 .meter b{display:block;height:100%;width:var(--o);border-radius:2px;background:var(--color,var(--l1))}
-.spark{display:flex;align-items:flex-end;gap:2px;height:30px;margin-top:6px}
-.spark i{flex:1;border-radius:1.5px 1.5px 0 0;background:color-mix(in srgb,var(--cyan) 60%,transparent)}
+.spark{display:block;width:100%;height:30px;margin:2px 0 6px}
+.spark polyline{fill:none;stroke:color-mix(in srgb,var(--cyan) 75%,transparent);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .ring{width:12px;height:12px;border-radius:50%;border:2px solid color-mix(in srgb,var(--orange) 25%,transparent);border-top-color:var(--orange);animation:spin .8s linear infinite;flex:none}
 .row b{font-weight:600}
 .dsat{display:flex;align-items:center;gap:10px;min-height:36px}
@@ -318,6 +319,8 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(3);background:#ff
 @media (hover:hover) and (pointer:fine){ .pin:hover{background:rgba(255,255,255,.08)} }
 .pin .appIcon{width:17px;height:17px}
 .pin.grabbing{cursor:grabbing;z-index:3;background:rgba(255,255,255,.12)}
+.pin.unpinning{opacity:.35}
+.pin[data-drop],.tabA[data-drop]{background:rgba(255,255,255,.18)}
 .context{position:absolute;top:calc(var(--BAR) + 6px);left:0;z-index:20;min-width:220px;padding:5px;border-radius:14px;corner-shape:squircle;background:rgba(36,36,38,.98);visibility:hidden;transform-origin:18px 0;
   box-shadow:inset 0 .5px 0 rgba(255,255,255,.12),inset 0 0 0 .5px rgba(255,255,255,.07),0 2px 6px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.38)}
 .context .title{display:flex;align-items:center;gap:8px;padding:6px 9px 6px;color:var(--l2);font-size:12px}
@@ -515,3 +518,6 @@ html[data-icons="small"] .bar :is(.appIcon, .appLetter, svg.lucide) { zoom: .85;
 html[data-icons="large"] .bar :is(.appIcon, .appLetter, svg.lucide) { zoom: 1.2; }
 html[data-island-size="small"] #island { zoom: .9; top: calc(var(--BAR) / .9); }
 html[data-island-size="large"] #island { zoom: 1.1; top: calc(var(--BAR) / 1.1); }
+/* game / battery mode (hooks.useEco): only the endless loops stop; status pulses and one-shot motion stay */
+:root[data-eco] :is(.glowCopy *,.seen i,.wave i,.marquee.on > span,.g-face-outer,.g-fxw.shown,.g-eyes-blink,.g-sweat span),
+:root[data-eco] :is(#line,.islandLine)::after{animation:none !important}

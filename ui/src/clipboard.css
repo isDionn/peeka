@@ -80,3 +80,9 @@
 .clipFilter svg.lucide{width:14px;height:14px}
 .clipList .row[data-clip]{cursor:pointer}
 .mini:disabled{opacity:.4;cursor:default}
+/* Alt+Q window switcher: the list, and the selected window's picture beside it */
+.swBody{display:grid;grid-template-columns:minmax(0,1fr) 232px;gap:10px;align-items:start}
+.swBody>.results{max-height:360px;overflow-y:auto}
+.swBody .result .name small{margin-left:8px}
+.swShot{height:150px;border-radius:14px;corner-shape:squircle;background:var(--raise1,#1C1C1E);overflow:hidden}
+.swShot img{width:100%;height:100%;object-fit:contain;display:block}

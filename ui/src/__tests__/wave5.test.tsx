@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FAKE_SECRET, fakeBridge } from "../bridge.fake";
 import { bridge } from "../bridge";
@@ -408,6 +408,20 @@ describe("small peeks (decision 12)", () => {
     fireEvent.click(tile(container, "file-4.pdf"), { detail: 0 });
     expect(container.textContent).toMatch(/2 selected/);
   });
+  it("shelf: Space on a tile looks at the file without selecting it; Space or Esc closes", async () => {
+    fakeBridge.setShelf(SHELF.slice(0, 3));
+    const { container } = render(<ShelfCard items={await fakeBridge.call("shelf_list")} main={PLUGINS[0]} />);
+    const t = tile(container, "file-1.pdf");
+    expect(fireEvent.keyDown(t, { key: " " })).toBe(false); // prevented: no click, no selection
+    expect(fireEvent.keyUp(t, { key: " " })).toBe(false);
+    await waitFor(() => expect(container.querySelector(".shLook img")).toBeTruthy());
+    expect(t.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.keyDown(t, { key: " " });
+    expect(container.querySelector(".shLook")).toBeNull();
+    fireEvent.keyDown(t, { key: " " });
+    fireEvent.keyDown(t, { key: "Escape" });
+    expect(container.querySelector(".shLook")).toBeNull();
+  });
   it("shelf: the action row sends the selected ids; Ask is last and only with an assistant", async () => {
     fakeBridge.setShelf(SHELF.slice(0, 3));
     const { container } = render(<ShelfCard items={await fakeBridge.call("shelf_list")} main={PLUGINS[0]} />);
@@ -444,6 +458,9 @@ describe("small peeks (decision 12)", () => {
     expect(logged("shelf_open")[0].args).toEqual({ id: "f1" });
     expect(logged("shelf_pin")[0].args).toEqual({ id: "f1", on: true });
     expect(logged("shelf_remove")[0].args).toEqual({ ids: ["f0"] });
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await settle();
+    expect(logged("shelf_undo")).toHaveLength(1);
   });
   it("shelf: dragging a selected tile 6 px drags the whole selection out; an unselected one goes alone", async () => {
     fakeBridge.setShelf(SHELF.slice(0, 3));
@@ -597,7 +614,7 @@ describe("module management and color icons", () => {
     render(<Island monitor="m1" init={{ view: "modules" }} />);
     await settle();
     const tabs = within(screen.getByRole("tablist", { name: "Modules" })).getAllByRole("tab").map((t) => t.getAttribute("aria-label") ?? t.textContent);
-    expect(tabs).toEqual(["General", "Music", "Clipboard", "Calendar", "Usage", "Notifications", "Claude", "Commands", "Compass › Claude Code", "Compass"]);
+    expect(tabs).toEqual(["General", "Music", "Clipboard", "Calendar", "Notes", "Usage", "Notifications", "Claude", "Commands", "Compass › Claude Code", "Compass"]);
     expect(screen.queryByRole("heading", { name: "System" })).toBeNull();
     expect(screen.queryByText("CPU")).toBeNull();
   });

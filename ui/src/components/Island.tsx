@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Clipboard, FileText, LayoutGrid, Lock, Search, Settings as SettingsIcon, ShieldCheck, Volume2, VolumeX, X } from "lucide-react";
 import { bridge, UNSUPPORTED_EVENT, type Alert, type Attached, type ApprovalItem, type AssistantCounts, type BluetoothEvent, type CcEdit, type ClipPlain, type CpuHigh, type DownloadDone, type Media, type MusicStopped, type ProtrusionItem, type Status, type TimerState, type VolumeOsd, type LockKey } from "../bridge";
-import { timerLeft, useAlerts, useBluetooth, useComposer, useConsent, useHitRects, useInput, useLock, useMainAssistant, useMedia, useMirror, useNow, usePlugins, useMeetingReminder, useSecond, useStuckApproval, useSettings, useShelf, useShelfDrag, useStatus, useSurfaces, useSysmon, useTimer } from "../hooks";
+import { timerLeft, useAlerts, useBluetooth, useComposer, useConsent, useHitRects, useInput, useLock, useMainAssistant, useMedia, useMirror, useNow, usePlugins, useMeetingReminder, useSecond, useStuckApproval, useSettings, useShelf, useShelfDrag, useEco, useStatus, useSurfaces, useSysmon, useTimer } from "../hooks";
 import { pickProtrusion } from "../lib/alerts";
 import { cap99, flat, pluginName } from "../lib/plugin";
 import { Kbd } from "./common";
@@ -267,6 +267,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   };
   const settings = useSettings();
   const clickOpen = !!settings?.islandClickOpen; // hovering opens nothing; a click does
+  useEco(settings?.eco ?? true, status?.battery);
   const timer = useTimer();
   const shelf = useShelf();
   const input = useInput();
@@ -793,7 +794,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
         node: <card.Card size={extFull ? "full" : "compact"} setSize={(s) => setExtFull(s === "full")} target={extTarget} clearTarget={() => setExtTarget(undefined)} onClose={back} surfaces={surf} events={extEvents} request={assistantRequest} /> } : null;
       case "composer": return surf.composer && { key: "composer", mode: "card", kw: 620, label: "Ask", node: <ComposerCard owner={surf.composer} turns={composer.turns} send={composer.send} autoShelf={autoShelf} picked={picked} /> };
       case "music-card": return musicCard && { key: "music-card", mode: "card", kw: 520, label: "Music", node: musicCard };
-      case "modules": return { key: "modules", mode: "card", kw: MOD_NARROW /* every tab, General included (owner: Places is 620 wide) */, label: "Modules: " + modName, node: <ModulesCard start={modStart} meeting={meetingItem} onPage={onModPage} onClose={back} media={media} pos={pos} sys={sys.tick} cpu={sys.cpu} surf={surf} shelf={shelf} main={main} onApproval={openApproval} timer={timer} generic={priv} battery={batt} sessN={nSess} sessList={sessList} lastCc={lastCc} limited={limited} onSettings={settings?.islandOnly ? (p) => { setSetPage(p); setUser("settings"); } : undefined} /> };
+      case "modules": return { key: "modules", mode: "card", kw: MOD_NARROW /* every tab, General included (owner: Places is 620 wide) */, label: "Modules: " + modName, node: <ModulesCard start={modStart} meeting={meetingItem} onPage={onModPage} onClose={back} media={media} pos={pos} sys={sys.tick} hist={sys.hist} surf={surf} shelf={shelf} main={main} onApproval={openApproval} timer={timer} generic={priv} battery={batt} sessN={nSess} sessList={sessList} lastCc={lastCc} limited={limited} onSettings={settings?.islandOnly ? (p) => { setSetPage(p); setUser("settings"); } : undefined} /> };
       // Island only: no strip to hold them. The island window is small (ISLAND_MAX), so the card fits it and scrolls inside.
       case "settings": return settings && { key: "settings", mode: "card", kw: Math.min(780, innerWidth - 2 * SHADOW_SIDE), label: `${BRAND.productName} settings`, node: <div style={{ maxHeight: innerHeight - SHADOW_BOTTOM - 40, overflowY: "auto", scrollbarWidth: "thin", marginTop: -25, maskImage: "linear-gradient(transparent, #000 14px)" /* the heading shares the corner buttons' row (as in the strip's panel); scrolled rows fade at the top */ }}><SettingsPanel page={setPage} onPage={setSetPage} settings={settings} onQuit={() => setUser("quit")} /></div> };
       case "quit": return { key: "quit", mode: "card", kw: 400, label: `Quit ${BRAND.productName}`, node: <QuitConfirm onCancel={() => setUser("settings")} /> };

@@ -30,6 +30,15 @@ pub struct Extras {
     pub shelf: Mutex<Shelf>,
     pub headset: Mutex<HeadsetDrop>,
     pub cpu: Mutex<notch_core::sysmon::CpuWatch>,
+    /// (window label, app id): the strip says a dragged file is over this app icon (`drop_target`).
+    pub drop_target: Mutex<Option<(String, String)>>,
+}
+
+/// `file_over`: where a dragged file is on one strip, in CSS pixels; `pos` null = it left.
+#[derive(Clone, Serialize)]
+struct FileOver {
+    monitor: String,
+    pos: Option<(f64, f64)>,
 }
 
 /// `wave5-api.ts` `BluetoothEvent`.
@@ -52,6 +61,7 @@ pub fn start(app: &AppHandle) {
     };
     app.manage(Extras { shelf: Mutex::new(shelf), ..Default::default() });
     tint_feed(app.clone());
+    shelf_sweep(app.clone());
 
     let handle = app.clone();
     if !notch_win::privacy::watch(move || privacy_refresh(&handle)) {
@@ -164,6 +174,17 @@ pub fn sharing(app: &AppHandle) -> bool {
     extras(app).is_some_and(|x| x.privacy.lock().screen)
 }
 
+/// Settings' Shelf lifetime, once a minute (and on every `shelf_list`).
+fn shelf_sweep(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        let days = app.try_state::<Notch>().map_or(0, |n| n.settings.lock().shelf_keep_days);
+        if extras(&app).is_some_and(|x| x.shelf.lock().sweep(days)) {
+            let _ = app.emit("shelf_changed", ());
+        }
+        std::thread::sleep(Duration::from_secs(60));
+    });
+}
+
 /// `screen_tint` every 2 s for each monitor with a strip, and for the primary one in Island only (no strip: the island's
 /// glow went purple for good, owner 2026-11-01) (`notch_core::tint`). Off (setting, demo): null once, never a
 /// sample. Paused (lock, presentation, fullscreen, sharing, clipboard on screen): nothing sent, nothing sampled.
@@ -265,29 +286,54 @@ pub fn emit_timer(app: &AppHandle) {
 }
 
 /// Files dragged over a strip or the island (`app::build` wires every one): `shelf_drag` while over it, onto the shelf
-/// when dropped.
-pub fn on_drop(app: &AppHandle, d: &DragDropEvent) {
+/// when dropped, or opened with the app whose strip icon they were dropped on.
+pub fn on_drop(app: &AppHandle, label: &str, scale: f64, d: &DragDropEvent) {
+    let over = |pos: Option<(f64, f64)>| {
+        if let Some(monitor) = label.strip_prefix("strip-") {
+            let _ = app.emit("file_over", FileOver { monitor: monitor.into(), pos });
+        }
+    };
+    let target = || {
+        let x = extras(app)?;
+        let t = x.drop_target.lock().take();
+        t.filter(|(l, _)| l == label).map(|(_, id)| id)
+    };
     match d {
         DragDropEvent::Enter { .. } => {
+            target();
             let _ = app.emit("shelf_drag", true);
         }
+        DragDropEvent::Over { position } => over(Some((position.x / scale, position.y / scale))),
         DragDropEvent::Leave => {
+            target();
+            over(None);
             let _ = app.emit("shelf_drag", false);
         }
         DragDropEvent::Drop { paths, .. } => {
+            over(None);
             let _ = app.emit("shelf_drag", false);
-            let dropped = paths
-                .iter()
-                .filter_map(|p| {
-                    let m = std::fs::metadata(p).ok()?;
-                    Some((p.clone(), (!m.is_dir()).then_some(m.len())))
-                })
-                .collect();
-            let changed = extras(app).is_some_and(|x| x.shelf.lock().add(dropped));
-            if changed {
-                let _ = app.emit("shelf_changed", ());
+            match target().filter(|_| !crate::plugins::locked(app)).and_then(|id| notch_core::apps::open_with(&id, paths)) {
+                Some((file, args)) => {
+                    use notch_core::ports::AppControl;
+                    notch_win::apps::Win32Control.run(&file, &args);
+                }
+                None => shelve(app, paths.clone()),
             }
         }
         _ => {}
+    }
+}
+
+/// Existing paths onto the shelf (a drop, or Explorer's "Send to Shelf").
+pub fn shelve(app: &AppHandle, paths: Vec<std::path::PathBuf>) {
+    let found = paths
+        .into_iter()
+        .filter_map(|p| {
+            let m = std::fs::metadata(&p).ok()?;
+            Some((p, (!m.is_dir()).then_some(m.len())))
+        })
+        .collect();
+    if extras(app).is_some_and(|x| x.shelf.lock().add(found)) {
+        let _ = app.emit("shelf_changed", ());
     }
 }

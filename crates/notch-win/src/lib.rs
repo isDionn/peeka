@@ -10,6 +10,7 @@ pub mod bluetooth;
 pub mod brightness;
 pub mod capture;
 pub mod clip_image;
+pub mod colorpick;
 pub mod clipboard;
 pub mod cpu;
 #[cfg(windows)]
@@ -33,6 +34,7 @@ pub mod hello;
 #[cfg(windows)]
 pub mod console;
 pub mod update;
+pub mod vdesk;
 pub mod outline;
 pub mod picker;
 pub mod power;

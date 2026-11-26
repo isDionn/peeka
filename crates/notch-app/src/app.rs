@@ -209,10 +209,14 @@ pub fn notice(app: &AppHandle, text: &str) {
 
 pub fn run() {
     tauri::Builder::default()
-        // A second launch only wakes the first (no second set of strips, no second taskbar worker).
+        // A second launch only wakes the first (no second set of strips, no second taskbar worker); Explorer's "Send to
+        // Shelf" (`--shelf <path>`) arrives this way.
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            // Started again by hand: open Settings. The Run key and the guard stay quiet.
-            if !supervise::is_autostart(&args) {
+            let paths = supervise::shelf_args(&args);
+            if !paths.is_empty() {
+                crate::extras::shelve(app, paths);
+            } else if !supervise::is_autostart(&args) {
+                // Started again by hand: open Settings. The Run key and the guard stay quiet.
                 open_settings(app);
             }
         }))
@@ -220,6 +224,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             crate::commands::get_monitor,
             crate::commands::list_windows,
+            crate::commands::switch_windows,
+            crate::commands::virtual_desktop,
             crate::commands::get_pins,
             crate::commands::set_pins,
             crate::commands::import_taskbar_pins,
@@ -311,6 +317,7 @@ pub fn run() {
             crate::commands::modules_set,
             crate::commands::lock_state,
             crate::commands::lock_now,
+            crate::commands::pick_color,
             crate::commands::lock_release,
             crate::commands::clip_visible,
             crate::commands::clip_list,
@@ -342,14 +349,18 @@ pub fn run() {
             crate::commands::shelf_ask,
             crate::commands::shelf_add,
             crate::commands::shelf_open,
+            crate::commands::shelf_preview,
             crate::commands::shelf_locate,
             crate::commands::shelf_pin,
             crate::commands::shelf_remove,
+            crate::commands::shelf_move,
+            crate::commands::shelf_undo,
             crate::commands::shelf_copy_files,
             crate::commands::shelf_share,
             crate::commands::shelf_show_in_folder,
             crate::commands::shelf_zip,
             crate::commands::shelf_drag,
+            crate::commands::drop_target,
             crate::commands::timer_get,
             crate::commands::timer_start,
             crate::commands::timer_control,
@@ -462,6 +473,12 @@ fn setup(app: &AppHandle) -> Result<(), String> {
         if let Err(error) = notch_win::autostart::set(settings.autostart) {
             eprintln!("[notch] autostart: {error}");
         }
+        // the exe may have moved since the verb was written
+        if settings.explorer_menu {
+            if let Err(error) = notch_win::autostart::explorer_menu(true) {
+                eprintln!("[notch] {error}");
+            }
+        }
     }
     app.manage(Notch {
         data_dir: data_dir.clone(),
@@ -562,6 +579,8 @@ fn setup(app: &AppHandle) -> Result<(), String> {
     app.manage(crate::downloads::State::default());
     crate::update::start(app);
     crate::extras::start(app);
+    // shortcut: a second "Send to Shelf" arriving before this line (several files, Peeka not running) is lost
+    crate::extras::shelve(app, supervise::shelf_args(&args));
     crate::mirror::start(app);
     crate::plugins::start(app, data_dir.clone());
     crate::recap::start(app, &data_dir);
@@ -661,10 +680,10 @@ fn build(app: &AppHandle, label: &str, url: &str) -> Option<WebviewWindow> {
         notch_win::style::share_drop_target(hwnd.0 as isize); // else no file drag over Peeka reaches wry's handler
     }
     // A file dragged over any strip or the island opens the shelf; the strip is most of what the user sees.
-    let handle = app.clone();
+    let (handle, window) = (app.clone(), w.clone());
     w.on_window_event(move |e| {
         if let tauri::WindowEvent::DragDrop(d) = e {
-            crate::extras::on_drop(&handle, d);
+            crate::extras::on_drop(&handle, window.label(), window.scale_factor().unwrap_or(1.0), d);
         }
     });
     Some(w)
@@ -897,7 +916,7 @@ fn register_shortcuts(app: &AppHandle) -> bool {
     let mut emergency = false;
     let island_only = n.settings.lock().island_only;
     for s in &list {
-        if island_only && s.id == ShortcutId::Search {
+        if island_only && matches!(s.id, ShortcutId::Search | ShortcutId::Switcher) {
             continue; // only opens a strip panel
         }
         // A key that types a character through AltGr here is never taken (it would eat that character).
@@ -922,17 +941,26 @@ fn register_shortcuts(app: &AppHandle) -> bool {
     emergency
 }
 
-/// Island only turned on or off: Ctrl+K (search) is a strip panel, so it is let go of or taken back live.
+/// Island only turned on or off: search and the window switcher are strip panels, so their keys are let go of or
+/// taken back live.
 pub fn sync_search_key(app: &AppHandle, island_only: bool) {
     let Some(n) = app.try_state::<Notch>() else { return };
-    let keys = n.settings.lock().shortcuts.iter().find(|s| s.id == ShortcutId::Search).and_then(|s| shortcut_of(&s.keys));
-    let Some(keys) = keys else { return };
+    let keys: Vec<Shortcut> = n
+        .settings
+        .lock()
+        .shortcuts
+        .iter()
+        .filter(|s| matches!(s.id, ShortcutId::Search | ShortcutId::Switcher))
+        .filter_map(|s| shortcut_of(&s.keys))
+        .collect();
     let gs = app.global_shortcut();
-    if island_only {
-        let _ = gs.unregister(keys);
-    } else {
-        let _ = gs.register(keys);
-        *n.gate.lock() = ShortcutGate::default(); // held again; the next foreground change lets go where an exception says so
+    for k in keys {
+        if island_only {
+            let _ = gs.unregister(k);
+        } else {
+            let _ = gs.register(k);
+            *n.gate.lock() = ShortcutGate::default(); // held again; the next foreground change lets go where an exception says so
+        }
     }
 }
 
@@ -1005,7 +1033,7 @@ fn on_foreground(app: &AppHandle, exe: &str) {
             notch_core::shortcuts::GateAction::Register(id) => (id, true),
             notch_core::shortcuts::GateAction::Unregister(id) => (id, false),
         };
-        if island_only && id == ShortcutId::Search {
+        if island_only && matches!(id, ShortcutId::Search | ShortcutId::Switcher) {
             continue;
         }
         let Some(keys) = list.iter().find(|s| s.id == id).and_then(|s| shortcut_of(&s.keys)) else { continue };
@@ -1040,6 +1068,7 @@ fn fullscreen_watch(app: AppHandle) {
         // Scenarios 39 / 40: the strips hidden by a fullscreen app (per monitor), the last badge.
         let mut hidden_strips: Vec<usize> = vec![];
         let mut badge: Option<(usize, usize)> = None;
+        let mut desktop = None;
         // An approval over a fullscreen app drops the strips once, for 4 s (owner decision 16).
         let (mut dropped_for, mut drop_until): (Option<String>, Option<Instant>) = (None, None);
         loop {
@@ -1048,6 +1077,12 @@ fn fullscreen_watch(app: AppHandle) {
                 while rx.try_recv().is_ok() {}
             }
             let Some(n) = app.try_state::<Notch>() else { continue };
+            // A desktop switch brings another window to the front, which wakes this loop.
+            let now_desktop = notch_win::vdesk::current();
+            if now_desktop != desktop {
+                desktop = now_desktop;
+                let _ = app.emit("virtual_desktop_changed", desktop);
+            }
             let presence = notch_win::presence::read();
             let strips = strip_monitors(&n);
             let island_monitor = n.monitors.lock().iter().find(|m| m.primary).map_or(0, |m| m.index);

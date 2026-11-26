@@ -174,7 +174,9 @@ describe("menus (p1, sr)", () => {
   });
   it("strip menu in the mockup's order; 'Hide island for now' shows its shortcut, hides on click, and brings it back when reopened", async () => {
     menu({ kind: "strip", x: 10 });
-    expect(screen.getAllByRole("menuitem").map((b) => b.textContent)).toEqual(["Restore taskbar", "Hide island for nowCtrl+Shift+A", "Lock Peeka", "Quit"]);
+    expect(screen.getAllByRole("menuitem").map((b) => b.textContent)).toEqual(["Restore taskbar", "Hide island for nowCtrl+Shift+A", "Pick a colornext click", "Lock Peeka", "Quit"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: /Pick a color/ }));
+    await vi.waitFor(() => expect(fakeBridge.log.filter((l) => l.cmd === "clipboard_write").at(-1)?.args).toEqual({ text: "#3A7BFF" }));
     fireEvent.click(screen.getByRole("menuitem", { name: /Hide island for now/ }));
     await settle();
     expect(flog("island_hide")[0].args).toEqual({ on: true });

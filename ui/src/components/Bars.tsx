@@ -53,7 +53,7 @@ export function Bars({ still = false }: { still?: boolean }) {
     const cur = BAND.map(() => 0);
     let lvl: Level = [0, 0], top = 0.02, last = 0, prev = 0, raf = 0;
     const frame = (t: number) => {
-      if (t - last > STALE) {
+      if (t - last > STALE || document.documentElement.hasAttribute("data-eco")) {
         raf = 0;
         root.classList.remove("live");
         bars.forEach((b) => (b.style.transform = ""));
@@ -74,7 +74,7 @@ export function Bars({ still = false }: { still?: boolean }) {
       lvl = l;
       top = hold(top, l);
       last = performance.now();
-      if (raf) return;
+      if (raf || document.documentElement.hasAttribute("data-eco")) return;
       prev = last;
       cur.fill(0);
       bars.forEach((b) => (b.style.transform = `scaleY(${MIN})`)); // before the loop stops, or one frame shows full height

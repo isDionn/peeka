@@ -96,6 +96,15 @@ pub struct Settings {
     /// Ask Windows Hello before a password item is shown or copied (off by default).
     #[serde(default)]
     pub clip_hello: bool,
+    /// Shelf: unpinned items leave after this many days; 0 = they stay (the default).
+    #[serde(default)]
+    pub shelf_keep_days: u32,
+    /// Explorer's right-click "Send to Shelf" (HKCU registry); off until the owner turns it on.
+    #[serde(default)]
+    pub explorer_menu: bool,
+    /// On battery or while something is full screen, Peeka's own looping animations stop. On by default.
+    #[serde(default = "yes")]
+    pub eco: bool,
     /// Wave 5: the mascot's idle pranks (decision 8, on by default) and colour app icons (on by default, owner 2026-10-19: one-colour cut-outs turn colourful logos into white squares).
     #[serde(default = "yes")]
     pub mascot_pranks: bool,
@@ -280,6 +289,9 @@ impl Default for Settings {
             clip_media: true,
             clip_password_min: 60,
             clip_hello: false,
+            shelf_keep_days: 0,
+            explorer_menu: false,
+            eco: true,
             mascot_pranks: true,
             color_icons: true,
             mirror: false,
@@ -325,6 +337,9 @@ pub struct UiSettings {
     pub clip_media: bool,
     pub clip_password_min: u32,
     pub clip_hello: bool,
+    pub shelf_keep_days: u32,
+    pub explorer_menu: bool,
+    pub eco: bool,
     pub mascot_pranks: bool,
     pub color_icons: bool,
     pub celebrate: bool,
@@ -376,6 +391,9 @@ pub struct UiPatch {
     pub clip_media: Option<bool>,
     pub clip_password_min: Option<u32>,
     pub clip_hello: Option<bool>,
+    pub shelf_keep_days: Option<u32>,
+    pub explorer_menu: Option<bool>,
+    pub eco: Option<bool>,
     pub mascot_pranks: Option<bool>,
     pub color_icons: Option<bool>,
     pub celebrate: Option<bool>,
@@ -447,6 +465,9 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         clip_media: s.clip_media,
         clip_password_min: s.clip_password_min,
         clip_hello: s.clip_hello,
+        shelf_keep_days: s.shelf_keep_days,
+        explorer_menu: s.explorer_menu,
+        eco: s.eco,
         mascot_pranks: s.mascot_pranks,
         color_icons: s.color_icons,
         celebrate: s.celebrate,
@@ -579,6 +600,18 @@ pub fn apply_patch(
         }
         next.clip_password_min = v;
     }
+    if let Some(v) = patch.explorer_menu {
+        next.explorer_menu = v;
+    }
+    if let Some(v) = patch.eco {
+        next.eco = v;
+    }
+    if let Some(v) = patch.shelf_keep_days {
+        if ![0, 1, 7].contains(&v) {
+            return Err("The Shelf can keep files for 1 day, 7 days or always.".into());
+        }
+        next.shelf_keep_days = v;
+    }
     if let Some(map) = patch.shortcuts {
         for (id, keys) in map {
             if let Some(why) = check_keys(&keys) {
@@ -646,7 +679,10 @@ pub fn load(path: &Path) -> Settings {
 
 fn read(path: &Path) -> Settings {
     match std::fs::read(path) {
-        Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes) {
+        Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes).map(|mut s| {
+            shortcuts::fill_missing(&mut s.shortcuts);
+            s
+        }) {
             Ok(mut s) if s.version < VERSION => {
                 s.color_icons = true;
                 s.version = VERSION;
@@ -872,7 +908,7 @@ mod tests {
         let tmp = Tmp::new();
         let path = tmp.write("settings.json", br#"{"taskbar_hide":"off"}"#);
         let s = load(&path);
-        assert_eq!((s.taskbar_hide, s.shortcuts.len()), (HideMode::Off, 6));
+        assert_eq!((s.taskbar_hide, s.shortcuts.len()), (HideMode::Off, 7));
         assert!(s.capture_volume_keys && !s.alerts_api, "an old file gets keys on, the HTTP adapter off");
         assert!(s.autostart, "an old file starts with Windows too");
         assert!(s.watch_downloads, "an old file gets the download watch on (names only)");

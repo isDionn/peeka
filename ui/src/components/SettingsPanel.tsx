@@ -234,6 +234,9 @@ function Appearance({ settings, openMore }: { settings: Settings; openMore?: boo
           <Row title="Screen colour glow" sub={`${BRAND.productName} shrinks the screen to a few dozen pixels in memory to tint the glow. Nothing is saved.`}>
             <Switch on={settings.screenTint} label="Screen colour glow" onChange={(v) => bridge.call("set_settings", { patch: { screenTint: v } })} />
           </Row>
+          <Row title="Calm on battery and in full screen" sub={`${BRAND.productName}'s looping animations stop to save power`}>
+            <Switch on={settings.eco} label="Calm on battery and in full screen" onChange={(v) => bridge.call("set_settings", { patch: { eco: v } })} />
+          </Row>
           <Row title="Start with Windows" sub={`${BRAND.productName} starts when you sign in`}>
             <Switch on={settings.autostart} label="Start with Windows" onChange={(v) => bridge.call("set_settings", { patch: { autostart: v } })} />
           </Row>
@@ -266,6 +269,7 @@ function MascotSettings({ settings }: { settings: Settings }) {
 
 const LIFETIMES = [5, 15, 30, 60] as const;
 const CLEAR_AFTER = [[0, "Off"], [30, "30 s"], [60, "1 min"], [120, "2 min"]] as const;
+const SHELF_KEEP = [[0, "Always"], [1, "1 day"], [7, "1 week"]] as const;
 /** Settings › Clipboard (mockup ayp, ADR-0063 §3): password lifetime can only be shortened (60 min max); "Delete all" on press and hold. */
 function ClipboardSettings({ settings }: { settings: Settings }) {
   const set = (patch: Partial<Settings>) => bridge.call("set_settings", { patch });
@@ -290,11 +294,22 @@ function ClipboardSettings({ settings }: { settings: Settings }) {
         </Row>
         <Row title="Delete all" sub="Can't be undone"><HoldButton label="Delete all" icon={<Trash2 />} danger onDone={() => { bridge.call("clip_clear", {}).catch(() => undefined); }} /></Row>
       </div>
+      <div className="t17 b6">Shelf</div>
+      <div className="list glass" style={NO_INDENT}>
+        <Row title="Keep files for" sub="Then they leave the Shelf; pinned ones stay. Your own files are never deleted">
+          <div className="seg glass segSmall segEqual" role="radiogroup" aria-label="Keep files for" onKeyDown={radioKeys}>
+            {SHELF_KEEP.map(([d, label]) => <button key={d} className={"segb" + (settings.shelfKeepDays === d ? " on" : "")} role="radio" aria-checked={settings.shelfKeepDays === d} tabIndex={settings.shelfKeepDays === d ? 0 : -1} onClick={() => set({ shelfKeepDays: d })}>{label}</button>)}
+          </div>
+        </Row>
+        <Row title="Send to Shelf in Explorer" sub="Right-click a file or folder. On Windows 11 it is under “Show more options”">
+          <Switch on={settings.explorerMenu} label="Send to Shelf in Explorer" onChange={(v) => set({ explorerMenu: v })} />
+        </Row>
+      </div>
     </>
   );
 }
 
-const SHORTCUT_ROWS: [ShortcutId, string][] = [["search", "Search"], ["ask", "Ask the assistant"], ["focus_island", "Go to approval"], ["hide_island", "Hide island for now"], ["next_session", "Go to the next agent session"], ["emergency", "Restore taskbar (emergency)"]];
+const SHORTCUT_ROWS: [ShortcutId, string][] = [["search", "Search"], ["ask", "Ask the assistant"], ["focus_island", "Go to approval"], ["hide_island", "Hide island for now"], ["next_session", "Go to the next agent session"], ["switcher", "Switch windows"], ["emergency", "Restore taskbar (emergency)"]];
 
 /** Shortcut row: "Change" records the next key combo (Esc cancels); the backend rejects conflicts and the reason shows here. */
 const SHORTCUT_NAMES = Object.fromEntries(SHORTCUT_ROWS) as Record<ShortcutId, string>;

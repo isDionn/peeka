@@ -221,13 +221,11 @@ pub fn toggle_desktop() -> bool {
     unsafe { CoCreateInstance::<_, IShellDispatch4>(&Shell, None, CLSCTX_ALL).and_then(|s| s.ToggleDesktop()).is_ok() }
 }
 
-/// Top-level windows in Z-order. Hidden windows are skipped early (the filter drops them anyway) so the slower AUMID /
-/// exe lookups run only for candidates.
+/// Every top-level window handle, front-most first.
 #[cfg(windows)]
-pub fn enumerate(monitors: &[Monitor]) -> Vec<RawWindow> {
+pub fn z_order() -> Vec<isize> {
     use windows::Win32::Foundation::{HWND, LPARAM};
-    use windows::core::w;
-    use windows::Win32::UI::WindowsAndMessaging::{EnumWindows, GetPropW, GetWindow, IsIconic, IsWindowVisible, GW_OWNER};
+    use windows::Win32::UI::WindowsAndMessaging::EnumWindows;
 
     unsafe extern "system" fn collect(h: HWND, out: LPARAM) -> windows::core::BOOL {
         // SAFETY: `out` is the &mut Vec below, alive for the whole EnumWindows call.
@@ -237,6 +235,17 @@ pub fn enumerate(monitors: &[Monitor]) -> Vec<RawWindow> {
     let mut handles: Vec<isize> = Vec::new();
     // SAFETY: the callback only pushes into `handles`, which outlives the call.
     let _ = unsafe { EnumWindows(Some(collect), LPARAM(&mut handles as *mut Vec<isize> as isize)) };
+    handles
+}
+
+/// Top-level windows in Z-order. Hidden windows are skipped early (the filter drops them anyway) so the slower AUMID /
+/// exe lookups run only for candidates.
+#[cfg(windows)]
+pub fn enumerate(monitors: &[Monitor]) -> Vec<RawWindow> {
+    use windows::core::w;
+    use windows::Win32::UI::WindowsAndMessaging::{GetPropW, GetWindow, IsIconic, IsWindowVisible, GW_OWNER};
+
+    let handles = z_order();
 
     let (own_pid, own_exe) = (std::process::id(), std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default());
     handles

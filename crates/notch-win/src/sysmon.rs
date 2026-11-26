@@ -6,7 +6,7 @@
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::time::Duration;
 
-use notch_core::sysmon::SysmonTick;
+use notch_core::sysmon::{SysmonTick, TopApp};
 
 /// Start/stop state, separate from PDH so the lifecycle rules are testable anywhere.
 struct Life {
@@ -92,7 +92,10 @@ fn open() -> Option<fn() -> SysmonTick> {
 fn open() -> Option<impl FnMut() -> SysmonTick> {
     let pdh = pdh::Query::open()?;
     let mut top = TopTracker::default();
-    Some(move || SysmonTick { top_cpu: top.next(), ..pdh.tick() })
+    Some(move || {
+        let (top_cpu, top_mem) = top.next();
+        SysmonTick { top_cpu, top_mem, ..pdh.tick() }
+    })
 }
 
 /// "Which program is busiest" for the card: a baseline snapshot on the first tick, the first answer on the 4th,
@@ -104,7 +107,7 @@ fn open() -> Option<impl FnMut() -> SysmonTick> {
 struct TopTracker {
     ticks: u32,
     prev: Option<(crate::cpu::Snapshot, std::time::Instant)>,
-    last: Option<String>,
+    last: (Vec<TopApp>, Vec<TopApp>),
 }
 
 #[cfg(windows)]
@@ -112,17 +115,17 @@ const TOP_EVERY: u32 = 10;
 
 #[cfg(windows)]
 impl TopTracker {
-    fn next(&mut self) -> Option<String> {
+    fn next(&mut self) -> (Vec<TopApp>, Vec<TopApp>) {
         self.ticks += 1;
         let measure = self.ticks == 1 || self.ticks == 4 || (self.ticks > 4 && (self.ticks - 4) % TOP_EVERY == 0);
         if !measure {
             return self.last.clone();
         }
         let (now, at) = (crate::cpu::snapshot(), std::time::Instant::now());
-        if let Some((before, was)) = self.prev.replace((now, at)) {
-            let after = &self.prev.as_ref().expect("just set").0;
-            self.last = crate::cpu::top(&before, after, at.duration_since(was).as_millis() as u64);
-        }
+        let before = self.prev.replace((now, at));
+        let after = &self.prev.as_ref().expect("just set").0;
+        let window = before.as_ref().map(|(b, was)| (b, at.duration_since(*was).as_millis() as u64));
+        self.last = crate::cpu::leaders(window, after);
         self.last.clone()
     }
 }
@@ -195,7 +198,8 @@ mod pdh {
                 disk_total: disk.map(|(_, total)| total),
                 // SAFETY: reads the system's monotonic boot timer and has no inputs or ownership.
                 uptime_s: Some(unsafe { GetTickCount64() / 1000 }),
-                top_cpu: None, // the sampler's `TopTracker` fills it
+                top_cpu: vec![], // the sampler's `TopTracker` fills both
+                top_mem: vec![],
             }
         }
     }

@@ -260,15 +260,19 @@ describe("O8: first-run buttons stay in place", () => {
 });
 
 describe("System history", () => {
-  it("16 bars; those without a sample are dim, the rest have heights", async () => {
+  it("three lines (CPU, memory, network) grow with the samples and stay inside their box", async () => {
     render(<Island monitor="m1" init={{ view: "modules" }} />);
     await settle();
     fireEvent.click(screen.getByRole("tab", { name: "System" }));
-    await settle(1200);
-    expect(document.querySelectorAll(".spark i").length).toBe(16);
-    expect(document.querySelectorAll(".spark i.empty").length).toBeLessThan(16);
-    // a bar is the sample's percent, never taller than its box (72% once drew at 144%, over the CPU row)
-    for (const i of document.querySelectorAll<HTMLElement>(".spark i")) expect(parseFloat(i.style.height)).toBeLessThanOrEqual(100);
+    await settle(2200);
+    const lines = [...document.querySelectorAll(".spark polyline")];
+    expect(lines.length).toBe(3);
+    for (const l of lines) {
+      const points = l.getAttribute("points")!.split(" ").map((p) => p.split(",").map(Number));
+      expect(points.length).toBeGreaterThanOrEqual(2);
+      expect(points.at(-1)![0]).toBe(119); // the newest sample sits at the right edge
+      for (const [, y] of points) expect(y >= 1 && y <= 29).toBe(true);
+    }
   });
 });
 

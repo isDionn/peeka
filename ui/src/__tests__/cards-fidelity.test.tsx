@@ -194,7 +194,7 @@ describe("Modules (j)", () => {
     const { container } = render(<Island monitor="m1" init={{ view: "modules" }} />);
     await settle();
     const tabs = within(screen.getByRole("tablist", { name: "Modules" })).getAllByRole("tab").map((t) => t.getAttribute("aria-label") ?? t.textContent);
-    expect(tabs).toEqual(["General", "Music", "Clipboard", "Shelf", "Calendar", "Timer", "System", "Usage", "Notifications", "Claude", "Commands", "Compass", "Compass › Claude Code", "Compass › Team"]);
+    expect(tabs).toEqual(["General", "Music", "Clipboard", "Shelf", "Calendar", "Timer", "Notes", "System", "Usage", "Notifications", "Claude", "Commands", "Compass", "Compass › Claude Code", "Compass › Team"]);
     expect(screen.getByRole("button", { name: "Modules settings" })).toBeTruthy(); // owner: a gear to Settings › Modules (hide Calendar / Timer)
     expect(container.querySelectorAll(".genPlug > .box")).toHaveLength(1);
     // General home (Places): every place's name opens its tab, in fixed place order (Claude Code: the sessions list); the plugin's General tab is a link last

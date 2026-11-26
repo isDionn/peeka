@@ -81,6 +81,43 @@ pub fn launch_target(app_id: &str) -> Option<String> {
     app_id.strip_prefix("exe:").filter(|p| !p.is_empty()).map(str::to_string)
 }
 
+/// "Drop a file on the icon": the exe or shortcut to run and its arguments. None = an app that takes no file this way
+/// (a Store app).
+pub fn open_with(app_id: &str, files: &[std::path::PathBuf]) -> Option<(String, String)> {
+    let target = match app_id.strip_prefix("aumid:") {
+        // an AUMID that is really an exe path (see `icon_sources`)
+        Some(a) => (a.get(1..3) == Some(":\\") && a.to_lowercase().ends_with(".exe")).then(|| a.to_string())?,
+        None => launch_target(app_id)?,
+    };
+    if files.is_empty() {
+        return None;
+    }
+    // quoted; a trailing backslash (a drive root) is doubled so it does not escape the closing quote
+    let args = files
+        .iter()
+        .map(|f| {
+            let f = f.to_string_lossy();
+            format!("\"{f}{}\"", if f.ends_with('\\') { "\\" } else { "" })
+        })
+        .collect::<Vec<_>>()
+        .join(" ");
+    Some((target, args))
+}
+
+#[cfg(test)]
+mod open_with_tests {
+    use super::*;
+
+    #[test]
+    fn a_file_opens_with_an_exe_or_shortcut_app_but_not_a_store_app() {
+        let files = [std::path::PathBuf::from(r"C:\a b\x.txt"), r"D:\".into()];
+        assert_eq!(open_with(r"exe:c:\n.exe", &files), Some((r"c:\n.exe".into(), r#""C:\a b\x.txt" "D:\\""#.into())));
+        assert_eq!(open_with(r"aumid:C:\g\game.exe", &files).map(|v| v.0), Some(r"C:\g\game.exe".into()));
+        assert_eq!(open_with("aumid:Microsoft.WindowsCalculator_8wekyb!App", &files), None);
+        assert_eq!(open_with(r"exe:c:\n.exe", &[]), None);
+    }
+}
+
 /// Where an app's icon is read from, in order: the id's own target; for an AUMID that is really an exe path (League of
 /// Legends sets its window's AUMID to `D:\Riot Games\...\LeagueClient.exe`), that path, since `shell:AppsFolder`
 /// doesn't know it and anti-cheat may hide the process's exe; then a running window's package app and exe.

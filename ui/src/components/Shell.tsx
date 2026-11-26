@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { justPressed, isTextEntry } from "../lib/justPressed";
 import { bridge, inTauri, type Alert, type Notice } from "../bridge";
-import { useClips, useHitRects, useLock, useMirror, useMonitor, usePins, useSettings, useStatus, useWindows } from "../hooks";
+import { useClips, useHitRects, useLock, useMirror, useMonitor, usePins, useSettings, useStatus, useWindows, useEco } from "../hooks";
 import { CalendarPanel } from "./CalendarPanel";
 import { ContextMenu, QuitConfirm } from "./Menus";
 import { NoticeReply, NoticeToast, NotificationList, ReviewCard } from "./Notifications";
 import { SetupPanel, setupDone } from "./SetupWizard";
 import { Panel } from "./common";
 import { SearchPanel } from "./SearchPanel";
+import { WindowSwitcher } from "./WindowSwitcher";
 import { SettingsPanel, type SettingsPage } from "./SettingsPanel";
 import { StartPanel } from "./StartPanel";
 import { StatusCard } from "./StatusCard";
@@ -30,6 +31,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
   const [pins, setPins] = usePins();
   const [status, setStatus] = useStatus();
   const settings = useSettings();
+  useEco(settings?.eco ?? true, status?.battery);
   const [panel, setPanel] = useState<PanelKind | null>(init?.panel ?? null);
   const [menu, setMenu] = useState<MenuState | null>(init?.menu ?? null);
   const [review, setReview] = useState<Alert | null>(init?.review ?? null);
@@ -132,7 +134,17 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
   // locked: Start and Search would show app, file and user names, so they stay shut (owner rule: lock shows no content)
   const lockedRef = useRef(lock.locked);
   lockedRef.current = lock.locked;
-  const toggle = useCallback((k: PanelKind) => { setMenu(null); if (lockedRef.current && (k === "start" || k === "search")) return; setPanel((p) => (p === k ? null : k)); }, []);
+  // Alt+Q shows the window switcher in Search's panel, so it inherits Search's focus and lock rules
+  const [switching, setSwitching] = useState(false);
+  const switchingRef = useRef(switching);
+  switchingRef.current = switching;
+  const toggle = useCallback((k: PanelKind, windows = false) => {
+    setMenu(null);
+    if (lockedRef.current && (k === "start" || k === "search")) return;
+    const swap = k === "search" && switchingRef.current !== windows; // the other key, same panel: swap its content
+    if (k === "search") setSwitching(windows);
+    setPanel((p) => (p === k && !swap ? null : k));
+  }, []);
   useEffect(() => { if (lock.locked) setPanel((p) => (p === "start" || p === "search" ? null : p)); }, [lock.locked]);
 
   useEffect(() => {
@@ -153,7 +165,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) closeAll(); }; // one Esc closes the top panel even if focus has left it
     window.addEventListener("blur", onWinBlur);
     document.addEventListener("keydown", esc);
-    const off = bridge.on("shortcut", (e) => { if ((e.name === "search" || e.name === "start") && e.monitor === monitorId) toggle(e.name); else if (e.name === "settings" && e.monitor === monitorId) { setMenu(null); setPanel("appearance"); } });
+    const off = bridge.on("shortcut", (e) => { if (e.monitor !== monitorId) return; if (e.name === "search" || e.name === "start") toggle(e.name); else if (e.name === "switcher") toggle("search", true); else if (e.name === "settings") { setMenu(null); setPanel("appearance"); } });
     // in the real window, clicks outside (another app, the island, the other strip) never reach this page and the strip doesn't get focus: Rust reports them and they close like a blur
     const offPress = bridge.on("notch://outside_press", (m) => { if (m !== monitorId) onBlur(); });
     return () => { document.removeEventListener("pointerdown", down); window.removeEventListener("blur", onWinBlur); document.removeEventListener("keydown", esc); document.removeEventListener("keydown", strip); off.then((f) => f()); offPress.then((f) => f()); };
@@ -200,7 +212,7 @@ export function Shell({ monitor: monitorId, init, center }: { monitor: string; i
         {review && <ReviewCard alert={review} onClose={close} />}
       </Panel>
       <Panel glow={glow} side="center" width={640} label="Search" dataKind="search" open={shown === "search"} onClose={close}>
-        <SearchPanel onClose={close} initialQuery={init?.query} initialSel={init?.sel} />
+        {switching ? <WindowSwitcher onClose={close} /> : <SearchPanel onClose={close} initialQuery={init?.query} initialSel={init?.sel} />}
       </Panel>
       <Panel glow={glow} side="center" width={780} label={`${BRAND.productName} settings`} dataKind="settings" open={SETTINGS_PAGES.includes(shown)} onClose={close}>
         {settings && <SettingsPanel page={panel === "shortcuts" || panel === "plugins" || panel === "modules" || panel === "clipboard" || panel === "mascot" || panel === "checkup" ? panel : "appearance"} onPage={(p: SettingsPage) => setPanel(p)} settings={settings} onQuit={() => setPanel("quit")} window={`strip-${monitorId}`} open={SETTINGS_PAGES.includes(shown)} />}

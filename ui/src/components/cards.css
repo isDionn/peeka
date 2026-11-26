@@ -83,7 +83,6 @@
 .runningRow .peekBar { padding: 0; }
 
 /* CPU history: bars with no sample yet are a dim short line */
-.spark i.empty { opacity: .25; }
 
 /* first run: text area and button slots are fixed, nothing shifts when the page changes (O8) */
 .frText { min-height: 104px; display: flex; flex-direction: column; gap: 8px; align-items: center; }
@@ -204,7 +203,7 @@
 .sysCols { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
 .sysCols span { white-space: nowrap; }
 .sysTop > :first-child { display: flex; flex-direction: column; }
-.sysCols .spark { flex: 1; height: auto; min-height: 34px; margin-top: 10px; }
+.sysCols .spark { flex: 1; height: auto; min-height: 20px; }
 
 /* Claude Code's sessions list (the strip's "N sessions" chip list, Notes.tsx SessionList) over the whole home: nothing under it moves */
 .genSessions { position: absolute; inset: 0; z-index: 3; overflow-y: auto; border-radius: var(--rPlat); corner-shape: squircle; background: rgb(24, 24, 28); box-shadow: inset 0 .5px 0 rgba(255,255,255,.14); animation: genIn 200ms var(--ease) both; }
@@ -301,3 +300,15 @@
 .cmdRow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:3px 0}
 .cmdOut{max-height:140px;overflow:auto;margin:4px 0 0;padding:8px;border-radius:var(--rInner);background:rgba(255,255,255,.06);font:12px/16px ui-monospace,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .cmdFoot{display:flex;gap:8px;margin-top:8px}
+/* Space: quick look at a shelf file, over the grid */
+.shLook { position: absolute; inset: 0; z-index: 4; border: 0; padding: 8px; border-radius: var(--rPlat); corner-shape: squircle; background: #000; color: var(--l1); display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: 6px; cursor: pointer; }
+.shLook img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
+/* Modules › Notes: quick notes and to-dos */
+.quickNotes ul { list-style: none; margin: 8px 0 0; padding: 0; max-height: 220px; overflow-y: auto; }
+.quickNotes form { display: flex; }
+.quickNotes .sessInput { flex: 1; }
+.quickNotes li { display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.quickNotes li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.quickNotes li.done > span { text-decoration: line-through; color: var(--l3); }
+.quickNotes .tick { width: 18px; height: 18px; flex: none; padding: 0; border-radius: 6px; border: 1px solid var(--l3); background: transparent; color: var(--l1); display: grid; place-items: center; cursor: pointer; }
+.quickNotes .tick svg.lucide { width: 12px; height: 12px; }

@@ -23,7 +23,7 @@ const clip = (kind: string, ageMs: number) => fakeBridge.addClip({ id: "c" + age
 
 type P = Partial<Parameters<typeof ModulesCard>[0]>;
 async function home(p: P = {}) {
-  const r = render(<ModulesCard media={null} pos={0} sys={null} cpu={[]} surf={EMPTY_SURFACES} shelf={[]} main={null} meeting={null} onPage={() => undefined} onClose={() => undefined} onApproval={() => undefined} battery={OK} {...p} />);
+  const r = render(<ModulesCard media={null} pos={0} sys={null} hist={[]} surf={EMPTY_SURFACES} shelf={[]} main={null} meeting={null} onPage={() => undefined} onClose={() => undefined} onApproval={() => undefined} battery={OK} {...p} />);
   await settle();
   const el = r.container.querySelector(".genHome") as HTMLElement;
   const now = el.querySelector(".genNow") as HTMLElement;

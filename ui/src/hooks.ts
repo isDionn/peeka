@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { bridge, type Alert, type ApprovalItem, type ProtrusionItem, type CalendarNext, type Media, type MonitorInfo, type PinnedApp, type Rect, type Settings, type Status, type SysmonTick, type WindowInfo } from "./bridge";
+import { bridge, type Alert, type ApprovalItem, type ProtrusionItem, type CalendarNext, type Media, type MonitorInfo, type PinnedApp, type Rect, type Settings, type Status, type SysmonTick, type VirtualDesktop, type WindowInfo } from "./bridge";
 import { liveAlerts, nextExpiry, sortAlerts } from "./lib/alerts";
 import { livePosition } from "./lib/media";
 import { getSnoozed, meetingReminder, onSnooze, type ReminderItem } from "./lib/meetingReminder";
@@ -59,6 +59,16 @@ export function useStatus() {
 
 /** = Rust `UiSize::strip_px`. */
 const STRIP_PX = { small: 26, normal: 30, large: 36 };
+
+export function useVirtualDesktop() {
+  const [desktop, setDesktop] = useState<VirtualDesktop | null>(null);
+  useEffect(() => {
+    bridge.call("virtual_desktop").then(setDesktop).catch(() => undefined);
+    const off = bridge.on("virtual_desktop_changed", setDesktop);
+    return () => { off.then((f) => f()); };
+  }, []);
+  return desktop;
+}
 
 export function useSettings() {
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -156,18 +166,39 @@ export function useAlerts() {
   return { alerts, top };
 }
 
-/** System monitor: starts while the card is open (`active`), stops when it closes or unmounts. The last 16 CPU samples feed the sparkline. */
+/** One second of history for the System card's lines: CPU %, memory %, network bytes/s (down + up). */
+export interface SysSample { cpu: number | null; mem: number | null; net: number | null }
+export const SYS_HISTORY = 120;
+/** System monitor: starts while the card is open (`active`), stops when it closes or unmounts. The history is the last two
+ *  minutes of this opening (nothing is measured while closed). */
 export function useSysmon(active: boolean) {
   const [tick, setTick] = useState<SysmonTick | null>(null);
-  const [cpu, setCpu] = useState<number[]>([]);
+  const [hist, setHist] = useState<SysSample[]>([]);
   useEffect(() => {
     if (!active) return;
-    let off: Promise<() => void> | null = bridge.on("sysmon_tick", (t) => { setTick(t); if (t.cpu !== null) setCpu((h) => [...h, t.cpu as number].slice(-16)); });
+    setHist([]);
+    let off: Promise<() => void> | null = bridge.on("sysmon_tick", (t) => {
+      setTick(t);
+      const mem = t.memUsed === null || !t.memTotal ? null : t.memUsed / t.memTotal * 100;
+      const net = t.down === null && t.up === null ? null : (t.down ?? 0) + (t.up ?? 0);
+      setHist((h) => [...h, { cpu: t.cpu, mem, net }].slice(-SYS_HISTORY));
+    });
     bridge.call("sysmon_start").catch(() => undefined);
     return () => { bridge.call("sysmon_stop").catch(() => undefined); off?.then((f) => f()); off = null; };
   }, [active]);
-  return { tick, cpu };
+  return { tick, hist };
 }
+
+/** Game / battery mode: on battery (not plugged in) or while something is full screen, `data-eco` on this window's root
+ *  stops Peeka's looping animations (notch.css, Bars). */
+export function useEco(enabled: boolean, battery: Status["battery"] | undefined) {
+  const [full, setFull] = useState(false);
+  useEffect(() => { const off = bridge.on("fullscreen_screens", (s) => setFull(s.island || s.strips.length > 0)); return () => { off.then((f) => f()); }; }, []);
+  const eco = enabled && (full || (!!battery && !battery.plugged));
+  useEffect(() => { document.documentElement.toggleAttribute("data-eco", eco); return () => document.documentElement.removeAttribute("data-eco"); }, [eco]);
+  return eco;
+}
+// (the mascot's rare one-shot pranks keep their own rules: they cost nothing between plays)
 
 /* ---- plugin surfaces (plugin-api.ts) ---- */
 import { EMPTY_SURFACES } from "./plugin.fixtures";

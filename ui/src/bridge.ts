@@ -56,7 +56,7 @@ export interface Audio { outputs: AudioOutput[]; micMuted: boolean | null }
 /** `audio_sessions` (Rust `AudioSession`): one app on the default output. `id` is an opaque hash, sent back to `audio_session_set`; `icon` "" = none (draw the letter). */
 export interface AudioSession { id: string; app: string; icon: string; colorIcon: string | null; volume: number; muted: boolean }
 /** Shortcut names (Rust `ShortcutId`). */
-export type ShortcutId = "search" | "ask" | "focus_island" | "hide_island" | "next_session" | "emergency";
+export type ShortcutId = "search" | "ask" | "focus_island" | "hide_island" | "next_session" | "switcher" | "emergency";
 /** Command error (Rust `CmdError`): in Tauri, `call` rejects with this string. */
 /** `ignored`: a click caught by the ~300 ms guard (the prompt stays open); `not_connected`: no main assistant connected. */
 export type CmdError = "unknown" | "refused" | "invalid" | "io" | "unsupported" | "denied" | "missing" | "not_yet" | "ignored" | "not_connected";
@@ -68,6 +68,8 @@ export type UiSize = "small" | "normal" | "large";
 export interface Settings extends ClipSettings {
   /** Idle mascot pranks (once every 45-90 min, at most 6 a day). On by default. */
   mascotPranks: boolean;
+  /** Stop looping animations on battery and while something is full screen. */
+  eco: boolean;
   /** The mascot celebrates finished jobs (on by default; the page applies it at most 3 times an hour). */
   celebrate: boolean;
   /** The Downloads folder is watched and `download_done` fires for finished files (name and size only; content isn't read and never goes to plugins). On by default. */
@@ -138,7 +140,8 @@ export interface Alert {
 /** Payload of `list_alerts` and `alerts_changed` (Rust `AlertsView`): sorted list, the one alert that may open the island now, and how long to bring down a hidden strip. */
 export interface AlertsView { items: Alert[]; top: string | null; dropStripMs: number | null }
 /** System monitor sample (Rust `SysmonTick`); unreadable fields are null (nothing made up). Memory and disk are bytes, network is bytes/s. */
-export interface SysmonTick { cpu: number | null; gpu: number | null; memUsed: number | null; memTotal: number | null; down: number | null; up: number | null; diskUsed: number | null; diskTotal: number | null; uptimeS: number | null; /** Program using the most CPU (exe name without ".exe"; all processes of a program are summed); null until the first sample or if nothing passes 1%. Refreshed every ~10 s while the card is open. */ topCpu: string | null }
+export interface SysmonTick { cpu: number | null; gpu: number | null; memUsed: number | null; memTotal: number | null; down: number | null; up: number | null; diskUsed: number | null; diskTotal: number | null; uptimeS: number | null; /** Up to 3 programs using the most CPU (value = percent; exe name without ".exe", processes summed); empty until the first sample or if nothing passes 1%. Refreshed every ~10 s while the card is open. */ topCpu: TopApp[]; /** Up to 3 programs holding the most memory (value = private bytes). */ topMem: TopApp[] }
+export interface TopApp { name: string; value: number }
 /** Volume key or volume change: our own volume indicator only. */
 export interface VolumeOsd { percent: number; muted: boolean; device?: string | null; /** Set by the page: the indicator shows a lock key instead. */ lock?: LockKey }
 export interface LockKey { key: "caps" | "num"; on: boolean }
@@ -167,7 +170,7 @@ export type ClipChange = { reason: "added" | "removed" | "updated" | "expired" |
 export interface ClipReveal { text: string; /** Reveal duration given by Rust; the UI caps it at 5000 ms. */ ttlMs: number }
 export interface LockState { locked: boolean; reason: "windows" | "manual" | "plugin" | null }
 /** Settings › Clipboard (merged into Settings). */
-export interface ClipSettings { clipHistory: boolean; clipMedia: boolean; clipPasswordMin: 5 | 15 | 30 | 60; clipHello: boolean; clipClearSecs: 0 | 30 | 60 | 120 }
+export interface ClipSettings { clipHistory: boolean; clipMedia: boolean; clipPasswordMin: 5 | 15 | 30 | 60; clipHello: boolean; clipClearSecs: 0 | 30 | 60 | 120; /** Days an unpinned Shelf item stays; 0 = always. */ shelfKeepDays: 0 | 1 | 7; /** Explorer's right-click "Send to Shelf". */ explorerMenu: boolean }
 
 /* ---------- timer (Peeka's own timer; mockup zam) ---------- */
 export interface TimerState {
@@ -189,6 +192,8 @@ export interface CcDiff { file: string; add: number; del: number; lines: string[
 export interface DownloadDone { id: string; name: string; size: number }
 export interface FullscreenScreens { island: boolean; strips: string[] }
 export interface ApprovalBadge { monitor: string; count: number }
+/** The Windows virtual desktop in front (1-based) and how many there are. */
+export interface VirtualDesktop { current: number; count: number }
 export interface CpuHigh { app: string | null }
 export interface MusicStopped { name: string; app: string | null }
 export interface BluetoothEvent { name: string; /** 0..100; null if the device doesn't report it (just "connected"). */ battery: number | null }
@@ -247,6 +252,10 @@ export interface CatalogEntry { id: string; name: string; publisher: string; des
 export interface Commands {
   get_monitor: { args: { monitor: string }; ret: MonitorInfo };
   list_windows: { args: { monitor: string }; ret: WindowInfo[] };
+  /** The window switcher (Alt+Q): every window, front-most first. */
+  switch_windows: { args: void; ret: WindowInfo[] };
+  /** null = Windows doesn't say (only one desktop so far). */
+  virtual_desktop: { args: void; ret: VirtualDesktop | null };
   get_pins: { args: void; ret: PinnedApp[] };
   /** Order of pinned apps; pin / unpin / drag-reorder all call this. */
   set_pins: { args: { appIds: string[] }; ret: PinnedApp[] };
@@ -358,6 +367,8 @@ export interface Commands {
   clip_copy: { args: { id: string }; ret: void };
   /** Local calculator and conversion result: plain text through Peeka's Windows clipboard path. */
   clipboard_write: { args: { text: string }; ret: void };
+  /** Strip menu "Pick a color": waits for the next click anywhere; "#RRGGBB", or null on right click / 30 s. The click doesn't reach the app under it. */
+  pick_color: { args: void; ret: string | null };
   /** Pastes a text clip without its rich clipboard formats, then restores the clipboard. Passwords are refused. */
   clip_paste_plain: { args: { id: string }; ret: void };
   clip_pin: { args: { id: string; on: boolean }; ret: void };
@@ -413,10 +424,18 @@ export interface Commands {
   shelf_add: { args: void; ret: void };
   /** Open with the default app; `denied` for a file Windows would run. */
   shelf_open: { args: { id: string }; ret: void };
+  /** Quick look (Space on a tile): the file's own thumbnail as a data URL, null when Windows has none. `denied` while locked, `missing` for a gone file. */
+  shelf_preview: { args: { id: string }; ret: string | null };
   shelf_locate: { args: { id: string }; ret: void };
   shelf_pin: { args: { id: string; on: boolean }; ret: void };
   /** Off the shelf (Peeka's own copies are deleted, the owner's files never). */
   shelf_remove: { args: { ids: string[] }; ret: void };
+  /** Windows's folder dialog, then the files move there (no overwrite). How many went; null = cancelled. */
+  shelf_move: { args: { ids: string[] }; ret: number | null };
+  /** Undoes the last remove or move (kept for a minute). */
+  shelf_undo: { args: void; ret: void };
+  /** This strip: a dragged file is over this app's icon (a drop opens it with that app); null = over none. */
+  drop_target: { args: { appId: string | null }; ret: void };
   /** The files onto the clipboard as files. */
   shelf_copy_files: { args: { ids: string[] }; ret: void };
   /** The Windows share sheet with every file. */
@@ -606,6 +625,7 @@ export interface Events {
   cpu_high: CpuHigh;
   /** What a fullscreen app hides, per monitor (39): a fullscreen video on the second screen hides only that screen's strip, the main island stays. `island`: whether the island is hidden (same value as `notch://fullscreen`); `strips`: monitor ids of hidden strips. A strip page can read its own monitor from this list. */
   fullscreen_screens: FullscreenScreens;
+  virtual_desktop_changed: VirtualDesktop | null;
   /** While an approval waits and the mouse is on another monitor (40): an "N approvals" badge on that monitor's secondary strip (the island window stays on the primary screen only; opening the card on that screen isn't part of this event, it's UI work). `null` = no badge. Doesn't fire for a monitor without a strip or one hidden by fullscreen. */
   approval_badge: ApprovalBadge | null;
   /** A new file finished in Downloads (size unchanged across two looks; .crdownload/.part/.tmp don't count). No path: use `id` with `download_open` / `download_show_in_folder`. Doesn't fire while `watchDownloads` is off or while locked. */
@@ -618,6 +638,8 @@ export interface Events {
   shelf_changed: null;
   /** A dragged file reached / left the island (Windows drag event in Rust); while on, the shelf peek shows two drop targets. */
   shelf_drag: boolean;
+  /** A dragged file over one strip, in CSS pixels; `pos` null = it left. */
+  file_over: { monitor: string; pos: [number, number] | null };
   notifications_changed: MirrorView;
   /* Fidelity 3 */
   island_hidden_changed: boolean;
