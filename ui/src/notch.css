@@ -503,3 +503,9 @@ html:not([data-kb]) :is(.dangling,[data-panel]) :focus-visible{outline:none!impo
 /* context menu: at most 248 px (Shell clamps its position to this width); long app names get an ellipsis */
 .context{max-width:248px}
 .context .titleName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Settings > Appearance sizes. Icons on the strip; the island's open card (its top stays at the bar's bottom edge). */
+html[data-icons="small"] .bar :is(.appIcon, .appLetter, svg.lucide) { zoom: .85; }
+html[data-icons="large"] .bar :is(.appIcon, .appLetter, svg.lucide) { zoom: 1.2; }
+html[data-island-size="small"] #island { zoom: .9; top: calc(var(--BAR) / .9); }
+html[data-island-size="large"] #island { zoom: 1.1; top: calc(var(--BAR) / 1.1); }

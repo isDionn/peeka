@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { ChevronRight, Clipboard, FileText, Ghost, Info, Keyboard, LayoutGrid, LayoutPanelTop, Lock, Plus, Puzzle, Trash2, X } from "lucide-react";
-import { bridge, type AppRef, type MirrorBlocker, type MirrorState, type Settings, type ShortcutId } from "../bridge";
+import { bridge, type AppRef, type MirrorBlocker, type MirrorState, type Settings, type ShortcutId, type UiSize } from "../bridge";
 import { formatCombo } from "../lib/shortcut";
 import { resetFirstRun } from "../lib/firstRun";
 import { sendX } from "../lib/xwin";
@@ -28,10 +28,21 @@ function TaskbarMode({ value, disabled }: { value: Settings["taskbarHide"]; disa
 }
 
 const STRIP_MODES: Record<Settings["stripMode"], [string, string]> = {
-  fixed: ["Fixed", "Always visible, hidden in full screen. Reserves the top 30 px of the screen"],
+  fixed: ["Fixed", "Always visible, hidden in full screen. Reserves its height at the top of the screen"],
   dodge: ["Dodge", "Leaves while a window overlaps it. Touch the top edge to bring it back"],
   edge: ["At edge", "Shows only when you touch the top edge of the screen"],
 };
+
+const SIZES: [UiSize, string][] = [["small", "Small"], ["normal", "Default"], ["large", "Large"]];
+function SizeRow({ title, sub, value, set }: { title: string; sub: string; value: UiSize; set: (v: UiSize) => void }) {
+  return (
+    <Row title={title} sub={sub}>
+      <div className="seg glass segSmall" role="radiogroup" aria-label={title} onKeyDown={radioKeys}>
+        {SIZES.map(([v, name]) => <button key={v} className={"segb" + (value === v ? " on" : "")} role="radio" aria-checked={value === v} tabIndex={value === v ? 0 : -1} onClick={() => set(v)}>{name}</button>)}
+      </div>
+    </Row>
+  );
+}
 
 /** Blocker reason: the row, the Windows setting (only addresses on Rust's allowlist open) and a manual path if that fails. */
 const BLOCKERS: Record<MirrorBlocker, { text: string; uri: string | null; link: string; manual: string }> = {
@@ -131,6 +142,9 @@ function Appearance({ settings }: { settings: Settings }) {
             ))}
           </div>
         </Row>
+        <SizeRow title="Strip height" sub="26, 30 or 36 px" value={settings.stripSize} set={(stripSize) => bridge.call("set_settings", { patch: { stripSize } })} />
+        <SizeRow title="Strip icons" sub="Icons on the strip" value={settings.iconSize} set={(iconSize) => bridge.call("set_settings", { patch: { iconSize } })} />
+        <SizeRow title="Island size" sub="The cards that open from the island" value={settings.islandSize} set={(islandSize) => bridge.call("set_settings", { patch: { islandSize } })} />
         <Row title="Hide island for now" sub="For 1 hour or until you press it again. Approvals still come through"><Kbd keys={settings.shortcuts.hide_island} /></Row>
         <Row title="Color app icons" sub="Show the real color icon on hover">
           <Switch on={settings.colorIcons} label="Color app icons" onChange={(v) => bridge.call("set_settings", { patch: { colorIcons: v } })} />

@@ -57,10 +57,20 @@ export function useStatus() {
   return [status, setStatus] as const;
 }
 
+/** = Rust `UiSize::strip_px`. */
+const STRIP_PX = { small: 26, normal: 30, large: 36 };
+
 export function useSettings() {
   const [settings, setSettings] = useState<Settings | null>(null);
   useEffect(() => {
-    const take = (s: Settings) => { setSettings(s); document.documentElement.toggleAttribute("data-color", !!s.colorIcons); };
+    const take = (s: Settings) => {
+      setSettings(s);
+      const root = document.documentElement;
+      root.toggleAttribute("data-color", !!s.colorIcons);
+      root.style.setProperty("--BAR", STRIP_PX[s.stripSize ?? "normal"] + "px");
+      root.dataset.icons = s.iconSize ?? "normal";
+      root.dataset.islandSize = s.islandSize ?? "normal";
+    };
     bridge.call("get_settings").then(take);
     const off = bridge.on("settings_changed", take);
     return () => { off.then((f) => f()); };

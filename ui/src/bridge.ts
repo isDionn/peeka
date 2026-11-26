@@ -57,6 +57,7 @@ export interface ShortcutException { appId: string; name: string; icon: string; 
 /** One cell of Start's pinned grid: an app, or a folder of two or more apps (Rust `settings::StartItem`). */
 export type StartItem = { kind: "app"; appId: string } | { kind: "folder"; name: string; appIds: string[] };
 
+export type UiSize = "small" | "normal" | "large";
 export interface Settings extends ClipSettings {
   /** Idle mascot pranks (once every 45-90 min, at most 6 a day). On by default. */
   mascotPranks: boolean;
@@ -88,6 +89,10 @@ export interface Settings extends ClipSettings {
   trayItems?: StartItem[] | null;
   /** Tray ids kept out of the Hidden icons grid and the strip ("always hidden"); search still finds them. */
   trayHidden: string[];
+  /** Strip height (26 / 30 / 36 px), strip icon size and island card size. */
+  stripSize: UiSize;
+  iconSize: UiSize;
+  islandSize: UiSize;
   secondaryStrips: boolean;
   /** No strip anywhere, only the island; the Windows taskbar and the Win key are left alone. */
   islandOnly: boolean;

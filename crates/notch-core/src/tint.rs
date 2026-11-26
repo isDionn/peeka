@@ -4,7 +4,7 @@
 //! (`notch_win::tint`), are never written to disk, logs or diagnostics and never reach plugins; only the three hex
 //! colours go to Peeka's own pages (`screen_tint`). No sample is even taken while `paused`.
 
-use crate::model::{px, Monitor, Rect, STRIP_HEIGHT};
+use crate::model::{px, strip_height, Monitor, Rect};
 use crate::presence::Presence;
 use serde::Serialize;
 
@@ -42,7 +42,7 @@ pub struct ScreenTint {
 /// gets an empty area). The island's x range is no longer cut out: the island sits in the strip area, and its panels are
 /// dark or grey, which the colour weighting ignores.
 pub fn region(m: &Monitor) -> Rect {
-    Rect { top: (m.rect.top + px(STRIP_HEIGHT, m.scale) + px(BAND_GAP, m.scale)).min(m.rect.bottom), ..m.rect }
+    Rect { top: (m.rect.top + px(strip_height(), m.scale) + px(BAND_GAP, m.scale)).min(m.rect.bottom), ..m.rect }
 }
 
 /// Left / centre / right as `#rrggbb`. Each group takes its dominant hue: colourful pixels go into `HUES` hue bins weighted

@@ -734,6 +734,7 @@ pub fn layout(app: &AppHandle) {
     // blank for good (VM run 2: 2 of 4 starts showed no strip while the island was still being built).
     *n.monitors.lock() = monitors.clone();
     let wanted = |i: usize| plan.strips.contains(&i);
+    notch_core::model::set_strip_height(n.settings.lock().strip_size.strip_px()); // before any bar is reserved or placed
     for m in monitors.iter().filter(|m| wanted(m.index)) {
         let label = format!("strip-{}", m.index);
         let Some(w) = build(app, &label, &format!("index.html?monitor={}", m.index)) else { continue };

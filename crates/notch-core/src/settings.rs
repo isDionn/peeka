@@ -23,6 +23,27 @@ pub enum HideMode {
     Off,
 }
 
+/// Strip height, strip icons and island cards each come in three sizes; the page draws them from `data-*` / `--BAR`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum UiSize {
+    Small,
+    #[default]
+    Normal,
+    Large,
+}
+
+impl UiSize {
+    /// The strip's height in CSS px (mirrored in ui/src/hooks.ts).
+    pub fn strip_px(self) -> u32 {
+        match self {
+            UiSize::Small => 26,
+            UiSize::Normal => 30,
+            UiSize::Large => 36,
+        }
+    }
+}
+
 /// When the strip is on screen. Only `Fixed` reserves the top 30 px; the other two draw over windows when shown.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -114,6 +135,12 @@ pub struct Settings {
     /// None = Windows's order, as before; written with `set_settings` (`trayItems`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tray_items: Option<Vec<StartItem>>,
+    #[serde(default)]
+    pub strip_size: UiSize,
+    #[serde(default)]
+    pub icon_size: UiSize,
+    #[serde(default)]
+    pub island_size: UiSize,
     /// Tray ids (`exe:<path>`) kept out of the Hidden icons grid and the strip; search still finds them.
     #[serde(default)]
     pub tray_hidden: Vec<String>,
@@ -240,6 +267,9 @@ impl Default for Settings {
             start_items: None,
             tray_items: None,
             tray_hidden: vec![],
+            strip_size: UiSize::Normal,
+            icon_size: UiSize::Normal,
+            island_size: UiSize::Normal,
             taskbar_pins_imported: false,
         }
     }
@@ -279,6 +309,9 @@ pub struct UiSettings {
     /// The Hidden icons panel's order and groups; null = Windows's order.
     pub tray_items: Option<Vec<StartItem>>,
     pub tray_hidden: Vec<String>,
+    pub strip_size: UiSize,
+    pub icon_size: UiSize,
+    pub island_size: UiSize,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -317,6 +350,9 @@ pub struct UiPatch {
     /// The Hidden icons panel's order and groups, cleaned like Start's grid.
     pub tray_items: Option<Vec<StartItem>>,
     pub tray_hidden: Option<Vec<String>>,
+    pub strip_size: Option<UiSize>,
+    pub icon_size: Option<UiSize>,
+    pub island_size: Option<UiSize>,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -379,6 +415,9 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         start_items: s.start_items.clone(),
         tray_items: s.tray_items.clone(),
         tray_hidden: s.tray_hidden.clone(),
+        strip_size: s.strip_size,
+        icon_size: s.icon_size,
+        island_size: s.island_size,
     }
 }
 
@@ -442,6 +481,15 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.tray_items {
         next.tray_items = Some(clean_start_items(v));
+    }
+    if let Some(v) = patch.strip_size {
+        next.strip_size = v;
+    }
+    if let Some(v) = patch.icon_size {
+        next.icon_size = v;
+    }
+    if let Some(v) = patch.island_size {
+        next.island_size = v;
     }
     if let Some(v) = patch.tray_hidden {
         // The same id rules as the grid's: each once, sane length.
@@ -586,6 +634,9 @@ mod tests {
         assert_eq!(next.start_items, None, "Start's grid is untouched");
         let patch: UiPatch = serde_json::from_str(r#"{"trayHidden":["exe:C:/A.exe","","exe:C:/A.exe"]}"#).unwrap();
         assert_eq!(apply_patch(&next, patch, |_| None, |_| None).unwrap().tray_hidden, ["exe:C:/A.exe"]);
+        let patch: UiPatch = serde_json::from_str(r#"{"stripSize":"large","islandSize":"small"}"#).unwrap();
+        let sized = apply_patch(&next, patch, |_| None, |_| None).unwrap();
+        assert_eq!((sized.strip_size.strip_px(), sized.icon_size, sized.island_size), (36, UiSize::Normal, UiSize::Small));
         assert_eq!(to_ui(&next, |_| None).tray_items, next.tray_items);
         // a patch without the field keeps them
         assert_eq!(apply_patch(&next, UiPatch::default(), |_| None, |_| None).unwrap().tray_items, next.tray_items);
