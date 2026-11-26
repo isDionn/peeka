@@ -41,6 +41,9 @@ fn now_s() -> u64 {
 
 pub fn start(app: &AppHandle) {
     app.manage(State::default());
+    if let (false, Some(s)) = (crate::app::demo(), app.try_state::<State>()) {
+        *s.last.lock() = load().found; // seen on an earlier run: no new request for it
+    }
     // a build without an update channel (brand `updates_url: null`) never asks
     if crate::app::demo() || notch_core::brand::UPDATES_URL.is_none() {
         return;
@@ -65,8 +68,10 @@ fn check(app: &AppHandle) {
     save(&saved);
     let Some(body) = notch_win::update::get("api.github.com", "/repos/isDionn/peeka/releases/latest", &format!("Peeka/{}", app.package_info().version)) else { return };
     if let Some(r) = update::notice(&body, &app.package_info().version.to_string(), &saved.dismissed) {
+        saved.found = Some(r.clone());
+        save(&saved);
+        *s.last.lock() = Some(r.clone());
         let _ = app.emit("update_available", &r.version);
-        *s.last.lock() = Some(r);
     }
 }
 
@@ -76,10 +81,17 @@ pub fn open(app: &AppHandle) -> bool {
     url.is_some_and(|u| Win32Control.launch(&u))
 }
 
+/// The release the strip's dot and "What's new" card show, if any.
+pub fn news(app: &AppHandle) -> Option<update::News> {
+    let r = app.try_state::<State>()?.last.lock().clone()?;
+    r.news(&app.package_info().version.to_string(), &load().dismissed)
+}
+
 /// Remembers the announced version as dismissed so it is not announced again.
 pub fn dismiss(app: &AppHandle) {
     let Some(r) = app.try_state::<State>().and_then(|s| s.last.lock().clone()) else { return };
     let mut saved = load();
     saved.dismissed = r.version;
     save(&saved);
+    let _ = app.emit("update_available", ""); // the strip's dot goes too
 }

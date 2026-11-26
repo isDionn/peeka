@@ -10,11 +10,31 @@ pub const URL: &str = "https://api.github.com/repos/isDionn/peeka/releases/lates
 const PAGE: &str = "https://github.com/isDionn/peeka/";
 pub const DAY_S: u64 = 86_400;
 
-/// What the notice needs: a bare version ("0.4.0") and the release page.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+/// What the notice needs: a bare version ("0.4.0"), the release page and its notes ("What's new").
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Release {
     pub version: String,
     pub url: String,
+    #[serde(default)]
+    pub notes: String,
+}
+
+/// `update_info`'s reply: the address stays in Rust.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct News {
+    pub version: String,
+    pub notes: String,
+}
+
+/// Longest notes kept; the card scrolls, it is not a reader.
+const MAX_NOTES: usize = 3_000;
+
+impl Release {
+    /// For the page: only while still newer than `current` and not dismissed.
+    pub fn news(&self, current: &str, dismissed: &str) -> Option<News> {
+        (is_newer(current, &self.version) && self.version != dismissed)
+            .then(|| News { version: self.version.clone(), notes: self.notes.clone() })
+    }
 }
 
 /// Kept in `update.json` in the data folder: when GitHub was last asked (unix seconds) and the version the owner
@@ -25,6 +45,9 @@ pub struct State {
     pub last_check: u64,
     #[serde(default)]
     pub dismissed: String,
+    /// The newer release last seen, so a restart still shows it without asking again.
+    #[serde(default)]
+    pub found: Option<Release>,
 }
 
 /// A clock set back counts as due, so a wrong date cannot silence the check.
@@ -51,7 +74,9 @@ pub fn parse(body: &str) -> Option<Release> {
     let tag = v.get("tag_name")?.as_str()?;
     let url = v.get("html_url")?.as_str()?;
     nums(tag)?;
-    url.starts_with(PAGE).then(|| Release { version: tag.trim_start_matches('v').to_string(), url: url.to_string() })
+    let notes = v.get("body").and_then(|b| b.as_str()).unwrap_or_default();
+    let notes = notes.chars().filter(|c| !c.is_control() || *c == '\n').take(MAX_NOTES).collect();
+    url.starts_with(PAGE).then(|| Release { version: tag.trim_start_matches('v').to_string(), url: url.to_string(), notes })
 }
 
 /// The notice to show for a reply: newer than `current`, and not the version already dismissed.
@@ -91,6 +116,14 @@ mod tests {
         assert!(notice(REPLY, "0.4.0", "").is_none(), "already running it");
         assert!(notice(REPLY, "0.3.6", "0.4.0").is_none(), "dismissed");
         assert!(notice(REPLY, "0.3.6", "0.3.9").is_some(), "a newer one than the dismissed one shows again");
+    }
+
+    #[test]
+    fn the_notes_come_along_without_control_characters_until_installed_or_dismissed() {
+        let r = parse(&REPLY.replace(r#""name":"x""#, r#""body":"New:\r\n- tiles\u0007""#)).unwrap();
+        assert_eq!(r.notes, "New:\n- tiles");
+        assert_eq!(r.news("0.3.6", "").unwrap().version, "0.4.0");
+        assert!(r.news("0.4.0", "").is_none() && r.news("0.3.6", "0.4.0").is_none());
     }
 
     #[test]

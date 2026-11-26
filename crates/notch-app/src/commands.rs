@@ -1656,6 +1656,12 @@ pub fn update_open(app: AppHandle) -> Res<()> {
     crate::update::open(&app).then_some(()).ok_or(CmdError::Refused)
 }
 
+/// The newer release the strip marks with a dot, with its notes; None when there is none or it was dismissed.
+#[tauri::command]
+pub fn update_info(app: AppHandle) -> Option<notch_core::update::News> {
+    crate::update::news(&app)
+}
+
 /// Dismiss (or Download) on the update notice: that version is not announced again.
 #[tauri::command]
 pub fn update_dismiss(app: AppHandle) {

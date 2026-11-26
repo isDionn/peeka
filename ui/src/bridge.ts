@@ -30,6 +30,8 @@ export interface Radio { on: boolean; name: string | null }
 /** Connection level (as Windows reports it; Wi-Fi vs. cable isn't known yet). */
 export type NetworkLevel = "unknown" | "none" | "local" | "internet" | "constrained";
 /** The single Rust `Status` type (notch-core status.rs). Every field Windows can't provide is null: no made-up values. */
+/** Rust `update::News`: the notes are the release's own text (plain). */
+export interface UpdateNews { version: string; notes: string }
 export interface Status {
   volume: number | null; // 0..100, null without speakers
   muted: boolean;
@@ -342,6 +344,8 @@ export interface Commands {
   /** Show a finished download selected in Explorer. `denied` while locked, `missing` if the id/file is gone. */
   download_show_in_folder: { args: { id: string }; ret: void };
   /** The update notice's "Download": opens the release page Rust remembers in the browser. `denied` while locked, `refused` if there is none. */
+  /** The newer release (strip dot and "What's new" card), or null. `update_available` ("" after a dismiss) says to ask again. */
+  update_info: { args: void; ret: UpdateNews | null };
   update_open: { args: void; ret: void };
   /** The update notice was dismissed (or used): that version is not announced again. */
   update_dismiss: { args: void; ret: void };

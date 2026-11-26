@@ -310,6 +310,7 @@ pub fn run() {
             crate::commands::clip_ocr,
             crate::commands::download_open,
             crate::commands::download_show_in_folder,
+            crate::commands::update_info,
             crate::commands::update_open,
             crate::commands::update_dismiss,
             crate::commands::clip_drag,

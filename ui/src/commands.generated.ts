@@ -84,6 +84,7 @@ export const COMMAND_NAMES = [
   "clip_ocr",
   "download_open",
   "download_show_in_folder",
+  "update_info",
   "update_open",
   "update_dismiss",
   "search_index_state",

@@ -95,6 +95,7 @@ pub const COMMANDS: &[&str] = &[
     "download_open",
     "download_show_in_folder",
     // Daily update check: the notice's Download (opens the release page Rust remembers) and dismiss
+    "update_info",
     "update_open",
     "update_dismiss",
     "search_index_state",

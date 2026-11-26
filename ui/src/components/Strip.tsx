@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Battery, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, ChevronDown, Moon, Search, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
+import { Battery, BatteryCharging, BatteryFull, BatteryLow, BatteryMedium, ChevronDown, Gift, Moon, Search, Volume2, VolumeX, Wifi, WifiOff } from "lucide-react";
 import { bridge, type MonitorInfo, type PinnedApp, type Status, type WindowInfo } from "../bridge";
 import { clockParts } from "../lib/clock";
 import { dragLayout, fitStrip, mergePins, reorder, type StripItem } from "../lib/mergePins";
@@ -21,7 +21,7 @@ import { useIslandHidden } from "../hooks.fidelity";
 import { cap99 } from "../lib/plugin";
 import { BRAND } from "../brand";
 
-export type PanelKind = "setup" | "calendar" | "start" | "status" | "search" | "appearance" | "shortcuts" | "plugins" | "modules" | "clipboard" | "mascot" | "quit" | "notif" | "cleanup" | "tray" | "more";
+export type PanelKind = "setup" | "calendar" | "start" | "status" | "search" | "appearance" | "shortcuts" | "plugins" | "modules" | "clipboard" | "mascot" | "quit" | "notif" | "cleanup" | "tray" | "more" | "news";
 export type MenuState = { kind: "app"; appId: string; x: number } | { kind: "strip"; x: number };
 
 const GAP = 2;
@@ -174,6 +174,8 @@ export interface StripProps {
   pins: PinnedApp[];
   status: Status | null;
   openPanel: PanelKind | null;
+  /** A newer release exists: its version marks the strip's "What's new" key. */
+  news?: string | null;
   onPanel: (k: PanelKind) => void;
   onMenu: (m: MenuState) => void;
   onReorder: (ids: string[]) => void;
@@ -188,7 +190,7 @@ export interface StripProps {
  *  click area, so a click on the last logo opened an island card (owner, RC5). */
 const ISLAND_HALF = 224;
 
-export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMenu, onReorder, center, tall = true, onHang }: StripProps) {
+export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMenu, onReorder, center, news, tall = true, onHang }: StripProps) {
   const now = useNow();
   const { date, time, label } = clockParts(now);
   // no pins on secondary displays (reference frame k): windows there are tabs only
@@ -332,6 +334,7 @@ export function Strip({ monitor, windows, pins, status, openPanel, onPanel, onMe
       <div className="side">
         {monitor.primary && (
           <>
+            {news && <button className={"key keyIcon newsKey" + (openPanel === "news" ? " shown" : "")} title="What's new" aria-label={`What's new in ${news}`} aria-haspopup="dialog" {...trigger("news")}><Gift /></button>}
             <ExtStripKey surfaces={surf} />
             <PromotedTray monitor={monitor.id} />
             <button className={"key keyIcon" + (openPanel === "tray" ? " shown" : "")} title="Hidden icons" aria-label="Hidden icons" aria-haspopup="dialog" {...trigger("tray")}><ChevronDown /></button>

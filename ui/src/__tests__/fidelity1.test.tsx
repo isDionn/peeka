@@ -220,6 +220,19 @@ describe("card states and bindings", () => {
     await settle(300);
     expect(document.querySelector("[data-panel=settings]")!.getAttribute("aria-hidden")).toBe("false");
   });
+  it("a newer release marks the strip; its What's new card shows the notes and Dismiss clears both", async () => {
+    render(<Shell monitor="m1" />);
+    await settle();
+    expect(screen.queryByRole("button", { name: /What's new/ })).toBeNull();
+    await act(async () => { fakeBridge.pushUpdate("9.0.0"); });
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "What's new in 9.0.0" }));
+    await settle(300);
+    expect(screen.getByText(/Something new/)).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+    await settle(300);
+    expect(screen.queryByRole("button", { name: /What's new/ })).toBeNull();
+  });
   it("launching Peeka again (shortcut settings) opens Settings on the strip", async () => {
     render(<Shell monitor="m1" />);
     await settle();

@@ -41,7 +41,7 @@ type W7Names = "recent_files" | "open_recent" | "app_recent" | "app_recent_open"
 type W9Names = "claude_chat_state" | "claude_chat_send" | "claude_chat_stop" | "claude_chat_new";
 /** Wi-Fi / Bluetooth long-press pickers (same sample data as Rust demo mode). */
 type W10Names = "wifi_networks" | "wifi_connect" | "bt_devices" | "bt_set";
-type W8Names = "settings_backup" | "settings_restore" | "settings_reset" | "save_diagnostics" | "diagnostics_open_folder" | "demo_restart" | "notif_copy_code" | "clip_open" | "clip_to_shelf" | "clip_preview" | "clip_ocr" | "clip_paste_plain" | "download_open" | "download_show_in_folder" | "update_open" | "update_dismiss";
+type W8Names = "settings_backup" | "settings_restore" | "settings_reset" | "save_diagnostics" | "diagnostics_open_folder" | "demo_restart" | "notif_copy_code" | "clip_open" | "clip_to_shelf" | "clip_preview" | "clip_ocr" | "clip_paste_plain" | "download_open" | "download_show_in_folder" | "update_info" | "update_open" | "update_dismiss";
 const svg = (inner: string) => "data:image/svg+xml;utf8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`);
 const GLYPH = {
   bluetooth: svg('<path d="m7 7 10 10-5 5V2l5 5L7 17"/>'),
@@ -86,6 +86,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
   const hasBattery = opts.battery ?? true;
   let pins: string[] = [];
   let windows: WindowInfo[] = [];
+  let newer: string | null = null; // the release `update_info` reports
   let status: Status;
   let audio: Audio;
   let mixer: AudioSession[];
@@ -516,7 +517,8 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     clip_ocr: (a) => { const c = find(a.id); if (!c || lock.locked || c.kind === "password") throw "denied"; if (c.kind !== "image") throw "invalid"; log.push({ cmd: "clip_ocr", args: a }); return !/blank/i.test(c.source ?? ""); },
     download_open: (a) => { if (lock.locked) throw "denied"; if (/\.(exe|bat|cmd|ps1|lnk|msi)$/i.test(downloads.get(a.id) ?? "")) throw "denied"; if (!downloads.has(a.id)) throw "missing"; log.push({ cmd: "download_open", args: a }); },
     update_open: () => { if (lock.locked) throw "denied"; log.push({ cmd: "update_open", args: undefined }); },
-    update_dismiss: () => { log.push({ cmd: "update_dismiss", args: undefined }); },
+    update_info: () => (newer ? { version: newer, notes: "Sample notes:\n- Something new" } : null),
+    update_dismiss: () => { log.push({ cmd: "update_dismiss", args: undefined }); newer = null; emit("update_available", ""); },
     download_show_in_folder: (a) => { if (lock.locked) throw "denied"; if (!downloads.has(a.id)) throw "missing"; log.push({ cmd: "download_show_in_folder", args: a }); },
   };
 
@@ -649,7 +651,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     pushNotice: (n: Partial<Notice> & { id: string; app: string; title: string }) => { notices = [...notices.filter((x) => x.id !== n.id), { body: null, tile: "", tileMono: true, ripple: false, openLabel: "Open app", canOpen: true, at: nowMs(), hasCode: false, ...n }]; mirrorEmit(); },
     /** Preview/test: a download finished (`download_done`). */
     /** Preview/test: a newer release was found (`update_available`). */
-    pushUpdate: (version: string) => emit("update_available", version),
+    pushUpdate: (version: string) => { newer = version; emit("update_available", version); },
     pushDownload: (d: { id: string; name: string; size: number }) => { downloads.set(d.id, d.name); emit("download_done", d); },
     setMirrorQuiet: (q: boolean) => { quiet = q; mirrorEmit(); },
     setPreviewDelay: (ms: number) => { previewDelay = ms; },
