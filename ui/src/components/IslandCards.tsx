@@ -10,7 +10,7 @@ import { AlertIcon } from "../lib/alertIcon";
 import { ageLabel } from "../lib/alerts";
 import { actionLabel } from "../lib/alerts";
 import { timerLeft, useAlerts, useClips, useMainAssistant, useSecond } from "../hooks";
-import { answer, GuardBtn, Lead, SummaryBoxes, TabBlocks, TabGlyph, tabLabel } from "./Plugin";
+import { answer, GuardBtn, readableAtAGlance, Lead, SummaryBoxes, TabBlocks, TabGlyph, tabLabel } from "./Plugin";
 import { MeetingCard, ShelfSuggestRow } from "./Fidelity";
 import { WaveMascot } from "./CardsExtra";
 import { Mascot } from "../mascot";
@@ -266,7 +266,7 @@ function GeneralTiles({ ids, go, media, meeting, timer, sys, approvals, onApprov
   const now = bridge.now().getTime(), c = clips[0], a = approvals[0], on = (id: string) => ids.includes(id);
   const low = battery?.percent != null && battery.percent < 20 && !battery.charging && !battery.plugged;
   // Allow / Deny here only where the strip's peek offers Allow (ApprovalBump): low risk, a plain yes/no. Anything else opens the approval card.
-  const direct = !!a && riskOf(a.risk) !== "high" && !a.choices?.length && !a.freeText && a.options.includes("allow");
+  const direct = !!a && riskOf(a.risk) !== "high" && !a.choices?.length && !a.freeText && readableAtAGlance(a) && a.options.includes("allow");
   const box = a ? { key: "appr:" + a.id, tone: " attn", head: generic ? "Waiting for your approval" : `${flat(a.plugin.name, 24)} needs your approval`, sub: generic || approvals.length > 1 ? `${approvals.length} waiting` : flat(a.title, 60),
       act: direct ? <>{a.options.includes("deny") && <button type="button" className="btn kk glass" onClick={() => answer(a, "deny")}>Deny</button>}<GuardBtn className="btn kk primary" onClick={() => answer(a, "allow")}>Allow</GuardBtn></>
         : <button type="button" className="btn kk primary" onClick={() => onApproval(a.id)}>Details</button> }

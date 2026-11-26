@@ -1,12 +1,12 @@
 // Declarative plugin rendering (ADR-0062 §4.6): the plugin sends data, Peeka draws. All text is plain text (React escaping); no `dangerouslySetInnerHTML`, links or plugin icons.
 // Peeka prints the plugin's name in front of every item (`prefixed`); the plugin can't change that.
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { AlarmClock, ArrowUp, Brain, Check, Circle, CircleCheck, CircleDot, ExternalLink, Ghost, List, Mic, MousePointerClick, Paperclip, Plus, ScanLine, ShieldAlert, StickyNote, Terminal, TriangleAlert, Users, Video, X, type LucideIcon } from "lucide-react";
 import { bridge, type ActionDef, type ApprovalExt, type ApprovalItem, type Attached, type CardBlock, type ChoiceExt, type ComposerKind, type MeterBlock, type RowExt, type ProtrusionExt, type SummaryRowExt, type ModuleTab, type PluginRef, type ProtrusionItem, type SurfacesView } from "../bridge";
 import { useClips, useDeadline, useSecond, useShelf, useStream, type Turn } from "../hooks";
 import { AlertIcon, safeIcon } from "../lib/alertIcon";
 import { Mascot } from "../mascot";
-import { elapsed, flat, mascotOf, moodOf, plain, pluginName, prefixed, riskOf, safeImage } from "../lib/plugin";
+import { codeText, elapsed, flat, mascotOf, moodOf, plain, pluginName, prefixed, riskOf, safeImage } from "../lib/plugin";
 import { useGuard } from "../lib/useGuard";
 import { openJoinLink, REMINDER_PLUGIN, type ReminderItem } from "../lib/meetingReminder";
 import { shortApprovalTitle } from "../lib/cardsText";
@@ -108,7 +108,19 @@ export function ProtrusionBump({ item }: { item: ProtrusionItem }) {
 
 /* ---- approvals.prompt ---- */
 
-const codeOf = (a: ApprovalItem) => plain(a.command ?? a.path ?? "", 600);
+const codeOf = (a: ApprovalItem) => codeText(a.command ?? a.path);
+const HIDDEN_NOTE = "Hidden characters were removed from this text. What runs still has them.";
+/** "Allow" outside the card only when the whole request is readable in one line. */
+export const readableAtAGlance = (a: ApprovalItem) => { const c = codeOf(a); return !a.hiddenChars && c.length <= 80 && !c.includes("\n"); };
+
+/** True once the end of a scrolling box has been on screen (at once when nothing scrolls). */
+function useSeenEnd(key: string) {
+  const [seen, setSeen] = useState<string | null>(null);
+  const el = useRef<HTMLDivElement>(null);
+  const check = () => { const e = el.current; if (!e || e.scrollHeight - e.scrollTop - e.clientHeight <= 2) setSeen(key); };
+  useLayoutEffect(check, [key]);
+  return { ref: el, onScroll: check, seen: seen === key };
+}
 
 /** Strip center (while the peek is open): orange dot, title, "high risk" when high risk, else the source with the name prefix. */
 export function ApprovalCenter({ a }: { a: ApprovalItem }) {
@@ -133,7 +145,7 @@ export const ApprovalShort = () => <span className="ms"><span className="pulse" 
 export function ApprovalBump({ a, onDetail, onlyDetail, dropMs, generic = false }: { a: ApprovalItem; onDetail: () => void; onlyDetail?: boolean; dropMs?: number | null; generic?: boolean }) {
   const high = riskOf(a.risk) === "high";
   const simple = !a.choices?.length && !a.freeText;
-  const direct = !high && !onlyDetail && simple && a.options.includes("allow");
+  const direct = !high && !onlyDetail && simple && readableAtAGlance(a) && a.options.includes("allow");
   return (
     <div className="peekBar" style={dropMs ? ({ "--dur": dropMs + "ms", position: "relative" } as React.CSSProperties) : undefined}>
       {!generic && codeOf(a) && <span className="codeRow" title={codeOf(a)}>{codeOf(a)}</span>}
@@ -172,6 +184,8 @@ export function ApprovalCard({ a, generic = false }: { a: ApprovalItem; generic?
     (e.currentTarget.parentElement?.children[n] as HTMLElement | undefined)?.focus();
   };
   const code = generic ? null : codeOf(a);
+  const end = useSeenEnd(a.id);
+  const unread = !!code && !end.seen; // no "Allow" until the end of a long command has been scrolled into view
   const left = useDeadline(a.id, a.expiresS);
   // N = Deny, Y = Allow: clicks the button, so the same guard (600 ms + pointer rule) applies. On high risk Y only focuses the hold button.
   const card = useRef<HTMLDivElement>(null);
@@ -206,7 +220,8 @@ export function ApprovalCard({ a, generic = false }: { a: ApprovalItem; generic?
         <Lead plugin={a.plugin} mascot={high ? "serious" : a.kind === "question" ? "question" : "approval"} size={56} hint={hint} />
         <div style={{ flex: 1, minWidth: 0 }}><div className="t17 b6" title={flat(a.title)}>{flat(a.title)}</div><div className="t13 l2 b4" title={sub}>{sub}</div></div>
       </div>
-      {code && <div className="code glass">{code}{a.cwd ? <>{"\n"}<span className="l2">folder: {plain(a.cwd, 300)}</span></> : null}</div>}
+      {a.hiddenChars && <div className="alertRow t12" role="alert"><TriangleAlert aria-hidden="true" />{HIDDEN_NOTE}</div>}
+      {code && <div className="code glass" ref={end.ref} onScroll={end.onScroll} tabIndex={0}>{code}{a.cwd ? <>{"\n"}<span className="l2">folder: {plain(a.cwd, 300)}</span></> : null}</div>}
       {choices.length > 0 && (
         <div className="list glass" style={{ "--indent": "30px" } as React.CSSProperties} role="radiogroup" aria-label="Options">
           {choices.map((c, i) => (
@@ -221,18 +236,18 @@ export function ApprovalCard({ a, generic = false }: { a: ApprovalItem; generic?
         {high ? (
           <>
             <button className="btn primary" data-autofocus data-shortcut="deny" onClick={() => answer(a, "deny")}><X />Deny</button>
-            {opts.has("allow") && <HoldButton big guarded className="permissionHold" label="Allow" icon={null} onDone={() => answer(a, "allow")} />}
+            {opts.has("allow") && <HoldButton big guarded className="permissionHold" label="Allow" icon={null} disabled={unread} onDone={() => answer(a, "allow")} />}
           </>
         ) : asks ? (
           <>
-            <GuardBtn className="btn primary" data-autofocus onClick={() => reply?.()} aria-disabled={!reply}>{a.kind === "plan" && opts.has("allow") ? "Approve plan" : "Reply"}</GuardBtn>
+            <GuardBtn className="btn primary" data-autofocus onClick={() => reply?.()} aria-disabled={!reply} disabled={unread}>{a.kind === "plan" && opts.has("allow") ? "Approve plan" : "Reply"}</GuardBtn>
             {a.freeText && choices.length > 0 && <button className="btn glass" aria-expanded={typing} disabled={typing} onClick={() => setTyping(true)}>Write another answer</button>}
             {opts.has("deny") && <GuardBtn className="btn glass destructive" data-shortcut="deny" onClick={() => answer(a, "deny")}><X />Deny</GuardBtn>}
           </>
         ) : (
           <>
-            {opts.has("allow") && <GuardBtn className="btn primary" data-autofocus data-shortcut="allow" onClick={() => answer(a, "allow")}>Allow</GuardBtn>}
-            {opts.has("always") && <GuardBtn className="btn glass" title={"Always allow: " + plain(a.alwaysLabel, 80)} onClick={() => answer(a, "always")}>Always allow</GuardBtn>}
+            {opts.has("allow") && <GuardBtn className="btn primary" data-autofocus data-shortcut="allow" disabled={unread} onClick={() => answer(a, "allow")}>Allow</GuardBtn>}
+            {opts.has("always") && <GuardBtn className="btn glass" title={"Always allow: " + plain(a.alwaysLabel, 80)} disabled={unread} onClick={() => answer(a, "always")}>Always allow</GuardBtn>}
             {opts.has("deny") && <GuardBtn className="btn glass destructive" data-shortcut="deny" onClick={() => answer(a, "deny")}><X />Deny</GuardBtn>}
           </>
         )}
@@ -240,6 +255,7 @@ export function ApprovalCard({ a, generic = false }: { a: ApprovalItem; generic?
         {left !== null && <span className="t12 l3 num" role="timer">{Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}</span>}
         {a.kind === "command" || a.kind === "file" || a.kind === "plan" ? open : null}
       </div>
+      {unread && opts.has("allow") && <div className="t12 l3 b4">Scroll to the end of the command to allow it.</div>}
       {choices.length > 0 && box}{/* the text box opens below the buttons: the buttons stay put (R1-3) */}
       {opts.has("always") && a.alwaysLabel && <div className="t12 l3 b4">Always allow: {plain(a.alwaysLabel, 80)}</div>}
     </div>

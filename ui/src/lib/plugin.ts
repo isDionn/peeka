@@ -17,6 +17,8 @@ export const plain = (v: unknown, max = 400): string => {
   const t = v.replace(HIDDEN, "").slice(0, max);
   return /[\ud800-\udbff]$/.test(t) ? t.slice(0, -1) : t;
 };
+/** Code-box text: `plain`, but line breaks and tabs stay so two commands never read as one. */
+export const codeText = (v: unknown, max = 4000): string => (typeof v === "string" ? v.split(/(\r?\n|\t)/).map((s) => (/^(\r?\n|\t)$/.test(s) ? s : plain(s, max))).join("").slice(0, max) : "");
 /** Counter text: "99+" past 99 (badge and strip text don't widen). */
 export const cap99 = (n: number): string => (n > 99 ? "99+" : String(n));
 /** Initial letter (uppercased; emoji aren't split). */

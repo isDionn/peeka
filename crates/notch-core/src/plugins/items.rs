@@ -631,6 +631,8 @@ pub struct Approval {
     /// What the card offers; at high risk "always" is never here.
     pub options: Vec<Opt>,
     pub always_label: Option<String>,
+    /// The request held invisible or direction-changing characters (they are removed from the card's text).
+    pub hidden_chars: bool,
     pub choices: Vec<Choice>,
     pub free_text: bool,
     /// A free-text box from a plugin that is NOT the main assistant: the card must show "This question is from <plugin.name>
@@ -645,9 +647,28 @@ pub struct Approval {
     pub expires_at: u64,
 }
 
-/// Raw text for code boxes: control/bidi dropped, nothing else touched.
+/// Raw text for code boxes: control/bidi dropped; line breaks and tabs stay, so two commands never read as one.
 fn code(o: &Map<String, Value>, k: &str, limit: usize) -> Option<String> {
-    plain(get(o, k), limit)
+    let s: String = get(o, k).as_str()?.chars().filter(|&c| matches!(c, '\n' | '\t') || !hidden(c)).collect();
+    let s: String = s.trim().chars().take(limit).collect();
+    (!s.is_empty()).then_some(s)
+}
+
+fn hidden(c: char) -> bool {
+    c.is_control() || crate::alerts::invisible(c)
+}
+
+/// "Always" only for what is on the card: a file rule must name exactly that file; no rule may be wildcard-only
+/// or a whole shell.
+fn narrow_rule(label: &str, path: Option<&str>) -> bool {
+    let inner = label.split_once('(').and_then(|(_, r)| r.strip_suffix(')')).unwrap_or(label).trim();
+    if matches!(inner, "Bash" | "PowerShell") || inner.trim_matches(|c| matches!(c, '*' | ':' | '/' | '\\' | ' ')).is_empty() {
+        return false;
+    }
+    let Some(path) = path else { return true };
+    let norm = |s: &str| s.replace('\\', "/").trim_start_matches(['.', '/']).to_lowercase();
+    let (rule, file) = (norm(inner), norm(path));
+    !inner.contains('*') && (file == rule || file.ends_with(&format!("/{rule}")))
 }
 
 pub fn approval(p: &Value, from: Who, plugin_id: &str, now: u64) -> Result<Approval, Bad> {
@@ -693,8 +714,15 @@ pub fn approval(p: &Value, from: Who, plugin_id: &str, now: u64) -> Result<Appro
     if options.contains(&Opt::Always) && always_label.is_none() {
         return Err("'always' needs always_label".into());
     }
-    if risk == Risk::High {
-        options.retain(|x| *x != Opt::Always); // Notch removes it; no "Always" at high risk
+    let hidden_chars = ["title", "detail", "command", "cwd", "path", "always_label"]
+        .iter()
+        .filter_map(|k| get(o, k).as_str())
+        .any(|s| s.chars().any(|c| !matches!(c, '\n' | '\r' | '\t') && hidden(c)));
+    // Notch removes it: no "Always" at high risk, with hidden characters, or for a rule wider than the card shows
+    let wide = always_label.as_deref().is_some_and(|l| !narrow_rule(l, path.as_deref().filter(|_| kind == ApprovalKind::File)));
+    let no_always = risk == Risk::High || hidden_chars || wide;
+    if no_always {
+        options.retain(|x| *x != Opt::Always);
     }
     let choices = match get(o, "choices") {
         Value::Null => vec![],
@@ -739,7 +767,8 @@ pub fn approval(p: &Value, from: Who, plugin_id: &str, now: u64) -> Result<Appro
         path,
         detail: opt(o, "detail", 2_000),
         options,
-        always_label: if risk == Risk::High { None } else { always_label },
+        always_label: if no_always { None } else { always_label },
+        hidden_chars,
         choices,
         free_text,
         free_text_warning: free_text && !from.main,
@@ -863,6 +892,32 @@ mod tests {
         assert!(module(&img(&big), OTHER, "p", 0).is_err());
         let link = json!({"tabs":[{"id":"t","title":"T","blocks":[{"type":"buttons","buttons":[{"id":"a","label":"x","url":"https://x"}]}]}]});
         assert!(module(&link, OTHER, "p", 0).is_err());
+    }
+
+    #[test]
+    fn approval_hidden_characters_and_wide_rules_lose_always() {
+        let base = json!({"id":"1","title":"t","risk":"low","kind":"file","path":"C:\\p\\src\\a.rs",
+                          "options":["allow","always","deny"],"always_label":"Edit(src/a.rs)"});
+        let with = |k: &str, v: &str| {
+            let mut x = base.clone();
+            x[k] = json!(v);
+            approval(&x, MAIN, "p", 0).unwrap()
+        };
+        let a = approval(&base, MAIN, "p", 0).unwrap();
+        assert!(!a.hidden_chars && a.options.contains(&Opt::Always));
+        for wide in ["Edit", "Edit(**)", "Edit(src/*)", "Edit(other/a.rs)"] {
+            let a = with("always_label", wide);
+            assert!(!a.options.contains(&Opt::Always) && a.always_label.is_none(), "{wide}");
+        }
+        let a = with("path", "C:\\p\\src\\\u{202e}a.rs");
+        assert!(a.hidden_chars && !a.options.contains(&Opt::Always));
+        assert!(!narrow_rule("Bash", None) && !narrow_rule("Bash(*)", None) && narrow_rule("Bash(npm test:*)", None));
+        let mut c = base.clone();
+        c["kind"] = json!("command");
+        c["command"] = json!("ls\nrm x");
+        c["cwd"] = json!("C:\\p");
+        let a = approval(&c, MAIN, "p", 0).unwrap();
+        assert_eq!((a.command.as_deref(), a.hidden_chars), (Some("ls\nrm x"), false));
     }
 
     #[test]

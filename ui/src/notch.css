@@ -417,6 +417,7 @@ body[data-color="1"] :is(.tabA,.pin,.appCell,.favTray .key):is(:hover,.hovered) 
 .checkbox.on::after{content:"";width:8px;height:4px;border:2px solid #000;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
 .alertRow{display:flex;align-items:center;gap:6px;color:var(--orange);margin:6px 2px 0}
 .alertRow svg.lucide{width:14px;height:14px;flex:none}
+.btn:disabled{opacity:.4;cursor:default}
 .alertIcon{color:var(--orange);display:grid;place-items:center}
 .alertIcon svg.lucide{width:20px;height:20px}
 /* press and hold: a "hold" hint inside the button; at high risk Allow fills orange */

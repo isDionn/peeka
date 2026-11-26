@@ -32,7 +32,7 @@ export interface ApprovalItem {
   plugin: PluginRef; id: string; source: string; title: string;
   /** Anything but `low` (missing field, unknown value) counts as high; parsed in the UI by `riskOf`. */ risk?: unknown;
   kind: ApprovalKind; command?: string | null; cwd?: string | null; path?: string | null; detail?: string | null;
-  options: ApprovalOption[]; alwaysLabel?: string | null; choices?: { id: string; label: string }[] | null; freeText?: boolean; /** Set by Rust on a non-main-assistant plugin's text box: a password warning above the box. */ freeTextWarning?: boolean; expiresS?: number | null;
+  options: ApprovalOption[]; alwaysLabel?: string | null; /** Set by Rust: the request held invisible or direction-changing characters. */ hiddenChars?: boolean; choices?: { id: string; label: string }[] | null; freeText?: boolean; /** Set by Rust on a non-main-assistant plugin's text box: a password warning above the box. */ freeTextWarning?: boolean; expiresS?: number | null;
 }
 /** What plugins show on screen (Rust merges it; the attention budget and rate limit live in Rust). */
 export interface SurfacesView {
