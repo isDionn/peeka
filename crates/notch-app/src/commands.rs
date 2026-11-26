@@ -21,6 +21,7 @@ use notch_core::apps::{self, AppItem, Hit, ListedApp};
 use notch_core::clickthrough::{sanitize, CssRect};
 pub use notch_core::cmd::CmdError;
 use notch_core::cmd::{self, Route};
+use notch_core::plugins::catalog;
 use notch_core::ports::{AppControl, Desktop};
 use notch_core::settings::{self, HideMode, UiPatch, UiSettings};
 use notch_core::status::Status;
@@ -1820,6 +1821,33 @@ pub fn download_show_in_folder(app: AppHandle, id: String) -> Res<()> {
     cmd::unlocked(crate::plugins::locked(&app))?;
     let path = download_file(&app, &id)?;
     notch_win::downloads::show_in_folder(&path).then_some(()).ok_or(CmdError::Refused)
+}
+
+/// What the last "Browse plugins" fetched; `plugin_catalog_open` takes the address from here, never from the page.
+static CATALOG: std::sync::Mutex<Vec<catalog::Entry>> = std::sync::Mutex::new(Vec::new());
+
+/// "Browse plugins" in Settings: one GET of the catalogue file, only on that click. `missing` = could not load it.
+#[tauri::command]
+pub async fn plugin_catalog(app: AppHandle) -> Res<Vec<catalog::Entry>> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    not_in_demo()?;
+    // a build without an update channel is not Peeka's: it does not ask Peeka's repository for anything
+    if notch_core::brand::UPDATES_URL.is_none() {
+        return Err(CmdError::Unsupported);
+    }
+    let agent = format!("Peeka/{}", app.package_info().version);
+    let body = tauri::async_runtime::spawn_blocking(move || notch_win::update::get(catalog::HOST, catalog::PATH, &agent)).await;
+    let list = body.ok().flatten().and_then(|b| catalog::parse(&b)).ok_or(CmdError::Missing)?;
+    *CATALOG.lock().unwrap_or_else(|e| e.into_inner()) = list.clone();
+    Ok(list)
+}
+
+/// "Get": the plugin's page in the default browser. Peeka downloads and runs nothing.
+#[tauri::command]
+pub fn plugin_catalog_open(app: AppHandle, id: String) -> Res<()> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    let url = CATALOG.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|e| e.id == id).map(|e| e.url.clone()).ok_or(CmdError::Unknown)?;
+    Win32Control.launch(&url).then_some(()).ok_or(CmdError::Refused)
 }
 
 /// "Download" on the update notice: opens the release page Rust remembers (the page sends no address).

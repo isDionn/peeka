@@ -5,6 +5,7 @@
 //! Trust model: every program of this user can open the pipe, so the identity is the token the owner
 //! approved, nothing else. The exe path and its signature are shown in the consent window as information only.
 
+pub mod catalog;
 pub mod cc_hooks;
 pub mod usage;
 pub mod consent;

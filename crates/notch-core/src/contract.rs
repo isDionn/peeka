@@ -75,6 +75,9 @@ pub const COMMANDS: &[&str] = &[
     "plugin_set_main",
     "plugin_disconnect",
     "plugin_remove",
+    // Plugin catalogue: fetched only on "Browse plugins"; "Get" opens an address Rust remembers
+    "plugin_catalog",
+    "plugin_catalog_open",
     "modules_get",
     "modules_set",
     // Wave 4 (names and shapes: ui/src/wave4-api.ts; `lock_release` is extra)

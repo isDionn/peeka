@@ -13,6 +13,10 @@ Tests: `python -m unittest` inside `python/`, `node --test` inside `node/` (no P
 
 The minimal clients read `%LOCALAPPDATA%\notch\endpoint.json` (or `NOTCH_DATA_DIR`), connect to the named pipe, authenticate, send one `island.protrusion.set` (with a timer Peeka counts itself) and one `card.module.set`, and reconnect (5 s growing to 60 s) after a disconnect. Peeka not running just means waiting. `weather.mjs` and `pomodoro.mjs` share that connection loop in `node/plugin-runner.mjs`. Each plugin keeps its own token file in your home folder (`.peeka-<plugin id>-token`).
 
+## The catalogue
+
+Settings › Plugins › "Browse plugins" shows `catalog.json` (read from the `main` branch, only on that click). An entry is a `hello` manifest plus `description` and `url` (a page under `https://github.com/isDionn/peeka/`). "Get" opens that page; Peeka never downloads or runs a plugin, and one you start asks for its permissions as usual.
+
 ## Writing your own plugin
 
 ```

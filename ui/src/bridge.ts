@@ -71,7 +71,7 @@ export interface Settings extends ClipSettings {
   celebrate: boolean;
   /** The Downloads folder is watched and `download_done` fires for finished files (name and size only; content isn't read and never goes to plugins). On by default. */
   watchDownloads: boolean;
-  /** Once a day Peeka asks GitHub for the latest version number (its only network call). On by default. */
+  /** Once a day Peeka asks GitHub for the latest version number (the only network call it makes on its own). On by default. */
   updateCheck: boolean;
   /** The glow takes its colour from a thin band under the strip (`screen_tint`; pixels stay in memory, never stored or given to plugins). On by default. */
   screenTint: boolean;
@@ -220,6 +220,8 @@ export interface Attached { kind: ComposerKind; label: string }
 export interface RecapWeek { startDay: number; sessions: number; sessionMs: number; allowed: number; denied: number; files: number; clips: number; days: number[] }
 
 /* ---------- commands: Rust #[tauri::command] name = key ---------- */
+export interface CatalogEntry { id: string; name: string; publisher: string; description: string; scopes: string[] }
+
 export interface Commands {
   get_monitor: { args: { monitor: string }; ret: MonitorInfo };
   list_windows: { args: { monitor: string }; ret: WindowInfo[] };
@@ -362,6 +364,10 @@ export interface Commands {
   /** The newer release (strip dot and "What's new" card), or null. `update_available` ("" after a dismiss) says to ask again. */
   update_info: { args: void; ret: UpdateNews | null };
   update_open: { args: void; ret: void };
+  /** "Browse plugins": fetches the catalogue (the only time it is asked for). `missing` = could not load it; `denied` while locked. */
+  plugin_catalog: { args: void; ret: CatalogEntry[] };
+  /** "Get": opens that plugin's page in the browser. `unknown` for an id the last fetch did not list. */
+  plugin_catalog_open: { args: { id: string }; ret: void };
   /** The update notice was dismissed (or used): that version is not announced again. */
   update_dismiss: { args: void; ret: void };
   /** Clipboard card or Clipboard tab visible/closed: Rust turns on `WDA_EXCLUDEFROMCAPTURE` for the island window and removes it on close. The page waits for the `on: true` reply BEFORE the first frame; the return value says whether the island is now excluded from capture. `false`, an error or no reply = not excluded: the page draws the card but NEVER draws password rows (safe side). */

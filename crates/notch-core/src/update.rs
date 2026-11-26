@@ -4,7 +4,7 @@
 
 use serde::{Deserialize, Serialize};
 
-/// The only address Peeka ever contacts.
+/// The only address Peeka contacts on its own (the plugin catalogue is fetched only on a click).
 pub const URL: &str = "https://api.github.com/repos/isDionn/peeka/releases/latest";
 /// A release page must live here: the notice's "Download" opens it, so nothing else is accepted.
 const PAGE: &str = "https://github.com/isDionn/peeka/";

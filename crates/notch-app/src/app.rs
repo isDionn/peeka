@@ -297,6 +297,8 @@ pub fn run() {
             crate::commands::plugin_set_main,
             crate::commands::plugin_disconnect,
             crate::commands::plugin_remove,
+            crate::commands::plugin_catalog,
+            crate::commands::plugin_catalog_open,
             crate::commands::modules_get,
             crate::commands::modules_set,
             crate::commands::lock_state,

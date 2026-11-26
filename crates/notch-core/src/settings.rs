@@ -83,7 +83,7 @@ pub struct Settings {
     /// file gets it on.
     #[serde(default = "yes")]
     pub screen_tint: bool,
-    /// Once a day Peeka asks GitHub for the latest release number (`update`): the only network call. On by default.
+    /// Once a day Peeka asks GitHub for the latest release number (`update`): the only network call Peeka makes on its own. On by default.
     #[serde(default = "yes")]
     pub update_check: bool,
     /// Start's pinned grid with folders. None (an old file, or no folder made yet) = the page derives the grid from the

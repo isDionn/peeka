@@ -2,7 +2,7 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { Bell, Clipboard, Cpu, Calendar, Gauge, Ghost, GripVertical, Inbox, LayoutGrid, MessageCircle, Music, Terminal, Timer, TriangleAlert, Users, type LucideIcon } from "lucide-react";
 import { BRAND, brandHides, type Hidden } from "../brand";
-import { bridge, type ModuleEntry, type PluginInfo } from "../bridge";
+import { bridge, type CatalogEntry, type ModuleEntry, type PluginInfo } from "../bridge";
 import { usePlugins } from "../hooks";
 import { flat, pluginName } from "../lib/plugin";
 import { LEVEL_NAME, scopeInfo } from "../lib/scopes";
@@ -60,6 +60,38 @@ function PluginCard({ p }: { p: PluginInfo }) {
   );
 }
 
+/** The catalogue is only asked for on the click; "Get" opens the plugin's page, and a started plugin asks for its permissions as usual. */
+function Catalog() {
+  const [state, setState] = useState<CatalogEntry[] | "idle" | "loading" | "failed">("idle");
+  const load = () => { setState("loading"); bridge.call("plugin_catalog").then(setState).catch(() => setState("failed")); };
+  return (
+    <>
+      <div className="sectionHead"><span>Find plugins</span></div>
+      <div className="list glass" style={NO_INDENT}>
+        {Array.isArray(state) ? (
+          <>
+            {state.length === 0 && <div className="row"><span className="l3">The list is empty.</span></div>}
+            {state.map((e) => (
+              <div className="row" key={e.id}>
+                <div style={{ flex: 1, minWidth: 0 }}><div>{flat(e.name, 40)}</div>
+                  <div className="t12 l3 b4">{flat(e.description, 200)}</div>
+                  <div className="t12 l3 b4">{flat(e.publisher, 60)} · {e.scopes.map(shortText).join(", ")}</div></div>
+                <button className="btn kk glass" aria-label={`Get ${flat(e.name, 40)}`} onClick={() => { bridge.call("plugin_catalog_open", { id: e.id }).catch(() => undefined); }}>Get</button>
+              </div>
+            ))}
+            <div className="row"><span className="t12 l3 b4">“Get” opens the plugin’s page in your browser. Peeka installs nothing; a plugin you start asks for your permission first.</span></div>
+          </>
+        ) : (
+          <div className="row">
+            <span className="t12 l3 b4" style={{ flex: 1 }} role="status">{state === "failed" ? "Couldn’t load the list. Check your connection and try again." : "Downloads the plugin list from GitHub when you click."}</span>
+            <button className="btn kk glass" disabled={state === "loading"} onClick={load}>{state === "loading" ? "Loading…" : "Browse plugins"}</button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}
+
 export function Plugins() {
   const list = usePlugins();
   return (
@@ -67,6 +99,7 @@ export function Plugins() {
       <div className="t17 b6">Plugins</div>
       {list.length === 0 && <div className="list glass" style={NO_INDENT}><div className="row"><span className="l3">No plugins connected. When an app asks to connect, it shows up here.</span></div></div>}
       {list.map((p) => <PluginCard key={p.id} p={p} />)}
+      <Catalog />
     </>
   );
 }

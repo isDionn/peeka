@@ -68,6 +68,8 @@ export const COMMAND_NAMES = [
   "plugin_set_main",
   "plugin_disconnect",
   "plugin_remove",
+  "plugin_catalog",
+  "plugin_catalog_open",
   "modules_get",
   "modules_set",
   "lock_state",
