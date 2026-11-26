@@ -81,6 +81,9 @@ function Appearance({ settings }: { settings: Settings }) {
         <Row title="Color app icons" sub="Show the real color icon on hover">
           <Switch on={settings.colorIcons} label="Color app icons" onChange={(v) => bridge.call("set_settings", { patch: { colorIcons: v } })} />
         </Row>
+        <Row title="Calm animations" sub="The island opens without bouncing">
+          <Switch on={settings.calmMotion} label="Calm animations" onChange={(v) => bridge.call("set_settings", { patch: { calmMotion: v } })} />
+        </Row>
         <Row title="Strip on other displays" sub="Start, Search, windows and clock">
           <Switch on={settings.secondaryStrips} label="Strip on other displays" onChange={(v) => bridge.call("set_settings", { patch: { secondaryStrips: v } })} />
         </Row>

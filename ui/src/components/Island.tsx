@@ -845,11 +845,14 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const islandEl = useRef<HTMLDivElement>(null), cutEl = useRef<HTMLDivElement>(null), layersEl = useRef<HTMLDivElement>(null), toneEl = useRef<HTMLDivElement>(null);
   const engine = useRef<{ shape: Shape; sh: ShoulderLayers } | null>(null);
   const [slices, setSlices] = useState<HTMLElement[]>([]);
+  const calmMotion = useRef(false);
+  calmMotion.current = !!settings?.calmMotion;
   useLayoutEffect(() => {
     const sh = mountShoulders(layersEl.current!);
     const body = cutEl.current!;
     const shape = createShape(islandEl.current!, body, {
       tone: toneEl.current,
+      calm: () => calmMotion.current,
       layers: [sh.layer, (s) => {
         const line = body.querySelector<HTMLElement>(".islandLine");
         if (line) line.style.transform = `translateY(${s.h - s.bh}px)`; // the line rides the shape's bottom edge, not the box's

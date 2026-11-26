@@ -80,6 +80,9 @@ pub struct Settings {
     /// file gets it on.
     #[serde(default = "yes")]
     pub screen_tint: bool,
+    /// The island grows without the spring's overshoot. Off by default.
+    #[serde(default)]
+    pub calm_motion: bool,
     /// Once a day Peeka asks GitHub for the latest release number (`update`): the only network call. On by default.
     #[serde(default = "yes")]
     pub update_check: bool,
@@ -195,6 +198,7 @@ impl Default for Settings {
             celebrate: true,
             watch_downloads: true,
             screen_tint: true,
+            calm_motion: false,
             update_check: true,
             start_items: None,
             tray_items: None,
@@ -225,6 +229,7 @@ pub struct UiSettings {
     pub celebrate: bool,
     pub watch_downloads: bool,
     pub screen_tint: bool,
+    pub calm_motion: bool,
     pub update_check: bool,
     /// Read-only here; the page changes it with `taskbar_set_mode` ("full" | "auto" | "off").
     pub taskbar_hide: HideMode,
@@ -262,6 +267,7 @@ pub struct UiPatch {
     pub celebrate: Option<bool>,
     pub watch_downloads: Option<bool>,
     pub screen_tint: Option<bool>,
+    pub calm_motion: Option<bool>,
     pub update_check: Option<bool>,
     /// The Hidden icons panel's order and groups, cleaned like Start's grid.
     pub tray_items: Option<Vec<StartItem>>,
@@ -310,6 +316,7 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
         celebrate: s.celebrate,
         watch_downloads: s.watch_downloads,
         screen_tint: s.screen_tint,
+        calm_motion: s.calm_motion,
         update_check: s.update_check,
         taskbar_hide: s.taskbar_hide,
         start_items: s.start_items.clone(),
@@ -359,6 +366,9 @@ pub fn apply_patch(
     }
     if let Some(v) = patch.screen_tint {
         next.screen_tint = v;
+    }
+    if let Some(v) = patch.calm_motion {
+        next.calm_motion = v;
     }
     if let Some(v) = patch.update_check {
         next.update_check = v;
@@ -553,6 +563,9 @@ mod tests {
         assert_eq!((json["mascotPranks"].as_bool(), json["colorIcons"].as_bool()), (Some(true), Some(true)));
         assert_eq!((json["celebrate"].as_bool(), json["watchDownloads"].as_bool()), (Some(true), Some(true)));
         assert_eq!(json["screenTint"].as_bool(), Some(true));
+        assert_eq!(json["calmMotion"].as_bool(), Some(false));
+        let p: UiPatch = serde_json::from_str(r#"{"calmMotion":true}"#).unwrap();
+        assert!(apply_patch(&s, p, |_: &str| None, |_: &str| None).unwrap().calm_motion);
         let p: UiPatch =
             serde_json::from_str(r#"{"colorIcons":false,"mascotPranks":false,"celebrate":false,"watchDownloads":false,"screenTint":false}"#)
                 .unwrap();

@@ -64,6 +64,19 @@ describe("createShape", () => {
   };
   const run = (sh: Shape) => { let n = 0; while (sh.advance(1 / 60) && n++ < 600); return n; };
 
+  it("calm: growing never overshoots the target; without it the spring does", () => {
+    const peak = (calm: boolean) => {
+      let max = 0;
+      const sh = createShape(document.createElement("div"), document.createElement("div"), { calm: () => calm, layers: [(st) => { max = Math.max(max, st.h); }] });
+      sh.to(200, 0);
+      sh.to(400, 400);
+      run(sh);
+      return max;
+    };
+    expect(peak(false)).toBeGreaterThan(400.5);
+    expect(peak(true)).toBeLessThanOrEqual(400);
+  });
+
   it("at rest: the width follows without motion, the host is hidden, no clip", () => {
     const { host, body, sh, boxes } = setup();
     sh.to(200, 0);
