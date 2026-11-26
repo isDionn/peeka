@@ -2336,6 +2336,19 @@ pub async fn cc_send(app: AppHandle, sid: String, text: String) -> Res<()> {
     cc_type(app, sid, text).await
 }
 
+/// The "next session" shortcut: raise the terminal or editor window of a session the hook reported.
+#[tauri::command]
+pub fn cc_focus(app: AppHandle, sid: String) -> Res<()> {
+    not_in_demo()?;
+    cmd::unlocked(crate::privacy::closed(&app))?;
+    let p = app.try_state::<crate::plugins::Plugins>().ok_or(CmdError::Unknown)?;
+    let (pid, at) = p.cc_pids.lock().get(&sid).copied().ok_or(CmdError::Unknown)?;
+    if notch_win::session_window::started(pid) != Some(at) {
+        return Err(CmdError::Missing);
+    }
+    notch_win::session_window::focus(pid).map_err(|_| CmdError::Refused)
+}
+
 /// A session row's "Stop": one Esc key to that session's console, which interrupts the turn in progress.
 #[tauri::command]
 pub async fn cc_stop(app: AppHandle, sid: String) -> Res<()> {

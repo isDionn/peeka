@@ -356,6 +356,7 @@ pub fn run() {
             crate::commands::cc_send,
             crate::commands::cc_plan,
             crate::commands::cc_stop,
+            crate::commands::cc_focus,
             crate::commands::cc_info,
             crate::commands::cc_open_folder,
             crate::commands::cc_diff,

@@ -422,6 +422,17 @@ pub fn settings_path(data_dir: &Path) -> PathBuf {
 /// next save cannot destroy what the owner may still want back.
 /// An older file is migrated once and written back.
 pub fn load(path: &Path) -> Settings {
+    let mut s = read(path);
+    // a shortcut added by a newer Peeka: an older file gets its default, unless the owner already uses those keys
+    for d in shortcuts::defaults() {
+        if !s.shortcuts.iter().any(|k| k.id == d.id || shortcuts::normalize(&k.keys) == shortcuts::normalize(&d.keys)) {
+            s.shortcuts.push(d);
+        }
+    }
+    s
+}
+
+fn read(path: &Path) -> Settings {
     match std::fs::read(path) {
         Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes) {
             Ok(mut s) if s.version < VERSION => {
@@ -468,6 +479,16 @@ mod tests {
     }
     fn folder(name: &str, ids: &[&str]) -> StartItem {
         StartItem::Folder { name: name.into(), app_ids: ids.iter().map(|s| s.to_string()).collect() }
+    }
+
+    #[test]
+    fn an_older_file_gets_new_shortcuts() {
+        let t = Tmp::new();
+        let mut old = Settings::default();
+        old.shortcuts.retain(|k| k.id != ShortcutId::NextSession);
+        let path = t.path().join("settings.json");
+        save(&path, &old).unwrap();
+        assert!(load(&path).shortcuts.iter().any(|k| k.id == ShortcutId::NextSession));
     }
 
     #[test]
@@ -617,7 +638,7 @@ mod tests {
         let tmp = Tmp::new();
         let path = tmp.write("settings.json", br#"{"taskbar_hide":"off"}"#);
         let s = load(&path);
-        assert_eq!((s.taskbar_hide, s.shortcuts.len()), (HideMode::Off, 5));
+        assert_eq!((s.taskbar_hide, s.shortcuts.len()), (HideMode::Off, 6));
         assert!(s.capture_volume_keys && !s.alerts_api, "an old file gets keys on, the HTTP adapter off");
         assert!(s.autostart, "an old file starts with Windows too");
         assert!(s.watch_downloads, "an old file gets the download watch on (names only)");

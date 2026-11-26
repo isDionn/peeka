@@ -49,7 +49,7 @@ export interface Audio { outputs: AudioOutput[]; micMuted: boolean | null }
 /** `audio_sessions` (Rust `AudioSession`): one app on the default output. `id` is an opaque hash, sent back to `audio_session_set`; `icon` "" = none (draw the letter). */
 export interface AudioSession { id: string; app: string; icon: string; colorIcon: string | null; volume: number; muted: boolean }
 /** Shortcut names (Rust `ShortcutId`). */
-export type ShortcutId = "search" | "ask" | "focus_island" | "hide_island" | "emergency";
+export type ShortcutId = "search" | "ask" | "focus_island" | "hide_island" | "next_session" | "emergency";
 /** Command error (Rust `CmdError`): in Tauri, `call` rejects with this string. */
 /** `ignored`: a click caught by the ~300 ms guard (the prompt stays open); `not_connected`: no main assistant connected. */
 export type CmdError = "unknown" | "refused" | "invalid" | "io" | "unsupported" | "denied" | "missing" | "not_yet" | "ignored" | "not_connected";
@@ -455,6 +455,8 @@ export interface Commands {
   /** The session folder's git branch; `missing` = Peeka doesn't know the folder yet. */
   cc_info: { args: { sid: string }; ret: { branch: string | null } };
   cc_open_folder: { args: { sid: string }; ret: void };
+  /** Raise that hook session's terminal or editor window. */
+  cc_focus: { args: { sid: string }; ret: void };
   /** "Open in editor": that file with its default app. `denied` while locked/presenting or for a runnable file, `missing` when it's gone. */
   cc_diff_open: { args: { sid: string }; ret: void };
   /** Elevated window menu and alert button: opens Task Manager. */

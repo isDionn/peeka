@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ArrowUp, Bell, Check, Circle, CircleDot, Cpu, Download, FilePen, FolderOpen, Gauge, Headphones, Pencil, Square } from "lucide-react";
 import { bridge, type CcDiff, type CcEdit, type CcStep } from "../bridge";
-import { agentOf, burstLabel, originLabel, type Burst, type CcSession, type CcState } from "../lib/notes";
+import { agentOf, burstLabel, ccSummary, originLabel, type Burst, type CcSession, type CcState } from "../lib/notes";
 import { flat } from "../lib/plugin";
 import { BRAND } from "../brand";
 
@@ -59,7 +59,7 @@ export function SessionChip({ n, list, edge, last, locked, limited = false }: { 
   }, [open]);
   return (
     <div ref={root} className="sessionChip" style={{ right: `calc(50% + ${edge}px)` } as CSSProperties}>
-      <button type="button" className="sessionBtn" data-hit aria-expanded={open} aria-label={`${n} sessions, ${open ? "hide" : "show"} list`} onClick={() => setOpen(!open)}>{n} sessions</button>
+      <button type="button" className="sessionBtn" data-hit aria-expanded={open} aria-label={`${n} sessions, ${open ? "hide" : "show"} list`} onClick={() => setOpen(!open)}>{ccSummary(list) || `${n} sessions`}</button>
       {open && <SessionList n={n} list={list} last={last} locked={locked} limited={limited} />}
     </div>
   );

@@ -144,6 +144,7 @@ export const COMMAND_NAMES = [
   "cc_send",
   "cc_plan",
   "cc_stop",
+  "cc_focus",
   "cc_info",
   "cc_open_folder",
   "cc_diff",

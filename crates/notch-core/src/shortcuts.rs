@@ -19,6 +19,8 @@ pub enum ShortcutId {
     FocusIsland,
     /// Ctrl+Shift+A: hide the island for a while (strip and AppBar stay).
     HideIsland,
+    /// Ctrl+Alt+Shift+N: raise the next coding-agent session's terminal, waiting ones first.
+    NextSession,
     /// Ctrl+Alt+Shift+T (spare Ctrl+Alt+Shift+G): the taskbar comes back. Never excepted.
     Emergency,
 }
@@ -68,6 +70,7 @@ pub fn defaults() -> Vec<Shortcut> {
         s(ShortcutId::Ask, "ctrl+space", &[]),
         s(ShortcutId::FocusIsland, "ctrl+shift+enter", &[]),
         s(ShortcutId::HideIsland, "ctrl+shift+a", &[]),
+        s(ShortcutId::NextSession, "ctrl+alt+shift+n", &[]),
         s(ShortcutId::Emergency, "ctrl+alt+shift+t", &[]),
     ]
 }
@@ -273,7 +276,7 @@ mod tests {
     #[test]
     fn ctrl_k_comes_prefilled_and_the_rest_empty() {
         let d = defaults();
-        assert_eq!(d.len(), 5);
+        assert_eq!(d.len(), 6);
         assert_eq!(d[0].exceptions.len(), 14);
         assert!(d.iter().filter(|s| s.id != ShortcutId::Search).all(|s| s.exceptions.is_empty()));
     }

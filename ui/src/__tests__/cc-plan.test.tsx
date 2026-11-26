@@ -2,9 +2,22 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeBridge } from "../bridge.fake";
 import { SessionList } from "../components/Notes";
+import { ccSummary, nextSession } from "../lib/notes";
 
 const settle = () => act(async () => { await new Promise((done) => setTimeout(done, 0)); });
 const session = (at: number) => ({ sid: "0a1b2c3d", agent: "claude", tool: "TaskUpdate", at, state: "working" as const });
+
+describe("session summary and jumping", () => {
+  const s = (sid: string, state: "working" | "waiting" | "idle") => ({ sid, agent: "claude", tool: null, at: 1, state });
+  it("counts working and waiting; the shortcut walks the waiting ones first", () => {
+    const list = [s("a", "working"), s("b", "waiting"), s("c", "working")];
+    expect(ccSummary(list)).toBe("2 working, 1 waiting");
+    expect(ccSummary([s("a", "idle")])).toBe("");
+    expect(nextSession(list, null)?.sid).toBe("b");
+    expect([nextSession([s("a", "idle"), s("c", "idle")], "a")?.sid, nextSession([s("a", "idle"), s("c", "idle")], "c")?.sid]).toEqual(["c", "a"]);
+    expect(nextSession([], null)).toBeNull();
+  });
+});
 
 describe("session row actions", () => {
   beforeEach(() => { fakeBridge.reset(); localStorage.clear(); });

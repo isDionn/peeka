@@ -35,7 +35,7 @@ const TRACKS = [
 
 type W4Names = "search_index_state" | "search_open" | "search_ask" | "clip_list" | "clip_copy" | "clipboard_write" | "clip_pin" | "clip_delete" | "clip_clear" | "clip_reveal" | "clip_share" | "clip_edit" | "clip_drag" | "clip_visible" | "lock_state" | "lock_now" | "lock_release";
 type W5Names = "window_preview" | "share_open" | "shelf_list" | "shelf_ask" | "shelf_add" | "shelf_open" | "shelf_locate" | "shelf_pin" | "shelf_remove" | "shelf_copy_files" | "shelf_share" | "shelf_show_in_folder" | "shelf_zip" | "shelf_drag" | "timer_get" | "timer_start" | "timer_control" | "privacy_get" | "tray_open" | "tray_menu" | "mirror_state" | "mirror_enable" | "mirror_disable" | "mirror_list" | "mirror_dismiss" | "mirror_open_app" | "mirror_ask";
-type W7Names = "recent_files" | "open_recent" | "app_recent" | "app_recent_open" | "set_start_items" | "app_show_in_folder" | "launch_app_admin" | "open_start_menu" | "open_calendar" | "quit_app" | "island_hide" | "island_hidden" | "tray_icons" | "assistant_counts" | "assistant_open" | "calendar_next" | "claude_bridge_state" | "claude_bridge_install" | "claude_bridge_remove" | "agent_bridges" | "agent_bridge_install" | "agent_bridge_remove" | "agent_bridge_preview" | "permission_history" | "first_connect_get" | "first_connect_ack" | "shelf_suggest" | "shelf_memory" | "assistant_start" | "composer_kinds" | "composer_scan" | "composer_attach_file" | "window_pick" | "cc_focus_terminal" | "cc_send" | "cc_diff" | "cc_diff_open" | "cc_plan" | "cc_stop" | "cc_info" | "cc_open_folder" | "open_task_manager" | "focus_strip" | "focus_island" | "typing_focus" | "agent_usage";
+type W7Names = "recent_files" | "open_recent" | "app_recent" | "app_recent_open" | "set_start_items" | "app_show_in_folder" | "launch_app_admin" | "open_start_menu" | "open_calendar" | "quit_app" | "island_hide" | "island_hidden" | "tray_icons" | "assistant_counts" | "assistant_open" | "calendar_next" | "claude_bridge_state" | "claude_bridge_install" | "claude_bridge_remove" | "agent_bridges" | "agent_bridge_install" | "agent_bridge_remove" | "agent_bridge_preview" | "permission_history" | "first_connect_get" | "first_connect_ack" | "shelf_suggest" | "shelf_memory" | "assistant_start" | "composer_kinds" | "composer_scan" | "composer_attach_file" | "window_pick" | "cc_focus_terminal" | "cc_send" | "cc_diff" | "cc_diff_open" | "cc_plan" | "cc_stop" | "cc_info" | "cc_open_folder" | "cc_focus" | "open_task_manager" | "focus_strip" | "focus_island" | "typing_focus" | "agent_usage";
 /** Peeka Phase C: clipboard, download and copy-code commands; Settings > About demo restart. */
 /** The Modules card's Claude chat. */
 type W9Names = "claude_chat_state" | "claude_chat_send" | "claude_chat_stop" | "claude_chat_new";
@@ -175,7 +175,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     settings = {
       autostart: true, taskbarHide: "full", clipHistory: true, clipMedia: true, clipPasswordMin: 60,
       secondaryStrips: true, islandOnly: false, captureVolumeKeys: true, alertsApi: false, mascotPranks: true, celebrate: true, watchDownloads: true, updateCheck: true, screenTint: true, colorIcons: false,
-      shortcuts: { search: "Ctrl+K", ask: "Ctrl+Space", focus_island: "Ctrl+Shift+Enter", hide_island: "Ctrl+Shift+A", emergency: "Ctrl+Alt+Shift+T" },
+      shortcuts: { search: "Ctrl+K", ask: "Ctrl+Space", focus_island: "Ctrl+Shift+Enter", hide_island: "Ctrl+Shift+A", next_session: "Ctrl+Alt+Shift+N", emergency: "Ctrl+Alt+Shift+T" },
       shortcutExceptions: EXCEPTION_APPS.map((appId) => ({ ...ref(appId), name: APP_NAMES[appId] ?? EXCEPTION_NAMES[appId] ?? appId, keys: appId === "vscode" ? "Ctrl+K, Ctrl+Space" : "Ctrl+K" })),
     };
   };
@@ -575,6 +575,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     cc_diff: (a) => { if (lock.locked) throw "denied"; if (a.sid === "none") throw "missing"; return { file: "src/lib/notes.ts", add: 2, del: 1, lines: [" export const ccLimit = (on: boolean) =>", "-  on;", "+  on && !resumed;", "+// resumes on the next stop"], more: 0 }; },
     cc_send: (a) => { if (lock.locked) throw "denied"; if (a.sid === "none") throw "unknown"; log.push({ cmd: "cc_send", args: a }); },
     cc_plan: (a) => { if (lock.locked) throw "denied"; return a.sid === "none" ? [] : structuredClone(ccPlan); },
+    cc_focus: (a) => { if (lock.locked) throw "denied"; log.push({ cmd: "cc_focus", args: a }); },
     cc_stop: (a) => { if (lock.locked) throw "denied"; log.push({ cmd: "cc_stop", args: a }); },
     cc_info: (a) => { if (lock.locked) throw "denied"; if (a.sid === "none") throw "missing"; return { branch: "main" }; },
     cc_open_folder: (a) => { if (lock.locked) throw "denied"; log.push({ cmd: "cc_open_folder", args: a }); },

@@ -25,7 +25,7 @@ import { AWAY_IDLE_MS, awayLabel, createAway, SUMMARY_MS, type AwayCounts } from
 import { useNetNotice, type NetNote } from "../lib/netNotice";
 import { pickPrimary, timerKind, type ActivityKind } from "../lib/priority";
 import { bubbleItem, LOCK_ALERT, LOCK_MUSIC, SideBubble } from "./SideBubble";
-import { ccLimit, createBatteryTiers, createBurst, createCcSessions, editLabel, type Burst, type CcSession } from "../lib/notes";
+import { ccLimit, createBatteryTiers, createBurst, createCcSessions, editLabel, nextSession, type Burst, type CcSession } from "../lib/notes";
 import { BurstBump, BurstCenter, CpuBump, CpuCenter, DiffCard, DownloadBump, DownloadCenter, UpdateBump, UpdateCenter, EditBump, EditCenter, MusicStoppedBump, MusicStoppedCenter, QuotaBump, QuotaCenter, resumeMusic, SessionChip } from "./Notes";
 
 /** Keep the card shadow (notch-extra.css: 0 28px 72px) from being clipped by the window region: this much room at the sides and bottom (CSS px). */
@@ -343,6 +343,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   useEffect(() => { if (!quota || pin || hold) return; const t = setTimeout(() => setQuota(false), 30_000); return () => clearTimeout(t); }, [quota, pin, hold]);
   // Claude Code session count (13) and last error (43): from Peeka's own hook (cc_event)
   const sessCount = useRef(createCcSessions()).current;
+  const lastJump = useRef<string | null>(null); // the "next session" shortcut's place
   const [nSess, setNSess] = useState(0);
   const [sessList, setSessList] = useState<CcSession[]>([]);
   // Claude Code's last edit (Rust `cc_edit`, Peeka's own hook): a calm ticker for EDIT_MS after the latest one; "Show changes" fetches the diff only then (`diffSid`)
@@ -498,6 +499,11 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
       bridge.on("clip_changed", (c) => { if (c.reason === "added" && c.item && c.item.kind !== "password" && stripKind(c.item)) setShot(c.item); }), // every image, file and link; plain text and passwords don't open it
       bridge.on("shortcut", (e) => {
         if (e.name === "ask") { const to = askTo(); if (userRef.current === to) setUser(null); else openAsk(to); }
+        else if (e.name === "next_session") {
+          // every monitor's island hears it: only the one under the cursor acts
+          const next = e.monitor && e.monitor !== monitor ? null : nextSession(sessCount.list(Date.now()), lastJump.current);
+          if (next) { lastJump.current = next.sid; bridge.call("cc_focus", { sid: next.sid }).catch(() => undefined); }
+        }
         else if (e.name === "focus_island") { const t = stage.current?.querySelector<HTMLElement>(".dangling"); (t && focusables(t)[0]) ? focusables(t)[0].focus() : center.current?.focus(); }
       }),
     ];

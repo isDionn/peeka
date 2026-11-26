@@ -2,7 +2,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type CSSProperties,
 import { ArrowUpRight, Bell, Calendar, ChevronRight, Clipboard, Cpu, Gauge, Inbox, LayoutGrid, MessageCircle, Music, PanelTop, RefreshCw, Settings as Gear, Pause, Play, SkipBack, SkipForward, Terminal, Timer, X, type LucideIcon } from "lucide-react";
 import { bridge, type Alert, type TimerState, type Media, type TabExt, type ModuleEntry, type PluginInfo, type ProtrusionItem, type ShelfItem, type Status, type SurfacesView, type SysmonTick, type VolumeOsd } from "../bridge";
 import type { ApprovalItem } from "../plugin-api";
-import type { CcSession } from "../lib/notes";
+import { ccSummary, type CcSession } from "../lib/notes";
 import { planCount, SessionList, useCcPlan } from "./Notes";
 import { LOCK_MUSIC } from "./SideBubble";
 import { capTabs, flat, MASCOT_STATES, riskOf } from "../lib/plugin";
@@ -320,7 +320,7 @@ function GeneralTiles({ ids, go, media, meeting, timer, sys, approvals, onApprov
       <div className="genTile glass genGlance">
         {on("sessions") && !brandHides("module.cc") && <div className="genRow" style={{ gridArea: "cc" }}>
           <button ref={ccHead} type="button" className="genHead" aria-label="Claude Code sessions, show list" aria-expanded={sessOpen} onClick={() => setSessOpen(true)}><Terminal aria-hidden="true" />Claude Code<ChevronRight aria-hidden="true" /></button>
-          <div className="t13 genLine genVal">{cc.n ? <><span className="b6 genLive">{cc.n} session{cc.n === 1 ? "" : "s"} open</span>{plan && <span className="num l2" title="Claude Code's task list">{plan}</span>}{cc.last && <span className="l3">{ago((Date.now() - cc.last.at) / 1000)}</span>}</> : <span className="l3">No open sessions</span>}</div>
+          <div className="t13 genLine genVal">{cc.n ? <><span className="b6 genLive">{ccSummary(cc.list) || `${cc.n} session${cc.n === 1 ? "" : "s"} open`}</span>{plan && <span className="num l2" title="Claude Code's task list">{plan}</span>}{cc.last && <span className="l3">{ago((Date.now() - cc.last.at) / 1000)}</span>}</> : <span className="l3">No open sessions</span>}</div>
         </div>}
         {on("clipboard") && (
           <div className={"genRow" + (fresh ? " info" : "")} style={{ gridArea: "clip" }}>
