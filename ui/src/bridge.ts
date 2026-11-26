@@ -74,6 +74,8 @@ export interface Settings extends ClipSettings {
   stripMode: "fixed" | "dodge" | "edge";
   /** App names whose Windows notifications are listed silently. */
   mutedApps: string[];
+  /** While one of these is in front, the strip on its monitor goes away (written as `{ appId }` rows). */
+  stripHideApps: { appId: string; name: string; icon: string }[];
   /** Color app icons (decision 14: off by default, monochrome). */
   colorIcons: boolean;
   /** Starts with Windows (HKCU Run, on by default). */

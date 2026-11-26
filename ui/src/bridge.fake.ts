@@ -177,6 +177,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       calmMotion: false,
       stripMode: "fixed",
       mutedApps: [],
+      stripHideApps: [],
       shortcuts: { search: "Ctrl+K", ask: "Ctrl+Space", focus_island: "Ctrl+Shift+Enter", hide_island: "Ctrl+Shift+A", emergency: "Ctrl+Alt+Shift+T" },
       shortcutExceptions: EXCEPTION_APPS.map((appId) => ({ ...ref(appId), name: APP_NAMES[appId] ?? EXCEPTION_NAMES[appId] ?? appId, keys: appId === "vscode" ? "Ctrl+K, Ctrl+Space" : "Ctrl+K" })),
     };

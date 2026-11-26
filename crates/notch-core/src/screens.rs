@@ -117,6 +117,15 @@ pub fn strip_reveal(cursor: (i32, i32), origin: (i32, i32), width: i32, bar: i32
     x >= 0 && x < width && y >= 0 && y < if was { bar } else { 2 }
 }
 
+/// The mode in force for one strip: a listed app in front on its monitor puts it at the edge.
+pub fn strip_mode_for(base: StripMode, front_exe: &str, listed: &[String], on_its_monitor: bool) -> StripMode {
+    if on_its_monitor && listed.iter().any(|a| a == front_exe) {
+        StripMode::Edge
+    } else {
+        base
+    }
+}
+
 /// Whether the strip is out of the way now. `open` = a panel or menu hangs below it.
 pub fn strip_retreats(mode: StripMode, overlapped: bool, revealed: bool, open: bool) -> bool {
     let wants = match mode {
@@ -181,6 +190,10 @@ mod tests {
         assert!(strip_retreats(StripMode::Dodge, true, false, false) && !strip_retreats(StripMode::Dodge, false, false, false));
         assert!(!strip_retreats(StripMode::Edge, true, true, false) && !strip_retreats(StripMode::Edge, true, false, true));
         assert!(!strip_retreats(StripMode::Fixed, true, false, false));
+        let apps = ["zoom.exe".to_string()];
+        assert_eq!(strip_mode_for(StripMode::Fixed, "zoom.exe", &apps, true), StripMode::Edge);
+        assert_eq!(strip_mode_for(StripMode::Fixed, "zoom.exe", &apps, false), StripMode::Fixed);
+        assert_eq!(strip_mode_for(StripMode::Dodge, "code.exe", &apps, true), StripMode::Dodge);
     }
 
     // ---- 39

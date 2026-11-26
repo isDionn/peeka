@@ -344,6 +344,19 @@ pub fn foreground_cover_monitor() -> Option<usize> {
     notch_core::screens::covering_monitor(&w, &crate::monitors::list())
 }
 
+/// The monitor the front window's centre is on.
+#[cfg(windows)]
+pub fn foreground_monitor(monitors: &[notch_core::model::Monitor]) -> Option<usize> {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    // SAFETY: no arguments; a null result gives no rect.
+    monitor_of(&sys::rect(unsafe { GetForegroundWindow() })?, monitors)
+}
+
+#[cfg(not(windows))]
+pub fn foreground_monitor(_monitors: &[notch_core::model::Monitor]) -> Option<usize> {
+    None
+}
+
 /// The front window lies over this strip bar (`screens::overlaps_bar`).
 #[cfg(windows)]
 pub fn foreground_overlaps(bar: notch_core::model::Rect) -> bool {

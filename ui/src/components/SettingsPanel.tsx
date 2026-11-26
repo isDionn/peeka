@@ -80,6 +80,43 @@ function ImportPins() {
 }
 
 /** Settings › Appearance (mockup ayg): two cards. Settings outside the mockup (volume keys, script endpoint, Windows notifications, autostart, taskbar mode) are the only UI for owner decisions; they live under "More settings". */
+/** Apps (games, calls) that take the strip off their monitor while in front. */
+function HideStripIn({ list }: { list: Settings["stripHideApps"] }) {
+  const [adding, setAdding] = useState(false);
+  const [apps, setApps] = useState<AppRef[]>([]);
+  useEffect(() => { if (adding) bridge.call("list_apps").then(setApps); }, [adding]);
+  const save = (next: Settings["stripHideApps"]) => bridge.call("set_settings", { patch: { stripHideApps: next } });
+  const free = apps.filter((a) => !list.some((e) => e.appId === a.appId));
+  return (
+    <>
+      <div className="sectionHead">
+        <span>Hide the strip while these apps are in front</span>
+        <button className="btn kk glass" aria-label="Add an app that hides the strip" aria-expanded={adding} onClick={() => setAdding(!adding)}><Plus />Add</button>
+      </div>
+      {adding && (
+        <div className="list glass addException" role="group" aria-label="Apps that can hide the strip" style={{ "--indent": "36px" } as CSSProperties}>
+          {free.map((a) => (
+            <button key={a.appId} className="row" onClick={() => { save([...list, { appId: a.appId, name: a.name, icon: a.icon }]); setAdding(false); }}>
+              <AppIcon src={a.icon} /><span className="text" style={{ textAlign: "left" }}>{a.name}</span>
+            </button>
+          ))}
+          {!free.length && <div className="noResults">No more apps to add.</div>}
+        </div>
+      )}
+      {list.length > 0 && (
+        <div className="list glass exceptions" style={{ "--indent": "36px" } as CSSProperties}>
+          {list.map((e) => (
+            <div key={e.appId} className="row">
+              <span className="app"><AppIcon src={e.icon} size={13} /></span><span className="text">{e.name}</span>
+              <button className="mini" aria-label={`Show the strip over ${e.name} again`} onClick={() => save(list.filter((x) => x.appId !== e.appId))}><X /></button>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
 function Appearance({ settings }: { settings: Settings }) {
   const [more, setMore] = useState(false);
   const mode = settings.taskbarHide;
@@ -105,6 +142,7 @@ function Appearance({ settings }: { settings: Settings }) {
           <Switch on={settings.secondaryStrips} label="Strip on other displays" onChange={(v) => bridge.call("set_settings", { patch: { secondaryStrips: v } })} />
         </Row>
       </div>
+      {!settings.islandOnly && <HideStripIn list={settings.stripHideApps} />}
       <div className="list glass" style={NO_INDENT}>
         <Row title="Windows taskbar" sub={`${mode === "off" ? "Windows taskbar is on" : mode === "auto" ? "Auto-hiding" : "Hidden"}. Emergency shortcut: ${settings.shortcuts.emergency}`}>
           {mode === "off"

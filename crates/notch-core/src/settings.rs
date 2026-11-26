@@ -100,6 +100,9 @@ pub struct Settings {
     /// App names whose Windows notifications are listed silently (`mirror::mute`).
     #[serde(default)]
     pub muted_apps: Vec<String>,
+    /// Exe names (lower case): while one is in front, the strip on its monitor goes away.
+    #[serde(default)]
+    pub strip_hide_apps: Vec<String>,
     /// Once a day Peeka asks GitHub for the latest release number (`update`): the only network call. On by default.
     #[serde(default = "yes")]
     pub update_check: bool,
@@ -229,6 +232,7 @@ impl Default for Settings {
             calm_motion: false,
             strip_mode: StripMode::Fixed,
             muted_apps: vec![],
+            strip_hide_apps: vec![],
             update_check: true,
             start_items: None,
             tray_items: None,
@@ -262,6 +266,7 @@ pub struct UiSettings {
     pub calm_motion: bool,
     pub strip_mode: StripMode,
     pub muted_apps: Vec<String>,
+    pub strip_hide_apps: Vec<UiException>,
     pub update_check: bool,
     /// Read-only here; the page changes it with `taskbar_set_mode` ("full" | "auto" | "off").
     pub taskbar_hide: HideMode,
@@ -302,6 +307,7 @@ pub struct UiPatch {
     pub calm_motion: Option<bool>,
     pub strip_mode: Option<StripMode>,
     pub muted_apps: Option<Vec<String>>,
+    pub strip_hide_apps: Option<Vec<UiExceptionIn>>,
     pub update_check: Option<bool>,
     /// The Hidden icons panel's order and groups, cleaned like Start's grid.
     pub tray_items: Option<Vec<StartItem>>,
@@ -333,7 +339,16 @@ pub fn to_ui(s: &Settings, name_icon: impl Fn(&str) -> Option<(String, String)>)
             UiException { app_id: format!("exe:{low}"), name, icon, keys: keys.clone() }
         })
         .collect();
+    let strip_hide_apps = s
+        .strip_hide_apps
+        .iter()
+        .map(|exe| {
+            let (name, icon) = name_icon(exe).unwrap_or_else(|| (exe.trim_end_matches(".exe").to_string(), String::new()));
+            UiException { app_id: format!("exe:{exe}"), name, icon, keys: String::new() }
+        })
+        .collect();
     UiSettings {
+        strip_hide_apps,
         demo: false,
         secondary_strips: s.secondary_strips,
         island_only: s.island_only,
@@ -443,27 +458,36 @@ pub fn apply_patch(
         }
     }
     if let Some(list) = patch.shortcut_exceptions {
-        if list.len() > MAX_EXCEPTIONS {
-            return Err("The exception list is too long.".into());
-        }
-        let mut exes: Vec<String> = Vec::with_capacity(list.len());
-        for e in &list {
-            let exe = e
-                .app_id
-                .strip_prefix("exe:")
-                .map(crate::apps::exe_name)
-                .or_else(|| exe_of(&e.app_id))
-                .filter(|x| shortcuts::valid_exe(x))
-                .ok_or("Cannot add an exception for this app (its executable was not found).")?;
-            if !exes.contains(&exe) {
-                exes.push(exe);
-            }
-        }
+        let exes = exes_of(&list, &exe_of)?;
         if let Some(k) = next.shortcuts.iter_mut().find(|k| k.id == ShortcutId::Search) {
             k.exceptions = exes;
         }
     }
+    if let Some(list) = patch.strip_hide_apps {
+        next.strip_hide_apps = exes_of(&list, &exe_of)?;
+    }
     Ok(next)
+}
+
+/// The page's app list as exe file names, each once.
+fn exes_of(list: &[UiExceptionIn], exe_of: &impl Fn(&str) -> Option<String>) -> Result<Vec<String>, String> {
+    if list.len() > MAX_EXCEPTIONS {
+        return Err("The exception list is too long.".into());
+    }
+    let mut exes: Vec<String> = Vec::with_capacity(list.len());
+    for e in list {
+        let exe = e
+            .app_id
+            .strip_prefix("exe:")
+            .map(crate::apps::exe_name)
+            .or_else(|| exe_of(&e.app_id))
+            .filter(|x| shortcuts::valid_exe(x))
+            .ok_or("Cannot add an exception for this app (its executable was not found).")?;
+        if !exes.contains(&exe) {
+            exes.push(exe);
+        }
+    }
+    Ok(exes)
 }
 
 pub fn settings_path(data_dir: &Path) -> PathBuf {
@@ -607,6 +631,9 @@ mod tests {
         assert_eq!(json["screenTint"].as_bool(), Some(true));
         assert_eq!(json["calmMotion"].as_bool(), Some(false));
         assert_eq!(json["stripMode"].as_str(), Some("fixed"));
+        let p: UiPatch = serde_json::from_str(r#"{"stripHideApps":[{"appId":"exe:Zoom.exe"},{"appId":"exe:zoom.exe"}]}"#).unwrap();
+        let next = apply_patch(&s, p, |_: &str| None, |_: &str| None).unwrap();
+        assert_eq!((next.strip_hide_apps.clone(), to_ui(&next, |_| None).strip_hide_apps[0].name.as_str()), (vec!["zoom.exe".to_string()], "zoom"));
         assert_eq!(clean_app_names(vec![" Mail ".into(), "mail".into(), "\n".into(), "Teams".into()]), ["Mail", "Teams"]);
         let p: UiPatch = serde_json::from_str(r#"{"stripMode":"edge"}"#).unwrap();
         assert_eq!(apply_patch(&s, p, |_: &str| None, |_: &str| None).unwrap().strip_mode, StripMode::Edge);
