@@ -1377,6 +1377,13 @@ pub fn lock_state(app: AppHandle) -> notch_core::lock::LockState {
         .unwrap_or(notch_core::lock::LockState { locked: false, reason: None })
 }
 
+/// "Pick a color": waits for the next click (`notch_win::colorpick`); null = cancelled. `denied` while locked.
+#[tauri::command]
+pub async fn pick_color(app: AppHandle) -> Res<Option<String>> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    tauri::async_runtime::spawn_blocking(notch_win::colorpick::pick).await.map_err(|_| CmdError::Refused)
+}
+
 /// The owner's "Lock".
 #[tauri::command]
 pub fn lock_now(app: AppHandle) {

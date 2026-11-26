@@ -10,6 +10,7 @@ pub mod bluetooth;
 pub mod brightness;
 pub mod capture;
 pub mod clip_image;
+pub mod colorpick;
 pub mod clipboard;
 pub mod cpu;
 #[cfg(windows)]

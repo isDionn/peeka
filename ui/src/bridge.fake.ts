@@ -192,6 +192,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     get_monitor: ({ monitor }): MonitorInfo => ({ id: monitor, primary: monitor === "m1", hasBattery, radios: "ok", brightness: true, user: "Local account", hz: 144 }),
     list_windows: () => windows.map((w) => ({ ...w })), // like Rust: every strip lists every monitor's windows
     switch_windows: () => [...windows].sort((a, b) => +b.active - +a.active).map((w) => ({ ...w })),
+    pick_color: () => "#3A7BFF",
     get_pins: pinned,
     set_pins: ({ appIds }) => { pins = [...appIds]; emit("pins_changed", null); return pinned(); },
     import_taskbar_pins: () => { pins = [...new Set([...pins, "explorer", "terminal", "discord"])]; emit("pins_changed", null); return pinned(); },
@@ -354,8 +355,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     search_ask: (a) => { if (!plugins.some((x) => x.main && x.connected)) throw "not_connected"; log.push({ cmd: "search_ask", args: a }); return { turn: ++turn }; },
     clip_list: () => structuredClone(unlocked()).sort((a, b) => +b.pinned - +a.pinned || b.createdAt - a.createdAt),
     clip_copy: (a) => { const c = find(a.id); if (!c || (lock.locked && c.kind === "password")) deny(); log.push({ cmd: "clip_copy", args: a }); },
-    clipboard_write: (a) => { log.push({ cmd: "clipboard_write", args: a }); },
-    clip_pin: (a) => { const c = find(a.id); if (!c || c.kind === "password") deny(); clips = clips.map((x) => (x.id === a.id ? { ...x, pinned: a.on } : x)); log.push({ cmd: "clip_pin", args: a }); clipEmit({ reason: "updated", item: find(a.id) ?? null }); },
+    clipboard_write: (a) => { log.push({ cmd: "clipboard_write", args: a }); },    clip_pin: (a) => { const c = find(a.id); if (!c || c.kind === "password") deny(); clips = clips.map((x) => (x.id === a.id ? { ...x, pinned: a.on } : x)); log.push({ cmd: "clip_pin", args: a }); clipEmit({ reason: "updated", item: find(a.id) ?? null }); },
     clip_delete: (a) => { const c = find(a.id); clips = clips.filter((x) => x.id !== a.id); log.push({ cmd: "clip_delete", args: a }); clipEmit({ reason: "removed", item: c ?? null }); },
     clip_clear: (a) => { const only = !!a?.passwords; clips = only ? clips.filter((c) => c.kind !== "password") : []; log.push({ cmd: "clip_clear", args: a ?? null }); clipEmit({ reason: "cleared", item: null }); },
     clip_reveal: (a) => { const c = find(a.id); if (!c || c.kind !== "password" || lock.locked) deny(); log.push({ cmd: "clip_reveal", args: a }); return { text: FAKE_SECRET, ttlMs: 5000 }; },

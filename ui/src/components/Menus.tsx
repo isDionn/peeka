@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Activity, AppWindow, CircleX, Eye, File, EyeOff, Lock, PanelBottom, Pin, PinOff, Power, X } from "lucide-react";
+import { Activity, AppWindow, CircleX, Eye, File, EyeOff, Lock, PanelBottom, Pin, Pipette, PinOff, Power, X } from "lucide-react";
 import { bridge, type PinnedApp, type RecentItem, type WindowInfo } from "../bridge";
 import { pickWindow } from "./Strip";
 import { mergePins } from "../lib/mergePins";
@@ -16,6 +16,9 @@ import { BRAND } from "../brand";
  *  (or the focused item), kept inside `bounds` (the panel, so the window's click region covers it). */
 export type MenuItem = { label: string; icon: React.ReactNode; run: () => void } | "hr";
 export type ListMenu = { kind: "list"; x: number; y: number; bounds?: DOMRect; title: string; icon?: React.ReactNode; items: MenuItem[] };
+
+/** The next click anywhere gives its pixel's colour, copied as "#RRGGBB". Outlives the menu. */
+const pickColor = () => bridge.call("pick_color").then((hex) => hex ? bridge.call("clipboard_write", { text: hex }) : undefined).catch(() => undefined);
 
 /** Right-click menu. Arrow keys move, Esc closes and focus returns to the opener. App menu: Pin, New window, Close window, Quit app.
  * Strip menu (mockup sr): Restore or hide taskbar, Hide island for now, Lock Peeka; opens under the center chip. "Quit" opens the confirmation (`onQuit`). */
@@ -89,6 +92,7 @@ export function ContextMenu({ menu, pins, windows, locked, onClose, onPins, onQu
           {hidden ? <Eye /> : <EyeOff />}{hidden ? "Show island" : "Hide island for now"}<span className="key-hint" style={{ marginLeft: "auto" }}>{hideKeys}</span>
         </button>
         <hr />
+        {!locked && <button role="menuitem" onClick={done(() => { pickColor(); })}><Pipette />Pick a color<span className="key-hint" style={{ marginLeft: "auto" }}>next click</span></button>}
         {!locked && <button role="menuitem" onClick={done(() => { bridge.call("lock_now").catch(() => undefined); })}><Lock />Lock {BRAND.productName}</button>}
         <button role="menuitem" onClick={done(() => onQuit?.())}><Power />Quit</button>
       </div>

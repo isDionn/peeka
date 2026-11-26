@@ -285,6 +285,7 @@ pub fn run() {
             crate::commands::modules_set,
             crate::commands::lock_state,
             crate::commands::lock_now,
+            crate::commands::pick_color,
             crate::commands::lock_release,
             crate::commands::clip_visible,
             crate::commands::clip_list,
