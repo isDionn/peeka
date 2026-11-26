@@ -7,6 +7,7 @@ pub mod brand;
 pub mod capture;
 pub mod clickthrough;
 pub mod claude_chat;
+pub mod cli;
 pub mod clip;
 pub mod cmd;
 pub mod commandbook;

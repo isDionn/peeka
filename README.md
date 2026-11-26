@@ -147,6 +147,15 @@ The app is `target/release/peeka.exe`.
 
 </details>
 
+## Command line
+
+```
+peeka.exe list-windows          # one line per window: program, title
+peeka.exe list-windows --json   # [{hwnd, title, app, appId, minimized, monitor}]
+```
+
+It prints and exits; nothing leaves the PC. Window titles of password managers and banking pages are left out. `peeka.exe` is in the install folder (not on `PATH`). In PowerShell, pipe it (`& peeka.exe list-windows --json | ConvertFrom-Json`) so the shell waits for the output.
+
 ## Plugins
 
 Plugins talk to Peeka over JSON-RPC 2.0 on a user-only named pipe. They send data; Peeka draws it. No HTML, CSS or scripts from plugins, scoped permissions, and an approval window that Peeka draws itself.
