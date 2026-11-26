@@ -5,6 +5,7 @@
 //! a statement. The query runs in `notch-win::winsearch` with a timeout.
 
 use crate::clip::secret::fold_tr;
+use crate::apps::typo;
 
 /// (URI, name, extra words to match). Ctrl+K's pages: `search_open` opens one only if Notch listed it in the
 /// last results or recents. The strip's fixed links are the separate `fidelity::SETTINGS_URIS`.
@@ -59,12 +60,14 @@ pub fn settings(query: &str, max: usize) -> Vec<(&'static str, &'static str)> {
     if words.is_empty() {
         return vec![];
     }
+    let hay = |(uri, name, extra): &(&str, &str, &str)| format!("{} {} {}", fold_tr(name), extra, uri);
+    let has = |p: &&(&str, &str, &str)| words.iter().all(|w| hay(p).contains(w.as_str()));
+    // A mistyped word still finds a page, after the exact ones.
+    let near = |p: &&(&str, &str, &str)| !has(p) && words.iter().all(|w| hay(p).contains(w.as_str()) || typo(w, &hay(p)));
     SETTINGS
         .iter()
-        .filter(|(uri, name, extra)| {
-            let hay = format!("{} {} {}", fold_tr(name), extra, uri);
-            words.iter().all(|w| hay.contains(w.as_str()))
-        })
+        .filter(has)
+        .chain(SETTINGS.iter().filter(near))
         .take(max)
         .map(|(u, n, _)| (*u, *n))
         .collect()
@@ -114,6 +117,7 @@ mod tests {
 
     #[test]
     fn settings_match_names_and_words() {
+        assert!(!settings("bluetoth", 5).is_empty(), "a mistyped word still finds the page");
         let hits = settings("bright", 5);
         assert_eq!(hits[0], ("ms-settings:display", "Display"));
         assert!(settings("TASK bar", 5).iter().any(|(u, _)| *u == "ms-settings:taskbar"));

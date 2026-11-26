@@ -22,6 +22,23 @@ const panel = (k: string) => document.querySelector(`[data-panel=${k}]`)!;
 // Notifications has no strip button (the clock opens Windows's calendar): the island asks for it
 const trigger = (k: string) => k === "notif" ? act(() => announceNotif()) : fireEvent.click(document.querySelector(`[data-panel-trigger="${k}"]`)!);
 
+describe("search modes", () => {
+  it("Tab cycles the mode and filters the rows; Shift+Tab goes back", async () => {
+    render(<SearchPanel onClose={() => undefined} />);
+    await settle();
+    const input = screen.getByLabelText("Search");
+    fireEvent.change(input, { target: { value: "s" } });
+    await settle();
+    const groups = () => screen.getAllByRole("group").map((g) => g.getAttribute("aria-label"));
+    expect(groups().length).toBeGreaterThan(1);
+    fireEvent.keyDown(input, { key: "Tab" });
+    expect(groups()).toEqual(["Apps"]);
+    expect(screen.getByRole("status").textContent).toBe("Apps");
+    fireEvent.keyDown(input, { key: "Tab", shiftKey: true });
+    expect(groups().length).toBeGreaterThan(1);
+  });
+});
+
 describe("strip pins", () => {
   it("keyboard language: shown only when Rust reports one, a click asks for the next layout", async () => {
     render(<Shell monitor="m1" />);
