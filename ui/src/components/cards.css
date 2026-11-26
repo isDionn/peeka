@@ -4,7 +4,8 @@
 /* the tab bar is fixed-width and centered on the island's midline: its screen x stays put even when the card width changes (Y4) */
 /* right corner group: fixed width (498: 12 tabs + gear + ×), centered in the card; × sits at the same screen point on every card and Modules tab (card width ≥ 520) (R1-1) */
 .modTop { display: flex; align-items: center; justify-content: flex-end; gap: 10px; width: fit-content; max-width: 100%; margin-inline: auto; }   /* hugs the tabs the owner kept, so the row sits on the card centre */
-.modTop .seg { flex: none; max-width: 422px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+/* 512 + 1px gap: 15 tabs (12 own + 3 plugin) fit the 620 card unscrolled, so a click never moves the row. shortcut: a 16th tab scrolls again */
+.modTop .seg { flex: none; gap: 1px; max-width: 512px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
 .modTop .seg::-webkit-scrollbar { display: none; }
 .modTop { position: relative; }
 .modTop .seg .segb { flex: none; width: 32px; padding: 0; justify-content: center; }

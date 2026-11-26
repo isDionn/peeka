@@ -63,10 +63,11 @@ pub struct Shortcut {
 /// Alt+Q is Office's own "Search" box.
 const ALT_Q_EXCEPTIONS: [&str; 5] = ["WINWORD.EXE", "EXCEL.EXE", "POWERPNT.EXE", "OUTLOOK.EXE", "olk.exe"];
 
-/// Adds shortcuts a saved list predates (the field's serde default only covers a missing list).
+/// Adds shortcuts a saved list predates (the field's serde default only covers a missing list), unless the owner
+/// already uses those keys.
 pub fn fill_missing(list: &mut Vec<Shortcut>) {
     for d in defaults() {
-        if !list.iter().any(|s| s.id == d.id) {
+        if !list.iter().any(|s| s.id == d.id || normalize(&s.keys) == normalize(&d.keys)) {
             list.push(d);
         }
     }

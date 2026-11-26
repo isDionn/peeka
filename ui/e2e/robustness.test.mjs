@@ -24,7 +24,7 @@ async function on(url, setup, fn, size) {
 
 describe("long data doesn't overflow", () => {
   it("notification list: long rows don't overlap, the title takes at most 2 lines", T, () => on("/preview.html?state=m",
-    `for(let i=0;i<12;i++) f.pushNotice({id:'x'+i,app:'😀A Very Long Application Name '.repeat(3),title:${JSON.stringify(L)},body:${JSON.stringify(L)}})`, async (page) => {
+    `for(let i=0;i<12;i++) f.pushNotice({id:'x'+i,app:'😀A Very Long Application Name '.repeat(3)+i,title:${JSON.stringify(L)},body:${JSON.stringify(L)}})`, async (page) => {
       const rows = await page.evaluate(() => [...document.querySelectorAll(".notifs > .notif")].map((e) => { const r = e.getBoundingClientRect(); return { t: r.top, b: r.bottom, title: e.querySelector(".mBody > .b6")?.getBoundingClientRect().height ?? 0 }; }));
       assert.ok(rows.length >= 10, "no rows");
       for (let i = 1; i < rows.length; i++) assert.ok(rows[i].t >= rows[i - 1].b - 0.5, `row ${i} overlaps the previous one`);
