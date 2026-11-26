@@ -261,6 +261,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
       if (from == null) return;
       const value = Math.max(0, Math.min(100, from + 4 * steps));
       sentVol.current = { v: value, at: now };
+      setOsd({ percent: value, muted: value === 0 }); // Rust shows its indicator for the volume keys only
       bridge.call("set_volume", { value }).catch(() => undefined);
     },
   };
