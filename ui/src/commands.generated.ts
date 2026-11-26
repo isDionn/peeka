@@ -3,6 +3,7 @@
 export const COMMAND_NAMES = [
   "get_monitor",
   "list_windows",
+  "switch_windows",
   "get_pins",
   "set_pins",
   "import_taskbar_pins",

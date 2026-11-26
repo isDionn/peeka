@@ -210,6 +210,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             crate::commands::get_monitor,
             crate::commands::list_windows,
+            crate::commands::switch_windows,
             crate::commands::get_pins,
             crate::commands::set_pins,
             crate::commands::import_taskbar_pins,
@@ -828,7 +829,7 @@ fn register_shortcuts(app: &AppHandle) -> bool {
     let mut emergency = false;
     let island_only = n.settings.lock().island_only;
     for s in &list {
-        if island_only && s.id == ShortcutId::Search {
+        if island_only && matches!(s.id, ShortcutId::Search | ShortcutId::Switcher) {
             continue; // only opens a strip panel
         }
         // A key that types a character through AltGr here is never taken (it would eat that character).
@@ -853,17 +854,26 @@ fn register_shortcuts(app: &AppHandle) -> bool {
     emergency
 }
 
-/// Island only turned on or off: Ctrl+K (search) is a strip panel, so it is let go of or taken back live.
+/// Island only turned on or off: search and the window switcher are strip panels, so their keys are let go of or
+/// taken back live.
 pub fn sync_search_key(app: &AppHandle, island_only: bool) {
     let Some(n) = app.try_state::<Notch>() else { return };
-    let keys = n.settings.lock().shortcuts.iter().find(|s| s.id == ShortcutId::Search).and_then(|s| shortcut_of(&s.keys));
-    let Some(keys) = keys else { return };
+    let keys: Vec<Shortcut> = n
+        .settings
+        .lock()
+        .shortcuts
+        .iter()
+        .filter(|s| matches!(s.id, ShortcutId::Search | ShortcutId::Switcher))
+        .filter_map(|s| shortcut_of(&s.keys))
+        .collect();
     let gs = app.global_shortcut();
-    if island_only {
-        let _ = gs.unregister(keys);
-    } else {
-        let _ = gs.register(keys);
-        *n.gate.lock() = ShortcutGate::default(); // held again; the next foreground change lets go where an exception says so
+    for k in keys {
+        if island_only {
+            let _ = gs.unregister(k);
+        } else {
+            let _ = gs.register(k);
+            *n.gate.lock() = ShortcutGate::default(); // held again; the next foreground change lets go where an exception says so
+        }
     }
 }
 
@@ -925,7 +935,7 @@ fn on_foreground(app: &AppHandle, exe: &str) {
             notch_core::shortcuts::GateAction::Register(id) => (id, true),
             notch_core::shortcuts::GateAction::Unregister(id) => (id, false),
         };
-        if island_only && id == ShortcutId::Search {
+        if island_only && matches!(id, ShortcutId::Search | ShortcutId::Switcher) {
             continue;
         }
         let Some(keys) = list.iter().find(|s| s.id == id).and_then(|s| shortcut_of(&s.keys)) else { continue };

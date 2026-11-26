@@ -295,6 +295,16 @@ pub async fn list_windows(n: State<'_, Notch>, monitor: String) -> Res<Vec<Windo
     Ok(windows_on(&n, &items, notch_win::apps::foreground()))
 }
 
+/// The window switcher's list: front-most first (Windows's Z-order, so the second row is the one used before).
+#[tauri::command]
+pub async fn switch_windows(n: State<'_, Notch>) -> Res<Vec<WindowInfo>> {
+    let items = snapshot(&n);
+    let z = notch_win::apps::z_order();
+    let mut list = windows_on(&n, &items, notch_win::apps::foreground());
+    list.sort_by_key(|w| z.iter().position(|h| *h == w.hwnd).unwrap_or(usize::MAX));
+    Ok(list)
+}
+
 #[tauri::command]
 pub async fn get_pins(n: State<'_, Notch>) -> Res<Vec<AppRef>> {
     let pins = n.settings.lock().pins.clone();

@@ -185,7 +185,7 @@ function ClipboardSettings({ settings }: { settings: Settings }) {
   );
 }
 
-const SHORTCUT_ROWS: [ShortcutId, string][] = [["search", "Search"], ["ask", "Ask the assistant"], ["focus_island", "Go to approval"], ["hide_island", "Hide island for now"], ["emergency", "Restore taskbar (emergency)"]];
+const SHORTCUT_ROWS: [ShortcutId, string][] = [["search", "Search"], ["ask", "Ask the assistant"], ["focus_island", "Go to approval"], ["hide_island", "Hide island for now"], ["switcher", "Switch windows"], ["emergency", "Restore taskbar (emergency)"]];
 
 /** Shortcut row: "Change" records the next key combo (Esc cancels); the backend rejects conflicts and the reason shows here. */
 function ShortcutRow({ id, title, keys }: { id: ShortcutId; title: string; keys: string }) {

@@ -174,7 +174,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     settings = {
       autostart: true, taskbarHide: "full", clipHistory: true, clipMedia: true, clipPasswordMin: 60, shelfKeepDays: 0, explorerMenu: false,
       secondaryStrips: true, islandOnly: false, captureVolumeKeys: true, alertsApi: false, mascotPranks: true, eco: true, celebrate: true, watchDownloads: true, updateCheck: true, screenTint: true, colorIcons: false,
-      shortcuts: { search: "Ctrl+K", ask: "Ctrl+Space", focus_island: "Ctrl+Shift+Enter", hide_island: "Ctrl+Shift+A", emergency: "Ctrl+Alt+Shift+T" },
+      shortcuts: { search: "Ctrl+K", ask: "Ctrl+Space", focus_island: "Ctrl+Shift+Enter", hide_island: "Ctrl+Shift+A", switcher: "Alt+Q", emergency: "Ctrl+Alt+Shift+T" },
       shortcutExceptions: EXCEPTION_APPS.map((appId) => ({ ...ref(appId), name: APP_NAMES[appId] ?? EXCEPTION_NAMES[appId] ?? appId, keys: appId === "vscode" ? "Ctrl+K, Ctrl+Space" : "Ctrl+K" })),
     };
   };
@@ -191,6 +191,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     recap_copy_image: ({ png }) => { if (lock.locked) throw "denied"; log.push({ cmd: "recap_copy_image", args: { bytes: png.length } }); },
     get_monitor: ({ monitor }): MonitorInfo => ({ id: monitor, primary: monitor === "m1", hasBattery, radios: "ok", brightness: true, user: "Local account", hz: 144 }),
     list_windows: () => windows.map((w) => ({ ...w })), // like Rust: every strip lists every monitor's windows
+    switch_windows: () => [...windows].sort((a, b) => +b.active - +a.active).map((w) => ({ ...w })),
     get_pins: pinned,
     set_pins: ({ appIds }) => { pins = [...appIds]; emit("pins_changed", null); return pinned(); },
     import_taskbar_pins: () => { pins = [...new Set([...pins, "explorer", "terminal", "discord"])]; emit("pins_changed", null); return pinned(); },
@@ -654,6 +655,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
   if (typeof window !== "undefined") {
     window.addEventListener("keydown", (e) => {
       if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); emit("shortcut", { name: "search", monitor: "m1" }); }
+      else if (e.altKey && !e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === "q") { e.preventDefault(); emit("shortcut", { name: "switcher", monitor: "m1" }); }
       else if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key === " ") { e.preventDefault(); emit("shortcut", { name: "ask", monitor: "m1" }); }
       else if (e.ctrlKey && e.shiftKey && !e.altKey && e.key === "Enter") { e.preventDefault(); emit("shortcut", { name: "focus_island", monitor: "m1" }); }
     });

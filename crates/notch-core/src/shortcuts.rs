@@ -19,6 +19,8 @@ pub enum ShortcutId {
     FocusIsland,
     /// Ctrl+Shift+A: hide the island for a while (strip and AppBar stay).
     HideIsland,
+    /// Alt+Q: the window switcher (Peeka's searchable Alt+Tab; the real Alt+Tab stays Windows's).
+    Switcher,
     /// Ctrl+Alt+Shift+T (spare Ctrl+Alt+Shift+G): the taskbar comes back. Never excepted.
     Emergency,
 }
@@ -56,6 +58,18 @@ pub struct Shortcut {
     pub exceptions: Vec<String>,
 }
 
+/// Alt+Q is Office's own "Search" box.
+const ALT_Q_EXCEPTIONS: [&str; 5] = ["WINWORD.EXE", "EXCEL.EXE", "POWERPNT.EXE", "OUTLOOK.EXE", "olk.exe"];
+
+/// Adds shortcuts a saved list predates (the field's serde default only covers a missing list).
+pub fn fill_missing(list: &mut Vec<Shortcut>) {
+    for d in defaults() {
+        if !list.iter().any(|s| s.id == d.id) {
+            list.push(d);
+        }
+    }
+}
+
 pub fn defaults() -> Vec<Shortcut> {
     let s = |id, keys: &str, exceptions: &[&str]| Shortcut {
         id,
@@ -68,6 +82,7 @@ pub fn defaults() -> Vec<Shortcut> {
         s(ShortcutId::Ask, "ctrl+space", &[]),
         s(ShortcutId::FocusIsland, "ctrl+shift+enter", &[]),
         s(ShortcutId::HideIsland, "ctrl+shift+a", &[]),
+        s(ShortcutId::Switcher, "alt+q", &ALT_Q_EXCEPTIONS),
         s(ShortcutId::Emergency, "ctrl+alt+shift+t", &[]),
     ]
 }
@@ -273,14 +288,19 @@ mod tests {
     #[test]
     fn ctrl_k_comes_prefilled_and_the_rest_empty() {
         let d = defaults();
-        assert_eq!(d.len(), 5);
+        assert_eq!(d.len(), 6);
         assert_eq!(d[0].exceptions.len(), 14);
-        assert!(d.iter().filter(|s| s.id != ShortcutId::Search).all(|s| s.exceptions.is_empty()));
+        assert!(d.iter().filter(|s| !matches!(s.id, ShortcutId::Search | ShortcutId::Switcher)).all(|s| s.exceptions.is_empty()));
+        let mut old: Vec<Shortcut> = d.iter().filter(|s| s.id != ShortcutId::Switcher).cloned().collect();
+        old[0].keys = "ctrl+j".into();
+        fill_missing(&mut old);
+        assert_eq!((old.len(), old[0].keys.as_str()), (d.len(), "ctrl+j"), "an old file gets the new key, keeps its own");
     }
 
     #[test]
     fn an_excepted_app_in_front_releases_and_leaving_takes_it_back() {
-        let list = defaults();
+        // Search only: the switcher's own list would add its moves here
+        let list: Vec<Shortcut> = defaults().into_iter().filter(|s| s.id != ShortcutId::Switcher).collect();
         let mut gate = ShortcutGate::default();
         assert_eq!(
             gate.on_foreground(&list, Some("C:\\Program Files\\Microsoft Office\\winword.exe")),

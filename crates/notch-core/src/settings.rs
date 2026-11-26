@@ -456,7 +456,10 @@ pub fn settings_path(data_dir: &Path) -> PathBuf {
 /// An older file is migrated once and written back.
 pub fn load(path: &Path) -> Settings {
     match std::fs::read(path) {
-        Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes) {
+        Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes).map(|mut s| {
+            shortcuts::fill_missing(&mut s.shortcuts);
+            s
+        }) {
             Ok(mut s) if s.version < VERSION => {
                 s.color_icons = true;
                 s.version = VERSION;
@@ -633,7 +636,7 @@ mod tests {
         let tmp = Tmp::new();
         let path = tmp.write("settings.json", br#"{"taskbar_hide":"off"}"#);
         let s = load(&path);
-        assert_eq!((s.taskbar_hide, s.shortcuts.len()), (HideMode::Off, 5));
+        assert_eq!((s.taskbar_hide, s.shortcuts.len()), (HideMode::Off, 6));
         assert!(s.capture_volume_keys && !s.alerts_api, "an old file gets keys on, the HTTP adapter off");
         assert!(s.autostart, "an old file starts with Windows too");
         assert!(s.watch_downloads, "an old file gets the download watch on (names only)");

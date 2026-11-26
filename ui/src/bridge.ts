@@ -49,7 +49,7 @@ export interface Audio { outputs: AudioOutput[]; micMuted: boolean | null }
 /** `audio_sessions` (Rust `AudioSession`): one app on the default output. `id` is an opaque hash, sent back to `audio_session_set`; `icon` "" = none (draw the letter). */
 export interface AudioSession { id: string; app: string; icon: string; colorIcon: string | null; volume: number; muted: boolean }
 /** Shortcut names (Rust `ShortcutId`). */
-export type ShortcutId = "search" | "ask" | "focus_island" | "hide_island" | "emergency";
+export type ShortcutId = "search" | "ask" | "focus_island" | "hide_island" | "switcher" | "emergency";
 /** Command error (Rust `CmdError`): in Tauri, `call` rejects with this string. */
 /** `ignored`: a click caught by the ~300 ms guard (the prompt stays open); `not_connected`: no main assistant connected. */
 export type CmdError = "unknown" | "refused" | "invalid" | "io" | "unsupported" | "denied" | "missing" | "not_yet" | "ignored" | "not_connected";
@@ -216,6 +216,8 @@ export interface RecapWeek { startDay: number; sessions: number; sessionMs: numb
 export interface Commands {
   get_monitor: { args: { monitor: string }; ret: MonitorInfo };
   list_windows: { args: { monitor: string }; ret: WindowInfo[] };
+  /** The window switcher (Alt+Q): every window, front-most first. */
+  switch_windows: { args: void; ret: WindowInfo[] };
   get_pins: { args: void; ret: PinnedApp[] };
   /** Order of pinned apps; pin / unpin / drag-reorder all call this. */
   set_pins: { args: { appIds: string[] }; ret: PinnedApp[] };
