@@ -13,6 +13,16 @@ Tests: `python -m unittest` inside `python/`, `node --test` inside `node/` (no P
 
 The minimal clients read `%LOCALAPPDATA%\notch\endpoint.json` (or `NOTCH_DATA_DIR`), connect to the named pipe, authenticate, send one `island.protrusion.set` (with a timer Peeka counts itself) and one `card.module.set`, and reconnect (5 s growing to 60 s) after a disconnect. Peeka not running just means waiting. `weather.mjs` and `pomodoro.mjs` share that connection loop in `node/plugin-runner.mjs`. Each plugin keeps its own token file in your home folder (`.peeka-<plugin id>-token`).
 
+## Writing your own plugin
+
+```
+cd node
+node dev.mjs --new my-plugin     # creates my-plugin.mjs from template.mjs
+node dev.mjs my-plugin.mjs       # runs it, restarts on every save
+```
+
+A save with a syntax error leaves the running version alone; a version that crashes in its first 3 seconds is replaced by the last one that stayed up. A new scope needs a new approval: delete `~/.peeka-<plugin id>-token` first.
+
 ## Weather (`node/weather.mjs`)
 
 Shows the current temperature and condition (from [Open-Meteo](https://open-meteo.com), no API key) as a card tab and a summary row, refreshed every 15 minutes.
