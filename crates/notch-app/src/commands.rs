@@ -1650,7 +1650,9 @@ pub fn share_open(app: AppHandle, id: String) -> Res<()> {
 #[tauri::command]
 pub fn shelf_list(app: AppHandle) -> Res<Vec<ShelfItem>> {
     let extras = extras(&app)?;
+    let days = app.state::<Notch>().settings.lock().shelf_keep_days;
     let mut shelf = extras.shelf.lock();
+    shelf.sweep(days);
     shelf.refresh();
     Ok(shelf.list())
 }

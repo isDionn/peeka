@@ -52,6 +52,7 @@ pub fn start(app: &AppHandle) {
     };
     app.manage(Extras { shelf: Mutex::new(shelf), ..Default::default() });
     tint_feed(app.clone());
+    shelf_sweep(app.clone());
 
     let handle = app.clone();
     if !notch_win::privacy::watch(move || privacy_refresh(&handle)) {
@@ -161,6 +162,17 @@ fn privacy_refresh(app: &AppHandle) {
 /// The screen is being shared or recorded (`PrivacyState::screen`): Peeka shows generic labels, as in presentation.
 pub fn sharing(app: &AppHandle) -> bool {
     extras(app).is_some_and(|x| x.privacy.lock().screen)
+}
+
+/// Settings' Shelf lifetime, once a minute (and on every `shelf_list`).
+fn shelf_sweep(app: AppHandle) {
+    std::thread::spawn(move || loop {
+        let days = app.try_state::<Notch>().map_or(0, |n| n.settings.lock().shelf_keep_days);
+        if extras(&app).is_some_and(|x| x.shelf.lock().sweep(days)) {
+            let _ = app.emit("shelf_changed", ());
+        }
+        std::thread::sleep(Duration::from_secs(60));
+    });
 }
 
 /// `screen_tint` every 2 s for each monitor with a strip, and for the primary one in Island only (no strip: the island's

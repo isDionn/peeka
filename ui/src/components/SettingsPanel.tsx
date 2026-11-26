@@ -150,6 +150,7 @@ function MascotSettings({ settings }: { settings: Settings }) {
 }
 
 const LIFETIMES = [5, 15, 30, 60] as const;
+const SHELF_KEEP = [[0, "Always"], [1, "1 day"], [7, "1 week"]] as const;
 /** Settings › Clipboard (mockup ayp, ADR-0063 §3): password lifetime can only be shortened (60 min max); "Delete all" on press and hold. */
 function ClipboardSettings({ settings }: { settings: Settings }) {
   const set = (patch: Partial<Settings>) => bridge.call("set_settings", { patch });
@@ -165,6 +166,14 @@ function ClipboardSettings({ settings }: { settings: Settings }) {
           </div>
         </Row>
         <Row title="Delete all" sub="Can't be undone"><HoldButton label="Delete all" icon={<Trash2 />} danger onDone={() => { bridge.call("clip_clear", {}).catch(() => undefined); }} /></Row>
+      </div>
+      <div className="t17 b6">Shelf</div>
+      <div className="list glass" style={NO_INDENT}>
+        <Row title="Keep files for" sub="Then they leave the Shelf; pinned ones stay. Your own files are never deleted">
+          <div className="seg glass segSmall segEqual" role="radiogroup" aria-label="Keep files for" onKeyDown={radioKeys}>
+            {SHELF_KEEP.map(([d, label]) => <button key={d} className={"segb" + (settings.shelfKeepDays === d ? " on" : "")} role="radio" aria-checked={settings.shelfKeepDays === d} tabIndex={settings.shelfKeepDays === d ? 0 : -1} onClick={() => set({ shelfKeepDays: d })}>{label}</button>)}
+          </div>
+        </Row>
       </div>
     </>
   );

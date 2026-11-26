@@ -17,6 +17,13 @@ pub struct ShelfItem {
     /// Kept at the top of the shelf.
     pub pinned: bool,
     pub missing: bool,
+    /// Unix seconds it joined (or was unpinned); `Shelf::expire` counts from here.
+    #[serde(skip)]
+    pub added: u64,
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 /// One `shelf.json` row: only the path and the pin; name, size and kind are read again on load.
@@ -25,6 +32,9 @@ struct Saved {
     path: PathBuf,
     #[serde(default)]
     pinned: bool,
+    /// 0 (an older file) = counts from this load.
+    #[serde(default)]
+    added: u64,
 }
 
 /// What the Windows share sheet gets (`share_open`).
@@ -117,6 +127,11 @@ impl Shelf {
         let mut s = Shelf { dir: Some(data_dir.to_path_buf()), ..Default::default() };
         for e in saved.into_iter().rev() {
             s.put(e.path.clone(), sized(&e.path).unwrap_or(None), e.pinned, !e.path.exists());
+            if e.added > 0 {
+                if let Some((item, _)) = s.items.iter_mut().find(|(_, p)| p == &e.path) {
+                    item.added = e.added;
+                }
+            }
         }
         for f in std::fs::read_dir(copies_dir(data_dir)).into_iter().flatten().flatten() {
             if !s.items.iter().any(|(_, p)| p == &f.path()) {
@@ -129,7 +144,7 @@ impl Shelf {
 
     fn save(&self) {
         let Some(dir) = &self.dir else { return };
-        let rows: Vec<Saved> = self.items.iter().map(|(i, p)| Saved { path: p.clone(), pinned: i.pinned }).collect();
+        let rows: Vec<Saved> = self.items.iter().map(|(i, p)| Saved { path: p.clone(), pinned: i.pinned, added: i.added }).collect();
         let (path, tmp) = (dir.join("shelf.json"), dir.join("shelf.json.tmp"));
         let ok = serde_json::to_vec(&rows).is_ok_and(|b| std::fs::write(&tmp, b).is_ok());
         if !ok || std::fs::rename(&tmp, &path).is_err() {
@@ -142,7 +157,7 @@ impl Shelf {
         let Some(name) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else { return false };
         self.next += 1;
         let kind = if size.is_some() { kind_of(&path) } else { "other" };
-        self.insert(ShelfItem { id: format!("shelf-{}", self.next), name, sub: if missing { "Missing".into() } else { size_text(size) }, kind, pinned, missing }, path);
+        self.insert(ShelfItem { id: format!("shelf-{}", self.next), name, sub: if missing { "Missing".into() } else { size_text(size) }, kind, pinned, missing, added: now_secs() }, path);
         true
     }
 
@@ -171,6 +186,9 @@ impl Shelf {
         let Some(at) = self.items.iter().position(|(i, _)| i.id == id) else { return false };
         let (mut item, path) = self.items.remove(at);
         item.pinned = on;
+        if !on {
+            item.added = now_secs(); // an old pin is not gone the moment it is unpinned
+        }
         self.insert(item, path);
         self.save();
         true
@@ -192,6 +210,22 @@ impl Shelf {
             self.save();
         }
         changed
+    }
+
+    /// Takes off unpinned rows older than `days` (0 = never), like Remove. True = changed.
+    pub fn expire(&mut self, days: u32, now: u64) -> bool {
+        if days == 0 {
+            return false;
+        }
+        let keep = u64::from(days) * 86_400;
+        let old: Vec<String> =
+            self.items.iter().filter(|(i, _)| !i.pinned && now.saturating_sub(i.added) >= keep).map(|(i, _)| i.id.clone()).collect();
+        self.remove(&old)
+    }
+
+    /// `expire` against the clock.
+    pub fn sweep(&mut self, days: u32) -> bool {
+        self.expire(days, now_secs())
     }
 
     /// Looks at every file again (the Shelf just opened): a moved or deleted one turns "Missing", a restored one is whole.
@@ -376,6 +410,21 @@ mod tests {
         assert!(broken.list().is_empty());
         assert!(own.join("image-2.png").exists(), "a broken list never costs a copy");
         assert_eq!(std::fs::read(tmp.path().join("shelf.json")).unwrap(), b"not json", "and is not overwritten");
+    }
+
+    #[test]
+    fn unpinned_items_expire_after_the_chosen_days_and_the_age_survives_a_restart() {
+        let tmp = crate::test_util::Tmp::new();
+        let mut s = Shelf::load(tmp.path());
+        s.add(vec![(r"C:\a\old.txt".into(), Some(1)), (r"C:\a\kept.txt".into(), Some(1))]);
+        let kept = s.list().into_iter().find(|i| i.name == "kept.txt").unwrap().id;
+        assert!(s.pin(&kept, true));
+        let added = Shelf::load(tmp.path()).list()[1].added;
+        assert_eq!(added, s.list()[1].added, "saved");
+        assert!(!s.expire(0, added + 999 * 86_400), "never");
+        assert!(!s.expire(1, added + 86_399));
+        assert!(s.expire(1, added + 86_400));
+        assert_eq!(s.list().len(), 1, "the pinned one stays");
     }
 
     #[test]
