@@ -31,6 +31,11 @@ const MAX_NOTES: usize = 3_000;
 
 impl Release {
     /// For the page: only while still newer than `current` and not dismissed.
+    /// A release read back from `update.json` gets the same page check as a fresh reply.
+    pub fn trusted(&self) -> bool {
+        self.url.starts_with(PAGE)
+    }
+
     pub fn news(&self, current: &str, dismissed: &str) -> Option<News> {
         (is_newer(current, &self.version) && self.version != dismissed)
             .then(|| News { version: self.version.clone(), notes: self.notes.clone() })
@@ -124,6 +129,7 @@ mod tests {
         assert_eq!(r.notes, "New:\n- tiles");
         assert_eq!(r.news("0.3.6", "").unwrap().version, "0.4.0");
         assert!(r.news("0.4.0", "").is_none() && r.news("0.3.6", "0.4.0").is_none());
+        assert!(r.trusted() && !Release { url: "file:///C:/x.exe".into(), ..r }.trusted());
     }
 
     #[test]
