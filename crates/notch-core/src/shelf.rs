@@ -44,8 +44,54 @@ pub enum ShareTarget {
     Files(Vec<PathBuf>),
 }
 
+/// The last Remove or "Move to folder", for `UNDO_SECS`. A removed Peeka copy stays on disk until this is dropped.
+pub enum Undo {
+    Removed(Vec<(usize, ShelfItem, PathBuf)>),
+    /// (id, where it was, where it is).
+    Moved(Vec<(String, PathBuf, PathBuf)>),
+}
+
+const UNDO_SECS: u64 = 60;
+
+/// One file or folder to a free name; never overwrites. A folder cannot cross drives (false).
+// shortcut: exists-then-rename; use IFileOperation if conflicts, progress or folders across drives are needed.
+fn move_path(from: &Path, to: &Path) -> bool {
+    if to.exists() || !from.exists() {
+        return false;
+    }
+    if std::fs::rename(from, to).is_ok() {
+        return true;
+    }
+    if !from.is_file() {
+        return false;
+    }
+    let copied = std::fs::copy(from, to).is_ok() && std::fs::remove_file(from).is_ok();
+    if !copied && from.exists() {
+        let _ = std::fs::remove_file(to);
+    }
+    copied
+}
+
+/// Moves shelf files into `dir`; returns the ones that went. Runs without the shelf lock (a big copy takes a while).
+pub fn move_into(rows: Vec<(String, PathBuf)>, dir: &Path) -> Vec<(String, PathBuf, PathBuf)> {
+    rows.into_iter()
+        .filter_map(|(id, from)| {
+            let to = dir.join(from.file_name()?);
+            move_path(&from, &to).then_some((id, from, to))
+        })
+        .collect()
+}
+
+/// The disk half of undoing a move (without the shelf lock); rows that could not go back are dropped.
+pub fn move_back(undo: &mut Undo) {
+    if let Undo::Moved(rows) = undo {
+        rows.retain(|(_, from, to)| move_path(to, from));
+    }
+}
+
 #[derive(Default)]
 pub struct Shelf {
+    undo: Option<(Undo, u64)>,
     items: Vec<(ShelfItem, PathBuf)>,
     next: u64,
     /// The data folder; None (tests, demo) = nothing is read or written.
@@ -194,18 +240,90 @@ impl Shelf {
         true
     }
 
-    /// Off the shelf; a Peeka copy (`copies_dir`) is deleted with it, the owner's own files never are.
+    /// Off the shelf, undoable; a Peeka copy (`copies_dir`) is deleted once the undo is gone (`forget`), the owner's
+    /// own files never are.
     pub fn remove(&mut self, ids: &[String]) -> bool {
-        let own = self.dir.as_deref().map(copies_dir);
-        let before = self.items.len();
-        self.items.retain(|(i, p)| {
-            let gone = ids.contains(&i.id);
-            if gone && own.as_ref().is_some_and(|d| p.starts_with(d)) {
+        let rows = self.take(ids);
+        if rows.is_empty() {
+            return false;
+        }
+        self.forget();
+        self.undo = Some((Undo::Removed(rows), now_secs()));
+        true
+    }
+
+    fn take(&mut self, ids: &[String]) -> Vec<(usize, ShelfItem, PathBuf)> {
+        let mut rows = vec![];
+        for (at, (item, path)) in std::mem::take(&mut self.items).into_iter().enumerate() {
+            if ids.contains(&item.id) {
+                rows.push((at, item, path));
+            } else {
+                self.items.push((item, path));
+            }
+        }
+        if !rows.is_empty() {
+            self.save();
+        }
+        rows
+    }
+
+    fn delete_copies(&self, rows: &[(usize, ShelfItem, PathBuf)]) {
+        let Some(own) = self.dir.as_deref().map(copies_dir) else { return };
+        for (_, _, p) in rows {
+            if p.starts_with(&own) && !self.items.iter().any(|(_, q)| q == p) {
                 let _ = std::fs::remove_file(p);
             }
-            !gone
-        });
-        let changed = self.items.len() != before;
+        }
+    }
+
+    /// Drops the undo for good.
+    pub fn forget(&mut self) {
+        if let Some((Undo::Removed(rows), _)) = self.undo.take() {
+            self.delete_copies(&rows);
+        }
+    }
+
+    /// Re-points rows `move_into` moved; true = changed.
+    pub fn moved(&mut self, rows: Vec<(String, PathBuf, PathBuf)>) -> bool {
+        if rows.is_empty() {
+            return false;
+        }
+        for (id, _, to) in &rows {
+            if let Some((_, p)) = self.items.iter_mut().find(|(i, _)| &i.id == id) {
+                *p = to.clone();
+            }
+        }
+        self.forget();
+        self.undo = Some((Undo::Moved(rows), now_secs()));
+        self.save();
+        true
+    }
+
+    /// Hand out the undo: `move_back` it, then `restore`.
+    pub fn take_undo(&mut self) -> Option<Undo> {
+        self.undo.take().map(|(u, _)| u)
+    }
+
+    pub fn restore(&mut self, undo: Undo) -> bool {
+        let mut changed = false;
+        match undo {
+            Undo::Removed(rows) => {
+                for (at, item, path) in rows {
+                    if !self.items.iter().any(|(_, p)| p == &path) {
+                        self.items.insert(at.min(self.items.len()), (item, path));
+                        changed = true;
+                    }
+                }
+            }
+            Undo::Moved(rows) => {
+                for (id, from, _) in rows {
+                    if let Some((_, p)) = self.items.iter_mut().find(|(i, _)| i.id == id) {
+                        *p = from;
+                        changed = true;
+                    }
+                }
+            }
+        }
         if changed {
             self.save();
         }
@@ -214,13 +332,18 @@ impl Shelf {
 
     /// Takes off unpinned rows older than `days` (0 = never), like Remove. True = changed.
     pub fn expire(&mut self, days: u32, now: u64) -> bool {
+        if self.undo.as_ref().is_some_and(|(_, at)| now.saturating_sub(*at) >= UNDO_SECS) {
+            self.forget();
+        }
         if days == 0 {
             return false;
         }
         let keep = u64::from(days) * 86_400;
         let old: Vec<String> =
             self.items.iter().filter(|(i, _)| !i.pinned && now.saturating_sub(i.added) >= keep).map(|(i, _)| i.id.clone()).collect();
-        self.remove(&old)
+        let rows = self.take(&old);
+        self.delete_copies(&rows);
+        !rows.is_empty()
     }
 
     /// `expire` against the clock.
@@ -399,6 +522,8 @@ mod tests {
 
         let mut back = back;
         assert!(back.remove(&[id(&back, &copy), id(&back, &b)]));
+        assert!(copy.exists(), "kept while the removal can be undone");
+        back.forget();
         assert!(!copy.exists(), "a Peeka copy is deleted with its entry");
         assert!(b.exists(), "the owner's own file never is");
         assert!(!back.remove(&["shelf-999".into()]));
@@ -425,6 +550,38 @@ mod tests {
         assert!(!s.expire(1, added + 86_399));
         assert!(s.expire(1, added + 86_400));
         assert_eq!(s.list().len(), 1, "the pinned one stays");
+    }
+
+    #[test]
+    fn a_removal_and_a_move_can_be_undone_and_a_move_never_overwrites() {
+        let tmp = crate::test_util::Tmp::new();
+        let (a, b) = (tmp.path().join("a.txt"), tmp.path().join("b.txt"));
+        std::fs::write(&a, b"a").unwrap();
+        std::fs::write(&b, b"b").unwrap();
+        let dir = tmp.path().join("to");
+        std::fs::create_dir(&dir).unwrap();
+        std::fs::write(dir.join("b.txt"), b"theirs").unwrap();
+        let mut s = Shelf::load(tmp.path());
+        s.add(vec![(a.clone(), Some(1)), (b.clone(), Some(1))]);
+        let before = s.list();
+        let ids: Vec<String> = before.iter().map(|i| i.id.clone()).collect();
+
+        assert!(s.remove(&ids[..1]));
+        let u = s.take_undo().unwrap();
+        assert!(s.restore(u));
+        assert_eq!(s.list(), before, "same ids, same order");
+        assert!(s.take_undo().is_none(), "once");
+
+        let rows = ids.iter().map(|id| (id.clone(), s.path(id).unwrap().to_path_buf())).collect();
+        assert!(s.moved(move_into(rows, &dir)));
+        assert_eq!(std::fs::read(dir.join("b.txt")).unwrap(), b"theirs");
+        assert!(b.exists() && !a.exists() && dir.join("a.txt").exists());
+        assert!(ids.iter().any(|id| s.path(id) == Some(dir.join("a.txt").as_path())));
+        let mut u = s.take_undo().unwrap();
+        move_back(&mut u);
+        assert!(s.restore(u));
+        assert!(a.exists() && !dir.join("a.txt").exists());
+        assert!(ids.iter().any(|id| s.path(id) == Some(a.as_path())));
     }
 
     #[test]

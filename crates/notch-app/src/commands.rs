@@ -1745,6 +1745,44 @@ pub fn shelf_remove(app: AppHandle, ids: Vec<String>) -> Res<()> {
     Ok(())
 }
 
+/// "Move to folder": Windows's folder dialog, then the files move there (never over another file). The number moved;
+/// null = cancelled. Async: the dialog runs on the main thread, the move off it.
+#[tauri::command]
+pub async fn shelf_move(app: AppHandle, ids: Vec<String>) -> Res<Option<usize>> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    let rows: Vec<_> = ids.iter().cloned().zip(shelf_paths(&app, &ids)?).collect();
+    let owner = island_hwnd(&app)?;
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        let _ = tx.send(notch_win::picker::open_folder(owner));
+    })
+    .map_err(|_| CmdError::Unknown)?;
+    let moved = tauri::async_runtime::spawn_blocking(move || rx.recv().ok().flatten().map(|dir| notch_core::shelf::move_into(rows, &dir)))
+        .await
+        .map_err(|_| CmdError::Io)?;
+    let Some(moved) = moved else { return Ok(None) };
+    let n = moved.len();
+    let changed = extras(&app)?.shelf.lock().moved(moved);
+    shelf_changed(&app, changed);
+    Ok(Some(n))
+}
+
+/// Undoes the last Remove or "Move to folder" (within a minute); `unknown` if there is nothing to undo.
+#[tauri::command]
+pub async fn shelf_undo(app: AppHandle) -> Res<()> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    let mut undo = extras(&app)?.shelf.lock().take_undo().ok_or(CmdError::Unknown)?;
+    let undo = tauri::async_runtime::spawn_blocking(move || {
+        notch_core::shelf::move_back(&mut undo);
+        undo
+    })
+    .await
+    .map_err(|_| CmdError::Io)?;
+    let changed = extras(&app)?.shelf.lock().restore(undo);
+    shelf_changed(&app, changed);
+    Ok(())
+}
+
 /// "Copy": the files onto the clipboard as files (paste in Explorer or a chat app); Peeka's own write stays out of
 /// the clipboard history.
 #[tauri::command]

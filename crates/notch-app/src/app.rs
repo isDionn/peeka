@@ -316,6 +316,8 @@ pub fn run() {
             crate::commands::shelf_locate,
             crate::commands::shelf_pin,
             crate::commands::shelf_remove,
+            crate::commands::shelf_move,
+            crate::commands::shelf_undo,
             crate::commands::shelf_copy_files,
             crate::commands::shelf_share,
             crate::commands::shelf_show_in_folder,

@@ -444,6 +444,9 @@ describe("small peeks (decision 12)", () => {
     expect(logged("shelf_open")[0].args).toEqual({ id: "f1" });
     expect(logged("shelf_pin")[0].args).toEqual({ id: "f1", on: true });
     expect(logged("shelf_remove")[0].args).toEqual({ ids: ["f0"] });
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await settle();
+    expect(logged("shelf_undo")).toHaveLength(1);
   });
   it("shelf: dragging a selected tile 6 px drags the whole selection out; an unselected one goes alone", async () => {
     fakeBridge.setShelf(SHELF.slice(0, 3));

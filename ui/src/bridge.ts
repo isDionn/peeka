@@ -357,6 +357,10 @@ export interface Commands {
   shelf_pin: { args: { id: string; on: boolean }; ret: void };
   /** Off the shelf (Peeka's own copies are deleted, the owner's files never). */
   shelf_remove: { args: { ids: string[] }; ret: void };
+  /** Windows's folder dialog, then the files move there (no overwrite). How many went; null = cancelled. */
+  shelf_move: { args: { ids: string[] }; ret: number | null };
+  /** Undoes the last remove or move (kept for a minute). */
+  shelf_undo: { args: void; ret: void };
   /** The files onto the clipboard as files. */
   shelf_copy_files: { args: { ids: string[] }; ret: void };
   /** The Windows share sheet with every file. */

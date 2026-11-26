@@ -94,6 +94,8 @@ export const COMMAND_NAMES = [
   "shelf_locate",
   "shelf_pin",
   "shelf_remove",
+  "shelf_move",
+  "shelf_undo",
   "shelf_copy_files",
   "shelf_share",
   "shelf_show_in_folder",

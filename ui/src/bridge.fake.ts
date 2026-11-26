@@ -34,7 +34,7 @@ const TRACKS = [
 ];
 
 type W4Names = "search_index_state" | "search_open" | "search_ask" | "clip_list" | "clip_copy" | "clipboard_write" | "clip_pin" | "clip_delete" | "clip_clear" | "clip_reveal" | "clip_share" | "clip_edit" | "clip_drag" | "clip_visible" | "lock_state" | "lock_now" | "lock_release";
-type W5Names = "window_preview" | "share_open" | "shelf_list" | "shelf_ask" | "shelf_add" | "shelf_open" | "shelf_locate" | "shelf_pin" | "shelf_remove" | "shelf_copy_files" | "shelf_share" | "shelf_show_in_folder" | "shelf_zip" | "shelf_drag" | "timer_get" | "timer_start" | "timer_control" | "privacy_get" | "tray_open" | "tray_menu" | "mirror_state" | "mirror_enable" | "mirror_disable" | "mirror_list" | "mirror_dismiss" | "mirror_open_app" | "mirror_ask";
+type W5Names = "window_preview" | "share_open" | "shelf_list" | "shelf_ask" | "shelf_add" | "shelf_open" | "shelf_locate" | "shelf_pin" | "shelf_remove" | "shelf_move" | "shelf_undo" | "shelf_copy_files" | "shelf_share" | "shelf_show_in_folder" | "shelf_zip" | "shelf_drag" | "timer_get" | "timer_start" | "timer_control" | "privacy_get" | "tray_open" | "tray_menu" | "mirror_state" | "mirror_enable" | "mirror_disable" | "mirror_list" | "mirror_dismiss" | "mirror_open_app" | "mirror_ask";
 type W7Names = "recent_files" | "open_recent" | "app_recent" | "app_recent_open" | "set_start_items" | "app_show_in_folder" | "launch_app_admin" | "open_start_menu" | "open_calendar" | "quit_app" | "island_hide" | "island_hidden" | "tray_icons" | "assistant_counts" | "assistant_open" | "calendar_next" | "claude_bridge_state" | "claude_bridge_install" | "claude_bridge_remove" | "agent_bridges" | "agent_bridge_install" | "agent_bridge_remove" | "agent_bridge_preview" | "permission_history" | "first_connect_get" | "first_connect_ack" | "shelf_suggest" | "shelf_memory" | "assistant_start" | "composer_kinds" | "composer_scan" | "composer_attach_file" | "window_pick" | "cc_focus_terminal" | "cc_send" | "cc_diff" | "cc_diff_open" | "open_task_manager" | "focus_strip" | "focus_island" | "typing_focus" | "agent_usage";
 /** Peeka Phase C: clipboard, download and copy-code commands; Settings > About demo restart. */
 /** The Modules card's Claude chat. */
@@ -369,6 +369,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
 
   /* ---- Wave 5: window preview, share, shelf, timer, privacy (bridge.ts) ---- */
   let shelf: ShelfItem[] = [];
+  let shelfBefore: ShelfItem[] | null = null;
   /** Rust's rules for the shelf actions: ids from the list only, nothing while locked. */
   const shelfAct = (cmd: string, args: unknown, ids: string[]) => { if (lock.locked || !ids.length || !ids.every((id) => shelf.some((x) => x.id === id))) deny(); log.push({ cmd, args }); };
   let timer: TimerState | null = null;
@@ -401,7 +402,9 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
     shelf_open: (a) => shelfAct("shelf_open", a, [a.id]),
     shelf_locate: (a) => shelfAct("shelf_locate", a, [a.id]),
     shelf_pin: (a) => { shelfAct("shelf_pin", a, [a.id]); const f = shelf.find((x) => x.id === a.id)!; shelf = [...shelf.filter((x) => x !== f)]; f.pinned = a.on; shelf.splice(a.on ? 0 : shelf.filter((x) => x.pinned).length, 0, f); emit("shelf_changed", null); },
-    shelf_remove: (a) => { log.push({ cmd: "shelf_remove", args: a }); shelf = shelf.filter((x) => !a.ids.includes(x.id)); emit("shelf_changed", null); },
+    shelf_move: (a) => { shelfAct("shelf_move", a, a.ids); shelfBefore = shelf; emit("shelf_changed", null); return a.ids.length; },
+    shelf_undo: () => { if (!shelfBefore) throw "unknown"; log.push({ cmd: "shelf_undo", args: null }); shelf = shelfBefore; shelfBefore = null; emit("shelf_changed", null); },
+    shelf_remove: (a) => { log.push({ cmd: "shelf_remove", args: a }); shelfBefore = shelf; shelf = shelf.filter((x) => !a.ids.includes(x.id)); emit("shelf_changed", null); },
     shelf_copy_files: (a) => shelfAct("shelf_copy_files", a, a.ids),
     shelf_share: (a) => shelfAct("shelf_share", a, a.ids),
     shelf_show_in_folder: (a) => shelfAct("shelf_show_in_folder", a, [a.id]),
@@ -584,7 +587,7 @@ export function createFakeBridge(opts: { now?: Date; battery?: boolean } = {}) {
       return () => { set.delete(cb as never); };
     },
     now: () => fixed ?? new Date(),
-    reset: () => { reset(); audioRefuse = false; wifiNets = structuredClone(WIFI0); btDevs = structuredClone(BT0); filesIndex = true; scanDenied = false; picked = null; surfaces = EMPTY_SURFACES; consent = null; shelf = []; timer = null; privacy = { mic: [], camera: [], screen: false }; previewDelay = 0; mirror = { registered: false, access: "unknown", history: true, enabled: false, on: false, blocker: null }; notices = []; quiet = false; agents = structuredClone(AGENTS0); plugins = structuredClone(PLUGINS); modules = structuredClone(MODULES); log.length = 0; turn = 0; answer = null; pageReq = 0; if (chatTimer) clearInterval(chatTimer); chatTimer = null; chatState = { available: true, version: "2.1.290", signedIn: true, busy: false }; chatError = null; chatHistory = 0; },
+    reset: () => { reset(); audioRefuse = false; wifiNets = structuredClone(WIFI0); btDevs = structuredClone(BT0); filesIndex = true; scanDenied = false; picked = null; surfaces = EMPTY_SURFACES; consent = null; shelf = []; shelfBefore = null; timer = null; privacy = { mic: [], camera: [], screen: false }; previewDelay = 0; mirror = { registered: false, access: "unknown", history: true, enabled: false, on: false, blocker: null }; notices = []; quiet = false; agents = structuredClone(AGENTS0); plugins = structuredClone(PLUGINS); modules = structuredClone(MODULES); log.length = 0; turn = 0; answer = null; pageReq = 0; if (chatTimer) clearInterval(chatTimer); chatTimer = null; chatState = { available: true, version: "2.1.290", signedIn: true, busy: false }; chatError = null; chatHistory = 0; },
     /** Test and preview hooks: trigger by hand what Rust would do. */
     emit,
     /** Fidelity 3: the main assistant's bridge state and the "first connection" card. */
