@@ -789,14 +789,20 @@ pub fn apply_capture(app: &AppHandle) {
     use notch_core::capture::Affinity;
     let Some(n) = app.try_state::<Notch>() else { return };
     let on = n.settings.lock().hide_from_capture;
+    let mut refused = false;
     for (label, w) in app.webview_windows() {
         let Ok(hwnd) = w.hwnd() else { continue };
         let a = notch_win::capture::IslandAffinity(hwnd.0 as isize);
-        if label == "island" {
-            n.capture.lock().set_always(on, &a); // the clipboard card's exclusion stays
+        let ok = if label == "island" {
+            n.capture.lock().set_always(on, &a) // the clipboard card's exclusion stays
         } else {
-            a.exclude(on);
-        }
+            a.exclude(on)
+        };
+        refused |= !ok;
+    }
+    // never let the switch look on while a window can still be seen
+    if on && refused {
+        notice(app, "Windows couldn't hide Peeka from screen sharing. It may still be visible to others.");
     }
 }
 

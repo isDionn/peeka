@@ -391,8 +391,6 @@ const STEPS_MAX: usize = 50;
 
 /// The task list after this PostToolUse: `TodoWrite` replaces it, `TaskCreate` adds a step, `TaskUpdate` changes one
 /// (field names: `sdk-tools.d.ts` of the Claude Agent SDK). None = another event or tool, or nothing changed.
-/// shortcut: the file is read and rewritten without a lock; two task calls in the same instant could lose one step
-/// until its next update.
 pub fn plan_of(raw: &Value, mut steps: Vec<Step>) -> Option<Vec<Step>> {
     if raw.get("hook_event_name")?.as_str()? != "PostToolUse" {
         return None;
@@ -440,9 +438,12 @@ pub fn read_plan(dir: &Path, sid: &str) -> Vec<Step> {
 }
 
 fn write_plan(dir: &Path, sid: &str, raw: &Value) -> Option<()> {
-    let steps = plan_of(raw, read_plan(dir, sid))?;
     let path = plan_file(dir, sid)?;
     std::fs::create_dir_all(path.parent()?).ok()?;
+    // Each hook is its own process: parallel task calls take turns, or one would overwrite the other's step.
+    let lock = std::fs::OpenOptions::new().create(true).truncate(false).write(true).open(path.with_extension("lock")).ok()?;
+    lock.lock().ok()?;
+    let steps = plan_of(raw, read_plan(dir, sid))?;
     std::fs::write(path, serde_json::to_vec(&steps).ok()?).ok()
 }
 
@@ -880,6 +881,22 @@ mod tests {
         let todos = json!({"todos": [{"content": "x", "status": "in_progress", "activeForm": "x"}]});
         assert_eq!(plan_of(&post("TodoWrite", todos, Value::Null), b.clone()).unwrap().len(), 1);
         assert!(plan_of(&post("Bash", json!({}), Value::Null), b).is_none());
+    }
+
+    #[test]
+    fn parallel_task_hooks_keep_every_step() {
+        let t = crate::test_util::Tmp::new();
+        std::thread::scope(|s| {
+            for i in 0..20 {
+                let dir = t.path();
+                s.spawn(move || {
+                    let raw = serde_json::json!({ "hook_event_name": "PostToolUse", "tool_name": "TaskCreate",
+                        "tool_input": { "subject": "step" }, "tool_response": { "task": { "id": i.to_string() } } });
+                    write_plan(dir, "0000abcd", &raw).unwrap();
+                });
+            }
+        });
+        assert_eq!(read_plan(t.path(), "0000abcd").len(), 20);
     }
 
     #[test]

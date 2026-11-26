@@ -233,7 +233,16 @@ static KEEP_AWAKE: AtomicBool = AtomicBool::new(false);
 #[tauri::command]
 pub fn set_keep_awake(app: AppHandle, n: State<'_, Notch>, on: bool) -> Res<()> {
     // on the main thread: the request lives as long as the thread that made it
-    app.run_on_main_thread(move || notch_win::power::keep_awake(on)).map_err(|_| CmdError::Refused)?;
+    let (tx, rx) = std::sync::mpsc::channel();
+    app.run_on_main_thread(move || {
+        let _ = tx.send(notch_win::power::keep_awake(on));
+    })
+    .map_err(|_| CmdError::Refused)?;
+    // a sync command may itself be on the main thread, where the closure has already run
+    if !rx.recv_timeout(Duration::from_secs(1)).unwrap_or(false) {
+        emit_status(&app, &n);
+        return Err(CmdError::Refused);
+    }
     KEEP_AWAKE.store(on, Ordering::SeqCst);
     emit_status(&app, &n);
     Ok(())
