@@ -13,6 +13,9 @@ pub struct Media {
     pub album: String,
     /// "Spotify", "Chrome"...
     pub app: String,
+    /// The player's AppUserModelID as Windows gives it; only for finding its icon, never sent to the page.
+    #[serde(skip)]
+    pub source: String,
     /// The player's own icon and its colour copy (as `AppRef`'s), added by the app when the player is a listed app.
     pub app_icon: Option<String>,
     pub app_color_icon: Option<String>,
@@ -50,6 +53,7 @@ pub fn demo(now_ms: u64) -> Media {
         artist: "Demo Artist".into(),
         album: "Peeka Demo".into(),
         app: "Spotify".into(),
+        source: String::new(),
         app_icon: None,
         app_color_icon: None,
         art: Some(DEMO_COVER.into()),
@@ -105,19 +109,19 @@ pub fn app_name(app_id: &str) -> String {
     }
 }
 
-/// Which listed app is this player: the same name, else a name that has all of the player's words ("Edge" in
-/// "Microsoft Edge", "VLC" in "VLC media player").
-pub fn find_app<'a>(player: &str, names: impl Iterator<Item = &'a str> + Clone) -> Option<usize> {
-    let want = player.to_lowercase();
-    if want.trim().is_empty() {
+/// Which listed app is this player: by the id it reports (the app's own id or its exe name), else by the same
+/// display name. Never by a word inside a name ("Chrome" must not pick "Chrome Remote Desktop").
+/// shortcut: a player listed under a longer name with another exe gets no badge.
+pub fn find_app<'a>(source: &str, apps: impl Iterator<Item = (&'a str, Option<&'a str>, &'a str)> + Clone) -> Option<usize> {
+    let id = source.to_lowercase();
+    if id.is_empty() {
         return None;
     }
-    names.clone().position(|n| n.to_lowercase() == want).or_else(|| {
-        names.into_iter().position(|n| {
-            let n = n.to_lowercase();
-            want.split_whitespace().all(|w| n.split_whitespace().any(|x| x == w))
-        })
-    })
+    let exe = if id.ends_with(".exe") { id.clone() } else { format!("{id}.exe") };
+    let name = app_name(source).to_lowercase();
+    apps.clone()
+        .position(|(app_id, e, _)| app_id.to_lowercase() == id || e.is_some_and(|e| e.eq_ignore_ascii_case(&exe)))
+        .or_else(|| apps.into_iter().position(|(_, _, n)| n.to_lowercase() == name))
 }
 
 /// shortcut: covers above 2 MB are dropped (no player sends one that big); downscaling would need an image crate.
@@ -128,11 +132,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_player_is_matched_to_its_app_by_name() {
-        let apps = ["Google Chrome", "Microsoft Edge", "Spotify", "Spotify Helper"];
+    fn a_player_is_matched_by_its_id_then_by_the_whole_name() {
+        let apps = [
+            ("crd", None, "Chrome Remote Desktop"),
+            ("g", Some("chrome.exe"), "Google Chrome"),
+            ("Pkg.Music_x!App", None, "Music Box"),
+            ("s", None, "Spotify"),
+            ("n", None, "App Installer"),
+        ];
         let find = |p: &str| find_app(p, apps.iter().copied());
-        assert_eq!((find("Spotify"), find("chrome"), find("Edge")), (Some(2), Some(0), Some(1)));
-        assert_eq!((find("Edg"), find("Tidal"), find("")), (None, None, None));
+        assert_eq!((find("Chrome"), find("Pkg.Music_x!App"), find("Spotify.exe")), (Some(1), Some(2), Some(3)));
+        assert_eq!((find("Other.Player_y!App"), find("Tidal"), find("")), (None, None, None));
     }
 
     #[test]
