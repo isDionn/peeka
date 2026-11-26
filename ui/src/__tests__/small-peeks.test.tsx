@@ -334,6 +334,16 @@ describe("lock keys", () => {
   });
 });
 
+describe("island volume wheel", () => {
+  it("a wheel notch over the island shows the volume indicator", async () => {
+    render(<Island monitor="m1" init={{ view: null }} />);
+    await settle(300);
+    fireEvent.wheel(center(), { deltaY: -100 });
+    await settle(200);
+    expect(center().textContent).toContain("Volume");
+  });
+});
+
 describe("strip modes", () => {
   it("a retreated strip gives the island its own band, and the band leaves with the strip's return", async () => {
     render(<Island monitor="m1" init={{ view: null }} />);
