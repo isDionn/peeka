@@ -1004,8 +1004,8 @@ pub fn health_check(app: AppHandle, n: State<'_, Notch>) -> Res<Vec<String>> {
     let held = |keys: &str| crate::app::shortcut_of(keys).is_some_and(|k| gs.is_registered(k));
     let mut out = vec![];
     for k in &s.shortcuts {
-        // Island only lets go of search on purpose; the emergency key has a spare.
-        let skipped = s.island_only && k.id == ShortcutId::Search;
+        // Island only lets go of search and the switcher on purpose; the emergency key has a spare.
+        let skipped = s.island_only && matches!(k.id, ShortcutId::Search | ShortcutId::Switcher);
         let spare = k.id == ShortcutId::Emergency && held(notch_core::shortcuts::EMERGENCY_SPARE);
         // let go of on purpose: an excepted app is in front
         let gated = n.gate.lock().is_released(k.id);
