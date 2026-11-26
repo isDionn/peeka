@@ -19,6 +19,7 @@ import { trackTitle } from "../lib/media";
 import { focusables, useFocusTrap } from "../lib/useFocusTrap";
 import { isTextEntry } from "../lib/justPressed";
 import { createShape, shoulderOf, type Shape } from "../motion/shape";
+import { createGestures, type GestureActions } from "../lib/gestures";
 import { mountShoulders, type ShoulderLayers } from "../motion/shoulder";
 import { GlowField } from "./Glow";
 import { AWAY_IDLE_MS, awayLabel, createAway, SUMMARY_MS, type AwayCounts } from "../lib/away";
@@ -246,6 +247,22 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
   const main = useMainAssistant();
   const plugins = usePlugins();
   const [status] = useStatus();
+  // mouse gestures on the island (lib/gestures.ts); the volume is remembered between notches until Windows reports it back
+  const gestureActs = useRef<GestureActions>(null!);
+  const sentVol = useRef({ v: 0, at: 0 });
+  const [gest] = useState(() => createGestures(() => gestureActs.current));
+  const mediaCtl = (action: "play_pause" | "next" | "previous") => { if (media) bridge.call("media_control", { action }).catch(() => undefined); };
+  gestureActs.current = {
+    playPause: () => mediaCtl("play_pause"),
+    track: mediaCtl,
+    volume: (steps) => {
+      const now = Date.now(), from = now - sentVol.current.at < 600 ? sentVol.current.v : status?.volume;
+      if (from == null) return;
+      const value = Math.max(0, Math.min(100, from + 4 * steps));
+      sentVol.current = { v: value, at: now };
+      bridge.call("set_volume", { value }).catch(() => undefined);
+    },
+  };
   const settings = useSettings();
   const timer = useTimer();
   const shelf = useShelf();
@@ -953,7 +970,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
       {fsHandle
         ? <button className="fsHandle" data-hit aria-label="Open island" onPointerEnter={openByHandle} onPointerLeave={() => hoverIntent(false)} onClick={() => { byHandle.current = true; setUser("modules"); }} />
         : (fullscreen || settings?.islandOnly) && !noBand && <div className="fsBand" data-hit style={{ width: Math.max(mw + 24, 2 * lineGap + 28, settings?.islandOnly ? ISLAND_ONLY_W : 0) }} onPointerEnter={() => hoverIntent(true)} onClick={() => afterPick(onCenter)}><div className="glowHost"><GlowField monitor={ISLAND_TINT} /></div></div>}{/* no strip behind the island (fullscreen app, or Island only): its own strip-coloured band under the centre */}
-      <button ref={center} className="islandCenter" data-hit aria-expanded={mode === "card" ? true : bump ? undefined : false} aria-label={ariaOverride ?? (bump ? `${say}. Open Modules` : `${parts.join(", ")}${mode === "card" ? "" : ". Open card"}`)}
+      <button ref={center} {...gest} className="islandCenter" data-hit aria-expanded={mode === "card" ? true : bump ? undefined : false} aria-label={ariaOverride ?? (bump ? `${say}. Open Modules` : `${parts.join(", ")}${mode === "card" ? "" : ". Open card"}`)}
         style={{ width: mw + 24, transform: "translateX(-50%)" }} data-hv={kind === "hov" || bumpHover ? "" : undefined}
         title={bumpHover ? "Open Modules" : undefined} onClick={(e) => { if (!(e.target as Element).closest?.(".mascot")) return afterPick(onCenter); const act = moodShown === "error" && restShown ? () => setUser("error") : card?.takesAsk ? () => openAsk("ext") : owner.current ? () => openAsk("composer") : onCenter; setTimeout(() => afterPick(act), SLAP_OPEN_MS); }}
         onPointerEnter={() => hoverIntent(true)} onPointerLeave={() => { hoverIntent(false); setMkHover(false); }}
@@ -972,7 +989,7 @@ export function Island({ monitor, init }: { monitor: string; init?: IslandInit }
         // at rest the hover peek's footprint (same size as its "hov" spec: mw + 40 by 14) is already in the window region, as paint only: a pointer near the
         // ghost or clock grows nothing, so the peek is never drawn half (RC1 owner's PC: a grey band beside the ghost, the rest of the peek missing)
         : restShown ? <div className="islandHit islandShadow" data-paint style={{ width: mw + 40 + 2 * SHADOW_SIDE, height: 14 + SHADOW_BOTTOM }} /> : null}
-      <div id="island" ref={islandEl} className="dangling shaped" data-hover={hover ? "" : undefined}
+      <div id="island" ref={islandEl} {...(mode === "card" ? null : gest) /* a card scrolls and drags on its own */} className="dangling shaped" data-hover={hover ? "" : undefined}
         onClick={kind === "hov" ? () => setUser("modules") : undefined /* the whole hover peek opens the card, not only its 44 px handle (RC4 owner: "can't be clicked") */} onPointerEnter={() => hoverIntent(true)} onPointerLeave={() => hoverIntent(false)}>
         <div className="nm-layers" ref={layersEl} />
         <div className="cut" ref={cutEl}>
