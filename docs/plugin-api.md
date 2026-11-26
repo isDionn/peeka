@@ -172,7 +172,7 @@ Fidelity 3 additions (all optional; the wrong type gives `-32602`):
 
 ## 8. Logging and privacy
 
-The log records only the plugin id, the method name and the result code; message content, clipboard text, window titles and queries are not written. Peeka makes no network requests apart from the update check (which can be turned off); a plugin's own network use is the plugin's responsibility.
+The log records only the plugin id, the method name and the result code; message content, clipboard text, window titles and queries are not written. Peeka makes no network requests apart from the update check (which can be turned off) and fetching the plugin list when the owner clicks "Browse plugins"; a plugin's own network use is the plugin's responsibility.
 
 **Peeka's local sources do not go to plugins.** The following become events for Peeka's own pages only; none is forwarded to a plugin, and no plugin can read them:
 
