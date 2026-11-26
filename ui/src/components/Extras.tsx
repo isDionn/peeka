@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { BatteryCharging, BatteryLow, Check, Clipboard, Copy, Download, ExternalLink, File, FileArchive, FileImage, FileSpreadsheet, FileText, FileVideo, FolderOpen, Headphones, Inbox, Pause, Pin, PinOff, Play, Plus, Share, Sparkles, Square, Bell, Timer, TimerOff, Trash2, Wifi, WifiOff, X, FolderInput, Undo2 } from "lucide-react";
 import { bridge, type PluginInfo, type ShelfItem, type Status, type TimerState } from "../bridge";
+import { safePreview } from "../lib/clip";
 import { askLabel, timerLeft, useClips, useSecond, useShelfDrag } from "../hooks";
 import { fmtTime } from "../lib/media";
 import { flat } from "../lib/plugin";
@@ -183,7 +184,25 @@ export function ShelfCard({ items, main, generic = false }: { items: ShelfItem[]
   };
   const doneRow = done && !generic && <><span className="hint" role="status">{done.text}</span>{done.undo && <button className="btn kk gray" onClick={() => { setDone(null); bridge.call("shelf_undo").catch(noop); }}><Undo2 />Undo</button>}</>;
   const add = () => bridge.call("shelf_add").catch(noop);
-  const onKey = (e: ReactKeyboardEvent) => { if (e.key === "Escape" && sel.length) { e.preventDefault(); e.stopPropagation(); setPicked([]); } }; // capture: the card's focus trap would close the card first
+  // Space on a tile: a quick look at the file without opening it (Enter still selects)
+  const [look, setLook] = useState<{ id: string; src?: string | null } | null>(null);
+  const looked = generic ? undefined : items.find((f) => f.id === look?.id);
+  const quickLook = (id: string) => {
+    setLook({ id });
+    const set = (src: string | null) => setLook((l) => (l?.id === id ? { id, src } : l));
+    bridge.call("shelf_preview", { id }).then((s) => set(safePreview(s)), () => set(null));
+  };
+  const onKey = (e: ReactKeyboardEvent) => { // capture: the card's focus trap would close the card first
+    if (e.key === "Escape" && (looked || sel.length)) { e.preventDefault(); e.stopPropagation(); if (looked) setLook(null); else setPicked([]); return; }
+    if (e.key !== " ") return;
+    const id = (e.target as HTMLElement).closest(".shPick")?.closest<HTMLElement>("[data-shelf]")?.dataset.shelf;
+    if (!id && !looked) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (looked) setLook(null); else if (id) quickLook(id);
+  };
+  // a button clicks on Space's key-up: that would toggle the selection too
+  const onKeyUp = (e: ReactKeyboardEvent) => { if (e.key === " " && (e.target as HTMLElement).closest(".shPick")) e.preventDefault(); };
 
   const drop = <div className="shDrop" aria-hidden="true"><Download />Release to add<small>Files stay where they are; the Shelf keeps a link.</small></div>;
   if (n === 0) return (
@@ -200,7 +219,7 @@ export function ShelfCard({ items, main, generic = false }: { items: ShelfItem[]
     </div>
   );
   return (
-    <div className="body shBody" onKeyDownCapture={onKey}>
+    <div className="body shBody" onKeyDownCapture={onKey} onKeyUpCapture={onKeyUp}>
       <div className={"shWell" + (over ? " over" : "")}>
         <div className={"shGrid" + (sel.length ? " any" : "")} role="group" aria-label={"Shelf, " + files(n)}>
           {items.map((f) => {
@@ -225,11 +244,17 @@ export function ShelfCard({ items, main, generic = false }: { items: ShelfItem[]
           })}
         </div>
         {drop}
+        {looked && (
+          <button type="button" className="shLook" aria-label={`Close the preview of ${flat(looked.name, 80)}`} onClick={() => setLook(null)}>
+            {look!.src ? <img src={look!.src} alt="" draggable={false} /> : <span className="t13 l2">{look!.src === null ? "No preview for this file" : "Loading…"}</span>}
+            <span className="shName">{flat(looked.name, 80)}</span>
+          </button>
+        )}
       </div>
       <div className="shBar">
         {generic ? <span className="hint">{files(n)}. Names are hidden right now.</span>
           : sel.length === 0 ? <>
-            {doneRow || <span className="hint">{files(n)}. Click to select, Ctrl or Shift for more, drag out to any app.</span>}
+            {doneRow || <span className="hint">{files(n)}. Click to select, Space to look, drag out to any app.</span>}
             <span className="sp" />
             <button className="btn kk gray" onClick={add}><Plus />Add</button>
             {n > 1 && <button className="btn kk gray" onClick={() => setPicked(items.map((f) => f.id))}>Select all</button>}

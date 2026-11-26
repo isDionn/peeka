@@ -360,6 +360,8 @@ export interface Commands {
   shelf_add: { args: void; ret: void };
   /** Open with the default app; `denied` for a file Windows would run. */
   shelf_open: { args: { id: string }; ret: void };
+  /** Quick look (Space on a tile): the file's own thumbnail as a data URL, null when Windows has none. `denied` while locked, `missing` for a gone file. */
+  shelf_preview: { args: { id: string }; ret: string | null };
   shelf_locate: { args: { id: string }; ret: void };
   shelf_pin: { args: { id: string; on: boolean }; ret: void };
   /** Off the shelf (Peeka's own copies are deleted, the owner's files never). */

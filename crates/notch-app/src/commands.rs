@@ -1729,6 +1729,23 @@ pub fn shelf_add(app: AppHandle) -> Res<()> {
 }
 
 /// "Open" with the default app (a folder opens in Explorer). Not a file Windows would run (`denied`).
+/// Quick look (Space on a shelf tile): the file's thumbnail as a data URL, null when Windows has none. The path never
+/// reaches the page. Async: a big video or PDF takes a moment.
+#[tauri::command]
+pub async fn shelf_preview(app: AppHandle, id: String) -> Res<Option<String>> {
+    cmd::unlocked(crate::plugins::locked(&app))?;
+    let path = extras(&app)?.shelf.lock().path(&id).ok_or(CmdError::Unknown)?.to_path_buf();
+    if !path.exists() {
+        return Err(CmdError::Missing);
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        notch_win::com();
+        notch_win::icons::file_picture(&path.to_string_lossy(), 640)
+    })
+    .await
+    .map_err(|_| CmdError::Refused)
+}
+
 #[tauri::command]
 pub fn shelf_open(app: AppHandle, id: String) -> Res<()> {
     cmd::unlocked(crate::plugins::locked(&app))?;

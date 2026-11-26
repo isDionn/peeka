@@ -296,3 +296,6 @@
 .shEmpty > svg.lucide { width: 28px; height: 28px; margin: 0 auto; color: var(--l3); }
 .shEmpty b { display: block; color: var(--l1); font: 600 15px/20px var(--font); }
 .shEmpty .row { display: flex; gap: 8px; justify-content: center; margin-top: 4px; }
+/* Space: quick look at a shelf file, over the grid */
+.shLook { position: absolute; inset: 0; z-index: 4; border: 0; padding: 8px; border-radius: var(--rPlat); corner-shape: squircle; background: #000; color: var(--l1); display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: 6px; cursor: pointer; }
+.shLook img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }

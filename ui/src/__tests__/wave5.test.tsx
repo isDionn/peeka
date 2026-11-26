@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FAKE_SECRET, fakeBridge } from "../bridge.fake";
 import { bridge } from "../bridge";
@@ -407,6 +407,20 @@ describe("small peeks (decision 12)", () => {
     fireEvent.click(tile(container, "file-2.pdf"), { detail: 0 }); // Enter / Space toggles
     fireEvent.click(tile(container, "file-4.pdf"), { detail: 0 });
     expect(container.textContent).toMatch(/2 selected/);
+  });
+  it("shelf: Space on a tile looks at the file without selecting it; Space or Esc closes", async () => {
+    fakeBridge.setShelf(SHELF.slice(0, 3));
+    const { container } = render(<ShelfCard items={await fakeBridge.call("shelf_list")} main={PLUGINS[0]} />);
+    const t = tile(container, "file-1.pdf");
+    expect(fireEvent.keyDown(t, { key: " " })).toBe(false); // prevented: no click, no selection
+    expect(fireEvent.keyUp(t, { key: " " })).toBe(false);
+    await waitFor(() => expect(container.querySelector(".shLook img")).toBeTruthy());
+    expect(t.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.keyDown(t, { key: " " });
+    expect(container.querySelector(".shLook")).toBeNull();
+    fireEvent.keyDown(t, { key: " " });
+    fireEvent.keyDown(t, { key: "Escape" });
+    expect(container.querySelector(".shLook")).toBeNull();
   });
   it("shelf: the action row sends the selected ids; Ask is last and only with an assistant", async () => {
     fakeBridge.setShelf(SHELF.slice(0, 3));
