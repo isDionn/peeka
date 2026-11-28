@@ -95,24 +95,81 @@ fn ms_of(t: std::time::SystemTime) -> i64 {
 /// still being written (.crdownload, .part, .tmp) is left out.
 fn recent_downloads(limit: usize) -> Vec<Recent> {
     let Some(dir) = rf_win::known::KnownFolder::Downloads.path() else { return Vec::new() };
-    let Ok(rd) = std::fs::read_dir(&dir) else { return Vec::new() };
     let since = ms_of(std::time::SystemTime::now()) - ARRIVAL_DAYS * 86_400_000;
-    let mut out: Vec<Recent> = rd
-        .filter_map(|e| e.ok())
-        .filter_map(|e| {
-            let meta = e.metadata().ok()?;
-            let name = e.file_name().to_string_lossy().into_owned();
-            let ext = name.rsplit_once('.').map(|(_, x)| x.to_ascii_lowercase()).unwrap_or_default();
-            if meta.is_dir() || matches!(ext.as_str(), "crdownload" | "part" | "tmp" | "partial" | "download") || name.eq_ignore_ascii_case("desktop.ini") {
-                return None;
-            }
-            let at = ms_of(meta.created().or_else(|_| meta.modified()).ok()?);
-            (at >= since).then(|| Recent { name, target: e.path(), used_ms: at, is_dir: false })
-        })
-        .collect();
+    let mut out = arrived_in(&dir, since);
     out.sort_by(|a, b| b.used_ms.cmp(&a.used_ms));
     out.truncate(limit);
     out
+}
+
+/// How many entries of one folder are looked at, at most (a Downloads folder of thousands of files must not slow Home down).
+const DOWNLOADS_LOOKED_AT: usize = 2000;
+
+/// The files made in `dir` since `since` (ms), and in its folders ONE level down whose contents changed since then.
+///
+/// WHY THE FOLDERS (issue 421, on 1.0.3: "I was sending the files from phone to a folder in C:\Users\User\Downloads\Nectarlink"):
+/// many programs put what they receive in a folder of their own inside Downloads (a phone transfer app, Telegram Desktop, a browser
+/// set to ask). A folder whose contents changed has a new modification time, so only those are opened, and only one level down.
+fn arrived_in(dir: &std::path::Path, since: i64) -> Vec<Recent> {
+    let mut out = Vec::new();
+    let Ok(rd) = std::fs::read_dir(dir) else { return out };
+    let mut folders = Vec::new();
+    for e in rd.flatten().take(DOWNLOADS_LOOKED_AT) {
+        let Ok(meta) = e.metadata() else { continue };
+        if meta.is_dir() {
+            // (a link or a junction is not followed: it can lead anywhere)
+            if !meta.file_type().is_symlink() && meta.modified().is_ok_and(|t| ms_of(t) >= since) {
+                folders.push(e.path());
+            }
+            continue;
+        }
+        if let Some(r) = arrived_file(&e, &meta, since) {
+            out.push(r);
+        }
+    }
+    for folder in folders {
+        let Ok(rd) = std::fs::read_dir(&folder) else { continue };
+        for e in rd.flatten().take(DOWNLOADS_LOOKED_AT) {
+            let Ok(meta) = e.metadata() else { continue };
+            if !meta.is_dir()
+                && let Some(r) = arrived_file(&e, &meta, since)
+            {
+                out.push(r);
+            }
+        }
+    }
+    out
+}
+
+/// A file of Downloads as a recent item, when it was made there since `since` and is not a download still being written.
+fn arrived_file(e: &std::fs::DirEntry, meta: &std::fs::Metadata, since: i64) -> Option<Recent> {
+    let name = e.file_name().to_string_lossy().into_owned();
+    let ext = name.rsplit_once('.').map(|(_, x)| x.to_ascii_lowercase()).unwrap_or_default();
+    if matches!(ext.as_str(), "crdownload" | "part" | "tmp" | "partial" | "download") || name.eq_ignore_ascii_case("desktop.ini") {
+        return None;
+    }
+    let at = ms_of(meta.created().or_else(|_| meta.modified()).ok()?);
+    (at >= since).then(|| Recent { name, target: e.path(), used_ms: at, is_dir: false })
+}
+
+#[cfg(test)]
+mod arrived_tests {
+    #[test]
+    fn files_in_downloads_and_in_its_folders_one_level_down_count_and_deeper_ones_do_not() {
+        let root = std::env::temp_dir().join(format!("rf-arrived-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(root.join("Nectarlink").join("deeper")).unwrap();
+        std::fs::write(root.join("a.pdf"), b"x").unwrap();
+        std::fs::write(root.join("b.crdownload"), b"x").unwrap();
+        std::fs::write(root.join("Nectarlink").join("photo.jpg"), b"x").unwrap();
+        std::fs::write(root.join("Nectarlink").join("deeper").join("far.jpg"), b"x").unwrap();
+        let mut names: Vec<String> = super::arrived_in(&root, 0).into_iter().map(|r| r.name).collect();
+        names.sort();
+        assert_eq!(names, ["a.pdf", "photo.jpg"], "a download being written and a file two levels down are not counted");
+        // nothing made since a moment in the future
+        assert!(super::arrived_in(&root, i64::MAX).is_empty());
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }
 
 /// What rustyfiles copied onto this PC lately: the items that landed at the top of a copy's destination (`note_arrivals`), kept in
