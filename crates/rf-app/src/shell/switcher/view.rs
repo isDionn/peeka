@@ -91,7 +91,18 @@ pub struct SwitcherView {
     been_active: bool,
     /// Closing has been asked for; further keys and clicks do nothing.
     closing: bool,
+    /// Where the pointer was when the switcher opened (screen px), and whether it has moved since. WHY (issue 431: "the card under
+    /// the pointer is selected instead of the most recent previous window"): Windows tells a window that appears under a still
+    /// pointer that the mouse moved over it, so the card under it took the selection although the mouse was never touched. A card
+    /// is chosen by hovering only once the pointer has really moved.
+    pointer_at_open: Option<(i32, i32)>,
+    pointer_moved: bool,
     _subs: Vec<gpui_kit::Subscription>,
+}
+
+/// Whether the pointer is where it was when the switcher opened (`None` for either: it cannot be told, so it counts as moved).
+fn pointer_still(at_open: Option<(i32, i32)>, now: Option<(i32, i32)>) -> bool {
+    matches!((at_open, now), (Some(a), Some(b)) if a == b)
 }
 
 impl SwitcherView {
@@ -135,6 +146,8 @@ impl SwitcherView {
             focus: cx.focus_handle(),
             been_active: false,
             closing: false,
+            pointer_at_open: rf_win::dock::panel::cursor(),
+            pointer_moved: false,
             _subs: vec![sub],
         }
     }
@@ -330,6 +343,12 @@ impl SwitcherView {
     }
 
     fn hover(&mut self, i: usize, cx: &mut Context<Self>) {
+        if !self.pointer_moved {
+            if pointer_still(self.pointer_at_open, rf_win::dock::panel::cursor()) {
+                return;
+            }
+            self.pointer_moved = true;
+        }
         if !self.closing && self.session.hover(i) == Step::Redraw {
             cx.notify();
         }
@@ -460,5 +479,18 @@ impl Render for SwitcherView {
             );
         }
         root.into_any_element()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::pointer_still;
+
+    #[test]
+    fn a_card_under_a_pointer_that_never_moved_is_not_chosen_by_hovering() {
+        assert!(pointer_still(Some((800, 500)), Some((800, 500))), "the window appeared under a still pointer");
+        assert!(!pointer_still(Some((800, 500)), Some((801, 500))), "a real move");
+        assert!(!pointer_still(None, Some((800, 500))), "unknown at the start: hovering works as before");
+        assert!(!pointer_still(Some((800, 500)), None));
     }
 }
