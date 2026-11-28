@@ -13601,5 +13601,89 @@
   "key": "Dock'ta gösterilmeyecek uygulamalar (örneğin chrome.exe, Spotify)",
   "tr": "Dock'ta gösterilmeyecek uygulamalar (örneğin chrome.exe, Spotify)",
   "en": "Apps not shown in the dock (for example chrome.exe, Spotify)"
+ },
+ {
+  "id": "8b5738a8",
+  "key": "Çift tık",
+  "tr": "Çift tık",
+  "en": "Double-click"
+ },
+ {
+  "id": "9e69592d",
+  "key": "Dock ayarları",
+  "tr": "Dock ayarları",
+  "en": "Dock settings"
+ },
+ {
+  "id": "6657b9d8",
+  "key": "Dil ve klavye ayarları",
+  "tr": "Dil ve klavye ayarları",
+  "en": "Language and keyboard settings"
+ },
+ {
+  "id": "13a98935",
+  "key": "Ağ ve İnternet ayarları",
+  "tr": "Ağ ve İnternet ayarları",
+  "en": "Network and internet settings"
+ },
+ {
+  "id": "e79aa946",
+  "key": "Güç ve pil ayarları",
+  "tr": "Güç ve pil ayarları",
+  "en": "Power and battery settings"
+ },
+ {
+  "id": "f77e9ebf",
+  "key": "Windows Güvenliği'ni aç",
+  "tr": "Windows Güvenliği'ni aç",
+  "en": "Open Windows Security"
+ },
+ {
+  "id": "6742b93e",
+  "key": "Bildirim ayarları",
+  "tr": "Bildirim ayarları",
+  "en": "Notification settings"
+ },
+ {
+  "id": "d2e1c6b4",
+  "key": "Bu simgeyi gizle",
+  "tr": "Bu simgeyi gizle",
+  "en": "Hide this icon"
+ },
+ {
+  "id": "a2311e45",
+  "key": "Gösterilen simgeler",
+  "tr": "Gösterilen simgeler",
+  "en": "Icons shown"
+ },
+ {
+  "id": "0ae48f68",
+  "key": "Canlı animasyonlar",
+  "tr": "Canlı animasyonlar",
+  "en": "Lively animations"
+ },
+ {
+  "id": "ed8b3754",
+  "key": "Simgeleri kilitle",
+  "tr": "Simgeleri kilitle",
+  "en": "Lock the icons"
+ },
+ {
+  "id": "4c8e2dfd",
+  "key": "Dock'taki simgeler sürüklenince yer değiştirmez; yanlışlıkla bozulmaz.",
+  "tr": "Dock'taki simgeler sürüklenince yer değiştirmez; yanlışlıkla bozulmaz.",
+  "en": "Dragging the dock's icons does not move them, so their order is not changed by accident."
+ },
+ {
+  "id": "153420dd",
+  "key": "Yeni sürüm var:",
+  "tr": "Yeni sürüm var:",
+  "en": "New version available:"
+ },
+ {
+  "id": "9cf0110b",
+  "key": "Simgeler büyürken ve sürüklenip bırakılınca yerine kayarken hedefini biraz geçip geri gelir, yay gibi.",
+  "tr": "Simgeler büyürken ve sürüklenip bırakılınca yerine kayarken hedefini biraz geçip geri gelir, yay gibi.",
+  "en": "As the icons grow, and as a dragged icon slides into its place, they go a little past where they are going and spring back."
  }
 ]
