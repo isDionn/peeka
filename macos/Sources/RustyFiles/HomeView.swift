@@ -7,7 +7,8 @@ import AppKit
 final class HomeView: FlippedView {
     var onOpenFolder: ((URL) -> Void)?
 
-    private let scroll = NSScrollView()
+    /// Home's own scroll view: a swipe goes back and forward here too (issue 430).
+    let scroll = SwipeScrollView()
     private let content = FlippedView()
     private var quick: [HomeTile] = []
     private var drives: [HomeTile] = []

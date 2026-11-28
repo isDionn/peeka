@@ -901,5 +901,7 @@
 "No grouping": "Без группировки",
 "Select all": "Выбрать всё",
 "Select none": "Снять выделение",
-"Invert selection": "Инвертировать выделение"
+"Invert selection": "Инвертировать выделение",
+"Swipe to go back and forward": "Смахивание назад и вперёд",
+"Two fingers left or right on the trackpad, as in Finder. Follows Trackpad › Swipe between pages in System Settings.": "Два пальца влево или вправо на трекпаде, как в Finder. Работает по настройке Трекпад › Смахивание между страницами в Системных настройках."
 }

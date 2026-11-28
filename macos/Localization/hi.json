@@ -901,5 +901,7 @@
 "No grouping": "कोई समूहीकरण नहीं",
 "Select all": "सभी चुनें",
 "Select none": "कुछ नहीं चुनें",
-"Invert selection": "उलट चयन"
+"Invert selection": "उलट चयन",
+"Swipe to go back and forward": "पीछे और आगे जाने के लिए स्वाइप करें",
+"Two fingers left or right on the trackpad, as in Finder. Follows Trackpad › Swipe between pages in System Settings.": "ट्रैकपैड पर दो उंगलियों से बाएँ या दाएँ, Finder की तरह। सिस्टम सेटिंग्स में ट्रैकपैड › पेजों के बीच स्वाइप करें का अनुसरण करता है।"
 }

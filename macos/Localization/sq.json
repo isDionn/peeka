@@ -901,5 +901,7 @@
 "No grouping": "Pa grupim",
 "Select all": "Zgjidh të gjitha",
 "Select none": "Mos zgjidh asnjë",
-"Invert selection": "Përkëmbe përzgjedhjen"
+"Invert selection": "Përkëmbe përzgjedhjen",
+"Swipe to go back and forward": "Rrëshqit për t'u kthyer mbrapa dhe përpara",
+"Two fingers left or right on the trackpad, as in Finder. Follows Trackpad › Swipe between pages in System Settings.": "Dy gishta majtas ose djathtas në trackpad, si në Finder. Ndjek Trackpad › Rrëshqit mes faqeve te Cilësimet e sistemit."
 }

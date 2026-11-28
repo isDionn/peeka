@@ -901,5 +901,7 @@
 "No grouping": "不分组",
 "Select all": "全部选择",
 "Select none": "全部取消选择",
-"Invert selection": "反选"
+"Invert selection": "反选",
+"Swipe to go back and forward": "轻扫以前进或后退",
+"Two fingers left or right on the trackpad, as in Finder. Follows Trackpad › Swipe between pages in System Settings.": "在触控板上用两指向左或向右滑动，与 Finder 一致。跟随系统设置中的“触控板 › 在页面间轻扫”。"
 }

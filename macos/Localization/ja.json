@@ -901,5 +901,7 @@
 "No grouping": "グループ化なし",
 "Select all": "すべて選択",
 "Select none": "選択解除",
-"Invert selection": "選択を反転"
+"Invert selection": "選択を反転",
+"Swipe to go back and forward": "スワイプで戻る・進む",
+"Two fingers left or right on the trackpad, as in Finder. Follows Trackpad › Swipe between pages in System Settings.": "トラックパッドで2本指を左右に動かします。Finder と同じです。システム設定の「トラックパッド › ページ間をスワイプ」に従います。"
 }

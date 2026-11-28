@@ -175,6 +175,12 @@ extension AppSettings {
         set { store(newValue, "openAfterExtract") }
     }
 
+    /// Two fingers swiped left or right on the trackpad go back and forward (issue 430).
+    static var swipeNavigation: Bool {
+        get { flag("swipeNavigation", true) }
+        set { store(newValue, "swipeNavigation") }
+    }
+
     /// The Size column shows folders' sizes by itself, worked out in the background.
     static var autoFolderSizes: Bool {
         get { flag("autoFolderSizes", false) }

@@ -901,5 +901,7 @@
 "No grouping": "ไม่จัดกลุ่ม",
 "Select all": "เลือกทั้งหมด",
 "Select none": "ไม่เลือกเลย",
-"Invert selection": "สลับการเลือก"
+"Invert selection": "สลับการเลือก",
+"Swipe to go back and forward": "ปัดเพื่อย้อนกลับและไปข้างหน้า",
+"Two fingers left or right on the trackpad, as in Finder. Follows Trackpad › Swipe between pages in System Settings.": "ใช้สองนิ้วปัดไปทางซ้ายหรือขวาบนแทร็กแพด เหมือนใน Finder ทำตามการตั้งค่า แทร็กแพด › ปัดระหว่างหน้า ในการตั้งค่าระบบ"
 }

@@ -902,5 +902,7 @@
 "No grouping": "Gruplama yok",
 "Select all": "Tümünü seç",
 "Select none": "Hiçbirini seçme",
-"Invert selection": "Seçimi tersine çevir"
+"Invert selection": "Seçimi tersine çevir",
+"Swipe to go back and forward": "Geri ve ileri gitmek için kaydır",
+"Two fingers left or right on the trackpad, as in Finder. Follows Trackpad › Swipe between pages in System Settings.": "İzleme dörtgeninde iki parmakla sola veya sağa, Finder'daki gibi. Sistem Ayarları'ndaki İzleme Dörtgeni › Sayfalar arasında kaydır ayarını izler."
 }

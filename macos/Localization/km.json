@@ -901,5 +901,7 @@
 "No grouping": "មិនដាក់ជាក្រុម",
 "Select all": "ជ្រើស​​​ទាំង​អស់",
 "Select none": "មិនជ្រើសអ្វីទាំងអស់",
-"Invert selection": "បញ្ច្រាស់ការជ្រើសរើស​"
+"Invert selection": "បញ្ច្រាស់ការជ្រើសរើស​",
+"Swipe to go back and forward": "ប៉ះអូសដើម្បីថយក្រោយ និងទៅមុខ",
+"Two fingers left or right on the trackpad, as in Finder. Follows Trackpad › Swipe between pages in System Settings.": "ម្រាមដៃពីរទៅឆ្វេង ឬស្ដាំលើផ្ទាំងតាមដាន ដូចក្នុង Finder។ ធ្វើតាមការកំណត់ ផ្ទាំងតាមដាន › ប៉ះអូសរវាងទំព័រ នៅក្នុងការកំណត់ប្រព័ន្ធ។"
 }

@@ -260,6 +260,7 @@ enum Icons {
         "square-check": "checkmark.square",
         "square": "square",
         "arrow-left-right": "arrow.left.arrow.right",
+        "move-horizontal": "hand.draw",
         "columns-2": "rectangle.split.2x1",
         "inbox": "tray",
         "mouse-pointer": "cursorarrow",

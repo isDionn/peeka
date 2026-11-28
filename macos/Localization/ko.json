@@ -901,5 +901,7 @@
 "No grouping": "그룹 없음",
 "Select all": "모두 선택",
 "Select none": "선택 안 함",
-"Invert selection": "선택 반전"
+"Invert selection": "선택 반전",
+"Swipe to go back and forward": "스와이프로 뒤로 가기와 앞으로 가기",
+"Two fingers left or right on the trackpad, as in Finder. Follows Trackpad › Swipe between pages in System Settings.": "트랙패드에서 두 손가락을 왼쪽이나 오른쪽으로 움직이면 Finder처럼 동작합니다. 시스템 설정의 트랙패드 › 페이지 간 스와이프 설정을 따릅니다."
 }

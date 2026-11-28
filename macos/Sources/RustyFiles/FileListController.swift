@@ -53,10 +53,10 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     let header = ListHeaderView()
     let table = FileTableView()
     let status = StatusBarView()
-    private let scroll = NSScrollView()
+    private let scroll = SwipeScrollView()
     let tiles = TileCollectionView()
     private let tileLayout = NSCollectionViewFlowLayout()
-    private let tileScroll = NSScrollView()
+    private let tileScroll = SwipeScrollView()
     private(set) var viewMode: ViewMode = AppSettings.defaultView
     /// The Settings page, shown in the card in place of the folder.
     private var settingsView: SettingsView?
@@ -102,6 +102,13 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     var onOpenFolder: ((URL) -> Void)?
     var onOpenDiskImage: ((URL) -> Void)?
     var onBack: (() -> Void)?
+    /// A trackpad swipe: back (true) or forward (false), and whether there is somewhere to go.
+    var onSwipe: ((Bool) -> Void)? {
+        didSet { [scroll, tileScroll, homeView?.scroll].forEach { $0?.onSwipe = onSwipe } }
+    }
+    var canSwipe: ((Bool) -> Bool)? {
+        didSet { [scroll, tileScroll, homeView?.scroll].forEach { $0?.canSwipe = canSwipe } }
+    }
     var onChange: (() -> Void)?
     var onError: ((String) -> Void)?
 
@@ -687,6 +694,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         if homeView == nil {
             homeView = v
             v.onOpenFolder = { [weak self] url in self?.onOpenFolder?(url) }
+            v.scroll.onSwipe = onSwipe
+            v.scroll.canSwipe = canSwipe
             card.addSubview(v)
         }
         v.frame = card.bounds

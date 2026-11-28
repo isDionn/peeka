@@ -901,5 +901,7 @@
 "No grouping": "დაჯგუფების გარეშე",
 "Select all": "ყველას მონიშვნა",
 "Select none": "არჩევის მოხსნა",
-"Invert selection": "მონიშვნის ინვერსია"
+"Invert selection": "მონიშვნის ინვერსია",
+"Swipe to go back and forward": "გადაფურცლე უკან და წინ წასასვლელად",
+"Two fingers left or right on the trackpad, as in Finder. Follows Trackpad › Swipe between pages in System Settings.": "ორი თითი მარცხნივ ან მარჯვნივ თრექპედზე, როგორც Finder-ში. მიჰყვება სისტემის პარამეტრების თრექპედ › გადაფურცლება გვერდებს შორის."
 }

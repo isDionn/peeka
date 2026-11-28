@@ -901,5 +901,7 @@
 "No grouping": "Ei ryhmittelyä",
 "Select all": "Valitse kaikki",
 "Select none": "Poista valinnat",
-"Invert selection": "Käännä valinta"
+"Invert selection": "Käännä valinta",
+"Swipe to go back and forward": "Pyyhkäise taaksepäin ja eteenpäin",
+"Two fingers left or right on the trackpad, as in Finder. Follows Trackpad › Swipe between pages in System Settings.": "Kaksi sormea vasemmalle tai oikealle kosketuslevyllä, kuten Finderissa. Noudattaa Kosketuslevy › Pyyhkäise sivujen välillä -asetusta Järjestelmäasetuksissa."
 }

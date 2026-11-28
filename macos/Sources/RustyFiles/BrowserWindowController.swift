@@ -456,6 +456,11 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         l.onDiskUsage = { url in pane { $0.navigate(to: BrowserTab.diskUsageURL(url)) }() }
         l.onOpenDiskImage = { url in pane { $0.openDiskImage(url) }() }
         l.onBack = pane { $0.goBack(nil) }
+        l.onSwipe = { back in pane { back ? $0.goBack(nil) : $0.goForward(nil) }() }
+        l.canSwipe = { [weak self] back in
+            guard let self, let t = right ? self.tabs[self.active].right : self.tabs[self.active] else { return false }
+            return back ? !t.back.isEmpty : !t.forward.isEmpty
+        }
         l.onChange = { [weak self] in
             guard let self, self.list === l else { return }
             self.updateChrome()
