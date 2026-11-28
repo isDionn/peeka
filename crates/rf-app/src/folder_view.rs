@@ -845,6 +845,13 @@ pub struct FolderView {
     col_pick: Option<ColPick>,
     /// The scroll position of the column a click was made in, for the list that takes that column's place (`pick_in_column`).
     col_carry: Option<Pixels>,
+    /// Where the list stood in the folders left lately (a Discord report, 2026-11-28: "When you navigate back up from a subfolder ...
+    /// the window does not return to the folder; instead, it jumps to the bottom or to the top"). Back and Up give it back to the
+    /// folder they return to (`col_carry`), so the list is where it was, with the folder one came out of selected in it.
+    scroll_memory: Vec<(PathBuf, Pixels)>,
+    /// The item `reselect` names is brought to the middle of the list (Back or Up to a folder whose place is not remembered), not
+    /// only just into view: at the very edge it looked like a jump to the top or the bottom.
+    center_reselect: bool,
     /// What the first click of a possible double click was made on (`completes_double`).
     first_click: Option<FirstClick>,
     /// Counts the listings shown (every `load`): a click belongs to the listing it was made in.
@@ -1070,6 +1077,8 @@ impl FolderView {
             grid_hover: None,
             col_pick: None,
             col_carry: None,
+            scroll_memory: Vec::new(),
+            center_reselect: false,
             first_click: None,
             load_serial: 0,
             soft_pending: None,
@@ -1182,6 +1191,7 @@ impl FolderView {
     // ---------- navigation ----------
 
     pub fn navigate(&mut self, to: Location, cx: &mut Context<Self>) {
+        self.remember_scroll();
         if to == Location::RecycleBin {
             self.recycle = None; // fresh listing each visit
         }
@@ -1192,10 +1202,37 @@ impl FolderView {
 
     pub fn back(&mut self, cx: &mut Context<Self>) {
         let from = self.location().clone();
+        self.remember_scroll();
         if self.history.back().is_some() {
             self.select_where_i_came_from(&from, cx);
+            let to = self.location().clone();
+            self.return_to_place(&to);
             self.load(cx);
         }
+    }
+
+    /// Keeps where the list stands in the folder it shows now, for a Back or an Up that returns to it (`scroll_memory`).
+    fn remember_scroll(&mut self) {
+        const KEPT: usize = 64;
+        let Some(path) = self.location().path().map(Path::to_path_buf) else { return };
+        let y = self.scroll.0.borrow().base_handle.offset().y;
+        self.scroll_memory.retain(|(p, _)| *p != path);
+        self.scroll_memory.push((path, y));
+        if self.scroll_memory.len() > KEPT {
+            self.scroll_memory.remove(0);
+        }
+    }
+
+    /// The folder being returned to (Back, Up) gets its remembered place, and the folder one came out of is brought to the middle
+    /// when there is none. Only with a folder to select there (`reselect`), which is where the place is applied.
+    fn return_to_place(&mut self, to: &Location) {
+        // (the columns layout keeps each column's own place: `col_scrolls`)
+        if self.reselect.is_none() || self.view_mode == ViewMode::Columns {
+            return;
+        }
+        let remembered = to.path().and_then(|p| self.scroll_memory.iter().rev().find(|(q, _)| q == p)).map(|(_, y)| *y);
+        self.col_carry = remembered;
+        self.center_reselect = remembered.is_none();
     }
 
     /// After going back: the folder one came out of is selected in the folder it is in and scrolled into view, as it is after
@@ -1210,6 +1247,7 @@ impl FolderView {
     }
 
     pub fn forward(&mut self, cx: &mut Context<Self>) {
+        self.remember_scroll();
         if self.history.forward().is_some() {
             self.load(cx);
         }
@@ -1218,10 +1256,13 @@ impl FolderView {
     /// Jumps `n` steps through history (from the back/forward button menus).
     pub fn jump(&mut self, back: bool, n: usize, cx: &mut Context<Self>) {
         let from = self.location().clone();
+        self.remember_scroll();
         let moved = if back { self.history.back_n(n) } else { self.history.forward_n(n) };
         if moved {
             if back {
                 self.select_where_i_came_from(&from, cx);
+                let to = self.location().clone();
+                self.return_to_place(&to);
             }
             self.load(cx);
         }
@@ -1235,6 +1276,7 @@ impl FolderView {
             if self.view_mode == ViewMode::Columns || cx.global::<crate::settings::Settings>().select_previous_on_up {
                 self.reselect = cur.path().and_then(|p| p.file_name()).map(|n| n.to_string_lossy().into_owned());
             }
+            self.return_to_place(&parent);
             self.navigate(parent, cx);
         }
     }
@@ -2313,7 +2355,8 @@ impl FolderView {
                     o.y = y;
                     base.set_offset(o);
                 }
-                self.scroll.scroll_to_item(self.list_row(vi), ScrollStrategy::Nearest);
+                let strategy = if std::mem::take(&mut self.center_reselect) { ScrollStrategy::Center } else { ScrollStrategy::Nearest };
+                self.scroll.scroll_to_item(self.list_row(vi), strategy);
                 if std::mem::take(&mut self.rename_after_load) {
                     self.pending_rename = true;
                 }
@@ -2326,6 +2369,9 @@ impl FolderView {
             } else if self.rename_after_load {
                 // not there yet (watcher lag) — keep waiting for the next refresh
                 self.reselect = Some(name);
+            } else {
+                // (the folder one came out of is gone: nothing to bring to the middle, now or at a later selection)
+                self.center_reselect = false;
             }
         }
         // in the columns layout a folder is entered on its first item, as in yazi (issue 51: "When entering a folder, you first have
