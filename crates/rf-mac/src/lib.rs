@@ -260,34 +260,95 @@ pub fn format_date(ms: i64) -> String {
 /// How big a folder is: its files' sizes, or what they take on the disk (`on_disk`: allocated
 /// blocks). The walk stays on the folder's own disk and does not follow links, so a folder
 /// that holds other volumes (/Volumes, a Time Machine disk) or a network share is not walked
-/// through them (issue 324: the root of Macintosh HD took every core and tens of GB). It runs
-/// on a small pool of its own: a size never takes every core. Blocks: off the main thread.
+/// through them (issue 324: the root of Macintosh HD took every core and tens of GB), nor into
+/// folders still in the cloud. Two sizes at a time, on a pool of two threads, each walk in
+/// a fixed amount of memory. Blocks: off the main thread.
 #[uniffi::export]
 pub fn folder_size_with(path: String, on_disk: bool) -> u64 {
     use std::os::unix::fs::MetadataExt;
-    use std::sync::OnceLock;
-    static POOL: OnceLock<rayon::ThreadPool> = OnceLock::new();
-    let pool = POOL.get_or_init(|| rayon::ThreadPoolBuilder::new().num_threads(2).thread_name(|i| format!("rf-size-{i}")).build().expect("size pool"));
-    fn walk(dir: &Path, dev: u64, on_disk: bool) -> u64 {
-        let Ok(rd) = fs::read_dir(dir) else { return 0 };
-        let entries: Vec<_> = rd.filter_map(Result::ok).collect();
-        entries
-            .par_iter()
-            .map(|e| {
-                let Ok(m) = fs::symlink_metadata(e.path()) else { return 0 };
-                if m.is_dir() {
-                    if m.dev() == dev { walk(&e.path(), dev, on_disk) } else { 0 }
-                } else if m.is_file() {
-                    if on_disk { m.blocks() * 512 } else { m.len() }
-                } else {
-                    0
-                }
-            })
-            .sum()
+    use std::sync::{Mutex, OnceLock};
+    // two sizes at a time, whoever asks: a size never takes every core
+    static SLOTS: OnceLock<(Mutex<usize>, std::sync::Condvar)> = OnceLock::new();
+    let (lock, cv) = SLOTS.get_or_init(|| (Mutex::new(0), std::sync::Condvar::new()));
+    {
+        let mut busy = cv.wait_while(lock.lock().unwrap_or_else(|e| e.into_inner()), |n| *n >= 2).unwrap_or_else(|e| e.into_inner());
+        *busy += 1;
     }
+    struct Release<'a>(&'a (Mutex<usize>, std::sync::Condvar));
+    impl Drop for Release<'_> {
+        fn drop(&mut self) {
+            *self.0 .0.lock().unwrap_or_else(|e| e.into_inner()) -= 1;
+            self.0 .1.notify_one();
+        }
+    }
+    let _slot = Release(SLOTS.get().expect("slots"));
+
     let root = Path::new(&path);
     let Ok(m) = fs::metadata(root) else { return 0 };
-    pool.install(|| walk(root, m.dev(), on_disk))
+    let dev = m.dev();
+    static POOL: OnceLock<rayon::ThreadPool> = OnceLock::new();
+    let pool = POOL.get_or_init(|| rayon::ThreadPoolBuilder::new().num_threads(2).thread_name(|i| format!("rf-size-{i}")).build().expect("size pool"));
+    // the folder's own files here; its folders on the pool, each walked by size_walk
+    let mut total = 0u64;
+    let mut dirs = Vec::new();
+    for entry in fs::read_dir(root).into_iter().flatten().flatten() {
+        match size_entry(&entry, dev, on_disk) {
+            SizeEntry::File(n) => total += n,
+            SizeEntry::Dir(p) => dirs.push(p),
+            SizeEntry::Skip => {}
+        }
+    }
+    total + pool.install(|| dirs.par_iter().map(|d| size_walk(d, dev, on_disk)).sum::<u64>())
+}
+
+enum SizeEntry {
+    File(u64),
+    Dir(std::path::PathBuf),
+    Skip,
+}
+
+/// One entry of a size walk: a file's size, a folder to go into, or nothing (a link, another
+/// disk, a folder whose listing is still in the cloud).
+fn size_entry(entry: &fs::DirEntry, dev: u64, on_disk: bool) -> SizeEntry {
+    use std::os::macos::fs::MetadataExt as _;
+    use std::os::unix::fs::MetadataExt;
+    // iCloud Drive, a File Provider (Dropbox, Mountain Duck…): reading such a folder makes
+    // macOS fetch its listing, so it counts as empty, as Finder leaves it
+    const SF_DATALESS: u32 = 0x4000_0000;
+    let Ok(ft) = entry.file_type() else { return SizeEntry::Skip };
+    if ft.is_symlink() {
+        return SizeEntry::Skip;
+    }
+    let Ok(m) = entry.metadata() else { return SizeEntry::Skip };
+    if ft.is_dir() {
+        // on the folder's own disk only (issue 324)
+        if m.dev() == dev && m.st_flags() & SF_DATALESS == 0 { SizeEntry::Dir(entry.path()) } else { SizeEntry::Skip }
+    } else if ft.is_file() {
+        SizeEntry::File(if on_disk { m.blocks() * 512 } else { m.len() })
+    } else {
+        SizeEntry::Skip
+    }
+}
+
+/// Depth first, one open listing per level and nothing else kept: the memory stays the same
+/// whatever the folder holds (issue 429; the walk before read each folder whole, several at
+/// a time).
+fn size_walk(dir: &Path, dev: u64, on_disk: bool) -> u64 {
+    let mut total = 0u64;
+    let mut stack: Vec<fs::ReadDir> = fs::read_dir(dir).into_iter().collect();
+    while let Some(top) = stack.last_mut() {
+        let Some(entry) = top.next() else {
+            stack.pop();
+            continue;
+        };
+        let Ok(entry) = entry else { continue };
+        match size_entry(&entry, dev, on_disk) {
+            SizeEntry::File(n) => total += n,
+            SizeEntry::Dir(p) => stack.extend(fs::read_dir(p)),
+            SizeEntry::Skip => {}
+        }
+    }
+    total
 }
 
 /// A folder's size in bytes (see `folder_size_with`).
