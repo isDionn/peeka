@@ -2518,7 +2518,7 @@ impl Workspace {
             let shell_tab_icon = if windows_theme && matches!(&location, Location::Path(_)) {
                 tab_dir.as_ref().and_then(|path| {
                     self.images.update(cx, |images, cx| {
-                        images.shell_icon(&path.to_string_lossy(), 16, cx)
+                        images.shell_icon_ui(&path.to_string_lossy(), 16, cx)
                     })
                 })
             } else {
