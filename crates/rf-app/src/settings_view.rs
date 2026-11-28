@@ -3556,6 +3556,7 @@ fn update_card(p: &Palette, s: &Settings) -> AnyElement {
         State::Idle => t!("Güncellemeler GitHub'dan gelir.").to_string(),
         State::Checking => t!("Denetleniyor…").to_string(),
         State::UpToDate => t!("rustyfiles güncel.").to_string(),
+        State::Available(v) => format!("{} {v}", t!("Yeni sürüm var:")),
         State::Downloading(v, pct) => format!("{} {v} · %{pct}", t!("İndiriliyor:")),
         State::Ready(v) => format!("{} {v}. {}", t!("İndirildi:"), t!("Yeniden başlatınca uygulanır.")),
         State::Failed(e) => format!("{} {e}", t!("Denetlenemedi:")),
@@ -3565,6 +3566,11 @@ fn update_card(p: &Palette, s: &Settings) -> AnyElement {
         State::Ready(_) => button("upd-restart", p, t!("Yeniden başlat ve güncelle"), |_, _| {
             std::thread::spawn(crate::installer::restart_to_update);
         }),
+        // (found while "Download updates automatically" is off: downloaded only when asked)
+        State::Available(_) => button("upd-download", p, t!("İndir"), |window, cx| {
+            download_update_now(cx);
+            window.refresh();
+        }),
         State::Checking | State::Downloading(..) => div().into_any_element(),
         _ => button("upd-check", p, t!("Güncellemeleri denetle"), |window, cx| {
             check_updates_now(cx);
@@ -3573,7 +3579,7 @@ fn update_card(p: &Palette, s: &Settings) -> AnyElement {
     };
     let _ = s;
     let icon = match state {
-        State::Downloading(..) => L::Download,
+        State::Available(_) | State::Downloading(..) => L::Download,
         State::Ready(_) => L::CircleCheck,
         _ => L::RefreshCw,
     };
@@ -3631,12 +3637,25 @@ fn glow(c: Hsla, alpha: f32) -> Div {
     div().absolute().top_0().bottom_0().flex().child(half(0., alpha)).child(half(alpha, 0.))
 }
 
-/// "Check for updates": runs off the UI thread and redraws while it checks and downloads.
+/// "Check for updates": runs off the UI thread and redraws while it checks, and downloads what it finds only while "Download
+/// updates automatically" is on (off: the card offers a Download button, `installer::check`).
 pub(crate) fn check_updates_now(cx: &mut App) {
     // (the beta switch as it is now: the check itself runs off this thread)
     crate::installer::set_beta_updates(cx.global::<Settings>().beta_updates);
+    let download = cx.global::<Settings>().auto_update;
     cx.spawn(async move |cx| {
-        let run = cx.background_executor().spawn(async { crate::installer::check() });
+        let run = cx.background_executor().spawn(async move { crate::installer::check(download) });
+        crate::installer::redraw_while_busy(cx).await;
+        run.await;
+        cx.update(|cx| cx.refresh_windows());
+    })
+    .detach();
+}
+
+/// The card's Download button: the update the check found is downloaded now, off the UI thread.
+fn download_update_now(cx: &mut App) {
+    cx.spawn(async move |cx| {
+        let run = cx.background_executor().spawn(async { crate::installer::download_available() });
         crate::installer::redraw_while_busy(cx).await;
         run.await;
         cx.update(|cx| cx.refresh_windows());

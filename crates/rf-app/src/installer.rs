@@ -95,6 +95,8 @@ pub enum State {
     Idle,
     Checking,
     UpToDate,
+    /// Found by a check that was not to download it (auto-download is off): the About page offers to download it.
+    Available(String),
     /// Version and percent downloaded.
     Downloading(String, u8),
     /// Downloaded: applied on restart (or at the next start anyway).
@@ -159,6 +161,8 @@ fn learn_importance(target: &str) {
     *IMPORTANT.lock().unwrap_or_else(|p| p.into_inner()) = important.then(|| target.to_string());
 }
 static PENDING: Mutex<Option<UpdateInfo>> = Mutex::new(None);
+/// The update a check found and did not download (`State::Available`), for the About page's Download button.
+static AVAILABLE: Mutex<Option<UpdateInfo>> = Mutex::new(None);
 
 pub fn state() -> State {
     STATE.lock().unwrap().clone().unwrap_or(State::Idle)
@@ -185,10 +189,19 @@ pub fn busy() -> bool {
 
 /// `RUSTYFILES_FAKE_UPDATE=1` (test copies): check, download 0→100 % and "ready" without a network,
 /// to see the About page's states.
-fn fake_check() {
+fn fake_check(download: bool) {
     use std::thread::sleep;
     set(State::Checking);
     sleep(Duration::from_millis(1500));
+    if !download {
+        set(State::Available("9.9.9".into()));
+        return;
+    }
+    fake_download();
+}
+
+fn fake_download() {
+    use std::thread::sleep;
     for pct in (0..=100).step_by(4) {
         set(State::Downloading("9.9.9".into(), pct));
         sleep(Duration::from_millis(120));
@@ -254,10 +267,16 @@ pub fn deltas_are_the_smaller_download(deltas: &[u64], full: u64) -> bool {
     !deltas.is_empty() && sum < full
 }
 
-/// Looks for an update and downloads it. Blocking: call off the UI thread.
-pub fn check() {
+/// Looks for an update and, with `download`, downloads it; without, an update found is only told (`State::Available`) and waits
+/// for the About page's Download button ([`download_available`]).
+///
+/// WHY `download` (a user on Discord, 2026-11-28, on 1.0.2: "I set to NOT download updates automatically, but it did download an
+/// update. I don't want to update anything, until I do it myself."): the About page's "Check for updates" button downloaded what it
+/// found whatever "Download updates automatically" said. With that switch off a check now only looks. Blocking: call off the UI
+/// thread.
+pub fn check(download: bool) {
     if std::env::var_os("RUSTYFILES_FAKE_UPDATE").is_some() {
-        return fake_check();
+        return fake_check(download);
     }
     let Some(um) = manager() else {
         set(State::NotInstalled);
@@ -277,28 +296,52 @@ pub fn check() {
                 info.DeltasToTarget.clear();
                 info.BaseRelease = None;
             }
-            let v = info.TargetFullRelease.Version.clone();
-            set(State::Downloading(v.clone(), 0));
-            // Velopack reports 0–100 on a channel; mirror it into the state while it downloads
-            let (tx, rx) = std::sync::mpsc::channel::<i16>();
-            let pv = v.clone();
-            let progress = std::thread::spawn(move || {
-                for pct in rx {
-                    set(State::Downloading(pv.clone(), pct.clamp(0, 100) as u8));
-                }
-            });
-            let result = um.download_updates(&info, Some(tx));
-            let _ = progress.join();
-            match result {
-                Ok(()) => {
-                    *PENDING.lock().unwrap() = Some(*info);
-                    learn_importance(&v);
-                    set(State::Ready(v));
-                }
-                Err(e) => set(State::Failed(e.to_string())),
+            if !download {
+                let v = info.TargetFullRelease.Version.clone();
+                *AVAILABLE.lock().unwrap_or_else(|p| p.into_inner()) = Some(*info);
+                set(State::Available(v));
+                return;
             }
+            fetch(&um, *info);
         }
         Ok(_) => set(State::UpToDate),
+        Err(e) => set(State::Failed(e.to_string())),
+    }
+}
+
+/// Downloads the update a check found and left (`State::Available`), or looks again and downloads when there is none kept.
+/// Blocking: call off the UI thread.
+pub fn download_available() {
+    if std::env::var_os("RUSTYFILES_FAKE_UPDATE").is_some() {
+        return fake_download();
+    }
+    let kept = AVAILABLE.lock().unwrap_or_else(|p| p.into_inner()).take();
+    match (kept, manager()) {
+        (Some(info), Some(um)) => fetch(&um, info),
+        _ => check(true),
+    }
+}
+
+/// Downloads `info` and makes it the update applied at the next start.
+fn fetch(um: &UpdateManager, info: UpdateInfo) {
+    let v = info.TargetFullRelease.Version.clone();
+    set(State::Downloading(v.clone(), 0));
+    // Velopack reports 0–100 on a channel; mirror it into the state while it downloads
+    let (tx, rx) = std::sync::mpsc::channel::<i16>();
+    let pv = v.clone();
+    let progress = std::thread::spawn(move || {
+        for pct in rx {
+            set(State::Downloading(pv.clone(), pct.clamp(0, 100) as u8));
+        }
+    });
+    let result = um.download_updates(&info, Some(tx));
+    let _ = progress.join();
+    match result {
+        Ok(()) => {
+            *PENDING.lock().unwrap() = Some(info);
+            learn_importance(&v);
+            set(State::Ready(v));
+        }
         Err(e) => set(State::Failed(e.to_string())),
     }
 }
@@ -326,7 +369,7 @@ pub fn spawn_checks(cx: &mut gpui_kit::App, changed: impl Fn(&mut gpui_kit::App)
             if !auto {
                 continue;
             }
-            let run = cx.background_executor().spawn(async { check() });
+            let run = cx.background_executor().spawn(async { check(true) });
             redraw_while_busy(cx).await;
             run.await;
             cx.update(|cx| changed(cx));

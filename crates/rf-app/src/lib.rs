@@ -932,6 +932,7 @@ pub fn main() {
                     "hypersearch" => settings_view::Page::Search,
                     "advanced" => settings_view::Page::Advanced,
                     "addons" => settings_view::Page::Addons,
+                    "about" => settings_view::Page::About,
                     _ => settings_view::Page::Look,
                 },
                 cx,
