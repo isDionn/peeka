@@ -2250,5 +2250,8 @@
  "080ceea7": "Ikone Koša za otpatke i Preuzimanja na kraju srednjeg otoka nisu prikazane.",
  "76c2c559": "Razdjelnik između prikvačenih i pokrenutih aplikacija",
  "b8cd47d5": "Crta se prikazuje između prikvačenih aplikacija i pokrenutih aplikacija koje nisu prikvačene.",
- "bb4229cb": "Aplikacije koje se ne prikazuju u docku (na primjer chrome.exe, Spotify)"
+ "bb4229cb": "Aplikacije koje se ne prikazuju u docku (na primjer chrome.exe, Spotify)",
+ "abbae389": "prije {n} min",
+ "a5e76f2f": "prije {n} h",
+ "4f52ae9d": "prije {n} dana"
 }

@@ -2250,5 +2250,8 @@
  "080ceea7": "Ikony Kosza i Pobranych na końcu środkowej wyspy nie są pokazywane.",
  "76c2c559": "Separator między przypiętymi a uruchomionymi aplikacjami",
  "b8cd47d5": "Linia oddziela przypięte aplikacje od uruchomionych aplikacji, które nie są przypięte.",
- "bb4229cb": "Aplikacje niepokazywane w docku (na przykład chrome.exe, Spotify)"
+ "bb4229cb": "Aplikacje niepokazywane w docku (na przykład chrome.exe, Spotify)",
+ "abbae389": "{n} min temu",
+ "a5e76f2f": "{n} godz. temu",
+ "4f52ae9d": "{n} dni temu"
 }

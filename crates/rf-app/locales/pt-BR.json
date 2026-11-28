@@ -2250,5 +2250,8 @@
  "080ceea7": "Os ícones Lixeira e Downloads no final do bloco central não são exibidos.",
  "76c2c559": "Divisor entre aplicativos fixados e em execução",
  "b8cd47d5": "Uma linha separa os aplicativos fixados dos aplicativos em execução que não estão fixados.",
- "bb4229cb": "Aplicativos que não aparecem no dock (por exemplo, chrome.exe, Spotify)"
+ "bb4229cb": "Aplicativos que não aparecem no dock (por exemplo, chrome.exe, Spotify)",
+ "abbae389": "{n} min atrás",
+ "a5e76f2f": "{n} h atrás",
+ "4f52ae9d": "{n} dias atrás"
 }

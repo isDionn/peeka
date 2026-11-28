@@ -2250,5 +2250,8 @@
  "080ceea7": "Os ícones da Reciclagem e das Transferências no fim da ilha central não são apresentados.",
  "76c2c559": "Separador entre as aplicações afixadas e as em execução",
  "b8cd47d5": "Uma linha separa as aplicações afixadas das aplicações em execução que não estão afixadas.",
- "bb4229cb": "Aplicações que não são apresentadas na doca (por exemplo, chrome.exe, Spotify)"
+ "bb4229cb": "Aplicações que não são apresentadas na doca (por exemplo, chrome.exe, Spotify)",
+ "abbae389": "{n} min atrás",
+ "a5e76f2f": "{n} h atrás",
+ "4f52ae9d": "{n} dias atrás"
 }

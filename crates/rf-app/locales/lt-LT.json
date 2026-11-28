@@ -2250,5 +2250,8 @@
  "080ceea7": "Šiukšlinės ir atsisiuntimų piktogramos vidurinės salos gale nerodomos.",
  "76c2c559": "Skirtukas tarp prisegtų ir veikiančių programų",
  "b8cd47d5": "Tarp prisegtų programų ir veikiančių neprisegtų programų rodoma linija.",
- "bb4229cb": "Programos, nerodomos doke (pavyzdžiui, chrome.exe, Spotify)"
+ "bb4229cb": "Programos, nerodomos doke (pavyzdžiui, chrome.exe, Spotify)",
+ "abbae389": "{n} min. atgal",
+ "a5e76f2f": "{n} val. atgal",
+ "4f52ae9d": "{n} dienų atgal"
 }

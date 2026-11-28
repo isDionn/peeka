@@ -2250,5 +2250,8 @@
  "080ceea7": "Ikony Koše a Stažených souborů na konci prostředního ostrova se nezobrazují.",
  "76c2c559": "Oddělovač mezi připnutými a spuštěnými aplikacemi",
  "b8cd47d5": "Mezi připnutými aplikacemi a spuštěnými aplikacemi, které připnuté nejsou, se zobrazí čára.",
- "bb4229cb": "Aplikace, které se v Docku nezobrazují (například chrome.exe, Spotify)"
+ "bb4229cb": "Aplikace, které se v Docku nezobrazují (například chrome.exe, Spotify)",
+ "abbae389": "{n} min zpět",
+ "a5e76f2f": "{n} h zpět",
+ "4f52ae9d": "{n} dní zpět"
 }

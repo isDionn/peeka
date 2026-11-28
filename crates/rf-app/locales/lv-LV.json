@@ -2250,5 +2250,8 @@
  "080ceea7": "Atkritnes un Lejupielāžu ikonas doka vidusdaļas beigās netiek rādītas.",
  "76c2c559": "Atdalītājs starp piespraustajām un darbībā esošajām lietotnēm",
  "b8cd47d5": "Līnija tiek rādīta starp piespraustajām lietotnēm un darbībā esošajām lietotnēm, kas nav piespraustas.",
- "bb4229cb": "Lietotnes, kas netiek rādītas dokā (piemēram, chrome.exe, Spotify)"
+ "bb4229cb": "Lietotnes, kas netiek rādītas dokā (piemēram, chrome.exe, Spotify)",
+ "abbae389": "{n} min atpakaļ",
+ "a5e76f2f": "{n} h atpakaļ",
+ "4f52ae9d": "{n} dienas atpakaļ"
 }

@@ -2250,5 +2250,8 @@
  "080ceea7": "Ikonerna för Papperskorgen och Hämtade filer i slutet av mittendelen visas inte.",
  "76c2c559": "Avdelare mellan fästa och körande appar",
  "b8cd47d5": "En linje visas mellan de fästa apparna och de körande apparna som inte är fästa.",
- "bb4229cb": "Appar som inte visas i Dock (till exempel chrome.exe, Spotify)"
+ "bb4229cb": "Appar som inte visas i Dock (till exempel chrome.exe, Spotify)",
+ "abbae389": "{n} min sedan",
+ "a5e76f2f": "{n} t sedan",
+ "4f52ae9d": "{n} dagar sedan"
 }

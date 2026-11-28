@@ -2250,5 +2250,8 @@
  "080ceea7": "Ikon Tong Kitar Semula dan Muat Turun di hujung pulau tengah tidak dipaparkan.",
  "76c2c559": "Pemisah antara aplikasi yang disemat dan yang sedang berjalan",
  "b8cd47d5": "Satu garisan diletakkan antara aplikasi yang disemat dan aplikasi yang sedang berjalan tetapi tidak disemat.",
- "bb4229cb": "Aplikasi yang tidak dipaparkan dalam dok (contohnya chrome.exe, Spotify)"
+ "bb4229cb": "Aplikasi yang tidak dipaparkan dalam dok (contohnya chrome.exe, Spotify)",
+ "abbae389": "{n} min lalu",
+ "a5e76f2f": "{n} j lalu",
+ "4f52ae9d": "{n} hari lalu"
 }

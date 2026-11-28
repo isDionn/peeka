@@ -2250,5 +2250,8 @@
  "080ceea7": "Pictogramele Coșul de reciclare și Descărcări de la capătul insulei din mijloc nu sunt afișate.",
  "76c2c559": "Linie de separare între aplicațiile fixate și cele pornite",
  "b8cd47d5": "Între aplicațiile fixate și aplicațiile pornite care nu sunt fixate se trasează o linie.",
- "bb4229cb": "Aplicații care nu se afișează în dock (de exemplu chrome.exe, Spotify)"
+ "bb4229cb": "Aplicații care nu se afișează în dock (de exemplu chrome.exe, Spotify)",
+ "abbae389": "{n} min în urmă",
+ "a5e76f2f": "{n} h în urmă",
+ "4f52ae9d": "{n} zile în urmă"
 }

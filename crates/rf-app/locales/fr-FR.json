@@ -2250,5 +2250,8 @@
  "080ceea7": "Les icônes de la Corbeille et de Téléchargements, à la fin de l'îlot central, ne sont pas affichées.",
  "76c2c559": "Séparateur entre les applications épinglées et en cours d'exécution",
  "b8cd47d5": "Une ligne sépare les applications épinglées des applications en cours d'exécution qui ne le sont pas.",
- "bb4229cb": "Applications non affichées dans le Dock (par exemple chrome.exe, Spotify)"
+ "bb4229cb": "Applications non affichées dans le Dock (par exemple chrome.exe, Spotify)",
+ "abbae389": "il y a {n} min",
+ "a5e76f2f": "il y a {n} h",
+ "4f52ae9d": "il y a {n} jours"
 }

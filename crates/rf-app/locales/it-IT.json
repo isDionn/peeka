@@ -2250,5 +2250,8 @@
  "080ceea7": "Le icone Cestino e Download alla fine dell'isola centrale non vengono mostrate.",
  "76c2c559": "Separatore tra app fissate e app in esecuzione",
  "b8cd47d5": "Una linea separa le app fissate dalle app in esecuzione che non sono fissate.",
- "bb4229cb": "App non mostrate nel Dock (ad esempio chrome.exe, Spotify)"
+ "bb4229cb": "App non mostrate nel Dock (ad esempio chrome.exe, Spotify)",
+ "abbae389": "{n} min fa",
+ "a5e76f2f": "{n} h fa",
+ "4f52ae9d": "{n} giorni fa"
 }

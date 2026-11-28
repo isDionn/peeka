@@ -2250,5 +2250,8 @@
  "080ceea7": "Ikonene for Papirkurv og Nedlastinger på slutten av den midtre øya vises ikke.",
  "76c2c559": "Skille mellom festede og kjørende apper",
  "b8cd47d5": "En linje går mellom de festede appene og de kjørende appene som ikke er festet.",
- "bb4229cb": "Apper som ikke vises i docken (for eksempel chrome.exe, Spotify)"
+ "bb4229cb": "Apper som ikke vises i docken (for eksempel chrome.exe, Spotify)",
+ "abbae389": "{n} min siden",
+ "a5e76f2f": "{n} t siden",
+ "4f52ae9d": "{n} dager siden"
 }

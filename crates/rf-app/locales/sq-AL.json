@@ -2250,5 +2250,8 @@
  "080ceea7": "Ikonat e Koshit të riciklimit dhe të Shkarkimeve në fund të ishullit të mesëm nuk shfaqen.",
  "76c2c559": "Ndarës midis aplikacioneve të fiksuara dhe atyre që po ekzekutohen",
  "b8cd47d5": "Një vijë vendoset midis aplikacioneve të fiksuara dhe aplikacioneve që po ekzekutohen e që nuk janë fiksuar.",
- "bb4229cb": "Aplikacionet që nuk shfaqen në dock (për shembull chrome.exe, Spotify)"
+ "bb4229cb": "Aplikacionet që nuk shfaqen në dock (për shembull chrome.exe, Spotify)",
+ "abbae389": "{n} min më parë",
+ "a5e76f2f": "{n} o më parë",
+ "4f52ae9d": "{n} ditë më parë"
 }

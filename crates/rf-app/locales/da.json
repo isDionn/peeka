@@ -2250,5 +2250,8 @@
  "080ceea7": "Ikonerne for Papirkurv og Downloads i slutningen af den midterste ø vises ikke.",
  "76c2c559": "Skillelinje mellem fastgjorte og kørende apps",
  "b8cd47d5": "En linje vises mellem de fastgjorte apps og de kørende apps, der ikke er fastgjorte.",
- "bb4229cb": "Apps der ikke vises i docken (for eksempel chrome.exe, Spotify)"
+ "bb4229cb": "Apps der ikke vises i docken (for eksempel chrome.exe, Spotify)",
+ "abbae389": "{n} min siden",
+ "a5e76f2f": "{n} t siden",
+ "4f52ae9d": "{n} dage siden"
 }

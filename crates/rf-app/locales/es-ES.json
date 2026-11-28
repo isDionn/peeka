@@ -2250,5 +2250,8 @@
  "080ceea7": "No se muestran los iconos de la Papelera de reciclaje y Descargas al final de la isla central.",
  "76c2c559": "Separador entre aplicaciones ancladas y en ejecución",
  "b8cd47d5": "Se muestra una línea entre las aplicaciones ancladas y las aplicaciones en ejecución que no están ancladas.",
- "bb4229cb": "Aplicaciones que no se muestran en el Dock (por ejemplo chrome.exe, Spotify)"
+ "bb4229cb": "Aplicaciones que no se muestran en el Dock (por ejemplo chrome.exe, Spotify)",
+ "abbae389": "hace {n} min",
+ "a5e76f2f": "hace {n} h",
+ "4f52ae9d": "hace {n} días"
 }

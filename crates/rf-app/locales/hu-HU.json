@@ -2250,5 +2250,8 @@
  "080ceea7": "A közepes sziget végén lévő Lomtár és Letöltések ikonok nem jelennek meg.",
  "76c2c559": "Elválasztó a rögzített és a futó alkalmazások között",
  "b8cd47d5": "Vonal jelenik meg a rögzített alkalmazások és a nem rögzített futó alkalmazások közé.",
- "bb4229cb": "A dokkban nem megjelenő alkalmazások (például chrome.exe, Spotify)"
+ "bb4229cb": "A dokkban nem megjelenő alkalmazások (például chrome.exe, Spotify)",
+ "abbae389": "{n} perc ezelőtt",
+ "a5e76f2f": "{n} ó ezelőtt",
+ "4f52ae9d": "{n} nap ezelőtt"
 }

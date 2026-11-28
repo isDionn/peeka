@@ -2250,5 +2250,8 @@
  "080ceea7": "No es mostren les icones de la Paperera de reciclatge i Descàrregues al final de l'illa central.",
  "76c2c559": "Separador entre les aplicacions fixades i les que s'executen",
  "b8cd47d5": "Hi ha una línia entre les aplicacions fixades i les aplicacions en execució que no estan fixades.",
- "bb4229cb": "Aplicacions que no es mostren al Dock (per exemple chrome.exe, Spotify)"
+ "bb4229cb": "Aplicacions que no es mostren al Dock (per exemple chrome.exe, Spotify)",
+ "abbae389": "fa {n} min",
+ "a5e76f2f": "fa {n} h",
+ "4f52ae9d": "fa {n} dies"
 }

@@ -2250,5 +2250,8 @@
  "080ceea7": "De pictogrammen Prullenbak en Downloads aan het eind van het middelste eiland worden niet getoond.",
  "76c2c559": "Scheidingslijn tussen vastgemaakte en actieve apps",
  "b8cd47d5": "Er komt een lijn tussen de vastgemaakte apps en de actieve apps die niet zijn vastgemaakt.",
- "bb4229cb": "Apps die niet in het dock worden getoond (bijvoorbeeld chrome.exe, Spotify)"
+ "bb4229cb": "Apps die niet in het dock worden getoond (bijvoorbeeld chrome.exe, Spotify)",
+ "abbae389": "{n} min geleden",
+ "a5e76f2f": "{n} u geleden",
+ "4f52ae9d": "{n} dagen geleden"
 }

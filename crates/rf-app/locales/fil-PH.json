@@ -2250,5 +2250,8 @@
  "080ceea7": "Hindi ipinapakita ang mga icon ng Recycle Bin at Downloads sa dulo ng gitnang isla.",
  "76c2c559": "Hati sa pagitan ng naka-pin at tumatakbong app",
  "b8cd47d5": "May linyang nasa pagitan ng mga naka-pin na app at ng mga tumatakbong app na hindi naka-pin.",
- "bb4229cb": "Mga app na hindi ipinapakita sa dock (halimbawa: chrome.exe, Spotify)"
+ "bb4229cb": "Mga app na hindi ipinapakita sa dock (halimbawa: chrome.exe, Spotify)",
+ "abbae389": "{n} min ang nakalipas",
+ "a5e76f2f": "{n} h ang nakalipas",
+ "4f52ae9d": "{n} araw ang nakalipas"
 }

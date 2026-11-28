@@ -2250,5 +2250,8 @@
  "080ceea7": "Các biểu tượng Thùng rác và Tải xuống ở cuối dải giữa sẽ không được hiển thị.",
  "76c2c559": "Đường phân cách giữa ứng dụng đã ghim và ứng dụng đang chạy",
  "b8cd47d5": "Một đường kẻ được đặt giữa các ứng dụng đã ghim và các ứng dụng đang chạy nhưng chưa ghim.",
- "bb4229cb": "Ứng dụng không hiển thị trong dock (ví dụ chrome.exe, Spotify)"
+ "bb4229cb": "Ứng dụng không hiển thị trong dock (ví dụ chrome.exe, Spotify)",
+ "abbae389": "{n} phút trước",
+ "a5e76f2f": "{n} giờ trước",
+ "4f52ae9d": "{n} ngày trước"
 }

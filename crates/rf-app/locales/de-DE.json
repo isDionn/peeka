@@ -2250,5 +2250,8 @@
  "080ceea7": "Die Symbole für Papierkorb und Downloads am Ende der mittleren Insel werden nicht angezeigt.",
  "76c2c559": "Trennlinie zwischen angehefteten und laufenden Apps",
  "b8cd47d5": "Zwischen den angehefteten Apps und den laufenden Apps, die nicht angeheftet sind, wird eine Linie angezeigt.",
- "bb4229cb": "Im Dock nicht angezeigte Apps (zum Beispiel chrome.exe, Spotify)"
+ "bb4229cb": "Im Dock nicht angezeigte Apps (zum Beispiel chrome.exe, Spotify)",
+ "abbae389": "vor {n} Min.",
+ "a5e76f2f": "vor {n} Std.",
+ "4f52ae9d": "vor {n} Tagen"
 }

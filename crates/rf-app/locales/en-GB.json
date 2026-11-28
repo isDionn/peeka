@@ -2250,5 +2250,8 @@
  "080ceea7": "The Recycle Bin and Downloads icons at the end of the middle island are not shown.",
  "76c2c559": "Divider between pinned and running apps",
  "b8cd47d5": "A line goes between the pinned apps and the running apps that are not pinned.",
- "bb4229cb": "Apps not shown in the dock (for example chrome.exe, Spotify)"
+ "bb4229cb": "Apps not shown in the dock (for example chrome.exe, Spotify)",
+ "abbae389": "{n} min ago",
+ "a5e76f2f": "{n} h ago",
+ "4f52ae9d": "{n} d ago"
 }

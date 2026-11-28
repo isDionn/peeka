@@ -2250,5 +2250,8 @@
  "080ceea7": "Keskisaarekkeen lopussa olevia Roskakorin ja Latausten kuvakkeita ei näytetä.",
  "76c2c559": "Erotin kiinnitettyjen ja käynnissä olevien sovellusten välillä",
  "b8cd47d5": "Kiinnitettyjen sovellusten ja käynnissä olevien, ei kiinnitettyjen sovellusten väliin tulee viiva.",
- "bb4229cb": "Telakassa näkymättömät sovellukset (esimerkiksi chrome.exe, Spotify)"
+ "bb4229cb": "Telakassa näkymättömät sovellukset (esimerkiksi chrome.exe, Spotify)",
+ "abbae389": "{n} min sitten",
+ "a5e76f2f": "{n} t sitten",
+ "4f52ae9d": "{n} päivää sitten"
 }
