@@ -342,13 +342,60 @@ impl RightIsland {
         cx.notify();
     }
 
-    /// A right click at `at` (the window's logical px): on the island's empty glass it starts Task Manager; on a symbol, the clock, the
-    /// bell or a tray icon it is theirs and does nothing here.
+    /// A right click at `at` (the window's logical px): the island's menu for what is there (`island_menu`): the empty glass, one of
+    /// the island's own symbols, the clock or the bell. A tray icon's right click is its program's, and the volume symbol's is the
+    /// list of output devices: nothing here.
     fn right_click(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
+        let Some(spot) = self.spot_at(at, cx) else { return };
+        if spot == super::island_menu::Spot::Status(Status::Volume) {
+            return;
+        }
+        let Some((x, _)) = geo::cursor() else { return };
+        let offered = if self.mon.is_home() { super::island_menu::offered(self.lang.layouts >= 2, super::sysstate::has_battery(cx)) } else { Vec::new() };
+        let tray = self.mon.is_home() && super::tray_strip::shape(cx).is_some();
+        super::island_menu::open(super::island_menu::MenuRequest { spot, mon: self.mon, offered, tray, anchor_x: x as f32, glass: self.glass.clone() }, cx);
+    }
+
+    /// A left press at `at`: the second of a double click on the empty glass shows the desktop (again: brings the windows back), as
+    /// the island's menu says beside "Masaüstünü göster".
+    fn left_down(&mut self, at: Point<Pixels>, clicks: usize, cx: &mut Context<Self>) {
+        if clicks == 2 && self.spot_at(at, cx) == Some(super::island_menu::Spot::Glass) {
+            crate::shell::keylayer::toggle_show_desktop();
+        }
+    }
+
+    /// What is at `at` (the window's logical px): the empty glass (the "Show desktop" strip counts as glass), one of the island's own
+    /// symbols, the clock or the bell. `None` off the glass and on a tray icon or the chevron.
+    fn spot_at(&self, at: Point<Pixels>, cx: &App) -> Option<super::island_menu::Spot> {
+        use super::island_menu::Spot;
         let k = super::host::size_on(self.mon, cx);
         let [ml, mt, ..] = super::host::insets_on(self.mon, Kind::Right, cx).margins;
         let point = ((f32::from(at.x) - ml) / k, (f32::from(at.y) - mt) / k);
-        let controls = if self.mon.is_home() {
+        let (width, height) = (self.wanted_width(cx), super::host::side_height_on(self.mon, cx));
+        let controls = self.controls(cx);
+        if super::empty::side_is_empty(width, height, &controls, point) {
+            return Some(Spot::Glass);
+        }
+        let down = (height - rf_win::dock::layout::SIDE_HEIGHT) / 2.0;
+        let hit = controls.iter().position(|b| point.0 >= b[0] && point.0 < b[0] + b[2] && point.1 >= b[1] + down && point.1 < b[1] + down + b[3])?;
+        if !self.mon.is_home() {
+            return Some(if hit == 0 { Spot::Clock } else { Spot::Bell });
+        }
+        let cells = super::tray_strip::shape(cx).map_or(0, |s| s.visible + usize::from(s.chevron));
+        let buttons = self.status_buttons(cx);
+        match hit.checked_sub(cells) {
+            None => None,
+            Some(i) if i < buttons.len() => Some(Spot::Status(buttons[i])),
+            Some(i) if i == buttons.len() => Some(Spot::Clock),
+            Some(i) if i == buttons.len() + 1 => Some(Spot::Bell),
+            // (the "Show desktop" strip)
+            Some(_) => Some(Spot::Glass),
+        }
+    }
+
+    /// The boxes of the island's controls, dock units from its glass's top left corner (`empty.rs`).
+    fn controls(&self, cx: &App) -> Vec<[f32; 4]> {
+        if self.mon.is_home() {
             let mut c = super::empty::right_controls(plan::clock_width(&self.lines), super::tray_strip::shape(cx), self.tray_extra, self.status_buttons(cx).len());
             // the "Show desktop" strip after the bell (the last box), the island's full height
             if show_desktop_on(cx)
@@ -359,9 +406,6 @@ impl RightIsland {
             c
         } else {
             super::empty::right_controls_secondary(plan::clock_width(&self.lines), self.content.bell)
-        };
-        if super::empty::side_is_empty(self.wanted_width(cx), super::host::side_height_on(self.mon, cx), &controls, point) {
-            super::actions::open_task_manager();
         }
     }
 
@@ -762,10 +806,12 @@ impl Render for RightIsland {
         // (keys are listened to, and focus tracked, only while a strip is drawn)
         let focus = tray.is_some().then(|| self.focus.get_or_insert_with(|| cx.focus_handle()).clone());
         super::host::island_box(pal, fallback, k)
-            // a right click on the glass between and around the controls: Windows' Task Manager (the controls are told from the glass
+            // a right click: the island's menu for what is under the pointer (`island_menu`; the controls are told from the glass
             // by their boxes, `empty.rs::right_controls`, which mirror the row below in its order and distances: tray strip, the
             // island's own buttons, separator, clock, bell; change one, change both)
             .on_mouse_up(MouseButton::Right, cx.listener(|me, ev: &MouseUpEvent, _, cx| me.right_click(ev.position, cx)))
+            // a double click there: the desktop (`left_down`)
+            .on_mouse_down(MouseButton::Left, cx.listener(|me, ev: &MouseDownEvent, _, cx| me.left_down(ev.position, ev.click_count, cx)))
             .when_some(focus, |d, focus| {
                 d.track_focus(&focus).on_key_down(cx.listener(|_, ev: &KeyDownEvent, _, cx| {
                     if super::tray_strip::key_down(ev, cx) {

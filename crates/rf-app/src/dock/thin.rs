@@ -474,7 +474,7 @@ fn next_poll(near: bool) -> u64 {
 
 /// A panel, the app menu or a hover preview of the dock is open.
 fn open_anything(cx: &App) -> bool {
-    super::panel::is_open(cx) || super::app_menu::is_open(cx) || super::hover_preview::is_shown(cx)
+    super::panel::is_open(cx) || super::app_menu::is_open(cx) || super::island_menu::is_open(cx) || super::hover_preview::is_shown(cx)
 }
 
 fn reevaluate_all(cx: &mut App) {

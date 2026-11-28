@@ -54,6 +54,7 @@ mod grow_head;
 mod grow_view;
 mod host;
 mod hover_preview;
+mod island_menu;
 mod icon_levels;
 mod icons;
 mod jump_source;

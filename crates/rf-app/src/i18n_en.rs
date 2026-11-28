@@ -2246,4 +2246,13 @@ pub const EN: &[(&str, &str)] = &[
     ("İkon teması", "Icon theme"),
     ("Dosya ve klasör simgeleri. Sistem simgelerini kullanır; Freedesktop paketlerini listeden seçin ya da klasörü açın. Paketin varyasyonları varsa ayrıca seçilebilir.", "File and folder icons. Uses system icons; pick a Freedesktop pack from the list or open the pack folder. Variants appear below when the pack has them."),
     ("varsayılan", "default"),
+    ("Çift tık", "Double-click"),
+    ("Dock ayarları", "Dock settings"),
+    ("Dil ve klavye ayarları", "Language and keyboard settings"),
+    ("Ağ ve İnternet ayarları", "Network and internet settings"),
+    ("Güç ve pil ayarları", "Power and battery settings"),
+    ("Windows Güvenliği'ni aç", "Open Windows Security"),
+    ("Bildirim ayarları", "Notification settings"),
+    ("Bu simgeyi gizle", "Hide this icon"),
+    ("Gösterilen simgeler", "Icons shown"),
 ];
