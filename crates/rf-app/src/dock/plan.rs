@@ -243,6 +243,19 @@ pub fn to_device(r: [f32; 4], scale: f32) -> [f32; 4] {
     r.map(|v| v * scale)
 }
 
+/// An icon's left edge and side moved onto whole device pixels (dock units in and out; `unit` is device px per dock unit).
+///
+/// WHY (the user, 2026-11-28: the dock's icons seem to tremble while they grow and shrink): the toolkit rounds a picture's left and
+/// right edges to device pixels each on its own, so an icon whose box slides by fractions of a pixel (its neighbour grows) is drawn
+/// one pixel wider in one frame and one narrower in the next, a wobble of 3 % on a small dock's 36 px icon. Here the side is rounded
+/// once and the left edge once, so the toolkit's rounding finds nothing to change and the side only ever follows the size.
+pub fn whole_pixels(x: f32, w: f32, unit: f32) -> (f32, f32) {
+    if unit <= 0.0 {
+        return (x, w);
+    }
+    ((x * unit).round() / unit, (w * unit).round().max(1.0) / unit)
+}
+
 /// A window rectangle in device px as GPUI wants it: logical px (`x`, `y`, `w`, `h`) at this scale.
 pub fn logical(r: Rect, scale: f32) -> (f32, f32, f32, f32) {
     let s = if scale > 0.0 { scale } else { 1.0 };
@@ -356,6 +369,23 @@ pub fn initial(name: &str) -> String {
 mod tests {
     use super::*;
     use rf_win::dock::hover::slot_spans;
+
+    #[test]
+    fn an_icon_sliding_by_parts_of_a_pixel_keeps_its_side_and_a_growing_one_never_shrinks() {
+        let unit = 0.75 * 1.25; // a small dock at 125 %
+        // the same size at every place: the side drawn never changes
+        let sides: Vec<f32> = (0..40).map(|i| whole_pixels(100.0 + i as f32 * 0.137, 38.3, unit).1 * unit).collect();
+        assert!(sides.iter().all(|s| *s == sides[0]), "{sides:?}");
+        // growing while it slides: the side drawn only grows, in whole pixels, and both edges are whole pixels
+        let mut last = 0.0;
+        for i in 0..60 {
+            let (x, w) = whole_pixels(200.0 - i as f32 * 0.21, 36.0 + i as f32 * 0.14, unit);
+            let (left, side) = (x * unit, w * unit);
+            assert!((left - left.round()).abs() < 1e-3 && (side - side.round()).abs() < 1e-3);
+            assert!(side >= last, "frame {i}: {side} after {last}");
+            last = side;
+        }
+    }
 
     #[test]
     fn a_secondary_islands_are_the_primarys_without_what_stays_on_the_primary() {

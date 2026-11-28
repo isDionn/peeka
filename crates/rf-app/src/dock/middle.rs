@@ -1340,6 +1340,8 @@ impl Render for MiddleIsland {
         let drop_fill = pal.hover_fill().hsla();
         for (ix, item) in self.items.iter().enumerate() {
             let Draw { x, w, held, dx, grow, up, opacity, mark, failed } = draws[ix];
+            // (an app's or a place's picture on whole device pixels: `plan::whole_pixels`)
+            let (x, w) = if matches!(item, DockItem::Separator) { (x, w) } else { plan::whole_pixels(x, w, scale) };
             let cell = match item {
                 DockItem::Separator => div()
                     .absolute()
