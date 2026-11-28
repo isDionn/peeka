@@ -34,7 +34,8 @@ final class BreadcrumbView: HoverView {
     static func segments(for url: URL) -> [Segment] {
         var result: [Segment] = []
         var u = url.standardizedFileURL
-        while true {
+        // (at most 256 levels: never a walk that does not end, issue 429)
+        for _ in 0..<256 {
             let isVolume = (try? u.resourceValues(forKeys: [.isVolumeKey]).isVolume) ?? false
             if isVolume || u.path == "/" {
                 let name = (try? u.resourceValues(forKeys: [.volumeLocalizedNameKey]).volumeLocalizedName) ?? u.lastPathComponent

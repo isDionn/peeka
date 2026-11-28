@@ -32,18 +32,27 @@ enum GitRepo {
     }
 
     /// The repository `dir` is in, or nil.
+    /// The folder holding the .git that `dir` is in, if any. By path, from the standardized
+    /// folder up to "/" and never more than 128 steps: a URL above the root can come back as
+    /// "/.." and then "/../..", and the walk went on for ever, a longer URL each time (issue
+    /// 429: tens of GB while "/" was shown).
+    nonisolated static func repoRoot(_ dir: URL) -> URL? {
+        var path = dir.standardizedFileURL.path
+        for _ in 0..<128 {
+            if FileManager.default.fileExists(atPath: (path as NSString).appendingPathComponent(".git")) {
+                return URL(fileURLWithPath: path, isDirectory: true)
+            }
+            let up = (path as NSString).deletingLastPathComponent
+            if up.isEmpty || up == path || path == "/" { return nil }
+            path = up
+        }
+        return nil
+    }
+
     static func info(_ dir: URL) -> Info? {
         guard dir.isFileURL, FileManager.default.isExecutableFile(atPath: "/usr/bin/git") else { return nil }
         // a quick look for a .git above, so folders outside any repository cost nothing
-        var d = dir
-        var found = false
-        while true {
-            if FileManager.default.fileExists(atPath: d.appendingPathComponent(".git").path) { found = true; break }
-            let up = d.deletingLastPathComponent()
-            if up.path == d.path { break }
-            d = up
-        }
-        guard found else { return nil }
+        guard let d = repoRoot(dir) else { return nil }
         let (st, out, _) = run(["status", "--porcelain=v2", "--branch", "--untracked-files=no"], in: dir)
         guard st == 0 else { return nil }
         var branch = "", ahead = 0, behind = 0, upstream = false

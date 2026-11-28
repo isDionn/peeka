@@ -27,6 +27,15 @@ enum SelfTest {
         try? "hello".write(to: a.appendingPathComponent("folder/inner/note.txt"), atomically: true, encoding: .utf8)
         let um = FileUndo.shared.manager
 
+        // 0. the Git look-up ends at the disk's root and finds a repository from inside it (issue 429)
+        check(GitRepo.repoRoot(URL(fileURLWithPath: "/")) == nil, "no repository above the root")
+        check(GitRepo.repoRoot(URL(string: "file:///../")!) == nil, "a URL above the root ends too")
+        let repo = root.appendingPathComponent("repo")
+        try? fm.createDirectory(at: repo.appendingPathComponent(".git"), withIntermediateDirectories: true)
+        try? fm.createDirectory(at: repo.appendingPathComponent("src/deep"), withIntermediateDirectories: true)
+        check(GitRepo.repoRoot(repo.appendingPathComponent("src/deep"))?.standardizedFileURL.path == repo.standardizedFileURL.path,
+              "a folder in a repository finds its root")
+
         // 1. copy a file and a folder: both arrive whole
         Transfer(.copy, [a.appendingPathComponent("big.bin"), a.appendingPathComponent("folder")], into: b).start(window: nil) { made in
             check(made.count == 2, "copy reports two new items")
