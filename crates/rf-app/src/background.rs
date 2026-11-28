@@ -128,10 +128,18 @@ fn on_tray(e: rf_win::tray::TrayEvent, cx: &mut App) {
     }
 }
 
-/// "Çıkış" (the tray icon's, and the toolbar's "..." menu's, issue 410): the sessions are saved and every window closes, so the
-/// process ends whatever keeps it running otherwise (background mode, the Dock).
+/// "Çıkış" (the tray icon's, the toolbar's "..." menu's and the dock's, issue 410): the sessions are saved and every window closes, so
+/// the process ends whatever keeps it running otherwise (background mode). The Dock and DirectLook, processes of their own, are told
+/// to end too (the reporter on 1.0.3: "clicking Exit only closes the file explorer window. The Dock and other background processes
+/// continue running"); the next start of rustyfiles brings the Dock back, its switch is left as it is. NOT the Dock while there is no
+/// Explorer: it is the taskbar then, and quitting the file manager must not take the taskbar away.
 pub fn quit_all(cx: &mut App) {
     QUITTING.store(true, Ordering::Relaxed);
+    if rf_win::engine_guard::shell_present() {
+        crate::dock::control::stop_now();
+    }
+    // (sent here and now, not from a thread of its own: this process is about to end)
+    rf_win::single_instance::send_to(&crate::look::ipc::app_name(), &crate::look::ipc::Msg::Quit.encode());
     crate::workspace::save_all_sessions(cx);
     let windows = cx.windows();
     if !crate::workspace::any_main_window(cx) {

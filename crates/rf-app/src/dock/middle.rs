@@ -774,7 +774,7 @@ impl MiddleIsland {
     }
 
     /// A right click anywhere in the dock's window at `at` (logical px of the window): on the empty glass - not on an icon, whose own
-    /// click is the app menu - it starts Task Manager.
+    /// click is the app menu - the dock's menu (`island_menu`: Task Manager, the dock's quick switches).
     fn row_right_click(&mut self, at: Point<Pixels>, cx: &mut Context<Self>) {
         if self.right.row_up() || self.drag.is_some() {
             return;
@@ -786,7 +786,19 @@ impl MiddleIsland {
         if let Some(ix) = super::empty::mark_owner(&self.last_icons, point) {
             self.right_click(ix, cx);
         } else if super::empty::middle_is_empty(self.last_glass, &self.last_icons, point) {
-            super::actions::open_task_manager();
+            let Some((x, _)) = rf_win::dock::panel::cursor() else { return };
+            super::island_menu::open(
+                super::island_menu::MenuRequest {
+                    kind: host::Kind::Middle,
+                    spot: super::island_menu::Spot::Glass,
+                    mon: self.mon,
+                    offered: Vec::new(),
+                    tray: false,
+                    anchor_x: x as f32,
+                    glass: self.glass.clone(),
+                },
+                cx,
+            );
         }
     }
 
@@ -1000,6 +1012,10 @@ impl MiddleIsland {
 
     /// The icon `ix` is picked up with the pointer at `x`. An icon that cannot be moved (a place) stays a press.
     fn begin_drag(&mut self, ix: usize, x: f32, cx: &mut Context<Self>) {
+        // "Simgeleri kilitle": the press stays a press
+        if cx.try_global::<crate::settings::Settings>().is_some_and(|s| s.dock_lock_icons) {
+            return;
+        }
         let dur = if crate::settings::animations() { reorder::SLIDE_MS } else { 0 };
         let bounce = plan::lively_bounce(cx.try_global::<crate::settings::Settings>());
         let Some(drag) = reorder::Drag::begin(reorder::kinds(&self.items), ix, x, &self.last_slots, dur, bounce) else { return };

@@ -187,7 +187,19 @@ impl LeftIsland {
             super::empty::left_controls_secondary(self.search)
         };
         if super::empty::side_is_empty(self.width(), super::host::side_height_on(self.mon, cx), &controls, point) {
-            super::actions::open_task_manager();
+            let Some((x, _)) = rf_win::dock::panel::cursor() else { return };
+            super::island_menu::open(
+                super::island_menu::MenuRequest {
+                    kind: Kind::Left,
+                    spot: super::island_menu::Spot::Glass,
+                    mon: self.mon,
+                    offered: Vec::new(),
+                    tray: false,
+                    anchor_x: x as f32,
+                    glass: self.glass.clone(),
+                },
+                cx,
+            );
         }
     }
 

@@ -637,6 +637,11 @@ pub fn route_ipc(msg: String, cx: &mut App) {
 /// [`route_ipc`], saying whether the request is taken care of: false only when it needed a window and none could be made. The
 /// launch of a second process waits for this answer (see `rf_win::handover`) and shows the folder itself on false.
 pub fn route_ipc_shown(msg: String, cx: &mut App) -> bool {
+    // the dock's "Çıkış" (issue 410)
+    if msg.trim() == crate::search_pipe::QUIT_MSG {
+        cx.defer(crate::background::quit_all);
+        return true;
+    }
     // the dock's file search asks this app over the pipe (the dock does not hold the name index), and a window-less start greets it
     if crate::search_pipe::handle_private(&msg, cx.global::<crate::settings::Settings>().name_index) {
         return true;

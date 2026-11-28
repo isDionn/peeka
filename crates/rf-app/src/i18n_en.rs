@@ -2256,6 +2256,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Bu simgeyi gizle", "Hide this icon"),
     ("Gösterilen simgeler", "Icons shown"),
     ("Canlı animasyonlar", "Lively animations"),
+    ("Simgeleri kilitle", "Lock the icons"),
+    ("Dock'taki simgeler sürüklenince yer değiştirmez; yanlışlıkla bozulmaz.", "Dragging the dock's icons does not move them, so their order is not changed by accident."),
     ("Yeni sürüm var:", "New version available:"),
     ("Simgeler büyürken ve sürüklenip bırakılınca yerine kayarken hedefini biraz geçip geri gelir, yay gibi.", "As the icons grow, and as a dragged icon slides into its place, they go a little past where they are going and spring back."),
 ];

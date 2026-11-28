@@ -1,4 +1,6 @@
-//! The right island's menu: what a right click on it offers (a Discord request, 2026-11-28: the input language "TUR" should be
+//! The dock's menu for a right click on an island (first the right island's; then, a Discord request of 2026-11-28, the empty glass of
+//! the middle and the left one too: "the dock's quick operations ... instead of having to open the settings (such as adjusting the
+//! auto-hide, fixing the icon position)"): what a right click on it offers (a Discord request, 2026-11-28: the input language "TUR" should be
 //! hideable from the island's own right-click menu, and a right click on it should offer that too).
 //!
 //! WHERE THE CLICK WAS decides the rows ([`items`]), as on Windows' taskbar, where the empty bar, the clock and each symbol have
@@ -32,6 +34,7 @@ use super::backdrop::IslandGlass;
 use super::host::{self, MonId};
 use super::popup_win;
 use crate::glass_watch::{self, PopupGlass};
+use crate::settings::DockMagnify;
 use crate::t;
 
 pub const WIDTH: f32 = 268.0;
@@ -90,7 +93,16 @@ pub enum Row {
     DesktopStrip,
     TrayCompact,
     TrayTwoRows,
+    /// The dock's quick switches, ticked while on: hide it until the pointer comes, keep the icons where they are (no drag moves
+    /// them), the apps' names under their icons.
+    AutoHide,
+    LockIcons,
+    Labels,
+    /// How much the icons grow under the pointer: the one chosen is ticked.
+    Magnify(DockMagnify),
     DockSettings,
+    /// rustyfiles ends: the main app, the dock, DirectLook (issue 410). Only while Explorer runs: without it the dock is the taskbar.
+    Quit,
     Page(Page),
     Hide(Status),
 }
@@ -98,9 +110,16 @@ pub enum Row {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Item {
     Row(Row),
-    /// The title over the symbols' ticks.
-    Header,
+    /// A title over a group of ticks.
+    Header(Head),
     Separator,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Head {
+    Dock,
+    Magnify,
+    Symbols,
 }
 
 /// The Settings page of one of the island's own symbols (none for safe removal and the volume: the click opens their panel).
@@ -124,9 +143,10 @@ pub fn offered(languages: bool, battery: bool) -> Vec<Status> {
     }).collect()
 }
 
-/// The menu for a right click on `spot`. `home`: the primary monitor's island (the only one with the symbols, the tray and the
-/// strip); `offered`: the symbols this PC can show; `tray`: the island has a tray strip. Pure.
-pub fn items(spot: Spot, home: bool, offered: &[Status], tray: bool) -> Vec<Item> {
+/// The menu for a right click on `spot` of the `right` island or another. `home`: the primary monitor's island (the only right
+/// island with the symbols, the tray and the strip); `offered`: the symbols this PC can show; `tray`: the island has a tray strip.
+/// Every island's empty glass has the dock's quick switches; the right island's has its own groups after them. Pure.
+pub fn items(spot: Spot, right: bool, home: bool, offered: &[Status], tray: bool) -> Vec<Item> {
     let mut v = Vec::new();
     match spot {
         Spot::Status(s) => {
@@ -140,12 +160,18 @@ pub fn items(spot: Spot, home: bool, offered: &[Status], tray: bool) -> Vec<Item
         Spot::Glass => {
             v.push(Item::Row(Row::TaskManager));
             v.push(Item::Row(Row::ShowDesktop));
-            if home && !offered.is_empty() {
+            v.push(Item::Separator);
+            v.push(Item::Header(Head::Dock));
+            v.extend([Row::AutoHide, Row::LockIcons, Row::Labels].map(Item::Row));
+            v.push(Item::Separator);
+            v.push(Item::Header(Head::Magnify));
+            v.extend([DockMagnify::Off, DockMagnify::Subtle, DockMagnify::Full].map(|m| Item::Row(Row::Magnify(m))));
+            if right && home && !offered.is_empty() {
                 v.push(Item::Separator);
-                v.push(Item::Header);
+                v.push(Item::Header(Head::Symbols));
                 v.extend(offered.iter().map(|s| Item::Row(Row::Shown(*s))));
             }
-            if home {
+            if right && home {
                 v.push(Item::Separator);
                 v.push(Item::Row(Row::DesktopStrip));
                 if tray {
@@ -167,7 +193,7 @@ pub fn height(items: &[Item]) -> f32 {
             .iter()
             .map(|i| match i {
                 Item::Row(_) => ROW_H,
-                Item::Header => HEADER_H,
+                Item::Header(_) => HEADER_H,
                 Item::Separator => SEPARATOR_H,
             })
             .sum::<f32>()
@@ -193,6 +219,8 @@ pub fn step(items: &[Item], now: Option<Row>, by: i32) -> Option<Row> {
 
 /// What a right click asks for.
 pub struct MenuRequest {
+    /// The island that was clicked (the menu stands above its glass).
+    pub kind: host::Kind,
     pub spot: Spot,
     pub mon: MonId,
     pub offered: Vec<Status>,
@@ -218,6 +246,7 @@ struct MenuHost {
     /// The scale, the work area and the island's glass top the menu was placed from.
     basis: Option<(f32, Rect, i32)>,
     mon: Option<MonId>,
+    kind: Option<host::Kind>,
     opened_at: Option<Instant>,
     been_front: bool,
     mouse_was_down: bool,
@@ -264,9 +293,9 @@ pub fn open(req: MenuRequest, cx: &mut App) {
 }
 
 /// What the menu is placed from: the island's monitor's scale and work area and the island's glass.
-fn basis_of(mon: MonId, cx: &App) -> Option<(f32, Rect, i32)> {
+fn basis_of(mon: MonId, kind: host::Kind, cx: &App) -> Option<(f32, Rect, i32)> {
     let (scale, work) = host::monitor_work(cx)?;
-    let glass = host::current_glass_rect_on(mon, host::Kind::Right, cx)?;
+    let glass = host::current_glass_rect_on(mon, kind, cx)?;
     Some((scale, work, glass.top))
 }
 
@@ -280,7 +309,7 @@ fn open_now(req: MenuRequest, cx: &mut App) {
     }
     // (the pop-ups work on the monitor that was clicked)
     host::set_active(req.mon, cx);
-    let Some((scale, work, glass_top)) = basis_of(req.mon, cx) else { return };
+    let Some((scale, work, glass_top)) = basis_of(req.mon, req.kind, cx) else { return };
     let made = cx.try_global::<MenuHost>().and_then(|h| h.made.as_ref().map(|m| (m.handle, m.hwnd)));
     let (handle, hwnd) = match made {
         Some(m) => m,
@@ -307,9 +336,13 @@ fn open_now(req: MenuRequest, cx: &mut App) {
         p.mouse_was_down = geo::any_button_down();
         p.basis = Some((scale, work, glass_top));
         p.mon = Some(req.mon);
+        p.kind = Some(req.kind);
         p.serial
     };
-    let items = items(req.spot, req.mon.is_home(), &req.offered, req.tray);
+    let mut items = items(req.spot, req.kind == host::Kind::Right, req.mon.is_home(), &req.offered, req.tray);
+    if req.spot == Spot::Glass && rf_win::engine_guard::shell_present() {
+        items.push(Item::Row(Row::Quit));
+    }
     let h = height(&items);
     let _ = handle.update(cx, |v, _, cx| v.on_open(items, req.glass.clone(), cx));
     let rect = place::above_icon(req.anchor_x.round() as i32, glass_top, (WIDTH, h), scale, host::size_on(req.mon, cx), work);
@@ -339,12 +372,12 @@ fn watch_once(serial: u64, cx: &mut App) -> bool {
     let Some(h) = cx.try_global::<MenuHost>() else { return false };
     let (Some(made), true) = (h.made.as_ref(), h.open && h.serial == serial) else { return false };
     let hwnd = made.hwnd;
-    let (rect, opened_at, been_front, was_down, then, mon) = (h.rect, h.opened_at, h.been_front, h.mouse_was_down, h.basis, h.mon);
+    let (rect, opened_at, been_front, was_down, then, mon, kind) = (h.rect, h.opened_at, h.been_front, h.mouse_was_down, h.basis, h.mon, h.kind);
     if host::is_fullscreen(cx) {
         close(CloseCause::FullScreen, cx);
         return false;
     }
-    if then.is_some() && mon.and_then(|m| basis_of(m, cx)) != then {
+    if then.is_some() && mon.zip(kind).and_then(|(m, k)| basis_of(m, k, cx)) != then {
         close(CloseCause::LayoutChanged, cx);
         return false;
     }
@@ -504,11 +537,23 @@ impl MenuView {
             Row::DesktopStrip => crate::settings::update(cx, |st| st.dock_show_desktop = !st.dock_show_desktop),
             Row::TrayCompact => crate::settings::update(cx, |st| st.dock_tray_compact = !st.dock_tray_compact),
             Row::TrayTwoRows => crate::settings::update(cx, |st| st.dock_tray_two_rows = !st.dock_tray_two_rows),
+            Row::AutoHide => crate::settings::update(cx, |st| st.dock_autohide = !st.dock_autohide),
+            Row::LockIcons => crate::settings::update(cx, |st| st.dock_lock_icons = !st.dock_lock_icons),
+            Row::Labels => crate::settings::update(cx, |st| st.dock_labels = !st.dock_labels),
+            Row::Magnify(m) => crate::settings::update(cx, move |st| st.dock_magnify = m),
             Row::DockSettings => {
                 rf_win::look::win::allow_any_foreground();
                 super::actions::run_rustyfiles(vec!["--settings=dock".to_string()]);
             }
             Row::Page(p) => super::panel_parts::open_uri(p.uri()),
+            Row::Quit => {
+                // the main app ends everything (`background::quit_all`); with no main app running the dock ends itself
+                std::thread::spawn(|| {
+                    if !crate::search_pipe::ask_quit() {
+                        super::control::stop_now();
+                    }
+                });
+            }
         }
         self.closing = true;
         cx.defer(|cx| close(CloseCause::Chosen, cx));
@@ -554,6 +599,10 @@ fn ticked(row: Row, cx: &App) -> Option<bool> {
         Row::DesktopStrip => Some(st.is_some_and(|s| s.dock_show_desktop)),
         Row::TrayCompact => Some(st.is_some_and(|s| s.dock_tray_compact)),
         Row::TrayTwoRows => Some(st.is_some_and(|s| s.dock_tray_two_rows)),
+        Row::AutoHide => Some(st.is_some_and(|s| s.dock_autohide)),
+        Row::LockIcons => Some(st.is_some_and(|s| s.dock_lock_icons)),
+        Row::Labels => Some(st.is_some_and(|s| s.dock_labels)),
+        Row::Magnify(m) => Some(st.is_some_and(|s| s.dock_magnify == m)),
         _ => None,
     }
 }
@@ -567,6 +616,12 @@ fn label(row: Row) -> (Option<L>, String, Option<&'static str>) {
         Row::DesktopStrip => (None, t!("Masaüstünü göster şeridi").to_string(), None),
         Row::TrayCompact => (None, t!("Sıkışık tepsi").to_string(), None),
         Row::TrayTwoRows => (None, t!("Tepsi iki satırda").to_string(), None),
+        Row::AutoHide => (None, t!("Dock'u otomatik gizle").to_string(), None),
+        Row::LockIcons => (None, t!("Simgeleri kilitle").to_string(), None),
+        Row::Labels => (None, t!("İkonların altında adlar").to_string(), None),
+        Row::Magnify(DockMagnify::Off) => (None, t!("Kapalı").to_string(), None),
+        Row::Magnify(DockMagnify::Subtle) => (None, t!("Hafif").to_string(), None),
+        Row::Magnify(DockMagnify::Full) => (None, t!("Tam").to_string(), None),
         Row::DockSettings => (Some(L::Settings), t!("Dock ayarları").to_string(), None),
         Row::Page(Page::Language) => (Some(L::Languages), t!("Dil ve klavye ayarları").to_string(), None),
         Row::Page(Page::Network) => (Some(L::Network), t!("Ağ ve İnternet ayarları").to_string(), None),
@@ -575,6 +630,7 @@ fn label(row: Row) -> (Option<L>, String, Option<&'static str>) {
         Row::Page(Page::DateTime) => (Some(L::Clock), t!("Tarih ve saat ayarları").to_string(), None),
         Row::Page(Page::Notifications) => (Some(L::Bell), t!("Bildirim ayarları").to_string(), None),
         Row::Hide(_) => (Some(L::EyeOff), t!("Bu simgeyi gizle").to_string(), None),
+        Row::Quit => (Some(L::LogOut), t!("Çıkış").to_string(), None),
     }
 }
 
@@ -621,7 +677,7 @@ impl Render for MenuView {
                         .on_click(cx.listener(move |this, _, _, cx| this.choose(row, cx)))
                         .into_any_element()
                 }
-                Item::Header => div()
+                Item::Header(head) => div()
                     .h(px(HEADER_H))
                     .flex_shrink_0()
                     .px(px(10.))
@@ -630,7 +686,11 @@ impl Render for MenuView {
                     .pb(px(3.))
                     .text_xs()
                     .text_color(secondary)
-                    .child(t!("Gösterilen simgeler"))
+                    .child(match head {
+                        Head::Dock => t!("Dock"),
+                        Head::Magnify => t!("Simge büyütme"),
+                        Head::Symbols => t!("Gösterilen simgeler"),
+                    })
                     .into_any_element(),
                 Item::Separator => div()
                     .h(px(SEPARATOR_H))
@@ -664,7 +724,7 @@ impl Render for MenuView {
 
 #[cfg(test)]
 mod tests {
-    use super::{Item, PAD, Page, ROW_H, Row, SEPARATOR_H, Spot, Status, height, items, offered, step};
+    use super::{DockMagnify, Item, PAD, Page, ROW_H, Row, SEPARATOR_H, Spot, Status, height, items, offered, step};
 
     fn rows(items: &[Item]) -> Vec<Row> {
         items.iter().filter_map(|i| if let Item::Row(r) = i { Some(*r) } else { None }).collect()
@@ -672,34 +732,39 @@ mod tests {
 
     #[test]
     fn a_symbol_offers_its_settings_page_and_to_hide_it() {
-        let m = items(Spot::Status(Status::Language), true, &[], true);
+        let m = items(Spot::Status(Status::Language), true, true, &[], true);
         assert_eq!(rows(&m), [Row::Page(Page::Language), Row::Hide(Status::Language), Row::DockSettings]);
-        assert_eq!(rows(&items(Spot::Status(Status::Eject), true, &[], true)), [Row::Hide(Status::Eject), Row::DockSettings], "safe removal has no page");
-        assert_eq!(rows(&items(Spot::Clock, false, &[], false)), [Row::Page(Page::DateTime), Row::DockSettings]);
-        assert_eq!(rows(&items(Spot::Bell, false, &[], false)), [Row::Page(Page::Notifications), Row::DockSettings]);
+        assert_eq!(rows(&items(Spot::Status(Status::Eject), true, true, &[], true)), [Row::Hide(Status::Eject), Row::DockSettings], "safe removal has no page");
+        assert_eq!(rows(&items(Spot::Clock, true, false, &[], false)), [Row::Page(Page::DateTime), Row::DockSettings]);
+        assert_eq!(rows(&items(Spot::Bell, true, false, &[], false)), [Row::Page(Page::Notifications), Row::DockSettings]);
     }
 
     #[test]
     fn the_empty_glass_offers_the_symbols_ticks_and_brings_a_hidden_one_back() {
         let offered = offered(true, false);
         assert_eq!(offered, [Status::Eject, Status::Security, Status::Language, Status::Network, Status::Volume], "no battery on this PC");
-        let m = rows(&items(Spot::Glass, true, &offered, true));
+        let m = rows(&items(Spot::Glass, true, true, &offered, true));
         assert_eq!(&m[..2], [Row::TaskManager, Row::ShowDesktop]);
         assert!(m.contains(&Row::Shown(Status::Language)));
         assert!(m.contains(&Row::TrayCompact) && m.contains(&Row::DesktopStrip));
         assert_eq!(m.last(), Some(&Row::DockSettings));
         assert!(!super::offered(false, true).contains(&Status::Language), "one keyboard layout: no language symbol to offer");
-        // a secondary monitor's island has no symbols, tray or strip
-        assert_eq!(rows(&items(Spot::Glass, false, &offered, true)), [Row::TaskManager, Row::ShowDesktop, Row::DockSettings]);
-        assert!(!rows(&items(Spot::Glass, true, &offered, false)).contains(&Row::TrayCompact), "no tray strip: no tray rows");
+        // a secondary monitor's right island has no symbols, tray or strip, only the dock's switches
+        let quick = [Row::AutoHide, Row::LockIcons, Row::Labels, Row::Magnify(DockMagnify::Off), Row::Magnify(DockMagnify::Subtle), Row::Magnify(DockMagnify::Full)];
+        let plain: Vec<Row> = [Row::TaskManager, Row::ShowDesktop].into_iter().chain(quick).chain([Row::DockSettings]).collect();
+        assert_eq!(rows(&items(Spot::Glass, true, false, &offered, true)), plain);
+        assert!(!rows(&items(Spot::Glass, true, true, &offered, false)).contains(&Row::TrayCompact), "no tray strip: no tray rows");
+        // the middle and the left island's empty glass: the dock's switches, none of the right island's own groups
+        assert_eq!(rows(&items(Spot::Glass, false, true, &offered, true)), plain);
     }
 
     #[test]
     fn the_keys_walk_the_rows_and_skip_the_rest() {
-        let m = items(Spot::Glass, true, &[Status::Network], false);
+        let m = items(Spot::Glass, true, true, &[Status::Network], false);
         assert_eq!(step(&m, None, 1), Some(Row::TaskManager));
         assert_eq!(step(&m, None, -1), Some(Row::DockSettings));
-        assert_eq!(step(&m, Some(Row::ShowDesktop), 1), Some(Row::Shown(Status::Network)), "over the separator and the title");
+        assert_eq!(step(&m, Some(Row::ShowDesktop), 1), Some(Row::AutoHide), "over the separator and the title");
+        assert_eq!(step(&m, Some(Row::Magnify(DockMagnify::Full)), 1), Some(Row::Shown(Status::Network)));
         assert_eq!(step(&m, Some(Row::DockSettings), 1), Some(Row::TaskManager), "round");
         assert_eq!(height(&[Item::Row(Row::TaskManager), Item::Separator]), 2.0 * PAD + ROW_H + SEPARATOR_H);
     }

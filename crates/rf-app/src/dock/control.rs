@@ -318,6 +318,15 @@ pub fn stop_for_update() {
     told.keys = None;
 }
 
+/// "Çıkış" (`background::quit_all`): the running dock is told to end, at once and without waiting for it (the process that asks is
+/// ending). The settings switch stays as it is, so the next start of rustyfiles brings the dock back. False when no dock answered.
+pub fn stop_now() -> bool {
+    if disabled_by_environment() || !is_running() {
+        return false;
+    }
+    rf_win::single_instance::send_to(APP, "stop")
+}
+
 /// At the start of the main rustyfiles: starts the dock when the setting is on (off the UI thread).
 pub fn start_if_wanted(s: &Settings) {
     if !s.dock_enabled || crate::background::side_process() || disabled_by_environment() {

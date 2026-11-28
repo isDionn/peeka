@@ -916,6 +916,9 @@ pub struct Settings {
     /// The dock's springs swing a little past their target and back (off): the icons' growth as the pointer comes in, an icon's
     /// slide into its new place (the user, 2026-11-28, about the dock's spring: "bi deneyelim").
     pub dock_lively: bool,
+    /// The dock's icons stay where they are: a drag does not move them (off; a Discord request, 2026-11-28: "fixing the icon
+    /// position").
+    pub dock_lock_icons: bool,
     /// Apps never shown in the dock: program file names or app names, separated by commas (the same request).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub dock_ignored_apps: String,
@@ -1220,6 +1223,7 @@ impl Default for Settings {
             dock_hide_places: false,
             dock_running_divider: false,
             dock_lively: false,
+            dock_lock_icons: false,
             dock_ignored_apps: String::new(),
             dock_search: DockSearch::Field,
             dock_search_hypersearch: false,

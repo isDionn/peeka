@@ -193,6 +193,15 @@ pub fn main_is_running() -> bool {
 pub const START_ARG: &str = "--no-window";
 pub const START_MSG: &str = "\u{1}no-window";
 
+/// The dock's "Çıkış" (issue 410: "Add a dedicated Exit option to the right side of the Dock"): the main app ends as its own Exit
+/// does (`background::quit_all`, which stops the dock too).
+pub const QUIT_MSG: &str = "\u{1}quit";
+
+/// Tells the running main rustyfiles to quit. False when none answers (there is no main app).
+pub fn ask_quit() -> bool {
+    rf_win::single_instance::send_to(&app_name(), QUIT_MSG)
+}
+
 // ---------------------------------------------------------------- the main app's side
 
 /// Starts serving the search pipe; its lines go to `tx` (the app's message queue, which `route_ipc` reads on the UI thread).
