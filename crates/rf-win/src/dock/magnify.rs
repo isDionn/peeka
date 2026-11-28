@@ -178,6 +178,9 @@ pub struct Presence {
     to: f32,
     started_ms: u64,
     duration_ms: u32,
+    /// How far the height swings past its target on the way IN (`spring::Spring::new`'s bounce; 0: none, the default). The way out
+    /// never swings: below 0 the icons would be smaller than at rest for a moment.
+    bounce: f32,
     /// So long after `started_ms` the height is the target's (to [`PRESENCE_EPS`]) and stays: from then on it IS the target.
     settle_ms: u32,
 }
@@ -198,7 +201,7 @@ pub fn ease_in_out(t: f32) -> f32 {
 impl Presence {
     /// Away. `duration_ms` is [`FADE_MS`], or 0 when animations are off.
     pub fn new(duration_ms: u32) -> Presence {
-        Presence { from: 0.0, vel: 0.0, to: 0.0, started_ms: 0, duration_ms, settle_ms: 0 }
+        Presence { from: 0.0, vel: 0.0, to: 0.0, started_ms: 0, duration_ms, bounce: 0.0, settle_ms: 0 }
     }
 
     /// The animations setting changed (the same value again changes nothing): a motion under way ends where it was going.
@@ -209,8 +212,21 @@ impl Presence {
         }
     }
 
+    /// The setting for a livelier motion (`bounce`, as [`Presence::bounce`]) at `now_ms`. A motion under way goes on from where it is
+    /// with the speed it has, as the new spring: it never jumps. The same value again changes nothing.
+    pub fn set_bounce(&mut self, bounce: f32, now_ms: u64) {
+        if self.bounce == bounce {
+            return;
+        }
+        let (x, v) = self.state(now_ms);
+        self.bounce = bounce;
+        (self.from, self.vel, self.started_ms) = (x, v, now_ms);
+        self.settle_ms = if self.duration_ms == 0 { 0 } else { self.spring().settle_ms(x - self.to, v, PRESENCE_EPS).ceil().min(10_000.0) as u32 };
+    }
+
     fn spring(&self) -> super::spring::Spring {
-        super::spring::Spring::smooth(self.duration_ms as f32 * PRESENCE_SPRING)
+        let bounce = if self.to >= 1.0 { self.bounce } else { 0.0 };
+        super::spring::Spring::new(self.duration_ms as f32 * PRESENCE_SPRING, bounce)
     }
 
     /// The height and its speed (per ms) at `now_ms`.
@@ -527,6 +543,27 @@ mod tests {
             p += 3.1;
         }
         assert!(worst / 2.0 <= super::super::layout::MIDDLE_RESERVE, "each side needs {} px, the window keeps {}", worst / 2.0, super::super::layout::MIDDLE_RESERVE);
+    }
+
+    #[test]
+    fn a_lively_presence_swings_past_on_the_way_in_only_and_a_change_of_setting_never_jumps() {
+        let mut p = Presence::new(FADE_MS);
+        p.set_bounce(0.4, 0);
+        p.enter(1000);
+        let peak = (1000..1600).map(|t| p.value(t)).fold(0.0f32, f32::max);
+        assert!(peak > 1.04, "it swings past the full height: {peak}");
+        let settle = (1000..20_000).find(|t| p.settled(*t)).unwrap();
+        assert_eq!(p.value(settle), 1.0);
+        p.leave(30_000);
+        let low = (30_000..31_000).map(|t| p.value(t)).fold(1.0f32, f32::min);
+        assert!(low >= 0.0, "never below rest on the way out: {low}");
+        // the setting changed in mid flight: the height goes on from where it was
+        let mut q = Presence::new(FADE_MS);
+        q.enter(0);
+        let before = q.value(60);
+        q.set_bounce(0.4, 60);
+        assert!((q.value(60) - before).abs() < 1e-6);
+        assert!((q.value(61) - before).abs() < 0.05);
     }
 
     #[test]

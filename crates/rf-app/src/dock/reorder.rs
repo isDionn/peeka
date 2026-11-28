@@ -251,6 +251,8 @@ pub fn fill_slots(all: &[String], subset: &[String]) -> Vec<String> {
 pub struct Slide {
     pub from: f32,
     pub t0: u64,
+    /// How far it swings past its slot (the dock's livelier motion, `plan::lively_bounce`; 0: not at all).
+    pub bounce: f32,
 }
 
 impl Slide {
@@ -260,7 +262,7 @@ impl Slide {
         if duration_ms == 0 || elapsed >= u64::from(duration_ms) {
             return 0.0;
         }
-        self.from * (1.0 - rf_win::dock::spring::curve(elapsed as f32 / duration_ms as f32))
+        self.from * (1.0 - rf_win::dock::spring::curve_with(elapsed as f32 / duration_ms as f32, self.bounce))
     }
 
     /// Whether it is still moving at `now`.
@@ -302,6 +304,8 @@ pub struct Drag {
     pointer_y: Option<f32>,
     /// How long a slide takes: `SLIDE_MS`, or 0 when the app's animations are off (the icons arrive at once).
     dur: u32,
+    /// The slides' bounce (see `Slide::bounce`).
+    bounce: f32,
 }
 
 /// How a drag ended.
@@ -319,11 +323,11 @@ pub struct Finished {
 
 impl Drag {
     /// Picks up item `ix` with the pointer at `pointer_x` (window units, as the slots are). `None`: that item cannot be moved.
-    pub fn begin(kinds: Vec<Kind>, ix: usize, pointer_x: f32, slots: &[(f32, f32)], dur: u32) -> Option<Drag> {
+    pub fn begin(kinds: Vec<Kind>, ix: usize, pointer_x: f32, slots: &[(f32, f32)], dur: u32, bounce: f32) -> Option<Drag> {
         let range = range(&kinds, ix)?;
         let slot_x = slots.get(ix)?.0;
         let n = kinds.len();
-        Some(Drag { ix, kinds, range, grab: pointer_x - slot_x, order: (0..n).collect(), slides: vec![Slide::default(); n], lift: Slide::default(), outside: false, pointer_x, pointer_y: None, dur })
+        Some(Drag { ix, kinds, range, grab: pointer_x - slot_x, order: (0..n).collect(), slides: vec![Slide::default(); n], lift: Slide::default(), outside: false, pointer_x, pointer_y: None, dur, bounce })
     }
 
     /// How many items the drag was made for.
@@ -398,7 +402,7 @@ impl Drag {
                 let before = self.slot_of(item);
                 if before != slot && item != self.ix {
                     let off = self.slides[item].offset(now, self.dur);
-                    self.slides[item] = Slide { from: slide_from(slots[before].0, off, slots[slot].0), t0: now };
+                    self.slides[item] = Slide { from: slide_from(slots[before].0, off, slots[slot].0), t0: now, bounce: self.bounce };
                 }
             }
             self.order = next;
@@ -406,7 +410,7 @@ impl Drag {
         }
         if was_outside != self.outside {
             // the icon in the hand goes back to its place, or leaves it for the pointer again, without a jump
-            self.lift = Slide { from: was_x - if self.outside { slots[self.ix].0 } else { self.pointer_base(slots) }, t0: now };
+            self.lift = Slide { from: was_x - if self.outside { slots[self.ix].0 } else { self.pointer_base(slots) }, t0: now, bounce: self.bounce };
             changed = true;
         }
         changed || (!self.outside && was_x != self.held_x(slots, now))
@@ -423,7 +427,7 @@ impl Drag {
             .map(|slot| {
                 let item = order[slot];
                 let at = if item == self.ix { held } else { self.item_x(item, slots, now) };
-                Slide { from: slide_from(at, 0.0, slots[slot].0), t0: now }
+                Slide { from: slide_from(at, 0.0, slots[slot].0), t0: now, bounce: self.bounce }
             })
             .collect();
         Finished { drop, order, slides, dur: self.dur }
@@ -557,7 +561,7 @@ mod tests {
 
     #[test]
     fn a_slide_starts_away_from_its_slot_ends_in_it_and_never_overshoots() {
-        let s = Slide { from: 54.0, t0: 100 };
+        let s = Slide { from: 54.0, t0: 100, bounce: 0.0 };
         assert_eq!(s.offset(100, SLIDE_MS), 54.0);
         assert_eq!(s.offset(100 + u64::from(SLIDE_MS), SLIDE_MS), 0.0);
         assert_eq!(s.offset(10_000, SLIDE_MS), 0.0);
@@ -568,7 +572,7 @@ mod tests {
             assert!((0.0..=54.0).contains(&o) && o <= last + 1e-4, "monotonic and bounded at {ms}: {o}");
             last = o;
         }
-        let back = Slide { from: -54.0, t0: 0 };
+        let back = Slide { from: -54.0, t0: 0, bounce: 0.0 };
         assert!((-54.0..=0.0).contains(&back.offset(40, SLIDE_MS)));
         // no animation: arrives at once
         assert_eq!(s.offset(100, 0), 0.0);
@@ -623,7 +627,7 @@ mod tests {
         let shown = |end: &Finished| end.order.iter().take(4).map(|&i| names(&items)[i].clone()).collect::<Vec<_>>();
 
         // the pinned a is carried behind b
-        let mut d = Drag::begin(k.clone(), 0, 22.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(k.clone(), 0, 22.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(70.0, 50.0, glass(), &s, NOW);
         let end = d.finish(true, &s, NOW);
         let (mut p2, mut seen2) = (pins.clone(), seen.clone());
@@ -632,7 +636,7 @@ mod tests {
         assert_eq!(names(&build(&p2, &mut seen2)), ["b*", "a*", "x", "y"]);
 
         // the running y is carried in front of x: only the remembered order changes, no pin is made
-        let mut d = Drag::begin(k.clone(), 3, 180.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(k.clone(), 3, 180.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(100.0, 50.0, glass(), &s, NOW);
         assert_eq!(d.target(), 2);
         let end = d.finish(true, &s, NOW);
@@ -643,7 +647,7 @@ mod tests {
         assert_eq!(names(&build(&p2, &mut seen2)), ["a*", "b*", "y", "x"]);
 
         // the running x is carried between the two pinned apps: it is pinned there
-        let mut d = Drag::begin(k.clone(), 2, 130.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(k.clone(), 2, 130.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(66.0, 50.0, glass(), &s, NOW);
         assert_eq!(d.target(), 1);
         let end = d.finish(true, &s, NOW);
@@ -667,7 +671,7 @@ mod tests {
     fn carrying_an_icon_across_makes_the_others_slide_into_the_room() {
         let s = slots();
         // item 0 picked up where the pointer is 10 units into it
-        let mut d = Drag::begin(row(true), 0, 22.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(row(true), 0, 22.0, &s, SLIDE_MS, 0.0).unwrap();
         assert_eq!(d.target(), 0);
         // the pointer moves right, over the second slot: the icon follows (60 = 70 less the 10 it was grabbed at), the second icon moves
         // into the first slot
@@ -689,7 +693,7 @@ mod tests {
     #[test]
     fn a_small_move_inside_the_slot_changes_the_look_but_not_the_order() {
         let s = slots();
-        let mut d = Drag::begin(row(true), 0, 22.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(row(true), 0, 22.0, &s, SLIDE_MS, 0.0).unwrap();
         assert!(d.moved(30.0, 50.0, glass(), &s, NOW), "the icon follows the pointer");
         assert_eq!(d.target(), 0);
         assert!(!d.moved(30.0, 50.0, glass(), &s, NOW), "the same place again draws nothing new");
@@ -698,7 +702,7 @@ mod tests {
     #[test]
     fn dropping_commits_the_order_and_the_slides_start_where_the_icons_were_drawn() {
         let s = slots();
-        let mut d = Drag::begin(row(true), 0, 22.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(row(true), 0, 22.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(70.0, 50.0, glass(), &s, NOW);
         let end = d.finish(true, &s, NOW + 10);
         assert_eq!(end.drop, Landing::MovePinned { from: 0, to: 1 });
@@ -715,17 +719,17 @@ mod tests {
     #[test]
     fn dropping_a_running_app_among_the_pinned_pins_it_and_dropping_it_on_the_places_does_not() {
         let s = slots();
-        let mut d = Drag::begin(row(true), 2, 130.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(row(true), 2, 130.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(20.0, 50.0, glass(), &s, NOW);
         assert_eq!(d.target(), 0);
         assert_eq!(d.clone().finish(true, &s, NOW).drop, Landing::Pin { from: 2, at: 0 });
         // carried far to the right it stops at the last running slot: a move among the running ones
-        let mut d = Drag::begin(row(true), 2, 130.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(row(true), 2, 130.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(900.0, 50.0, glass(), &s, NOW);
         assert_eq!(d.target(), 3);
         assert_eq!(d.finish(true, &s, NOW).drop, Landing::MoveRunning { from: 2, to: 3 });
         // one that cannot be pinned stays among the running ones whatever the pointer does
-        let mut d = Drag::begin(row(false), 3, 180.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(row(false), 3, 180.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(-500.0, 50.0, glass(), &s, NOW);
         assert_eq!(d.target(), 2);
     }
@@ -734,14 +738,14 @@ mod tests {
     fn the_places_and_the_separator_cannot_be_picked_up() {
         let s = slots();
         for fixed in 4..7 {
-            assert!(Drag::begin(row(true), fixed, 100.0, &s, SLIDE_MS).is_none());
+            assert!(Drag::begin(row(true), fixed, 100.0, &s, SLIDE_MS, 0.0).is_none());
         }
     }
 
     #[test]
     fn leaving_the_dock_far_above_puts_everything_back_and_a_drop_there_does_nothing() {
         let s = slots();
-        let mut d = Drag::begin(row(true), 0, 22.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(row(true), 0, 22.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(100.0, 50.0, glass(), &s, NOW);
         assert_eq!(d.target(), 1);
         // the pointer goes well above the glass: the order is the old one again and the icon in the hand shows its place
@@ -762,7 +766,7 @@ mod tests {
     #[test]
     fn cancelling_with_escape_or_the_right_button_puts_everything_back() {
         let s = slots();
-        let mut d = Drag::begin(row(true), 1, 80.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(row(true), 1, 80.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(20.0, 50.0, glass(), &s, NOW);
         assert_eq!(d.target(), 0);
         let end = d.finish(false, &s, NOW + 5);
@@ -788,7 +792,7 @@ mod tests {
     #[test]
     fn the_drag_remembers_where_the_pointer_was_last() {
         let s = slots();
-        let mut d = Drag::begin(row(true), 0, 22.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(row(true), 0, 22.0, &s, SLIDE_MS, 0.0).unwrap();
         assert_eq!(d.pointer(), None);
         d.moved(70.0, 130.0, glass(), &s, NOW);
         assert_eq!(d.pointer(), Some((70.0, 130.0)));
@@ -859,7 +863,7 @@ mod tests {
         let names = |f: &PinFile| f.pins.iter().map(|p| p.name.to_lowercase()).collect::<Vec<_>>();
         let pins = vec![pin_of("a"), pin_of("b")];
         // the pinned a carried behind b
-        let mut d = Drag::begin(k.clone(), 0, 22.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(k.clone(), 0, 22.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(70.0, 50.0, glass(), &s, NOW);
         let end = d.finish(true, &s, NOW);
         let (mut p2, mut seen) = (pins.clone(), Vec::new());
@@ -870,7 +874,7 @@ mod tests {
         assert_eq!(names(&f), p2.iter().map(|p| p.name.to_lowercase()).collect::<Vec<_>>(), "the file and the model agree");
         assert_eq!(names(&f), ["b", "a"]);
         // the running x carried between them
-        let mut d = Drag::begin(k, 2, 130.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(k, 2, 130.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(66.0, 50.0, glass(), &s, NOW);
         let end = d.finish(true, &s, NOW);
         let (mut p3, mut seen) = (pins.clone(), Vec::new());
@@ -894,7 +898,7 @@ mod tests {
     #[test]
     fn slots_of_different_widths_do_not_make_the_target_flip_back_and_forth_near_a_boundary() {
         let s = bell_slots();
-        let mut d = Drag::begin(four_pinned(), 0, 30.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(four_pinned(), 0, 30.0, &s, SLIDE_MS, 0.0).unwrap();
         // a slow sweep to the right: the target may only grow, one change per boundary crossed
         let (mut last, mut changes) = (d.target(), 0);
         let mut x = 30.0;
@@ -921,7 +925,7 @@ mod tests {
     #[test]
     fn a_drag_that_ends_where_it_began_changes_nothing() {
         let s = slots();
-        let mut d = Drag::begin(row(true), 1, 80.0, &s, SLIDE_MS).unwrap();
+        let mut d = Drag::begin(row(true), 1, 80.0, &s, SLIDE_MS, 0.0).unwrap();
         d.moved(84.0, 50.0, glass(), &s, NOW);
         assert_eq!(d.finish(true, &s, NOW).drop, Landing::Nothing);
     }

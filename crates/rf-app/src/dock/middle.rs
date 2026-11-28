@@ -538,6 +538,7 @@ impl MiddleIsland {
         if entering {
             // the setting is looked at when the bell starts, not on every mouse event (it is a system call)
             self.presence.set_duration(plan::hover_duration(crate::settings::animations()));
+            self.presence.set_bounce(plan::lively_bounce(cx.try_global::<crate::settings::Settings>()), now);
             self.presence.enter(now);
         }
         // a hair of movement while the bell is settled is not worth a frame: the sizes would not differ by a pixel
@@ -1000,7 +1001,8 @@ impl MiddleIsland {
     /// The icon `ix` is picked up with the pointer at `x`. An icon that cannot be moved (a place) stays a press.
     fn begin_drag(&mut self, ix: usize, x: f32, cx: &mut Context<Self>) {
         let dur = if crate::settings::animations() { reorder::SLIDE_MS } else { 0 };
-        let Some(drag) = reorder::Drag::begin(reorder::kinds(&self.items), ix, x, &self.last_slots, dur) else { return };
+        let bounce = plan::lively_bounce(cx.try_global::<crate::settings::Settings>());
+        let Some(drag) = reorder::Drag::begin(reorder::kinds(&self.items), ix, x, &self.last_slots, dur, bounce) else { return };
         self.drag = Some(drag);
         // (the bell no longer stays where the button went down: it follows the icon in the hand)
         self.frozen = None;
