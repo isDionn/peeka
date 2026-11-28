@@ -148,6 +148,12 @@ mod tests {
         );
     }
     #[test]
+    fn reads_the_codex_0_172_line_and_skips_the_empty_premium_one() {
+        let line = r#"{"timestamp":"2026-01-01T00:00:00.000Z","type":"event_msg","payload":{"type":"token_count","rate_limits":{"limit_id":"codex","limit_name":null,"primary":{"used_percent":15.0,"window_minutes":300,"resets_at":1770000000},"secondary":{"used_percent":85.0,"window_minutes":10080,"resets_at":1770600000},"credits":{"has_credits":false,"unlimited":false,"balance":"0"},"individual_limit":null,"plan_type":"plus","rate_limit_reached_type":null}}}"#;
+        assert_eq!(codex_line(line).iter().map(|w| (w.used_percent, w.window_minutes)).collect::<Vec<_>>(), [(15, 300), (85, 10_080)]);
+        assert!(codex_line(r#"{"payload":{"rate_limits":{"limit_id":"premium","primary":null,"secondary":null}}}"#).is_empty());
+    }
+    #[test]
     fn ignores_non_usage_lines() {
         assert!(codex_line("{\"payload\":{}}").is_empty());
     }
