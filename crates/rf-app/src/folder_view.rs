@@ -759,7 +759,7 @@ pub struct FolderView {
     pub(crate) shell_trail: Vec<(String, String)>,
     /// The step of the search under way (`Msg::Stage`), cleared when it is done.
     pub(crate) search_stage: Option<SearchStage>,
-    visible: Vec<u32>,
+    pub(crate) visible: Vec<u32>,
     /// The entries in sort order, for the sort and the entries generation it was made with.
     sorted_cache: Option<(SortSpec, u64, Arc<Vec<u32>>)>,
     /// Changes whenever `entries` do (cache key of `sorted_cache`).
@@ -871,6 +871,8 @@ pub struct FolderView {
     _watch: Option<rf_win::watch::DirWatch>,
     _watch_task: Option<Task<()>>,
     pub renaming: Option<(u32, Entity<gpui_kit::component::input::InputState>)>,
+    /// Several items renamed in place at once (`multi_rename.rs`); `renaming` is then the leading item's box.
+    pub(crate) multi: Option<crate::multi_rename::Multi>,
     recycle: Option<Entity<crate::recycle_view::RecycleView>>,
     /// The disk usage page of this tab (kept while the tab stays on that folder).
     disk_usage: Option<Entity<crate::disk_usage::DiskUsageView>>,
@@ -1099,6 +1101,7 @@ impl FolderView {
             _watch: None,
             _watch_task: None,
             renaming: None,
+            multi: None,
             _rename_sub: None,
             drag_origin: None,
             native_menu: false,
@@ -1370,6 +1373,19 @@ impl FolderView {
                     .border_1()
                     .border_color(p.accent)
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    // several items renamed at once: the right button inserts a number or a date (issue 435)
+                    // (in the capture phase: the text box takes the right button itself; opened on the release, as the list's own menu is)
+                    .capture_any_mouse_down(cx.listener(|this, ev: &MouseDownEvent, _, cx| {
+                        if this.multi.is_some() && ev.button == MouseButton::Right {
+                            cx.stop_propagation();
+                        }
+                    }))
+                    .capture_any_mouse_up(cx.listener(|this, ev: &MouseUpEvent, window, cx| {
+                        if this.multi.is_some() && ev.button == MouseButton::Right {
+                            cx.stop_propagation();
+                            this.multi_rename_menu(window, cx);
+                        }
+                    }))
                     // a press anywhere else applies the new name, as in Explorer (issue 180)
                     .on_mouse_down_out(cx.listener(|this, _: &MouseDownEvent, window, cx| this.commit_rename_if_open(window, cx)))
                     .child(gpui_kit::component::input::Input::new(&inp).appearance(false).small().px_0())
@@ -1382,7 +1398,7 @@ impl FolderView {
                     .whitespace_nowrap()
                     .when(dim, |d| d.opacity(0.6))
                     .on_mouse_down(MouseButton::Left, cx.listener(|this, _: &MouseDownEvent, _, _| this.name_hit = true))
-                    .child(crate::rtl::display_text(&row_name(e, show_ext, self.renamed.as_ref())))
+                    .child(crate::rtl::display_text(&self.row_label(e, show_ext, self.renamed.as_ref())))
                     .into_any_element(),
             };
             out.push(
@@ -3415,7 +3431,7 @@ impl FolderView {
             let mut most = 0f32;
             for vi in c * rows..((c + 1) * rows).min(count) {
                 let Some(&ei) = self.visible.get(vi) else { break };
-                let name = row_name(&self.entries[ei as usize], show_ext, self.renamed.as_ref());
+                let name = self.row_label(&self.entries[ei as usize], show_ext, self.renamed.as_ref());
                 let w = window.text_system().layout_line(&name, font_px, &[style.to_run(name.len())], None).width;
                 most = most.max(f32::from(w));
             }
@@ -3641,6 +3657,19 @@ impl FolderView {
                 .border_1()
                 .border_color(p.accent)
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                // several items renamed at once: the right button inserts a number or a date (issue 435)
+                // (in the capture phase: the text box takes the right button itself; opened on the release, as the list's own menu is)
+                .capture_any_mouse_down(cx.listener(|this, ev: &MouseDownEvent, _, cx| {
+                    if this.multi.is_some() && ev.button == MouseButton::Right {
+                        cx.stop_propagation();
+                    }
+                }))
+                .capture_any_mouse_up(cx.listener(|this, ev: &MouseUpEvent, window, cx| {
+                    if this.multi.is_some() && ev.button == MouseButton::Right {
+                        cx.stop_propagation();
+                        this.multi_rename_menu(window, cx);
+                    }
+                }))
                 // a press anywhere else applies the new name, as in Explorer (issue 180)
                 .on_mouse_down_out(cx.listener(|this, _: &MouseDownEvent, window, cx| this.commit_rename_if_open(window, cx)))
                 .child(gpui_kit::component::input::Input::new(&inp).appearance(false).small().px_1().text_xs().text_center())
@@ -3654,7 +3683,7 @@ impl FolderView {
                 .text_center()
                 .when(dim, |d| d.opacity(0.6))
                 .on_mouse_down(MouseButton::Left, cx.listener(|this, _: &MouseDownEvent, _, _| this.name_hit = true))
-                .children(rtl_grid_lines(&row_name(e, show_ext, renamed.as_ref()), tile_w - px(12.), window).into_iter().map(|line| {
+                .children(rtl_grid_lines(&self.row_label(e, show_ext, renamed.as_ref()), tile_w - px(12.), window).into_iter().map(|line| {
                     div().w_full().whitespace_nowrap().overflow_hidden().text_ellipsis().child(crate::rtl::display_text(&line))
                 }))
                 .into_any_element(),
@@ -3669,7 +3698,7 @@ impl FolderView {
                 .text_ellipsis()
                 .when(dim, |d| d.opacity(0.6))
                 .on_mouse_down(MouseButton::Left, cx.listener(|this, _: &MouseDownEvent, _, _| this.name_hit = true))
-                .child(crate::rtl::display_text(&row_name(e, show_ext, renamed.as_ref())))
+                .child(crate::rtl::display_text(&self.row_label(e, show_ext, renamed.as_ref())))
                 .into_any_element(),
         };
         let facts = (style == GridStyle::Cards).then(|| {
@@ -3682,7 +3711,7 @@ impl FolderView {
             f.push(format::datetime(e.modified_ms));
             f
         });
-        let name_text = crate::rtl::display_text(&row_name(e, show_ext, renamed.as_ref()));
+        let name_text = crate::rtl::display_text(&self.row_label(e, show_ext, renamed.as_ref()));
         let base = match style {
             // (compact: the 4 px around the picture, the gap under it and half the cell's padding go, see COMPACT_TILE_SAVE)
             GridStyle::Tiles if crate::settings::compact_items() => {
@@ -3710,7 +3739,7 @@ impl FolderView {
                 .child({
                     // a name too long for the tile is cut before its extension, which stays in view (issue 170: "some names are cut
                     // off before I can see the .safetensors extension")
-                    let shown = row_name(e, show_ext, renamed.as_ref());
+                    let shown = self.row_label(e, show_ext, renamed.as_ref());
                     let (stem, ext) = split_for_ellipsis(&shown, e.is_dir());
                     h_flex()
                         .flex_1()
@@ -3739,6 +3768,19 @@ impl FolderView {
                     .border_1()
                     .border_color(p.accent)
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    // several items renamed at once: the right button inserts a number or a date (issue 435)
+                    // (in the capture phase: the text box takes the right button itself; opened on the release, as the list's own menu is)
+                    .capture_any_mouse_down(cx.listener(|this, ev: &MouseDownEvent, _, cx| {
+                        if this.multi.is_some() && ev.button == MouseButton::Right {
+                            cx.stop_propagation();
+                        }
+                    }))
+                    .capture_any_mouse_up(cx.listener(|this, ev: &MouseUpEvent, window, cx| {
+                        if this.multi.is_some() && ev.button == MouseButton::Right {
+                            cx.stop_propagation();
+                            this.multi_rename_menu(window, cx);
+                        }
+                    }))
                     // a press anywhere else applies the new name, as in Explorer (issue 180)
                     .on_mouse_down_out(cx.listener(|this, _: &MouseDownEvent, window, cx| this.commit_rename_if_open(window, cx)))
                     .child(gpui_kit::component::input::Input::new(&inp).appearance(false).small().px_0()),
@@ -5489,7 +5531,7 @@ impl FolderView {
             let cat = icons::category(e);
             // (hidden, a cloud file not on this PC, or cut: issue 201)
             let dim = e.is_hidden() || e.is_cloud_placeholder() || (crate::cut_marks::any() && self.path_of(ei).is_some_and(|p| crate::cut_marks::is_cut(&p)));
-            let name: SharedString = crate::rtl::display_text(&row_name(e, show_ext, renamed.as_ref())).into();
+            let name: SharedString = crate::rtl::display_text(&self.row_label(e, show_ext, renamed.as_ref())).into();
             let shell_icon = self
                 .parent_of(ei)
                 .map(|d| d.to_path_buf())
@@ -5637,6 +5679,19 @@ impl FolderView {
                     .border_1()
                     .border_color(p.accent)
                     .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    // several items renamed at once: the right button inserts a number or a date (issue 435)
+                    // (in the capture phase: the text box takes the right button itself; opened on the release, as the list's own menu is)
+                    .capture_any_mouse_down(cx.listener(|this, ev: &MouseDownEvent, _, cx| {
+                        if this.multi.is_some() && ev.button == MouseButton::Right {
+                            cx.stop_propagation();
+                        }
+                    }))
+                    .capture_any_mouse_up(cx.listener(|this, ev: &MouseUpEvent, window, cx| {
+                        if this.multi.is_some() && ev.button == MouseButton::Right {
+                            cx.stop_propagation();
+                            this.multi_rename_menu(window, cx);
+                        }
+                    }))
                     // a press anywhere else applies the new name, as in Explorer (issue 180)
                     .on_mouse_down_out(cx.listener(|this, _: &MouseDownEvent, window, cx| this.commit_rename_if_open(window, cx)))
                     .child(gpui_kit::component::input::Input::new(&inp).appearance(false).small().px_0())
@@ -6858,7 +6913,7 @@ fn shown_new_name(name: &str, is_dir: bool, show_ext: bool) -> String {
 }
 
 /// The name a row shows: the entry's own, or the name it is getting while its rename is under way (`FolderView::renamed`).
-fn row_name(e: &Entry, show_ext: bool, renamed: Option<&(Arc<str>, Arc<str>)>) -> String {
+pub(crate) fn row_name(e: &Entry, show_ext: bool, renamed: Option<&(Arc<str>, Arc<str>)>) -> String {
     match renamed {
         Some((old, new)) if *e.name == **old => shown_new_name(new, e.is_dir(), show_ext),
         _ => shown_name(e, show_ext),
@@ -7401,7 +7456,11 @@ impl Render for FolderView {
             }))
             .on_action(cx.listener(|this, _: &RenameItem, window, cx| {
                 if this.selected.len() > 1 {
-                    cx.emit(FolderEvent::BulkRename(this.selection_paths()));
+                    // in place, when the setting says so and it can be (issue 435); the bulk rename window otherwise
+                    let in_place = cx.global::<crate::settings::Settings>().rename_several_in_place;
+                    if !(in_place && this.renaming.is_none() && this.begin_multi_rename(window, cx)) {
+                        cx.emit(FolderEvent::BulkRename(this.selection_paths()));
+                    }
                 } else {
                     this.begin_rename(window, cx)
                 }

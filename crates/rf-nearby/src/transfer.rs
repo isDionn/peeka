@@ -590,6 +590,7 @@ fn make_link(target: &Path, to: &str, rel: &str, links: &std::collections::HashS
 
 /// Whether a link at `rel` (a path of the offer) pointing at `to` lands inside the top-level item it came with. A link sent on its
 /// own (at the top level) never does: its target is outside what was sent.
+#[cfg(test)]
 pub fn link_stays_inside(rel: &str, to: &str) -> bool {
     link_stays_inside_of(rel, to, &std::collections::HashSet::new())
 }

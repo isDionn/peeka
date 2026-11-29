@@ -218,7 +218,7 @@ impl BulkRename {
 }
 
 /// Executes the swap-safe plan; returns one message per failure.
-fn run_plan(dir: &std::path::Path, pairs: &[(String, String)]) -> Vec<String> {
+pub(crate) fn run_plan(dir: &std::path::Path, pairs: &[(String, String)]) -> Vec<String> {
     let pid = std::process::id();
     let tmp = |i: usize| {
         let mut n = 0;

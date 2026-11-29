@@ -813,6 +813,8 @@ pub struct Settings {
     /// A name typed with characters Windows does not allow is tidied on Enter (`rf_core::rename::tidy_name`) instead of refused with
     /// what was typed lost (issue 370). On by default.
     pub fix_name_characters: bool,
+    /// F2 on several items edits their names in place, all at once (issue 435); off: the bulk rename window opens.
+    pub rename_several_in_place: bool,
     pub select_on_hover: bool,
     /// Each tab as wide as its name (within the usual limits) instead of all tabs equally wide. Issue 119.
     pub tabs_fit_names: bool,
@@ -1254,6 +1256,7 @@ impl Default for Settings {
             delete_to_bin: true,
             warn_extension_change: true,
             fix_name_characters: true,
+            rename_several_in_place: false,
             select_on_hover: false,
             tabs_fit_names: false,
             list_columns_first: false,

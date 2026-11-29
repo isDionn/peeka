@@ -328,6 +328,81 @@ pub fn tidy_name(name: &str) -> String {
     single.trim_start().trim_end_matches([' ', '.']).to_string()
 }
 
+// ------------------------------------------------------------------ several names edited in place at once (issue 435)
+
+/// One edit of the leading name box while several items are renamed in place: of the text before it, `front` characters at the start
+/// and `back` at the end stayed, the `removed` characters between them were replaced by `inserted`. Counted in characters, not bytes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Edit {
+    pub front: usize,
+    pub back: usize,
+    pub removed: usize,
+    pub inserted: String,
+    /// The text of the `front` and `back` characters (what stayed of the leading name on each side).
+    pub head: String,
+    pub tail: String,
+}
+
+/// The edit that turns `before` into `after` (each keystroke is one: a typed or deleted character, a paste, a selection replaced).
+pub fn edit_between(before: &str, after: &str) -> Edit {
+    let a: Vec<char> = before.chars().collect();
+    let b: Vec<char> = after.chars().collect();
+    let front = a.iter().zip(&b).take_while(|(x, y)| x == y).count();
+    let back = a[front..].iter().rev().zip(b[front..].iter().rev()).take_while(|(x, y)| x == y).count();
+    Edit {
+        front,
+        back,
+        removed: a.len() - front - back,
+        inserted: b[front..b.len() - back].iter().collect(),
+        head: a[..front].iter().collect(),
+        tail: a[a.len() - back..].iter().collect(),
+    }
+}
+
+/// `edit` (made in another name) done to `name`. It is placed from the START of the name or from its END: from the side whose kept
+/// text this name shares (a name that ends in the leading name's ".txt" but starts otherwise is edited from the end), and where both
+/// or neither match, from the side the edit was nearer to in the leading name (typing at the beginning, Home then Delete: the start;
+/// typing at the end, End then Backspace: the end). So names of different lengths change alike: "File1", "File22" with Home, Delete
+/// give "ile1", "ile22". When the whole leading name was replaced (`front` and `back` both 0) every name becomes the new text.
+pub fn apply_edit(name: &str, edit: &Edit) -> String {
+    let c: Vec<char> = name.chars().collect();
+    if edit.front == 0 && edit.back == 0 {
+        return edit.inserted.clone();
+    }
+    let len = c.len();
+    let (head_ok, tail_ok) = (name.starts_with(&edit.head), name.ends_with(&edit.tail));
+    let from_start = match (head_ok, tail_ok) {
+        (true, false) => true,
+        (false, true) => false,
+        _ => edit.front <= edit.back,
+    };
+    let (start, end) = if from_start {
+        let start = edit.front.min(len);
+        (start, (start + edit.removed).min(len))
+    } else {
+        let end = len.saturating_sub(edit.back);
+        (end.saturating_sub(edit.removed), end)
+    };
+    let mut out: String = c[..start].iter().collect();
+    out.push_str(&edit.inserted);
+    out.extend(&c[end..]);
+    out
+}
+
+/// The tokens the in-place rename can insert ({n:02}, {today}, {created}, {date}), filled in for one item: `n` is its place in the
+/// view (from 1), the dates are the item's own. Other braces stay as they are.
+pub fn fill_tokens(text: &str, n: i64, modified_ms: i64, created_ms: i64) -> String {
+    let dates = Dates { modified: format_date(modified_ms), created: format_date(created_ms), today: chrono::Local::now().format("%Y-%m-%d").to_string() };
+    expand_template(text, |tok| match tok {
+        "date" => Some(dates.modified.clone()),
+        "created" => Some(dates.created.clone()),
+        "today" => Some(dates.today.clone()),
+        "n" => Some(n.to_string()),
+        t if t.starts_with("n:") => t[2..].parse::<usize>().ok().map(|w| format!("{n:0w$}", w = w.min(32))),
+        _ => None,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     /// Issue 370's own examples, and the rest of the characters.
@@ -347,6 +422,38 @@ mod tests {
     }
 
     use super::*;
+
+    #[test]
+    fn an_edit_in_one_name_happens_in_all_of_them() {
+        let all = |names: &[&str], before: &str, after: &str| -> Vec<String> {
+            let e = edit_between(before, after);
+            names.iter().map(|n| apply_edit(n, &e)).collect()
+        };
+        // the issue's own example: Home, Delete
+        assert_eq!(all(&["File1", "File2", "File33"], "File1", "ile1"), ["ile1", "ile2", "ile33"]);
+        // typed at the start and at the end
+        assert_eq!(all(&["a", "bbb"], "a", "Xa"), ["Xa", "Xbbb"]);
+        assert_eq!(all(&["a", "bbb"], "a", "a_x"), ["a_x", "bbb_x"]);
+        // End, Backspace
+        assert_eq!(all(&["File1", "File22"], "File1", "File"), ["File", "File2"]);
+        // before the extension, when it is shown
+        assert_eq!(all(&["a.txt", "long name.txt"], "a.txt", "a 2.txt"), ["a 2.txt", "long name 2.txt"]);
+        // the whole name replaced
+        assert_eq!(all(&["one", "three"], "one", "P"), ["P", "P"]);
+        // a name too short to reach the edited part stays as it is
+        assert_eq!(all(&["abcdef", "ab"], "abcdef", "abf"), ["abf", "ab"]);
+        // characters, not bytes
+        assert_eq!(all(&["Özet", "Çiçek"], "Özet", "zet"), ["zet", "içek"]);
+    }
+
+    #[test]
+    fn the_inserted_tokens_are_filled_for_each_item() {
+        assert_eq!(fill_tokens("Trip_{n:02}", 7, 0, 0), "Trip_07");
+        assert_eq!(fill_tokens("{n}-{weird}", 3, 0, 0), "3-{weird}");
+        let day = 1_700_000_000_000; // 2023-11-14/15 depending on the zone
+        assert!(fill_tokens("{date}", 1, day, 0).starts_with("2023-11-1"));
+        assert_eq!(fill_tokens("{today}", 1, 0, 0), chrono::Local::now().format("%Y-%m-%d").to_string());
+    }
 
     fn items(n: &[&str]) -> Vec<RenameItem> {
         n.iter().map(|s| RenameItem::new(*s, false, 0)).collect()

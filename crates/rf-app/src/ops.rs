@@ -874,19 +874,27 @@ impl FolderView {
 
     /// Applies the name in the rename box, when one is open (a press outside it).
     pub fn commit_rename_if_open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.multi.is_some() {
+            // (a press in the box's own menu, which lies outside the box, is not a press elsewhere)
+            if !crate::fluent_menu::is_open(cx) {
+                self.commit_multi_rename(window, cx);
+            }
+            return;
+        }
         if self.renaming.is_some() {
             self.commit_rename(window, cx);
         }
     }
 
     pub fn cancel_rename(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.cancel_multi_rename();
         self.set_renaming(None, None);
         window.focus(&self.focus, cx);
         cx.notify();
     }
 
     /// The extension (with its dot) that the list hides for this entry, if any.
-    fn hidden_extension(&self, ei: u32, cx: &App) -> Option<String> {
+    pub(crate) fn hidden_extension(&self, ei: u32, cx: &App) -> Option<String> {
         let e = self.entry(ei);
         let hidden = !cx.global::<crate::settings::Settings>().show_extensions && !e.is_dir() && !e.ext.is_empty();
         hidden.then(|| e.name[e.stem_len()..].to_string())
@@ -899,6 +907,10 @@ impl FolderView {
     /// [`commit_rename`](Self::commit_rename), saying whether the name went through without a question or a notice on the screen
     /// (Tab goes on to the next item only then).
     pub(crate) fn commit_rename_quietly(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if self.multi.is_some() {
+            self.commit_multi_rename(window, cx);
+            return false;
+        }
         let Some((ei, input)) = self.renaming.take() else { return false };
         let typed = input.read(cx).value().trim().to_string();
         // characters Windows does not allow: tidied rather than refused, so that what was typed is not lost (issue 370)

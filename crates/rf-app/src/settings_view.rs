@@ -2578,6 +2578,13 @@ fn files(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         Some(t!("Windows'un kabul etmediği karakterler Enter'da düzeltilir: iki nokta \" - \" olur; / \\ | tire, \" tek tırnak olur; * ? < > çıkarılır.")),
         sw("fix-names", p, s.fix_name_characters, |s, v| s.fix_name_characters = v),
     ));
+    v.push(card(
+        p,
+        L::TextCursorInput,
+        t!("F2 birden çok öğeyi yerinde yeniden adlandırır"),
+        Some(t!("Seçili öğelerin adları birlikte düzenlenir: kutuda yazılan ya da silinen hepsinde olur, sağ tık sıra numarası ve tarih ekler. Kapalıyken toplu yeniden adlandırma penceresi açılır.")),
+        sw("multi-rename", p, s.rename_several_in_place, |s, v| s.rename_several_in_place = v),
+    ));
     v.push(card(p, L::MousePointer, t!("Üzerine gelince seç"), None, sw("hover-sel", p, s.select_on_hover, |s, v| s.select_on_hover = v)));
     v.push(card(
         p,
