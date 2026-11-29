@@ -7,6 +7,8 @@ use serde::{Deserialize, Serialize};
 pub const PROTOCOL: u32 = 1;
 /// The largest frame accepted (an offer of a great many files is the biggest one).
 const MAX_FRAME: usize = 64 << 20;
+/// How much of a frame is read (and set aside) at a time.
+const READ_STEP: usize = 64 << 10;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct Hello {
@@ -106,8 +108,16 @@ pub async fn read_frame<T: for<'de> Deserialize<'de>>(recv: &mut quinn::RecvStre
     recv.read_exact(&mut len).await?;
     let len = u32::from_be_bytes(len) as usize;
     anyhow::ensure!(len <= MAX_FRAME, "a frame of {len} bytes is too large");
-    let mut buf = vec![0u8; len];
-    recv.read_exact(&mut buf).await?;
+    // The memory grows with what actually arrives, not with what the peer announced: a peer that announced 64 MiB and sent nothing
+    // made the whole 64 MiB be set aside before any trust was checked (a private security report).
+    let mut buf = Vec::with_capacity(len.min(READ_STEP));
+    while buf.len() < len {
+        let want = (len - buf.len()).min(READ_STEP);
+        match recv.read_chunk(want, true).await? {
+            Some(chunk) => buf.extend_from_slice(&chunk.bytes),
+            None => anyhow::bail!("the stream ended inside a frame"),
+        }
+    }
     Ok(serde_json::from_slice(&buf)?)
 }
 

@@ -110,6 +110,19 @@ fn now_filetime() -> u64 {
     ((f.dwHighDateTime as u64) << 32) | f.dwLowDateTime as u64
 }
 
+/// Whether `p` is a link or junction (a reparse point), not a plain folder.
+fn is_reparse(p: &Path) -> bool {
+    use std::os::windows::fs::MetadataExt;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+    std::fs::symlink_metadata(p).map_or(true, |m| m.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0)
+}
+
+/// Whether a bin folder's owner (`owner`, a SID string) is the user it belongs to (`user`), the system or the Administrators group:
+/// what Windows sets. An unknown owner is refused.
+fn owned_by_user_or_system(owner: Option<&str>, user: &str) -> bool {
+    matches!(owner, Some(o) if o.eq_ignore_ascii_case(user) || o == "S-1-5-18" || o == "S-1-5-32-544")
+}
+
 /// Sends what it can of `paths` to the Recycle Bin by renaming (see the module notes) and returns the rest, for the shell's engine.
 /// Each item done is added to `tracker.results` as (original, its `$R` path), as the engine does. Nothing at all is done (all of
 /// `paths` come back) when the drive or the bin is not one this way is sure for.
@@ -123,6 +136,14 @@ pub fn recycle(paths: &[PathBuf], tracker: &Arc<Tracker>) -> Vec<PathBuf> {
     let bin = PathBuf::from(format!(r"{root}$Recycle.Bin\{sid}"));
     if !bin.is_dir() {
         // (Windows makes it, with its own permissions, the first time something is recycled: that time the engine does it)
+        return all();
+    }
+    // The bin must be the one Windows made for this user: neither it nor `$Recycle.Bin` a link to elsewhere, and owned by this user
+    // (or the system). A private security report: another local user who made or replaced that folder first
+    // would have had the recycled items renamed into a folder they control. Otherwise everything goes the shell's way.
+    let top = PathBuf::from(format!(r"{root}$Recycle.Bin"));
+    if is_reparse(&top) || is_reparse(&bin) || !owned_by_user_or_system(crate::security::owner_sid(&bin).as_deref(), &sid) {
+        log::warn!("recycle: the Recycle Bin folder of {root} is not the one Windows makes; the shell's engine recycles");
         return all();
     }
     let bin_lower = PathBuf::from(format!(r"{root}$recycle.bin")).to_string_lossy().to_lowercase();
@@ -218,6 +239,29 @@ fn notify_gone(p: &Path, is_dir: bool) {
 
 #[cfg(test)]
 mod tests {
+    /// a private security report: only a bin owned by its user (or the system) is used directly.
+    #[test]
+    fn only_a_bin_of_the_user_or_the_system_is_used() {
+        let me = "S-1-5-21-1-2-3-1001";
+        assert!(super::owned_by_user_or_system(Some(me), me));
+        assert!(super::owned_by_user_or_system(Some("S-1-5-18"), me));
+        assert!(super::owned_by_user_or_system(Some("S-1-5-32-544"), me));
+        assert!(!super::owned_by_user_or_system(Some("S-1-5-21-1-2-3-1002"), me), "another user's folder");
+        assert!(!super::owned_by_user_or_system(None, me), "an owner that cannot be read");
+    }
+
+    /// This user's own bin on the system drive passes the checks (when it exists).
+    #[test]
+    fn this_users_own_bin_passes() {
+        let Some(sid) = crate::dock::startuser::current_sid() else { return };
+        let bin = std::path::PathBuf::from(format!(r"C:\$Recycle.Bin\{sid}"));
+        if !bin.is_dir() {
+            return;
+        }
+        assert!(!super::is_reparse(&bin) && !super::is_reparse(std::path::Path::new(r"C:\$Recycle.Bin")));
+        assert!(super::owned_by_user_or_system(crate::security::owner_sid(&bin).as_deref(), &sid), "{:?}", crate::security::owner_sid(&bin));
+    }
+
     use super::*;
 
     /// The record as Windows writes it: version 2, the size, the time, the length with the NUL, the path with the NUL.

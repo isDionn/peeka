@@ -23,6 +23,9 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
+/// Incoming connections that may wait for their hello at the same time (see the accept loop).
+const MAX_BEFORE_HELLO: usize = 16;
+
 use tokio::sync::oneshot;
 
 pub use transfer::PART;
@@ -219,14 +222,21 @@ impl Nearby {
         // incoming connections
         let accept = inner.clone();
         rt.spawn(async move {
+            // At most this many connections may be on their way to a hello at once; more are refused until one has passed or gone (a
+            // private security report, a private security report: unlimited connections, each holding memory before any trust was checked).
+            let before_hello = Arc::new(tokio::sync::Semaphore::new(MAX_BEFORE_HELLO));
             while let Some(incoming) = accept.endpoint.accept().await {
                 if accept.visibility() == Visibility::Off {
                     incoming.refuse();
                     continue;
                 }
+                let Ok(permit) = before_hello.clone().try_acquire_owned() else {
+                    incoming.refuse();
+                    continue;
+                };
                 let inner = accept.clone();
                 tokio::spawn(async move {
-                    if let Err(e) = transfer::incoming(inner, incoming).await {
+                    if let Err(e) = transfer::incoming(inner, incoming, permit).await {
                         log::info!("nearby: an incoming connection ended: {e:#}");
                     }
                 });

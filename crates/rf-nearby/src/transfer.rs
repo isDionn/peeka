@@ -248,11 +248,14 @@ fn result_of(inner: &Inner, tid: u64, r: anyhow::Result<Vec<String>>) -> Transfe
 // ------------------------------------------------------------------------------------------------------------------------- incoming
 
 /// One incoming connection: its hello says whether it is an offer or a pairing.
-pub async fn incoming(inner: Arc<Inner>, incoming: quinn::Incoming) -> anyhow::Result<()> {
+pub async fn incoming(inner: Arc<Inner>, incoming: quinn::Incoming, before_hello: tokio::sync::OwnedSemaphorePermit) -> anyhow::Result<()> {
     let conn = incoming.await?;
     let fp = crate::tls::peer_fingerprint(&conn).ok_or_else(|| anyhow!("no certificate"))?;
     let (mut ctl_send, mut ctl_recv) = tokio::time::timeout(Duration::from_secs(10), conn.accept_bi()).await??;
-    let hello: Hello = proto::read_frame(&mut ctl_recv).await?;
+    // the hello within a time too (a private security report: a peer that opened a stream and sent nothing kept the connection forever)
+    let hello: Hello = tokio::time::timeout(Duration::from_secs(30), proto::read_frame(&mut ctl_recv)).await??;
+    // one of the few connections that may be waiting for their hello at once (`lib.rs`): this one is past it
+    drop(before_hello);
     if hello.proto != proto::PROTOCOL || hello.id != crate::identity::id_of(&fp) {
         conn.close(1u32.into(), b"bad hello");
         bail!("a peer sent a hello that does not match its certificate");
@@ -459,9 +462,10 @@ async fn receive(
     // links last: none exists while files are written, so no file can be written through one
     let mut tops: Vec<String> = Vec::new();
     if failure.is_none() {
+        let links: std::collections::HashSet<&str> = items.iter().filter(|i| i.link.is_some()).map(|i| i.path.as_str()).collect();
         for (index, item) in items.iter().enumerate() {
             if let Some(to) = &item.link {
-                make_link(&stages[index], to, &item.path);
+                make_link(&stages[index], to, &item.path, &links);
             }
         }
         // then each top-level item takes its real name (a fresh one, if something took it meanwhile)
@@ -566,8 +570,8 @@ fn keep_attributes(target: &Path, item: &Item) {
 
 /// Makes a received symbolic link, when its target stays inside the item it came with (a bundle's own links do); one that points
 /// elsewhere, or absolutely, is left out. On Windows links are left out (making one needs a privilege most users don't have).
-fn make_link(target: &Path, to: &str, rel: &str) {
-    if !link_stays_inside(rel, to) {
+fn make_link(target: &Path, to: &str, rel: &str, links: &std::collections::HashSet<&str>) {
+    if !link_stays_inside_of(rel, to, links) {
         log::warn!("nearby: the link {rel} -> {to} points outside what was sent; left out");
         return;
     }
@@ -587,6 +591,13 @@ fn make_link(target: &Path, to: &str, rel: &str) {
 /// Whether a link at `rel` (a path of the offer) pointing at `to` lands inside the top-level item it came with. A link sent on its
 /// own (at the top level) never does: its target is outside what was sent.
 pub fn link_stays_inside(rel: &str, to: &str) -> bool {
+    link_stays_inside_of(rel, to, &std::collections::HashSet::new())
+}
+
+/// [`link_stays_inside`], with the paths of the transfer's other links (`links`): a target that goes THROUGH one of them is refused.
+/// The check is on the text, and a link on the way can lead anywhere, so `a/link/../..` was let through although it resolved outside
+/// (a private security report; macOS only, links are not made on Windows).
+pub fn link_stays_inside_of(rel: &str, to: &str, links: &std::collections::HashSet<&str>) -> bool {
     if to.is_empty() || to.starts_with('/') || to.contains([':', '\\']) {
         return false;
     }
@@ -595,16 +606,22 @@ pub fn link_stays_inside(rel: &str, to: &str) -> bool {
     if at.is_empty() {
         return false;
     }
-    for part in to.split('/') {
-        match part {
-            "" | "." => {}
+    let parts: Vec<&str> = to.split('/').filter(|p| !p.is_empty() && *p != ".").collect();
+    for (i, part) in parts.iter().enumerate() {
+        match *part {
             ".." => {
                 if at.len() <= 1 {
                     return false;
                 }
                 at.pop();
             }
-            p => at.push(p),
+            p => {
+                at.push(p);
+                // (a link on the way, not the last part: what lies after it is not where the text says)
+                if i + 1 < parts.len() && links.contains(at.join("/").as_str()) {
+                    return false;
+                }
+            }
         }
     }
     true
@@ -929,5 +946,10 @@ mod tests {
         assert!(!link_stays_inside("lonely-link", "target"));
         assert!(!link_stays_inside("App.app/x", "/etc/passwd"));
         assert!(!link_stays_inside("App.app/x", "C:/Windows"));
+        // a private security report: through another link of the same transfer, then up
+        let links: std::collections::HashSet<&str> = ["App.app/a/l"].into_iter().collect();
+        assert!(!link_stays_inside_of("App.app/x", "a/l/../../y", &links), "through the link a/l");
+        assert!(link_stays_inside_of("App.app/x", "a/l", &links), "a link to the link itself is fine");
+        assert!(link_stays_inside_of("App.app/x", "a/m/../y", &links), "another folder on the way is fine");
     }
 }

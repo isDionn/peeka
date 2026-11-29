@@ -116,6 +116,22 @@ unsafe fn local_full_name(user: &str) -> Option<String> {
     }
 }
 
+/// The owner of a file or folder, as a SID string (`S-1-5-...`).
+pub fn owner_sid(path: &Path) -> Option<String> {
+    let name = wide(path);
+    let mut owner = PSID::default();
+    let mut sd = PSECURITY_DESCRIPTOR::default();
+    unsafe {
+        let r: WIN32_ERROR = GetNamedSecurityInfoW(PCWSTR(name.as_ptr()), SE_FILE_OBJECT, OWNER_SECURITY_INFORMATION, Some(&mut owner), None, None, None, &mut sd);
+        if r.0 != 0 {
+            return None;
+        }
+        let out = if owner.0.is_null() { None } else { sid_string(owner) };
+        let _ = LocalFree(Some(HLOCAL(sd.0)));
+        out
+    }
+}
+
 /// Reads the owner and DACL of a file or folder.
 pub fn read(path: &Path) -> Result<Security> {
     let name = wide(path);

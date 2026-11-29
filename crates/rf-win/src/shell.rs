@@ -62,8 +62,18 @@ pub fn run_program(program: &Path, args: &str, dir: Option<&Path>) -> anyhow::Re
 /// only when that program says so (issue 341). Nothing happens when the user switched the recent items off.
 pub fn note_recent(path: &Path) {
     use windows::Win32::UI::Shell::{SHARD_PATHW, SHAddToRecentDocs};
+    // An address (`ftp://user:password@host/...`) is never written to Windows' recent items: it can carry a password, and Windows
+    // keeps the list in plain text (a private security report: a closed FTP tab's folder went there).
+    if !records_recent(path) {
+        return;
+    }
     let file = wide(path);
     unsafe { SHAddToRecentDocs(SHARD_PATHW.0 as u32, Some(file.as_ptr().cast())) };
+}
+
+/// Whether `path` may go to Windows' recent items: a path on a disk or a share, not an address (anything with `://`).
+pub fn records_recent(path: &Path) -> bool {
+    !path.to_string_lossy().contains("://")
 }
 
 /// Opens a file with its default handler (same as double-click in Explorer).
@@ -290,6 +300,15 @@ pub fn open_with_dialog(owner: windows::Win32::Foundation::HWND, path: &Path) ->
 #[cfg(test)]
 mod tests {
     use std::path::Path;
+
+    /// a private security report: an FTP address (which can hold a password) never goes to Windows' recent items.
+    #[test]
+    fn addresses_are_not_recorded_as_recent() {
+        assert!(super::records_recent(Path::new(r"C:\Users\me\Documents")));
+        assert!(super::records_recent(Path::new(r"\\nas\share\folder")));
+        assert!(!super::records_recent(Path::new("ftp://user:secret@example.com/pub")));
+        assert!(!super::records_recent(Path::new("ftp://example.com/pub")));
+    }
 
     #[test]
     fn elevated_terminal_arguments() {
