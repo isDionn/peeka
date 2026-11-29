@@ -254,8 +254,27 @@ pub fn fallback_name(tasks: &[Task]) -> String {
     String::new()
 }
 
+/// The AppUserModelID of the Control Panel's window (Explorer's process shows it).
+const CONTROL_PANEL_ID: &str = "microsoft.windows.controlpanel";
+
+/// Whether a running group is an app that Explorer's own process shows under an id of its own (the Control Panel), not a folder
+/// window: its program is explorer.exe, so the program's icon and name would be File Explorer's.
+fn shown_by_explorer(group: &str, first: &Task) -> bool {
+    let explorer = first.exe.as_deref().and_then(|p| p.file_name()).is_some_and(|n| n.eq_ignore_ascii_case("explorer.exe"));
+    explorer && first.app_id.is_some() && group != "microsoft.windows.explorer"
+}
+
 fn running_app(group: &str, tasks: &[Task], foreground: isize) -> DockApp {
     let first = &tasks[0];
+    let windows: Vec<isize> = tasks.iter().map(|t| t.hwnd).collect();
+    if shown_by_explorer(group, first) {
+        // (the Control Panel showed with File Explorer's icon and name; Windows' taskbar gives it its own)
+        let control_panel = group == CONTROL_PANEL_ID;
+        let icon = if control_panel { IconSource::Shell("shell:ControlPanelFolder".into()) } else { IconSource::Window(first.hwnd) };
+        let launch = control_panel.then(|| Launch::Exe { path: first.exe.clone().unwrap_or_default(), args: "shell:ControlPanelFolder".into() });
+        let name = if first.title.is_empty() { fallback_name(tasks) } else { first.title.clone() };
+        return DockApp { key: group.to_string(), name, pinned: false, launch, icon, active: windows.contains(&foreground), windows };
+    }
     let packaged = first.app_id.as_deref().filter(|id| looks_packaged(id));
     // what the window asks to be started again with comes before its own program (see `tasklist::Relaunch`)
     let again = first.relaunch.as_ref();
@@ -271,7 +290,6 @@ fn running_app(group: &str, tasks: &[Task], foreground: isize) -> DockApp {
         (None, None, Some(exe)) => IconSource::File(exe.clone()),
         (None, None, None) => IconSource::Window(first.hwnd),
     };
-    let windows: Vec<isize> = tasks.iter().map(|t| t.hwnd).collect();
     DockApp { key: group.to_string(), name: fallback_name(tasks), pinned: false, launch, icon, active: windows.contains(&foreground), windows }
 }
 
@@ -534,6 +552,16 @@ mod tests {
         assert_eq!(items[6], DockItem::Place(Place::RecycleBin));
         assert_eq!(items[7], DockItem::Place(Place::Downloads));
         assert_eq!(items.len(), 8);
+    }
+
+    #[test]
+    fn the_control_panel_is_not_file_explorer() {
+        let explorer = r"C:\Windows\explorer.exe";
+        let items = merge(&[], vec![group(vec![task(1, explorer, Some("Microsoft.Windows.ControlPanel"))]), group(vec![task(2, explorer, None)])], 0);
+        let apps: Vec<&DockApp> = items.iter().filter_map(|i| if let DockItem::App(a) = i { Some(a) } else { None }).collect();
+        assert_eq!(apps[0].icon, IconSource::Shell("shell:ControlPanelFolder".into()));
+        assert_eq!(apps[0].name, "w1", "the window's title, not \"Explorer\"");
+        assert_eq!(apps[1].icon, IconSource::File(PathBuf::from(explorer)), "a folder window stays File Explorer");
     }
 
     #[test]
