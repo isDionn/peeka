@@ -657,6 +657,8 @@ pub struct Settings {
     /// What a new tab opens (Ctrl+T, the "+" button, the tab menu): Home (the default) or the folder of the tab in front (a Reddit
     /// suggestion, 2026-11-18). Duplicating a tab keeps its folder either way.
     pub new_tab_opens: NewTabOpens,
+    /// What closing the window's only tab does (issue 456: a browser's "keep the window, open the new tab page").
+    pub last_tab_close: LastTabClose,
     /// A new tab (Ctrl+T, the + button) puts the keyboard in the address bar, ready for a typed or pasted path (issue 240).
     pub new_tab_address: bool,
     /// Settings and the Recycle Bin open in a tab of their own instead of the tab in front, so its folder is not left (issue 386). Off.
@@ -698,6 +700,10 @@ pub struct Settings {
     /// tiles closer, the name nearer its picture (a Discord request, 2026-11-23).
     #[serde(default)]
     pub compact_items: bool,
+    /// Lines of a name under a tile in the grid (2 to 4; issue 452: two cut long names short). The row grows by a line each.
+    pub tile_name_lines: u8,
+    /// A small play mark on a video's thumbnail in the grid, so that it is told from a picture (issue 452).
+    pub video_badge: bool,
     pub backdrop: BackdropPref,
     /// Background tint color (0xRRGGBB), `None` = the backdrop as is.
     pub tint: Option<u32>,
@@ -746,6 +752,9 @@ pub struct Settings {
     pub single_click: ClickPref,
     pub open_folders_in_new_tab: bool,
     pub confirm_delete: DeletePref,
+    /// Delete (the key, the menu, the toolbar) sends to the Recycle Bin; off, it deletes permanently, as Shift+Delete always does
+    /// (issue 458: to free the space at once). The question before a permanent delete follows `confirm_delete`.
+    pub delete_to_bin: bool,
     pub warn_extension_change: bool,
     /// A name typed with characters Windows does not allow is tidied on Enter (`rf_core::rename::tidy_name`) instead of refused with
     /// what was typed lost (issue 370). On by default.
@@ -1021,6 +1030,17 @@ pub struct Settings {
     pub ferry_auto_accept_trusted: bool,
 }
 
+/// Settings -> General: closing the window's only tab.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "lowercase")]
+pub enum LastTabClose {
+    /// The window closes with it, as in Explorer.
+    #[default]
+    Window,
+    /// The window stays and the tab goes to Home (on Home already: nothing happens).
+    Home,
+}
+
 /// Settings -> General: what a new tab opens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -1107,6 +1127,7 @@ impl Default for Settings {
             startup_pages: Vec::new(),
             focus_new_tab: false,
             new_tab_opens: NewTabOpens::Home,
+            last_tab_close: LastTabClose::Window,
             new_tab_address: false,
             pages_in_new_tab: false,
             item_hover_details: true,
@@ -1125,6 +1146,8 @@ impl Default for Settings {
             menu_material: MenuMaterial::default(),
             compact_window: false,
             compact_items: false,
+            tile_name_lines: 2,
+            video_badge: true,
             props_size: None,
             app_icon: None,
             backdrop: BackdropPref::Mica,
@@ -1156,6 +1179,7 @@ impl Default for Settings {
             single_click: ClickPref::Never,
             open_folders_in_new_tab: false,
             confirm_delete: DeletePref::PermanentOnly,
+            delete_to_bin: true,
             warn_extension_change: true,
             fix_name_characters: true,
             select_on_hover: false,
@@ -1349,6 +1373,13 @@ pub fn compact_window() -> bool {
 }
 
 /// The setting "Compact items", read without an `App` (the lists' row heights, see `FolderView::row_h`).
+/// Lines of a name under a grid tile (`Settings::tile_name_lines`), read where there is no `App` at hand like `compact_items`.
+pub fn tile_name_lines() -> u8 {
+    TILE_NAME_LINES.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+static TILE_NAME_LINES: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(2);
+
 pub fn compact_items() -> bool {
     COMPACT_ITEMS.load(Ordering::Relaxed)
 }
@@ -1627,6 +1658,7 @@ impl Settings {
         WINDOWS_FILE_EXPLORER_THEME.store(self.windows_file_explorer_theme, Ordering::Relaxed);
         COMPACT_WINDOW.store(self.compact_window, Ordering::Relaxed);
         COMPACT_ITEMS.store(self.compact_items, Ordering::Relaxed);
+        TILE_NAME_LINES.store(self.tile_name_lines.clamp(2, 4), Ordering::Relaxed);
         // (Windows' own menus shown by this process: the classic context menu, issue 211)
         rf_win::menu_theme::set_wanted(match self.theme {
             ThemePref::System => None,

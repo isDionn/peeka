@@ -963,6 +963,19 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             |s, v| s.new_tab_opens = v,
         ),
     ));
+    v.push(card(
+        p,
+        L::X,
+        t!("Son sekme kapatılınca"),
+        Some(t!("Ctrl+W ya da sekmenin X düğmesi, pencerede tek sekme kalmışken")),
+        dropdown(
+            "last-tab-close",
+            p,
+            s.last_tab_close,
+            vec![(crate::settings::LastTabClose::Window, t!("Pencereyi kapat").to_string()), (crate::settings::LastTabClose::Home, t!("Ana sayfaya dön").to_string())],
+            |s, v| s.last_tab_close = v,
+        ),
+    ));
     v.push(card(p, L::SquarePlus, t!("Her zaman yeni açılan sekmeye geç"), None, sw("focus-tab", p, s.focus_new_tab, |s, v| s.focus_new_tab = v)));
     v.push(card(
         p,
@@ -1763,6 +1776,20 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         ),
         card(
             p,
+            L::LayoutGrid,
+            t!("Izgarada ad satırları"),
+            Some(t!("Uzun adlar simgenin altında en çok bu kadar satıra yayılır")),
+            dropdown("tile-name-lines", p, s.tile_name_lines.clamp(2, 4), vec![(2u8, "2".to_string()), (3, "3".to_string()), (4, "4".to_string())], |s, v| s.tile_name_lines = v),
+        ),
+        card(
+            p,
+            L::Play,
+            t!("Videolarda oynat işareti"),
+            Some(t!("Izgarada videoların küçük resminin köşesinde, resimlerden ayırt edilsin diye")),
+            sw("video-badge", p, s.video_badge, |s, v| s.video_badge = v),
+        ),
+        card(
+            p,
             L::Image,
             t!("Uygulama simgesi"),
             Some(t!("Başlat menüsündeki, masaüstündeki ve görev çubuğuna sabitlenmiş rustyfiles kısayollarının simgesi. Güncellemelerden sonra da kalır.")),
@@ -2478,6 +2505,13 @@ fn files(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             ],
             |s, v| s.confirm_delete = v,
         ),
+    ));
+    v.push(card(
+        p,
+        L::TrashOff,
+        t!("Silinenleri Geri Dönüşüm Kutusu'na taşı"),
+        Some(t!("Kapalıyken Delete de kalıcı olarak siler, Shift+Delete gibi")),
+        sw("delete-to-bin", p, s.delete_to_bin, |s, v| s.delete_to_bin = v),
     ));
     v.push(card(p, L::TriangleAlert, t!("Uzantı değişince uyar"), None, sw("ext-warn", p, s.warn_extension_change, |s, v| s.warn_extension_change = v)));
     v.push(card(

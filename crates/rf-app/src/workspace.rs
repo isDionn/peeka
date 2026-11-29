@@ -1531,6 +1531,13 @@ impl Workspace {
             std::thread::spawn(move || rf_win::shell::note_recent(&dir));
         }
         if self.tabs.len() <= 1 {
+            // the window can stay, its tab going Home (issue 456); a Home tab stays as it is
+            if cx.global::<crate::settings::Settings>().last_tab_close == crate::settings::LastTabClose::Home {
+                if !matches!(self.active_tab().read(cx).location(), Location::Home) {
+                    self.navigate(Location::Home, window, cx);
+                }
+                return;
+            }
             self.save_session(window, cx);
             Self::release_preview_host(window);
             window.remove_window();

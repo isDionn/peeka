@@ -3153,7 +3153,7 @@ impl FolderView {
     }
     fn grid_row_h(&self) -> Pixels {
         match self.grid_style {
-            GridStyle::Tiles => px(GRID_SIZES[self.grid_size as usize].1 - if crate::settings::compact_items() { COMPACT_TILE_SAVE } else { 0. }),
+            GridStyle::Tiles => px(GRID_SIZES[self.grid_size as usize].1 - if crate::settings::compact_items() { COMPACT_TILE_SAVE } else { 0. } + extra_name_lines() as f32 * TILE_NAME_LINE),
             GridStyle::Cards => px(CARD_ROW_H),
             GridStyle::List => px(32.),
         }
@@ -3507,6 +3507,28 @@ impl FolderView {
             None => (Icon::new(icons::icon_for(cat)).size(visual_px * 0.6).text_color(theme::kind_color(cat, p.dark)).into_any_element(), visual_px * 0.6),
         };
         let visual = faded(visual, dim, drawn_px);
+        // a video's thumbnail looked like a picture's: a small play mark in its corner (issue 452)
+        let visual = if is_thumb && cat == icons::Category::Video && style != GridStyle::List && cx.global::<crate::settings::Settings>().video_badge {
+            let mark = (visual_px * 0.28).max(px(16.));
+            div()
+                .relative()
+                .child(visual)
+                // (in the middle: the picture is centred in its square box, so a corner of the box can be off a wide video's
+                // picture, and the middle never is)
+                .child(div().absolute().inset_0().flex().items_center().justify_center().child(
+                    div()
+                        .size(mark)
+                        .rounded_full()
+                        .bg(gpui_kit::black().opacity(0.55))
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(Icon::new(L::Play).size(mark * 0.55).text_color(gpui_kit::white())),
+                ))
+                .into_any_element()
+        } else {
+            visual
+        };
         let overlay = self.overlay_of(ei, visual_px, cx);
         let e = &self.entries[ei as usize];
         let visual = download_marked(link_marked(visual, visual_px, e.link, overlay), self.part_frac(ei));
@@ -3549,7 +3571,7 @@ impl FolderView {
                 .text_xs()
                 .line_height(px(TILE_NAME_LINE))
                 .text_center()
-                .line_clamp(2)
+                .line_clamp(2 + extra_name_lines())
                 // a name longer than two lines ends in "…": without this the second line holds everything that is left and is
                 // cut at both ends by the tile ("ding Page HTML Tem"), which reads as a broken name (a user's report)
                 .text_ellipsis()
@@ -6887,6 +6909,11 @@ const GRID_SIZES: [(f32, f32, u32); 5] = [(76., 102., 64), (92., 114., 80), (124
 /// 19.4 px): two such lines were higher than the room under the picture, and the second one was cut in half at the tile's edge
 /// with "Compact items" on (a Discord report).
 const TILE_NAME_LINE: f32 = 16.;
+
+/// The lines a tile's name has beyond its two, from Settings (issue 452).
+fn extra_name_lines() -> usize {
+    crate::settings::tile_name_lines().clamp(2, 4) as usize - 2
+}
 /// The pixels a tile's picture is asked for: the size step's own, or what its box is on this screen when that is more. The box's
 /// pixels exactly, not rounded up to some step: an icon made 176 px wide and drawn into 168 (medium tiles at 175 %) has every one
 /// of its pixels spread over two of the screen's and is soft; made 168 px wide it is drawn pixel for pixel (issue 253, "this is

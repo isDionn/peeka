@@ -290,6 +290,8 @@ impl DesktopView {
             self.say(t!("Ortak masaüstü ve sistem öğeleri burada değiştirilmez"), cx);
             return;
         }
+        // (the Recycle Bin switched off in Settings: every delete is permanent, issue 458)
+        let permanent = permanent || !cx.global::<crate::settings::Settings>().delete_to_bin;
         let ask = match cx.global::<crate::settings::Settings>().confirm_delete {
             DeletePref::Always => true,
             DeletePref::PermanentOnly => permanent,
