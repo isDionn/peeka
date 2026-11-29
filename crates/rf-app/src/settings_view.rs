@@ -3910,15 +3910,32 @@ fn pick_into(_window: &mut Window, cx: &mut App, title: &str, target: PickTarget
             5 => settings::update(cx, |s| s.text_editor_path = path.display().to_string()),
             2 => {
                 let s = cx.global::<Settings>().clone();
+                // (the Open / Save dialog choice is in the registry, and profile paths name this PC's folders: issue 432)
+                let dialogs = rf_win::dialog_reg::is_enabled(rf_win::dialog_reg::CLASSES);
                 std::thread::spawn(move || {
-                    if let Ok(text) = toml::to_string_pretty(&s) {
+                    let table = toml::Table::try_from(&s).unwrap_or_default();
+                    if let Ok(text) = crate::settings_transfer::export_text(&table, dialogs, &crate::settings_transfer::profile()) {
                         let _ = std::fs::write(&path, text);
                     }
                 });
             }
             _ => {
-                if let Ok(text) = std::fs::read_to_string(&path) {
-                    if let Ok(new) = Settings::parse_lenient_pub(text.trim_start_matches('\u{feff}')) {
+                let read = std::fs::read_to_string(&path)
+                    .ok()
+                    .and_then(|t| crate::settings_transfer::import_text(t.trim_start_matches('\u{feff}'), &crate::settings_transfer::profile()).ok());
+                if let Some((text, dialogs)) = read {
+                    // the file's Open / Save dialog choice, when it has one (issue 432)
+                    let classes = rf_win::dialog_reg::CLASSES;
+                    if let Some(want) = dialogs
+                        && want != rf_win::dialog_reg::is_enabled(classes)
+                    {
+                        let r = if want { crate::dialog_registration(crate::DialogReg::Enable).map(|_| ()) } else { rf_win::dialog_reg::disable(classes) };
+                        if let Err(e) = r {
+                            log::warn!("import: Open / Save dialogs: {e:#}");
+                        }
+                        crate::FILE_DIALOGS.store(rf_win::dialog_reg::is_enabled(classes), std::sync::atomic::Ordering::Relaxed);
+                    }
+                    if let Ok(new) = Settings::parse_lenient_pub(&text) {
                         // keep this machine's window placement and session
                         settings::update(cx, |s| {
                             let (window, tabs, active) = (s.window, s.session_tabs.clone(), s.session_active);

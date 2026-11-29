@@ -8,6 +8,7 @@ mod cut_marks;
 pub mod bench;
 mod fast_start;
 mod bench_view;
+mod settings_transfer;
 mod donate;
 mod ferry;
 mod addons;
