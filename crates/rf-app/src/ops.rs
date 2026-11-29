@@ -476,6 +476,22 @@ impl FolderView {
     }
 
     pub(crate) fn paste_to(&mut self, dir: PathBuf, _window: &mut Window, cx: &mut Context<Self>) {
+        // a copy from a phone still pulling its files (issue 475): the paste waits for it (the Status Center shows that copy going on)
+        // and then goes on by itself
+        if crate::shell_view::device_copy_pending() {
+            cx.spawn(async move |this, cx| {
+                while crate::shell_view::device_copy_pending() {
+                    cx.background_executor().timer(std::time::Duration::from_millis(200)).await;
+                }
+                let _ = this.update(cx, |v, cx| v.paste_now(dir, cx));
+            })
+            .detach();
+            return;
+        }
+        self.paste_now(dir, cx);
+    }
+
+    fn paste_now(&mut self, dir: PathBuf, cx: &mut Context<Self>) {
         // GetClipboardData can block on a slow source app (delayed rendering).
         let (tx, rx) = oneshot::channel();
         rf_win::sta::run(move |owner| {
