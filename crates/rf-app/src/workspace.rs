@@ -1525,6 +1525,11 @@ impl Workspace {
     fn close_tab(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
         // the active index may stay the same while the tab under it changes: re-scroll
         self.tab_scrolled_to = None;
+        // the folder the tab ended on goes to Windows' recent items, so Home's Recent list has it (issue 437: only the last one,
+        // not every folder the tab passed through)
+        if let Some(Location::Path(dir)) = self.tabs.get(ix).map(|t| t.view().read(cx).location().clone()) {
+            std::thread::spawn(move || rf_win::shell::note_recent(&dir));
+        }
         if self.tabs.len() <= 1 {
             self.save_session(window, cx);
             Self::release_preview_host(window);
