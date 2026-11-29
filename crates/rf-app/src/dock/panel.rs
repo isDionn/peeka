@@ -349,8 +349,8 @@ fn panel(cx: &App) -> Option<&PanelHost> {
     cx.try_global::<PanelHost>()
 }
 
-/// Whether a panel is open, or the one that was is still on its way out (or the next one waits for it). The thin dock stays grown, and
-/// its band stays, while this is true.
+/// Whether a panel is open, or the one that was is still on its way out (or the next one waits for it). (The thin dock does NOT grow for
+/// it: every panel is a side island's, see `thin::open_anything`.)
 pub fn is_open(cx: &App) -> bool {
     panel(cx).is_some_and(|p| p.open.is_some() || p.after.is_some())
 }

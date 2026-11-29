@@ -23,8 +23,8 @@
 //!   program's window, so while the setting is on AND a maximised window is seen (and only then) the UI thread looks at the cursor
 //!   every [`POLL_MS`] ms: two system calls, and the rest of the dock is touched only when `near` or `open` changed. The pointer on the
 //!   island itself is known at once from its mouse events ([`pointer_on_island`]).
-//! * Something open (a panel, the app menu, a hover preview): asked of those modules at every look; a panel opened from the keyboard
-//!   (the Windows key) is an open panel like any other.
+//! * Something of the middle island open (an app's menu, a hover preview, the island's right-click menu): asked of those modules at
+//!   every look. The side islands' panels (Start, the tray, the control centre...) are not: they leave the middle island thin.
 //!
 //! WHAT IT DOES. The island's window never changes (it was always big enough for the full glass and the icons that grow out of it); only
 //! the glass inside it and the icons do, in the frames the magnification already draws (`host::set_middle_frame` sends the glass and the
@@ -472,9 +472,12 @@ fn next_poll(near: bool) -> u64 {
     if near { POLL_NEAR_MS } else { POLL_MS }
 }
 
-/// A panel, the app menu or a hover preview of the dock is open.
+/// Something of the MIDDLE island is open: an app's menu, a hover preview, the island's own right-click menu. The panels of the side
+/// islands (the hidden tray icons, the control centre, the calendar, Start...) do not count: they grow out of their own island, and the
+/// thin middle island grew back to full size whenever one of them opened over a full-screen window (the user, 2026-11-29: the dock
+/// should not grow when the tray opens; that request was first read as the right island not growing).
 fn open_anything(cx: &App) -> bool {
-    super::panel::is_open(cx) || super::app_menu::is_open(cx) || super::island_menu::is_open(cx) || super::hover_preview::is_shown(cx)
+    super::app_menu::is_open(cx) || super::island_menu::is_open_on(host::Kind::Middle, cx) || super::hover_preview::is_shown(cx)
 }
 
 fn reevaluate_all(cx: &mut App) {

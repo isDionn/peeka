@@ -266,6 +266,11 @@ pub fn is_open(cx: &App) -> bool {
     cx.try_global::<MenuHost>().is_some_and(|h| h.open)
 }
 
+/// Whether the menu is open for a right click on the `kind` island.
+pub fn is_open_on(kind: host::Kind, cx: &App) -> bool {
+    cx.try_global::<MenuHost>().is_some_and(|h| h.open && h.kind == Some(kind))
+}
+
 pub fn window_ids(cx: &App) -> Vec<WindowId> {
     cx.try_global::<MenuHost>().and_then(|h| h.made.as_ref().map(|m| m.window)).into_iter().collect()
 }
