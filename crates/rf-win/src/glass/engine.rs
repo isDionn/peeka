@@ -48,7 +48,7 @@ use windows::Win32::Graphics::Dxgi::{
     CreateDXGIFactory1, DXGI_PRESENT, DXGI_SCALING_STRETCH, DXGI_SWAP_CHAIN_DESC1, DXGI_SWAP_CHAIN_FLAG, DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL,
     DXGI_USAGE_RENDER_TARGET_OUTPUT, IDXGIDevice, IDXGIDevice3, IDXGIFactory2, IDXGISwapChain1,
 };
-use windows::Win32::Graphics::Gdi::{ClientToScreen, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow};
+use windows::Win32::Graphics::Gdi::{ClientToScreen, EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow};
 use windows::Win32::System::WinRT::{RO_INIT_MULTITHREADED, RoInitialize, RoUninitialize};
 use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetThreadDpiAwarenessContext};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -60,7 +60,7 @@ use super::capture::{Dirty, MonError, Monitor, Pumped, is_device_lost, locate};
 use super::cover;
 use super::crossproc::{self, Foreign};
 use super::geom::Rc;
-use super::gpu::{Geometry, Gpu, LensList, Look, Region, Renderer, glass_pass, prep, region_pad, reuse};
+use super::gpu::{self, Geometry, Gpu, LensList, Look, Region, Renderer, glass_pass, region_pad, reuse};
 use super::lens::LensSet;
 use super::rest::{self, Care};
 use super::watch;
@@ -303,11 +303,24 @@ struct WinGeo {
     /// The radius the system cuts this window's corners with, px at 100 % (0: it does not round, as on Windows 10).
     round: f32,
     hmon: isize,
+    /// Other monitors the window's client area reaches onto (0: none): their pictures fill the part of the backdrop that lies on them
+    /// (issue 383).
+    also: [isize; 2],
 }
 
 impl WinGeo {
     fn scale(&self) -> f32 {
         self.dpi as f32 / 96.0
+    }
+
+    /// Whether the window's backdrop comes (partly) from monitor `hmon`.
+    fn on(&self, hmon: isize) -> bool {
+        self.hmon == hmon || (hmon != 0 && self.also.contains(&hmon))
+    }
+
+    /// Every monitor its backdrop comes from.
+    fn monitors(&self) -> impl Iterator<Item = isize> + '_ {
+        std::iter::once(self.hmon).chain(self.also.iter().copied().filter(|&m| m != 0))
     }
     fn radius_px(&self) -> f32 {
         if self.square { 0.0 } else { self.round * self.scale() }
@@ -390,7 +403,24 @@ unsafe fn measure(hwnd: isize, dwm: &mut BTreeMap<isize, DwmFacts>, now: Instant
         && origin.y <= mi.rcMonitor.top
         && origin.x + w as i32 >= mi.rcMonitor.right
         && origin.y + ht as i32 >= mi.rcMonitor.bottom;
-    Seen::Shown(WinGeo { x: origin.x, y: origin.y, w, h: ht, dpi, square: covers || IsZoomed(h).as_bool(), round: facts.round, hmon: hmon.0 as isize })
+    let also = monitors_also(RECT { left: origin.x, top: origin.y, right: origin.x + w as i32, bottom: origin.y + ht as i32 }, hmon.0 as isize);
+    Seen::Shown(WinGeo { x: origin.x, y: origin.y, w, h: ht, dpi, square: covers || IsZoomed(h).as_bool(), round: facts.round, hmon: hmon.0 as isize, also })
+}
+
+/// The monitors other than `main` that `r` (screen px) lies on, two at most.
+unsafe fn monitors_also(r: RECT, main: isize) -> [isize; 2] {
+    unsafe extern "system" fn each(m: HMONITOR, _: HDC, _: *mut RECT, data: windows::Win32::Foundation::LPARAM) -> BOOL {
+        let v = &mut *(data.0 as *mut Vec<isize>);
+        v.push(m.0 as isize);
+        BOOL(1)
+    }
+    let mut found: Vec<isize> = Vec::new();
+    let _ = EnumDisplayMonitors(None, Some(&r), Some(each), windows::Win32::Foundation::LPARAM(&mut found as *mut Vec<isize> as isize));
+    let mut out = [0isize; 2];
+    for (slot, m) in out.iter_mut().zip(found.into_iter().filter(|&m| m != main)) {
+        *slot = m;
+    }
+    out
 }
 
 /// What was last put on the screen for a window. A draw that would produce the same is not made.
@@ -726,7 +756,7 @@ enum Drawn {
     Skipped,
 }
 
-unsafe fn draw(gfx: &Gfx, mon: &Monitor, w: &mut Win) -> Result<Drawn, Fail> {
+unsafe fn draw(gfx: &Gfx, mon: &Monitor, others: &[&Monitor], w: &mut Win) -> Result<Drawn, Fail> {
     let geo = w.geo.ok_or_else(|| Fail::Window("drawn before it was measured".into()))?;
     let mirror = mon.mirror().ok_or_else(|| Fail::Window("no mirror of the monitor".into()))?;
 
@@ -777,7 +807,11 @@ unsafe fn draw(gfx: &Gfx, mon: &Monitor, w: &mut Win) -> Result<Drawn, Fail> {
             (reuse(region, mirror, &g, &look), hash)
         }
         _ => {
-            let prepared = prep(&gfx.r, region, mirror, &g, &look, false);
+            let extra: Vec<(&gpu::Source, (i32, i32))> = others
+                .iter()
+                .filter_map(|m| m.mirror().map(|s| (s, (m.rect().left - mrect.left, m.rect().top - mrect.top))))
+                .collect();
+            let prepared = gpu::prep_with(&gfx.r, region, mirror, &extra, &g, &look, false);
             // THE LOOP GUARD. Our own Present can make the compositor produce a new duplication frame whose picture (without our excluded
             // window) is unchanged; drawing for it would keep the engine busy at the refresh rate for ever. So a coarse level of the backdrop
             // is read back, and when it, the geometry, the look and the lenses all equal the last presented state, nothing is drawn.
@@ -1527,7 +1561,7 @@ impl Engine {
     /// longer seen is kept for `SESSION_GRACE` (and not used), then closed, and opened again when a glass needs it. The first one made
     /// also decides the backend.
     fn sync_monitors(&mut self) {
-        let want: BTreeSet<isize> = self.wins.values().filter(|w| w.active()).filter_map(|w| w.geo.map(|g| g.hmon)).collect();
+        let want: BTreeSet<isize> = self.wins.values().filter(|w| w.active()).filter_map(|w| w.geo).flat_map(|g| g.monitors().collect::<Vec<_>>()).collect();
         let open: Vec<isize> = self.mons.keys().copied().collect();
         let change = self.parked.update(&open, &want, Instant::now(), SESSION_GRACE);
         for k in change.resumed {
@@ -1704,7 +1738,7 @@ impl Engine {
             self.excl.settle(now, wgc::is_window);
         }
         // only monitors with a glass that is seen are looked at; the others hold their session for a while (`parked`)
-        let in_use: BTreeSet<isize> = self.wins.values().filter(|w| w.active()).filter_map(|w| w.geo.map(|g| g.hmon)).collect();
+        let in_use: BTreeSet<isize> = self.wins.values().filter(|w| w.active()).filter_map(|w| w.geo).flat_map(|g| g.monitors().collect::<Vec<_>>()).collect();
         let mut budget = self.frame_wait_ms(); // the first monitor that is waited on waits, the others only look
         // A frame on another monitor ends that wait too, or a long quiet wait (`quiet_wait_ms`) would delay the notice of it by as much.
         // With one monitor this is an empty list and costs nothing.
@@ -1769,7 +1803,7 @@ impl Engine {
     fn note_fresh(&mut self, hmon: isize, r: RECT, dirty: &Dirty) -> bool {
         let mut touched = false;
         for w in self.wins.values_mut().filter(|w| w.active()) {
-            let Some(g) = w.geo.filter(|g| g.hmon == hmon) else { continue };
+            let Some(g) = w.geo.filter(|g| g.on(hmon)) else { continue };
             if dirty.touches(g.x - r.left, g.y - r.top, g.w, g.h, region_pad(g.scale())) {
                 w.restale();
                 touched = true;
@@ -1799,7 +1833,17 @@ impl Engine {
             if !mon.has_image() {
                 continue; // dirty stays; drawn as soon as the first picture of the screen is in
             }
-            match unsafe { draw(gfx, mon, w) } {
+            // the other monitors the window reaches onto, when their picture is in (a missing one leaves its part to the edge pixels)
+            let others: Vec<&Monitor> = w
+                .geo
+                .map(|g| g.also)
+                .unwrap_or_default()
+                .iter()
+                .filter(|&&m| m != 0 && !self.parked.is_parked(m))
+                .filter_map(|m| self.mons.get(m))
+                .filter(|m| m.has_image())
+                .collect();
+            match unsafe { draw(gfx, mon, &others, w) } {
                 Ok(_) => {
                     w.dirty = false;
                     if looked {
@@ -2201,7 +2245,7 @@ mod tests {
     // --- glass that is seen -----------------------------------------------------------------------------------------------------------
 
     fn geo_at(x: i32, y: i32, w: u32, h: u32, hmon: isize) -> WinGeo {
-        WinGeo { x, y, w, h, dpi: 96, square: false, round: 8.0, hmon }
+        WinGeo { x, y, w, h, dpi: 96, square: false, round: 8.0, hmon, also: [0; 2] }
     }
 
     /// A window that is shown, measured, drawn and at rest.

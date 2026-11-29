@@ -961,3 +961,21 @@ mod capture_backends {
         assert!(t.elapsed() >= Duration::from_millis(30), "a closed queue must not turn the wait into a spin, took {:?}", t.elapsed());
     }
 }
+
+/// Issue 383: a window across two monitors takes the part of its backdrop that lies on the other monitor from THAT monitor's picture.
+#[test]
+fn the_part_on_another_monitor_comes_from_its_picture() {
+    use gpu::other_monitor_crop;
+    // this monitor 2560 wide, the other to its right; the window at x 2200 (this monitor's px), 1000 wide, padding 64, region 1280 x 768
+    let (origin, pad, region) = ((2200, 100), 64, (1280, 768));
+    let (reg, [x0, y0, x1, y1]) = other_monitor_crop(origin, pad, region, (2560, 0), (1920, 1080)).unwrap();
+    // region px 0 is this monitor's x 2136, which is the other's x -424: the other monitor starts at region px 424
+    assert_eq!(reg, [-424.0, 36.0]);
+    assert_eq!((x0, x1), (424, 1280));
+    assert_eq!((y0, y1), (0, 768));
+    // a window wholly on this monitor does not reach the other
+    assert_eq!(other_monitor_crop((200, 100), pad, region, (2560, 0), (1920, 1080)), None);
+    // the other monitor above, a window at its top edge
+    let (_, [_, y0, _, y1]) = other_monitor_crop((300, 20), pad, region, (0, -1440), (2560, 1440)).unwrap();
+    assert_eq!((y0, y1), (0, 44), "the 44 px of padding above this monitor's top come from the one above");
+}

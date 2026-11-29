@@ -7,7 +7,7 @@ use std::ffi::c_void;
 
 use super::{LookParams, MAX_LENSES, Shadow, luma};
 
-use windows::Win32::Foundation::HMODULE;
+use windows::Win32::Foundation::{HMODULE, RECT};
 use windows::Win32::Graphics::Direct3D::Fxc::{D3DCOMPILE_IEEE_STRICTNESS, D3DCOMPILE_OPTIMIZATION_LEVEL3, D3DCompile};
 use windows::Win32::Graphics::Direct3D::{
     D3D_DRIVER_TYPE, D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_UNKNOWN, D3D_DRIVER_TYPE_WARP, D3D_FEATURE_LEVEL_11_0,
@@ -434,6 +434,9 @@ pub(super) struct Renderer {
     cb: ID3D11Buffer,
     smp: ID3D11SamplerState,
     smp_ani: ID3D11SamplerState,
+    /// The rasterizer with the scissor test on: the copy out of ANOTHER monitor's picture writes only the part of the region that lies on
+    /// that monitor (`prep_with`).
+    scissor: ID3D11RasterizerState,
 }
 
 /// The shaders compiled at build time (`build.rs`, with the flags `compile` uses). An empty one means the build could not make it.
@@ -527,8 +530,21 @@ impl Renderer {
         };
         g.dev.CreateSamplerState(&sampler(D3D11_FILTER_MIN_MAG_MIP_LINEAR, 1), Some(&mut smp)).map_err(|e| format!("CreateSamplerState: {e}"))?;
         g.dev.CreateSamplerState(&sampler(D3D11_FILTER_ANISOTROPIC, 16), Some(&mut smp_ani)).map_err(|e| format!("CreateSamplerState: {e}"))?;
-        match (cbuf, smp, smp_ani) {
-            (Some(cb), Some(smp), Some(smp_ani)) => Ok(Renderer { g, vs, ps_crop, ps_down, ps_glass, cb, smp, smp_ani }),
+        let mut scissor = None;
+        g.dev
+            .CreateRasterizerState(
+                &D3D11_RASTERIZER_DESC {
+                    FillMode: D3D11_FILL_SOLID,
+                    CullMode: D3D11_CULL_NONE,
+                    DepthClipEnable: true.into(),
+                    ScissorEnable: true.into(),
+                    ..Default::default()
+                },
+                Some(&mut scissor),
+            )
+            .map_err(|e| format!("CreateRasterizerState: {e}"))?;
+        match (cbuf, smp, smp_ani, scissor) {
+            (Some(cb), Some(smp), Some(smp_ani), Some(scissor)) => Ok(Renderer { g, vs, ps_crop, ps_down, ps_glass, cb, smp, smp_ani, scissor }),
             _ => Err("D3D11 returned no object".into()),
         }
     }
@@ -797,8 +813,41 @@ pub(super) fn reuse(region: &Region, src: &Source, geo: &Geometry, look: &Look) 
 
 /// Passes 1 and 2: copy the glass rectangle plus padding out of the source, then build the blur pyramid.
 pub(super) unsafe fn prep(r: &Renderer, region: &Region, src: &Source, geo: &Geometry, look: &Look, check: bool) -> Prepared {
+    prep_with(r, region, src, &[], geo, look, check)
+}
+
+/// Where the region takes its pixels from ANOTHER monitor's picture: the crop origin in that picture (`uReg.xy`) and the part of the
+/// region (x0, y0, x1, y1, region px) that lies on that monitor. `origin` is the window in its own monitor's px, `pad` the region's
+/// padding, `delta` the other monitor's top left minus this one's (desktop px, the same unit on every monitor), `src` the other
+/// picture's size. `None` when the region does not reach that monitor.
+pub(super) fn other_monitor_crop(origin: (i32, i32), pad: u32, region: (u32, u32), delta: (i32, i32), src: (u32, u32)) -> Option<([f32; 2], [u32; 4])> {
+    // region px (0, 0) is this monitor's px (origin - pad); in the other monitor's px that is (origin - pad - delta)
+    let (ox, oy) = (origin.0 - pad as i32 - delta.0, origin.1 - pad as i32 - delta.1);
+    let x0 = (-ox).clamp(0, region.0 as i32);
+    let y0 = (-oy).clamp(0, region.1 as i32);
+    let x1 = (src.0 as i32 - ox).clamp(0, region.0 as i32);
+    let y1 = (src.1 as i32 - oy).clamp(0, region.1 as i32);
+    (x1 > x0 && y1 > y0).then_some(([ox as f32, oy as f32], [x0 as u32, y0 as u32, x1 as u32, y1 as u32]))
+}
+
+/// [`prep`], with the part of the region that lies on other monitors copied out of THEIR pictures (issue 383: a window across two
+/// monitors had glass on one half only, and the backdrop jumped to the other monitor's when the window's middle crossed over). `extra`
+/// are those pictures with their top left minus this monitor's, desktop px.
+pub(super) unsafe fn prep_with(r: &Renderer, region: &Region, src: &Source, extra: &[(&Source, (i32, i32))], geo: &Geometry, look: &Look, check: bool) -> Prepared {
     let mut cb = make_cb(geo, look, (src.w, src.h), region, check);
     r.pass(&r.ps_crop, &region.rtv[0], region.w, region.h, &src.srv, &cb);
+    if !extra.is_empty() {
+        let c = &r.g.ctx;
+        for (other, delta) in extra {
+            let Some((reg, [x0, y0, x1, y1])) = other_monitor_crop(geo.origin, region.pad, (region.w, region.h), *delta, (other.w, other.h)) else { continue };
+            let mut ocb = cb;
+            ocb.reg = [reg[0], reg[1], other.w as f32, other.h as f32];
+            c.RSSetState(&r.scissor);
+            c.RSSetScissorRects(Some(&[RECT { left: x0 as i32, top: y0 as i32, right: x1 as i32, bottom: y1 as i32 }]));
+            r.pass(&r.ps_crop, &region.rtv[0], region.w, region.h, &other.srv, &ocb);
+        }
+        c.RSSetState(None);
+    }
     for m in 1..region.levels as usize {
         let (sw, sh) = ((region.w >> (m - 1)).max(1), (region.h >> (m - 1)).max(1));
         let (dw, dh) = ((region.w >> m).max(1), (region.h >> m).max(1));
