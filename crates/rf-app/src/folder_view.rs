@@ -3522,6 +3522,18 @@ impl FolderView {
         let GridCellCtx { hover_select, p, tile_w, row_h, thumb_px, style, visual_px, show_ext, .. } = *g;
         let renamed = &g.renamed;
         let &ei = self.visible.get(vi)?;
+        // a folder's size on its card, as the Size column has it (issue 568): measured with Settings › "Calculate folder sizes",
+        // otherwise only one measured already
+        let card_dir_size: Option<String> = (style == GridStyle::Cards
+            && self.entries[ei as usize].is_dir()
+            && !self.location().path().is_some_and(crate::archive_view::is_browsable_path))
+        .then(|| self.path_of(ei))
+        .flatten()
+        .and_then(|path| {
+            let s = cx.global::<crate::settings::Settings>();
+            let (calc, on_disk) = (s.calculate_folder_sizes, s.folder_size_on_disk);
+            if calc { Some(self.folder_size(path, cx).text(on_disk)) } else { self.folder_sizes.get(&path).map(|z| z.text(on_disk)) }
+        });
         let e = &self.entries[ei as usize];
         let selected = self.selected.contains(&ei);
         let cat = icons::category(e);
@@ -3631,6 +3643,8 @@ impl FolderView {
             let mut f = vec![icons::type_label(e).to_string()];
             if !e.is_dir() {
                 f.push(format::size(e.size));
+            } else if let Some(size) = card_dir_size.clone() {
+                f.push(size);
             }
             f.push(format::datetime(e.modified_ms));
             f
