@@ -77,18 +77,11 @@ impl BulkRename {
                 .iter()
                 .zip(&names2)
                 .map(|(p, name)| {
-                    let (is_dir, ms) = std::fs::metadata(p)
-                        .map(|m| {
-                            let ms = m
-                                .modified()
-                                .ok()
-                                .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-                                .map(|d| d.as_millis() as i64)
-                                .unwrap_or(0);
-                            (m.is_dir(), ms)
-                        })
-                        .unwrap_or((false, 0));
-                    RenameItem::new(name.clone(), is_dir, ms)
+                    let ms_of = |t: std::io::Result<std::time::SystemTime>| {
+                        t.ok().and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_millis() as i64).unwrap_or(0)
+                    };
+                    let (is_dir, ms, created) = std::fs::metadata(p).map(|m| (m.is_dir(), ms_of(m.modified()), ms_of(m.created()))).unwrap_or((false, 0, 0));
+                    RenameItem::new(name.clone(), is_dir, ms).with_created(created)
                 })
                 .collect();
             let batch: HashSet<String> = names2.iter().map(|n| n.to_lowercase()).collect();
@@ -406,11 +399,37 @@ impl Render for BulkRename {
                         .child(div().w(px(80.)).child(field(t!("Başlangıç"), &self.start, &p)))
                         .child(div().w(px(80.)).child(field(t!("Adım"), &self.step, &p))),
                 )
+                // the parts a pattern is made of, one click each (issue 435: a number, today's date, the dates of the file)
+                .child({
+                    let mut row = h_flex().gap_1().flex_wrap().items_center().child(div().text_xs().text_color(p.text_secondary).mr_1().child(t!("Ekle:")));
+                    for (i, (label, token)) in [
+                        (t!("Sıra numarası"), "{n:02}"),
+                        (t!("Özgün ad"), "{name}"),
+                        (t!("Bugünün tarihi"), "{today}"),
+                        (t!("Oluşturma tarihi"), "{created}"),
+                        (t!("Değiştirme tarihi"), "{date}"),
+                    ]
+                    .into_iter()
+                    .enumerate()
+                    {
+                        row = row.child(chip(("br-ins", i), label, false, &p).on_click(cx.listener(move |this, _, window, cx| {
+                            this.pattern.update(cx, |s, cx| {
+                                // (after something, with a "_" between unless it already ends with a separator)
+                                let now = s.value().to_string();
+                                let sep = if now.is_empty() || now.ends_with(['_', '-', ' ', '.', '(', '[']) { "" } else { "_" };
+                                let v = format!("{now}{sep}{token}");
+                                s.set_value(v, window, cx);
+                            });
+                            this.recompute(cx);
+                        })));
+                    }
+                    row
+                })
                 .child(
                     div()
                         .text_xs()
                         .text_color(p.text_secondary)
-                        .child(t!("{n} sayaç ({n:03} sıfırla doldurur) · {name} özgün ad · {ext} uzantı · {date} değiştirme tarihi (YYYY-AA-GG)")),
+                        .child(t!("{n} sayaç ({n:03} sıfırla doldurur) · {name} özgün ad · {ext} uzantı · {date} değiştirme, {created} oluşturma, {today} bugünün tarihi (YYYY-AA-GG)")),
                 )
                 .into_any_element(),
             Tab::Case => {

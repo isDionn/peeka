@@ -15,11 +15,19 @@ pub struct RenameItem {
     pub is_dir: bool,
     /// Modified time, ms since the Unix epoch (used by `{date}`).
     pub modified_ms: i64,
+    /// Created time, ms since the Unix epoch (used by `{created}`; 0 when unknown).
+    pub created_ms: i64,
 }
 
 impl RenameItem {
     pub fn new(name: impl Into<String>, is_dir: bool, modified_ms: i64) -> Self {
-        Self { name: name.into(), is_dir, modified_ms }
+        Self { name: name.into(), is_dir, modified_ms, created_ms: 0 }
+    }
+
+    /// The item with its creation time (for `{created}`).
+    pub fn with_created(mut self, created_ms: i64) -> Self {
+        self.created_ms = created_ms;
+        self
     }
 }
 
@@ -33,7 +41,7 @@ pub enum CaseKind {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Mode {
     FindReplace { find: String, replace: String, case_insensitive: bool, regex: bool },
-    /// `{n}` / `{n:03}` counter, `{name}` stem, `{ext}` (no dot), `{date}` (YYYY-MM-DD).
+    /// `{n}` / `{n:03}` counter, `{name}` stem, `{ext}` (no dot), `{date}` modified, `{created}` created, `{today}` (YYYY-MM-DD).
     Pattern { pattern: String, start: i64, step: i64 },
     Case(CaseKind),
     PrefixSuffix { prefix: String, suffix: String },
@@ -125,12 +133,21 @@ pub fn expand_template(pattern: &str, mut lookup: impl FnMut(&str) -> Option<Str
     out
 }
 
-/// Expands `{n}`, `{n:03}`, `{name}`, `{ext}`, `{date}`; unknown braces are kept literally.
-fn expand_pattern(pattern: &str, n: i64, stem: &str, ext: &str, date: &str) -> String {
+/// The dates a pattern can take (YYYY-MM-DD): modified, created and today (issue 435).
+struct Dates {
+    modified: String,
+    created: String,
+    today: String,
+}
+
+/// Expands `{n}`, `{n:03}`, `{name}`, `{ext}`, `{date}`, `{created}`, `{today}`; unknown braces are kept literally.
+fn expand_pattern(pattern: &str, n: i64, stem: &str, ext: &str, dates: &Dates) -> String {
     expand_template(pattern, |tok| match tok {
         "name" => Some(stem.to_string()),
         "ext" => Some(ext.trim_start_matches('.').to_string()),
-        "date" => Some(date.to_string()),
+        "date" => Some(dates.modified.clone()),
+        "created" => Some(dates.created.clone()),
+        "today" => Some(dates.today.clone()),
         "n" => Some(n.to_string()),
         t if t.starts_with("n:") => t[2..].parse::<usize>().ok().map(|w| format!("{n:0w$}", w = w.min(32))),
         _ => None,
@@ -193,9 +210,14 @@ fn transform(item: &RenameItem, idx: usize, spec: &RenameSpec, re: Option<&Resul
         Mode::Pattern { pattern, start, step } => {
             let n = start.saturating_add(step.saturating_mul(idx as i64));
             let name_tok = if spec.include_ext { item.name.as_str() } else { stem };
-            // (the date is formatted only when the pattern uses it)
-            let date = if pattern.contains("{date") { format_date(item.modified_ms) } else { String::new() };
-            expand_pattern(pattern, n, name_tok, ext, &date)
+            // (a date is formatted only when the pattern uses it)
+            let when = |tok: &str, ms: i64| if pattern.contains(tok) { format_date(ms) } else { String::new() };
+            let dates = Dates {
+                modified: when("{date", item.modified_ms),
+                created: when("{created", item.created_ms),
+                today: when("{today", chrono::Local::now().timestamp_millis()),
+            };
+            expand_pattern(pattern, n, name_tok, ext, &dates)
         }
         Mode::Case(k) => {
             // The extension (when included) is never cased with locale rules: ".AVI" must
@@ -358,6 +380,15 @@ mod tests {
         let mut s = pat("{name}.{ext}", 1, 1);
         s.include_ext = true;
         assert_eq!(ok(compute(&items(&["a.b"]), &s)), ["a.b.b"]);
+    }
+
+    #[test]
+    fn created_and_today_tokens() {
+        let it = vec![RenameItem::new("a.txt", false, 1_700_000_000_000).with_created(1_600_000_000_000)];
+        let r = ok(compute(&it, &pat("{created}_{today}", 1, 1)));
+        let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+        assert!(r[0].starts_with("2020-09-1"), "{r:?}");
+        assert!(r[0].contains(&format!("_{today}")), "{r:?}");
     }
 
     #[test]
