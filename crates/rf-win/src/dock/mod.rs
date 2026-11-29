@@ -11,6 +11,7 @@
 //! | `hit` | which part of an island's window takes the pointer (the glass and the icons standing out of it) and the window region that lets the rest through to other programs | the pieces |
 //! | `hover` | the dock's slots and the icon hit test along it (the grow itself is `magnify`) | all of it |
 //! | `clock` | the right island's two lines for a time and the user's locale patterns | formatting |
+//! | `corners` | the screen's bottom corners as click targets (Start, Show desktop): when they are wanted, where they lie, their windows | the rules |
 //! | `calendar` | the clock panel's month grid (six rows, the user's first day of the week), the Turkish and English names, how the keys move through it | all of it |
 //! | `model` | pinned + running apps merged in the taskbar's order, the places, the click decision | all of it |
 //! | `pins` | the taskbar's pinned apps, read-only (pin folder + `Taskband\Favorites` order); which pins are alive, moved to a newer install, or dead | the order, the fate rules |
@@ -77,6 +78,7 @@ pub mod attention;
 pub mod band;
 pub mod calendar;
 pub mod clock;
+pub mod corners;
 pub mod covered;
 pub mod dragkeys;
 pub mod empty_spot;

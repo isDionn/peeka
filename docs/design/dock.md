@@ -143,6 +143,30 @@ window with room for the shadow, which also costs region textures and swap chain
 system really clips it. If it does not, the switch can become the default; if it does, a shadow needs a window of its own that takes no
 input (not built).
 
+## The screen's bottom corners
+
+A click in the very bottom-left corner of a screen does what the Start button does, one in the very bottom-right corner shows the
+desktop (and the next brings the windows back), as with Windows' taskbar (issue 313). On every monitor that has a Dock, also while the
+Dock is auto-hidden (it comes up for Start). Only while the Dock has hidden Windows' taskbar, whose own corners are there otherwise,
+and not under a full-screen program. No setting; the "Show desktop strip" switch does not matter. A right click in a corner does
+nothing.
+
+The side islands stand in from the edges and their windows are clipped to the glass, so each corner is a window of its own: a square of
+6 logical px (the monitor's scale, not the Dock's size), topmost, never activated, a tool window, layered with alpha 1 (alpha 0 or
+`WS_EX_TRANSPARENT` would let the mouse through). Not a wider island region, which would change the islands' geometry, and not a mouse
+hook, which would see every click on the PC. A click is a press and a release on the square: a drag that ends there does nothing, and a press whose release went elsewhere is
+dropped when the pointer leaves (a window that is never active cannot capture the mouse; and the buttons' state cannot be asked
+while a window with more rights is in front).
+The windows are made topmost once and not raised again, so the snip screen and the switcher stay over them. The open Start panel does
+not count a press in its monitor's Start corner as a click outside; without that the press closed it and the release opened it again.
+
+The bottom-right corner uses the same Show desktop as the strip (`shell::keylayer::toggle_show_desktop`).
+
+`rf_win::dock::corners` has the rules (tested) and the windows; `dock/corners.rs` keeps them up to date: the dock's changes ask for
+it, and a look every 2 seconds catches the taskbar's hide taking force.
+
+Not run here: more than one monitor, a scale other than 100%.
+
 ## The glass
 
 HyperGlass is behind each island: the same engine and the same look as the main window (the four Settings sliders reach the dock:

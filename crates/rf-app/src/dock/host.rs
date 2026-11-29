@@ -707,7 +707,7 @@ impl<V: Render + 'static> Render for Frame<V> {
 }
 
 /// Runs `job` from the message loop, outside any update of the app (see the module docs).
-fn on_message_loop(cx: &App, job: impl FnOnce() + 'static) {
+pub(super) fn on_message_loop(cx: &App, job: impl FnOnce() + 'static) {
     cx.foreground_executor()
         .spawn(async move {
             job();
@@ -861,6 +861,8 @@ pub fn request_layout(cx: &mut App) {
     super::panel::layout_applied(cx);
     // where the thin dock's "near" is follows the rectangles
     super::thin::layout_applied(cx);
+    // the corners follow the monitors, and the taskbar's hide
+    super::corners::refresh(cx);
 }
 
 /// A middle island's frame of the animation: where its glass is inside its window (device px) and which parts of the window take the
@@ -915,6 +917,35 @@ fn apply_visibility(mon: MonId, cx: &mut App) {
     if !visible && panel_here {
         super::panel::close(rf_win::dock::panel::CloseCause::FullScreen, cx);
     }
+    // (a full-screen program takes the screen's corners too)
+    super::corners::refresh(cx);
+}
+
+/// The monitors whose bottom corners are ours now (see `rf_win::dock::corners`): each as `(dock id, monitor rect, DPI scale)`. An
+/// auto-hidden dock counts: its corners work while it is away. The taskbar's state is read now, not from `hide_in_force`, which
+/// follows the layout only.
+pub(super) fn corner_monitors(cx: &App) -> Vec<(u32, Rect, f32)> {
+    let Some(host) = cx.try_global::<Host>() else { return Vec::new() };
+    let hidden = crate::shell::taskbar_hide::in_force(cx) || crate::shell::live::holds_edges();
+    host.docks
+        .iter()
+        .filter(|d| rf_win::dock::corners::wanted(hidden, d.fullscreen))
+        .map(|d| {
+            let mon = host.area_of(d).map_or(d.monitor, |(m, _)| m);
+            (d.id.0, mon.rect, mon.scale())
+        })
+        .collect()
+}
+
+/// Auto-hide: brings `mon`'s dock up now, for a panel that is about to open above it.
+pub(super) fn bring_up(mon: MonId, cx: &mut App) {
+    let Some(dock) = host_mut(cx).and_then(|h| h.dock_mut(mon)) else { return };
+    if !dock.tucked {
+        return;
+    }
+    dock.tucked = false;
+    dock.inside_at = Some(Instant::now());
+    apply_visibility(mon, cx);
 }
 
 /// Puts the (re)read system facts where the views and the glass can see them. `scale` is the home monitor's.
@@ -1131,6 +1162,7 @@ fn sync_docks(cx: &mut App) -> Vec<MonId> {
     apply_secondary_bands(cx);
     // the middle islands show the apps their monitor's rule asks for: the set of docks changed
     refresh_apps(cx);
+    super::corners::refresh(cx);
     moved
 }
 
@@ -1718,6 +1750,8 @@ fn apply_reloaded(fresh: Option<Settings>, stamp: Option<SystemTime>, cx: &mut A
     // the thin dock follows its switch (see thin.rs)
     super::thin::on_settings(cx);
     cx.refresh_windows();
+    // (the taskbar's hide may just have been switched: the slow watch would see it too)
+    super::corners::refresh(cx);
 }
 
 /// Does the pieces of work a [`Redo`] lists, in the order `Redo::steps` gives them (so what the dock does while a slider is dragged,
@@ -1795,6 +1829,7 @@ pub fn shutdown(cx: &mut App) {
     if !cx.has_global::<Host>() {
         return;
     }
+    super::corners::stop(cx);
     let mut host = cx.remove_global::<Host>();
     // the news the Settings page read about the parts goes with the dock
     super::parts_status::stop();
@@ -1987,6 +2022,8 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
     apply_reserve(cx);
     // auto-hide's watch (nothing runs while the setting is off)
     sync_autohide(cx);
+    // the screen's bottom corners: Start and Show desktop
+    super::corners::start(cx);
     // the thin dock (the setting's switch; nothing runs when it is off)
     super::thin::start(cx);
     // The other programs' tray icons (nothing at all without a tray source: see tray_source.rs). After the setup job above has been queued:
