@@ -667,3 +667,103 @@ directlook_enabled = false
         }
     }
 }
+
+#[cfg(test)]
+mod live_arke {
+    /// rustyfiles against Arke (and File Explorer) on every folder of the speed test, the way README measures: rustyfiles started
+    /// from scratch with the test's settings; Arke from scratch (no Arke process left before the start) and Arke already running
+    /// (it keeps running in the background by default, so its next start hands the folder to it). Ending Arke between its cold runs
+    /// is why this is a test run by hand and not part of Settings › Speed test, which never ends another app's process:
+    /// `RF_BENCH_RUSTYFILES=<rustyfiles.exe> RF_BENCH_ARKE=<arke.exe> cargo test -p rf-app --lib live_arke -- --ignored --nocapture`.
+    /// Opens windows on top for a few minutes; the test folders must exist (one run of the speed test makes them).
+    #[test]
+    #[ignore]
+    fn against_arke() {
+        use rf_win::bench::{App, AppKind, measure_open};
+        use std::path::PathBuf;
+        use std::time::Duration;
+        let cancel = std::sync::atomic::AtomicBool::new(false);
+        let mut ours = super::rustyfiles_app();
+        if let Some(exe) = std::env::var_os("RF_BENCH_RUSTYFILES") {
+            ours.exe = PathBuf::from(exe);
+        }
+        let arke_exe = std::env::var_os("RF_BENCH_ARKE")
+            .map(PathBuf::from)
+            .or_else(|| rf_win::bench::detect().into_iter().find(|a| a.kind == AppKind::Arke).map(|a| a.exe))
+            .expect("no Arke: set RF_BENCH_ARKE");
+        let arke = App { kind: AppKind::Arke, exe: arke_exe.clone(), env: Vec::new() };
+        let explorer = rf_win::bench::detect().into_iter().find(|a| a.kind == AppKind::Explorer).unwrap();
+        super::prepare_rustyfiles_settings().unwrap();
+        // rustyfiles kept running in the background with settings of its own (its pipe is named after its settings folder, so a
+        // start hands the folder to this copy, never to the user's), as `live_100k`
+        let cfg = super::bench_dir().join("rustyfiles-warm");
+        std::fs::create_dir_all(&cfg).unwrap();
+        std::fs::write(cfg.join("settings.toml"), "restore_session = false
+run_in_background = true
+auto_update = false
+star_asked = true
+starts = 1
+search_index = false
+name_index = false
+directlook_enabled = false
+").unwrap();
+        let warm = App {
+            kind: AppKind::Rustyfiles,
+            exe: ours.exe.clone(),
+            env: vec![("RUSTYFILES_CONFIG_DIR".into(), cfg.to_string_lossy().into_owned()), ("RUSTYFILES_MUTE".into(), "1".into())],
+        };
+        // every process of one program (Arke's window and its shell host; the warm rustyfiles copy)
+        let end_all = |exe: &std::path::Path| {
+            let image = exe.to_string_lossy().replace('/', "\\").to_lowercase();
+            let list = std::process::Command::new("powershell")
+                .args(["-NoProfile", "-Command", "Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId)|$($_.ExecutablePath)\" }"])
+                .output()
+                .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+                .unwrap_or_default();
+            for line in list.lines() {
+                if let Some((pid, path)) = line.trim().split_once('|')
+                    && path.replace('/', "\\").to_lowercase() == image
+                {
+                    let _ = std::process::Command::new("taskkill").args(["/PID", pid, "/F"]).output();
+                }
+            }
+            std::thread::sleep(Duration::from_millis(500));
+        };
+        let folders = [super::OpenTest::Start, super::OpenTest::Files1k, super::OpenTest::Files10k, super::OpenTest::Files100k, super::OpenTest::Images];
+        let end_arke = || end_all(&arke_exe);
+        let names = ["rustyfiles, from scratch", "rustyfiles, already running", "File Explorer", "Arke, from scratch", "Arke, already running"];
+        for t in folders {
+            let dir = super::bench_dir().join(t.folder());
+            assert!(dir.is_dir(), "{} is missing: run the speed test once", dir.display());
+            let mut runs: Vec<Vec<rf_win::bench::OpenResult>> = vec![Vec::new(); names.len()];
+            for round in 0..=super::RUNS {
+                for (k, app) in [&ours, &warm, &explorer, &arke, &arke].into_iter().enumerate() {
+                    if k == 3 {
+                        end_arke();
+                    }
+                    match measure_open(app, &dir, super::OPEN_TIMEOUT, &cancel) {
+                        Ok(r) if round > 0 => runs[k].push(r),
+                        Ok(_) => {}
+                        Err(e) => eprintln!("{}: {e:#}", names[k]),
+                    }
+                }
+            }
+            eprintln!("\n{}", t.folder());
+            for (name, rs) in names.iter().zip(&runs) {
+                let mut ms: Vec<f64> = rs.iter().map(|r| r.settled_ms).collect();
+                ms.sort_by(f64::total_cmp);
+                let mid = rs.iter().min_by(|a, b| (a.settled_ms - ms[ms.len() / 2]).abs().total_cmp(&(b.settled_ms - ms[ms.len() / 2]).abs()));
+                let shown: Vec<String> = rs.iter().map(|r| format!("{:.0}{}{}", r.settled_ms, if r.shared { "*" } else { "" }, if r.timed_out { "!" } else { "" })).collect();
+                eprintln!(
+                    "  {name}: median {:?} ms, memory {:?} MB; runs [{}] in {:?}",
+                    mid.map(|m| m.settled_ms.round()),
+                    mid.map(|m| (m.private_ws as f64 / 1048576.0).round()),
+                    shown.join(", "),
+                    mid.map(|m| m.process.clone())
+                );
+            }
+        }
+        end_arke();
+        end_all(&ours.exe);
+    }
+}

@@ -47,6 +47,8 @@ pub enum AppKind {
     Explorer,
     Files,
     FilePilot,
+    /// Arke (github.com/Koimsurai/Arke), another Rust and GPUI file manager for Windows.
+    Arke,
 }
 
 impl AppKind {
@@ -56,6 +58,7 @@ impl AppKind {
             AppKind::Explorer => "File Explorer",
             AppKind::Files => "Files",
             AppKind::FilePilot => "File Pilot",
+            AppKind::Arke => "Arke",
         }
     }
 }
@@ -80,14 +83,60 @@ pub fn detect() -> Vec<App> {
             out.push(App { kind: AppKind::Files, exe, env: Vec::new() });
         }
     }
-    if let Some(exe) = file_pilot() {
+    if let Some(exe) = installed_exe(|name| name.contains("file pilot") || name.contains("filepilot")) {
         out.push(App { kind: AppKind::FilePilot, exe, env: Vec::new() });
+    }
+    if let Some(exe) = arke() {
+        out.push(App { kind: AppKind::Arke, exe, env: Vec::new() });
     }
     out
 }
 
-/// File Pilot's executable, from its uninstall entry (per user or per machine).
-fn file_pilot() -> Option<PathBuf> {
+/// Arke's executable: its installer's uninstall entry, Scoop's copy, else the program of an Arke that is running (its portable exe
+/// can be anywhere, and it keeps running in the background by default).
+fn arke() -> Option<PathBuf> {
+    if let Some(exe) = installed_exe(|name| name == "arke" || name.starts_with("arke ")) {
+        return Some(exe);
+    }
+    let scoop = std::env::var_os("SCOOP").map(PathBuf::from).or_else(|| std::env::var_os("USERPROFILE").map(|h| PathBuf::from(h).join("scoop")));
+    if let Some(exe) = scoop.map(|s| s.join(r"apps\arke\current\arke.exe")).filter(|p| p.is_file()) {
+        return Some(exe);
+    }
+    running_exe(|file| is_arke_exe(file))
+}
+
+/// Whether a program's file name is Arke's: `arke.exe` or a release's `arke-<version>.exe` (not its setup or another tool).
+pub fn is_arke_exe(file: &str) -> bool {
+    let f = file.to_ascii_lowercase();
+    let Some(stem) = f.strip_suffix(".exe") else { return false };
+    stem == "arke" || stem.strip_prefix("arke-").is_some_and(|v| v.starts_with(|c: char| c.is_ascii_digit()) && !v.contains("setup"))
+}
+
+/// The full path of a running program whose file name `matches` (the first found).
+fn running_exe(matches: impl Fn(&str) -> bool) -> Option<PathBuf> {
+    use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS};
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0).ok()?;
+        let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut found = None;
+        let mut more = Process32FirstW(snap, &mut e).is_ok();
+        while more {
+            let n = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(e.szExeFile.len());
+            if matches(&String::from_utf16_lossy(&e.szExeFile[..n])) {
+                found = Proc::open(e.th32ProcessID).map(|p| PathBuf::from(p.image())).filter(|p| p.is_file());
+                if found.is_some() {
+                    break;
+                }
+            }
+            more = Process32NextW(snap, &mut e).is_ok();
+        }
+        let _ = CloseHandle(snap);
+        found
+    }
+}
+
+/// The executable of an installed program whose uninstall entry's name (lower case) `matches` (per user or per machine).
+fn installed_exe(matches: impl Fn(&str) -> bool) -> Option<PathBuf> {
     use windows::Win32::System::Registry::{HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, RegCloseKey, RegEnumKeyExW, RegOpenKeyExW};
     const UNINSTALL: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall";
     for root in [HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE] {
@@ -104,8 +153,8 @@ fn file_pilot() -> Option<PathBuf> {
                 break;
             }
             let sub = format!(r"{UNINSTALL}\{}", String::from_utf16_lossy(&name[..len as usize]));
-            let display = reg_string(root, &sub, "DisplayName").unwrap_or_default();
-            if !display.to_lowercase().contains("file pilot") && !display.to_lowercase().contains("filepilot") {
+            let display = reg_string(root, &sub, "DisplayName").unwrap_or_default().to_lowercase();
+            if !matches(display.trim()) {
                 continue;
             }
             let icon = reg_string(root, &sub, "DisplayIcon").unwrap_or_default();
@@ -410,7 +459,7 @@ pub fn measure_launch(app: &App, arg: &std::ffi::OsStr, title: &str, quiet: Dura
     let mut timed_out = false;
     loop {
         if cancel.load(Ordering::Relaxed) {
-            close(win.hwnd, &mut child, app.kind);
+            close(win.hwnd, &mut child, app);
             anyhow::bail!("cancelled");
         }
         if !unsafe { IsWindow(Some(h)) }.as_bool() {
@@ -441,7 +490,7 @@ pub fn measure_launch(app: &App, arg: &std::ffi::OsStr, title: &str, quiet: Dura
         }
         None => (0.0, 0, 0, 0, 0, String::new()),
     };
-    close(win.hwnd, &mut child, app.kind);
+    close(win.hwnd, &mut child, app);
     Ok(OpenResult {
         settled_ms: last_change.as_secs_f64() * 1000.0,
         window_ms,
@@ -457,9 +506,12 @@ pub fn measure_launch(app: &App, arg: &std::ffi::OsStr, title: &str, quiet: Dura
     })
 }
 
-/// Closes the window this run opened; waits up to 5 s. Our own child (rustyfiles) is ended if
-/// it is still there; other apps' processes never are.
-fn close(win: isize, child: &mut std::process::Child, kind: AppKind) {
+/// Closes the window this run opened; waits up to 5 s. Our own child (rustyfiles started as its own instance) is ended if it is
+/// still there; other apps' processes never are, and neither is a rustyfiles that runs on in the background by its settings (the
+/// "already running" measurement: ending it made every start a cold one).
+fn close(win: isize, child: &mut std::process::Child, app: &App) {
+    let kind = app.kind;
+    let own_instance = app.env.iter().any(|(k, _)| k == "RUSTYFILES_MULTI_INSTANCE");
     let h = hwnd(win);
     unsafe {
         let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0));
@@ -468,7 +520,7 @@ fn close(win: isize, child: &mut std::process::Child, kind: AppKind) {
     while unsafe { IsWindow(Some(h)) }.as_bool() && t.elapsed() < Duration::from_secs(5) {
         std::thread::sleep(Duration::from_millis(30));
     }
-    if kind == AppKind::Rustyfiles {
+    if kind == AppKind::Rustyfiles && own_instance {
         if t.elapsed() >= Duration::from_secs(5) || matches!(child.try_wait(), Ok(None)) {
             let deadline = Instant::now() + Duration::from_secs(3);
             while matches!(child.try_wait(), Ok(None)) && Instant::now() < deadline {
@@ -536,6 +588,17 @@ pub fn shell_copy_quiet(sources: &[PathBuf], dest_dir: &Path) -> anyhow::Result<
 
 #[cfg(test)]
 mod tests {
+    /// Arke's program by its file name, its setup and other programs not.
+    #[test]
+    fn arke_is_known_by_its_file_name() {
+        for yes in ["arke.exe", "Arke.EXE", "arke-0.10.2.exe", "arke-0.10.2-arm64.exe"] {
+            assert!(super::is_arke_exe(yes), "{yes}");
+        }
+        for no in ["arke-0.10.2-setup.exe", "arkenstone.exe", "arke", "arke-indexd.exe", "explorer.exe"] {
+            assert!(!super::is_arke_exe(no), "{no}");
+        }
+    }
+
     /// Task Manager's figure is read, and it is the smaller, resident part of what the process
     /// allocated.
     #[test]

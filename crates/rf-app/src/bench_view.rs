@@ -125,6 +125,7 @@ fn app_label(k: AppKind) -> &'static str {
         AppKind::Explorer => t!("Dosya Gezgini"),
         AppKind::Files => "Files",
         AppKind::FilePilot => "File Pilot",
+        AppKind::Arke => "Arke",
     }
 }
 
@@ -264,6 +265,7 @@ fn app_key(k: AppKind) -> &'static str {
         AppKind::Explorer => "ex",
         AppKind::Files => "fi",
         AppKind::FilePilot => "fp",
+        AppKind::Arke => "ar",
     }
 }
 
@@ -671,7 +673,7 @@ pub fn page(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
     let machine = st.machine.as_ref().map(machine_line).unwrap_or_default();
     let mut chips = h_flex().gap_2().flex_wrap().child(chip(p, "bench-app-rf", "rustyfiles", true, true, |_| {}));
     let installed: Vec<AppKind> = st.detected.iter().map(|a| a.kind).collect();
-    for kind in [AppKind::Explorer, AppKind::Files, AppKind::FilePilot] {
+    for kind in [AppKind::Explorer, AppKind::Files, AppKind::FilePilot, AppKind::Arke] {
         let here = installed.contains(&kind);
         let on = here && !st.off.contains(&kind);
         let label = if here { app_label(kind).to_string() } else { format!("{} · {}", app_label(kind), t!("kurulu değil")) };
