@@ -26,6 +26,15 @@ macro_rules! cmd {
     };
 }
 
+/// The commands the palette offers: the two terminal ones only where a terminal can start (`ctx_menu::can_open_terminal`).
+fn offered(mut cmds: Vec<Cmd>, terminal: bool) -> Vec<Cmd> {
+    if !terminal {
+        let ours = [crate::i18n::t("Terminalde aç"), crate::i18n::t("Terminalde yönetici olarak aç")];
+        cmds.retain(|c| !ours.contains(&c.label));
+    }
+    cmds
+}
+
 fn commands() -> Vec<Cmd> {
     vec![
         cmd!("Yeni sekme", "Ctrl+T", L::Plus, NewTab),
@@ -279,7 +288,7 @@ fn filter(mode: PaletteMode, cmds: &[Cmd], folders: &[crate::folder_history::Vis
 
 impl CommandPalette {
     /// `folders`: the remembered folders, most recent first (`folder_history::snapshot`); unused when the mode lists none.
-    pub fn new(mode: PaletteMode, folders: Vec<crate::folder_history::Visit>, tabs: Vec<TabEntry>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub fn new(mode: PaletteMode, folders: Vec<crate::folder_history::Visit>, tabs: Vec<TabEntry>, terminal: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let hint = match mode {
             PaletteMode::Commands { .. } => crate::t!("Komut ara veya yol yaz…"),
             PaletteMode::Folders => crate::t!("Geçmiş klasörlerde ara…"),
@@ -292,7 +301,7 @@ impl CommandPalette {
             _ => {}
         });
         input.update(cx, |s, cx| s.focus(window, cx));
-        let cmds = if matches!(mode, PaletteMode::Folders | PaletteMode::Tabs) { Vec::new() } else { commands() };
+        let cmds = if matches!(mode, PaletteMode::Folders | PaletteMode::Tabs) { Vec::new() } else { offered(commands(), terminal) };
         let mut this = Self { input, mode, cmds, folders, tabs, filtered: Vec::new(), path: None, selected: 0, scroll: ScrollHandle::new(), _sub: sub };
         this.refilter(cx);
         this
@@ -493,7 +502,7 @@ impl Render for CommandPalette {
 
 #[cfg(test)]
 mod tests {
-    use super::{PaletteMode, Row, as_path, commands, filter, score};
+    use super::{PaletteMode, Row, as_path, commands, filter, offered, score};
 
     /// The tab search lists every tab that matches; commands and folders keep to what shows at once (issue 79).
     #[test]
@@ -528,6 +537,17 @@ mod tests {
 
     fn folders(rows: &[Row]) -> Vec<String> {
         rows.iter().filter_map(|r| if let Row::Folder(p) = r { Some(p.to_string_lossy().into_owned()) } else { None }).collect()
+    }
+
+    #[test]
+    fn the_terminal_commands_are_offered_only_where_a_terminal_can_start() {
+        let all = commands().len();
+        assert_eq!(offered(commands(), true).len(), all);
+        let without = offered(commands(), false);
+        assert_eq!(without.len(), all - 2);
+        for key in ["Terminalde aç", "Terminalde yönetici olarak aç"] {
+            assert!(without.iter().all(|c| c.label != crate::i18n::t(key)));
+        }
     }
 
     #[test]

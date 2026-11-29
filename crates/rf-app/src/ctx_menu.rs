@@ -526,10 +526,12 @@ impl FolderView {
             v.push(Item::action(t!("Diğer panele kopyala"), icon(L::CopyPlus), act(me, move |_, _, cx| cx.emit(FolderEvent::ToOtherPane(Transfer::Copy, c.clone())))).hint("Shift+F5"));
             v.push(Item::action(t!("Diğer panele taşı"), icon(L::MoveRight), act(me, move |_, _, cx| cx.emit(FolderEvent::ToOtherPane(Transfer::Move, m.clone())))).hint("Shift+F6"));
         }
-        if single_dir && mp.terminal && !in_archive {
+        if single_dir && mp.terminal && can_open_terminal(&target_dir) {
             v.push(Item::Separator);
             let d = target_dir.clone();
             v.push(Item::action(t!("Terminalde aç"), icon(L::SquareTerminal), move |_, _| open_terminal(d.clone())).hint("Ctrl+Shift+`"));
+            let d = target_dir.clone();
+            v.push(Item::action(t!("Terminalde yönetici olarak aç"), icon(L::ShieldCheck), move |_, _| open_terminal_admin(d.clone())));
         }
         v.push(Item::Separator);
         v.push(Item::Sub {
@@ -594,9 +596,11 @@ impl FolderView {
         let show_hidden = self.filter.show_hidden;
         v.push(Item::action(t!("Gizli öğeleri göster"), icon(L::Eye), act(me, |v, _, cx| v.toggle_hidden(cx))).checked(show_hidden).hint("Ctrl+H"));
         v.push(Item::Separator);
-        if !in_archive {
+        if can_open_terminal(dir) {
             let d = dir.to_path_buf();
             v.push(Item::action(t!("Terminalde aç"), icon(L::SquareTerminal), move |_, _| open_terminal(d.clone())).hint("Ctrl+Shift+`"));
+            let d = dir.to_path_buf();
+            v.push(Item::action(t!("Terminalde yönetici olarak aç"), icon(L::ShieldCheck), move |_, _| open_terminal_admin(d.clone())));
         }
         // the folder organizer: only where the folder has rules
         if !self.is_search() && crate::organizer::has_rules_for(dir, cx) {
@@ -1149,9 +1153,30 @@ fn archive_password(dest: PathBuf, finish: Finish, first: Option<String>, window
     );
 }
 
-fn open_terminal(d: PathBuf) {
+/// Whether a terminal can start in `dir`: not on an FTP site, not on a server's list of shares (`\\server`), and not in an archive
+/// opened like a folder (its top level is the archive file itself). A folder that is only named like an archive is a plain folder.
+/// The menus leave their terminal rows out where this is false, and the two launchers below ask it again, so that the toolbar
+/// button, the shortcut and the command palette do nothing there. It asks the disk only for a name that looks like an archive's.
+pub(crate) fn can_open_terminal(dir: &std::path::Path) -> bool {
+    !rf_win::ftp::is_ftp(dir) && rf_win::network::server_root(dir).is_none() && crate::archive_view::split(dir).is_none()
+}
+
+pub(crate) fn open_terminal(d: PathBuf) {
     std::thread::spawn(move || {
-        let _ = rf_win::shell::open_terminal(&d);
+        if can_open_terminal(&d) {
+            let _ = rf_win::shell::open_terminal(&d);
+        }
+    });
+}
+
+/// "Open in Terminal as administrator" (Windows asks for permission). Off the UI thread, as [`open_terminal`].
+pub(crate) fn open_terminal_admin(d: PathBuf) {
+    std::thread::spawn(move || {
+        if can_open_terminal(&d)
+            && let Err(e) = rf_win::shell::open_terminal_admin(&d)
+        {
+            log::warn!("terminal (admin): {e:#}");
+        }
     });
 }
 
@@ -1316,6 +1341,30 @@ fn tidy_separators(items: Vec<Item>) -> Vec<Item> {
         out.pop();
     }
     out
+}
+
+#[cfg(test)]
+mod terminal_tests {
+    use super::can_open_terminal;
+    use std::path::Path;
+
+    #[test]
+    fn a_terminal_only_where_one_can_start() {
+        let root = std::env::temp_dir().join(format!("rf-can-terminal-{}", std::process::id()));
+        let named_like_an_archive = root.join("folder.zip");
+        std::fs::create_dir_all(&named_like_an_archive).unwrap();
+        let archive = root.join("real.zip");
+        std::fs::write(&archive, b"PK").unwrap();
+        assert!(can_open_terminal(&root));
+        assert!(can_open_terminal(&named_like_an_archive));
+        assert!(can_open_terminal(Path::new(r"C:\")));
+        assert!(can_open_terminal(Path::new(r"\\server\share")));
+        assert!(!can_open_terminal(&archive), "an archive's top level");
+        assert!(!can_open_terminal(&archive.join("inside")), "a folder inside it");
+        assert!(!can_open_terminal(Path::new("ftp://example.com/pub")));
+        assert!(!can_open_terminal(Path::new(r"\\server")), "a server's list of shares");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }
 
 #[cfg(test)]
