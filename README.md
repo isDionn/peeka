@@ -514,6 +514,12 @@ beta on the same core, and Linux comes after it. Bug reports and pull requests a
 - [Awesome Rust](https://github.com/rust-unofficial/awesome-rust#file-manager), in the File manager section
 - [Scoop](https://scoop.sh), from its own bucket (see [Install](#install))
 
+## Supporters
+
+rustyfiles is free and stays free. These people support its work on [GitHub Sponsors](https://github.com/sponsors/gelenmedya) and [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel). Thank you!
+
+- [mul0095](https://github.com/mul0095)
+
 ## Thanks
 
 rustyfiles stands on other people's work, and borrowed a lot of ideas along the way.

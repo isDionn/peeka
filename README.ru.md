@@ -496,6 +496,12 @@ rustyfiles молод, а его автор пользуется им кажды
 - [Awesome Rust](https://github.com/rust-unofficial/awesome-rust#file-manager), в разделе File manager
 - [Scoop](https://scoop.sh), из собственного бакета (см. [Установка](#установка))
 
+## Спонсоры
+
+rustyfiles бесплатен и останется бесплатным. Эти люди поддерживают его разработку через [GitHub Sponsors](https://github.com/sponsors/gelenmedya) и [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel). Спасибо!
+
+- [mul0095](https://github.com/mul0095)
+
 ## Благодарности
 
 rustyfiles опирается на труд других людей и по пути позаимствовал много идей.

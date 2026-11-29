@@ -420,6 +420,12 @@ rustyfiles 還很年輕，它的作者每天都用它取代 Explorer。macOS 應
 - [Awesome Rust](https://github.com/rust-unofficial/awesome-rust#file-manager)，列於 File manager 類別
 - [Scoop](https://scoop.sh)，來自其自己的 bucket（見 [安裝](#安裝)）
 
+## 支持者
+
+rustyfiles 免費，並將一直免費。以下使用者透過 [GitHub Sponsors](https://github.com/sponsors/gelenmedya) 與 [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel) 支持它的開發。謝謝！
+
+- [mul0095](https://github.com/mul0095)
+
 ## 致謝
 
 rustyfiles 建立在其他人的成果之上，一路上借鑑了許多想法。

@@ -510,6 +510,12 @@ beta sobre o mesmo núcleo, e o Linux vem depois dele. Relatos de bugs e pull re
 - [Awesome Rust](https://github.com/rust-unofficial/awesome-rust#file-manager), na seção de gerenciadores de arquivos
 - [Scoop](https://scoop.sh), pelo seu próprio bucket (veja [Instalação](#instalação))
 
+## Apoiadores
+
+O rustyfiles é gratuito e continuará sendo. Estas pessoas apoiam o desenvolvimento pelo [GitHub Sponsors](https://github.com/sponsors/gelenmedya) e pelo [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel). Obrigado!
+
+- [mul0095](https://github.com/mul0095)
+
 ## Agradecimentos
 
 O rustyfiles se apoia no trabalho de outras pessoas, e pegou emprestadas muitas ideias pelo caminho.

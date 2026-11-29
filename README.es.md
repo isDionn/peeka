@@ -502,6 +502,12 @@ núcleo, y Linux llegará después. Los informes de errores y las pull requests 
 - [Awesome Rust](https://github.com/rust-unofficial/awesome-rust#file-manager), en la sección de gestores de archivos
 - [Scoop](https://scoop.sh), desde su propio bucket (ver [Instalación](#instalación))
 
+## Patrocinadores
+
+rustyfiles es gratuito y lo seguirá siendo. Estas personas apoyan su desarrollo en [GitHub Sponsors](https://github.com/sponsors/gelenmedya) y [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel). ¡Gracias!
+
+- [mul0095](https://github.com/mul0095)
+
 ## Agradecimientos
 
 rustyfiles se apoya en el trabajo de otras personas, y tomó prestadas muchas ideas en el camino.

@@ -452,6 +452,12 @@ rustyfiles 还很年轻，其作者每天都用它来代替资源管理器。mac
 - [Awesome Rust](https://github.com/rust-unofficial/awesome-rust#file-manager)，位于 File manager 分类中
 - [Scoop](https://scoop.sh)，来自其自有的 bucket（参见 [安装](#安装)）
 
+## 支持者
+
+rustyfiles 免费，并将一直免费。以下用户通过 [GitHub Sponsors](https://github.com/sponsors/gelenmedya) 和 [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel) 支持它的开发。谢谢！
+
+- [mul0095](https://github.com/mul0095)
+
 ## 致谢
 
 rustyfiles 站在他人的成果之上，一路上借鉴了许多想法。

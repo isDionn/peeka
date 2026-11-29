@@ -422,6 +422,12 @@ rustyfiles est jeune, et son auteur l'utilise chaque jour à la place de l'Explo
 - [Awesome Rust](https://github.com/rust-unofficial/awesome-rust#file-manager), dans la section File manager
 - [Scoop](https://scoop.sh), depuis son propre bucket (voir [Installation](#installation))
 
+## Soutiens
+
+rustyfiles est gratuit et le restera. Ces personnes soutiennent son développement sur [GitHub Sponsors](https://github.com/sponsors/gelenmedya) et [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel). Merci !
+
+- [mul0095](https://github.com/mul0095)
+
 ## Remerciements
 
 rustyfiles repose sur le travail d'autres personnes et a emprunté beaucoup d'idées en chemin.

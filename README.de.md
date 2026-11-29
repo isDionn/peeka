@@ -419,6 +419,12 @@ rustyfiles ist jung, und sein Autor benutzt es jeden Tag anstelle des Explorers.
 - [Awesome Rust](https://github.com/rust-unofficial/awesome-rust#file-manager), im Abschnitt File manager
 - [Scoop](https://scoop.sh), aus dem eigenen Bucket (siehe [Installation](#installation))
 
+## Unterstützer
+
+rustyfiles ist kostenlos und bleibt es. Diese Menschen unterstützen die Arbeit daran über [GitHub Sponsors](https://github.com/sponsors/gelenmedya) und [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel). Danke!
+
+- [mul0095](https://github.com/mul0095)
+
 ## Danksagung
 
 rustyfiles baut auf der Arbeit anderer Menschen auf und hat unterwegs viele Ideen übernommen.
