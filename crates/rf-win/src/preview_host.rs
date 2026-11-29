@@ -2,15 +2,18 @@
 //! Office documents, PDF, video/audio, fonts, …) in a borderless window owned by the app
 //! window and kept over the preview pane.
 //!
-//! Everything runs on the shell STA thread: a slow handler (Office can take a second) never
-//! blocks the UI thread, and an *owned* window (unlike a child window) does not attach the two
-//! threads' input queues.
+//! Everything runs on its own dedicated preview STA thread (`crate::sta::run_preview`), and
+//! preview handlers are instantiated out-of-process (`CLSCTX_LOCAL_SERVER`, i.e. `prevhost.exe`)
+//! first, while the host window stays unowned and hidden throughout `Unload` and `DoPreview`.
+//! That prevents cross-thread Win32 deadlocks between the UI thread's window and the preview
+//! host when opening or switching away from a previewed PDF (issue 471).
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicIsize, AtomicU64, Ordering};
 
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER, CoCreateInstance, STGM_READ};
+use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CLSCTX_LOCAL_SERVER, CoCreateInstance, STGM_READ, STGM_SHARE_DENY_NONE};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::PropertiesSystem::{IInitializeWithFile, IInitializeWithStream};
 use windows::Win32::UI::Shell::{
@@ -18,8 +21,9 @@ use windows::Win32::UI::Shell::{
     IPreviewHandlerVisuals, IShellItem, SHCreateItemFromParsingName, SHCreateStreamOnFileEx,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, RegisterClassW, SW_HIDE, SWP_NOACTIVATE, SWP_SHOWWINDOW, SetWindowPos,
-    ShowWindow, WINDOW_EX_STYLE, WNDCLASSW, WS_CLIPCHILDREN, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
+    CreateWindowExW, DefWindowProcW, RegisterClassW, SW_HIDE, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOOWNERZORDER,
+    SWP_NOZORDER, SWP_SHOWWINDOW, SetWindowPos, ShowWindowAsync, WINDOW_EX_STYLE, WNDCLASSW, WS_CLIPCHILDREN,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP,
 };
 use windows::core::{GUID, Interface, PCWSTR, w};
 
@@ -282,18 +286,15 @@ pub fn media_play_from(owner: isize, path: &Path, rect: Option<RECT>, start: Opt
     use windows::Win32::Media::MediaFoundation::{IMFPMediaPlayer, MFP_OPTION_NONE};
     use windows::Win32::UI::WindowsAndMessaging::SetTimer;
     use windows_core::Interface;
-    let Some(hwnd) = host_window(owner) else { return };
-    // a shell preview handler shares the window: unload it
+    let Some(hwnd) = ensure_host_window() else { return };
+    // a shell preview handler shares the window: detach first, then unload it
     let old = HOST.with(|h| h.borrow_mut().as_mut().and_then(|x| {
         x.path = None;
         x.handler.take()
     }));
-    unload(old);
-    match rect {
-        Some(r) => position(hwnd, r),
-        None => unsafe {
-            let _ = ShowWindow(hwnd, SW_HIDE);
-        },
+    if old.is_some() {
+        unsafe { detach_window(hwnd) };
+        unload(old);
     }
     let same = HOST.with(|h| h.borrow().as_ref().is_some_and(|x| x.player.as_ref().is_some_and(|p| p.path == path)));
     if !same {
@@ -317,6 +318,24 @@ pub fn media_play_from(owner: isize, path: &Path, rect: Option<RECT>, start: Opt
                 x.player = Some(Player { path: path.to_path_buf(), mp, pending_play: 0, asked: None, start_at: start });
             }
         });
+    }
+    match rect {
+        Some(r) if is_window_alive(owner) => {
+            HOST.with(|h| {
+                if let Some(x) = h.borrow_mut().as_mut() {
+                    x.owner = owner;
+                }
+            });
+            attach_and_position(hwnd, owner, r);
+        }
+        _ => {
+            HOST.with(|h| {
+                if let Some(x) = h.borrow_mut().as_mut() {
+                    x.owner = 0;
+                }
+            });
+            unsafe { detach_window(hwnd) };
+        }
     }
     // ~6 s for the file to open; the timer plays it as soon as it can
     HOST.with(|h| {
@@ -430,11 +449,11 @@ pub fn media_state() -> Option<MediaState> {
     }
 }
 
-/// Moves the player's video (pane resized / window moved). STA thread.
+/// Moves the player's video (pane resized / window moved). Preview STA thread.
 pub fn media_reposition(rect: RECT) {
-    let hwnd = HOST.with(|h| h.borrow().as_ref().filter(|x| x.player.is_some()).map(|x| x.hwnd));
-    if let Some(hwnd) = hwnd {
-        position(hwnd, rect);
+    let target = HOST.with(|h| h.borrow().as_ref().filter(|x| x.player.is_some() && x.owner != 0).map(|x| (x.hwnd, x.owner)));
+    if let Some((hwnd, owner)) = target {
+        attach_and_position(hwnd, owner, rect);
         if let Some(mp) = current_player() {
             unsafe {
                 let _ = mp.UpdateVideo();
@@ -453,32 +472,42 @@ fn stop_player() {
     }
 }
 
-fn host_window(owner: isize) -> Option<HWND> {
+fn is_window_alive(hwnd: isize) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::IsWindow;
+    hwnd != 0 && unsafe { IsWindow(Some(HWND(hwnd as *mut _))).as_bool() }
+}
+
+/// Hides `hwnd` asynchronously and clears its cross-thread owner without synchronously waiting on
+/// either thread's message queue (issues 146 and 471).
+unsafe fn detach_window(hwnd: HWND) {
+    use windows::Win32::UI::WindowsAndMessaging::{GWLP_HWNDPARENT, SetWindowLongPtrW};
+    unsafe {
+        let _ = ShowWindowAsync(hwnd, SW_HIDE);
+        SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, 0);
+    }
+    SHOWN_OWNER.store(0, Ordering::SeqCst);
+}
+
+/// Ensures the preview STA's host popup exists, always created unowned and hidden so creation
+/// never synchronizes with the UI thread. Ownership is attached only after a preview finishes
+/// loading (issue 471).
+fn ensure_host_window() -> Option<HWND> {
     HOST.with(|h| {
         let mut h = h.borrow_mut();
         if let Some(host) = h.as_ref() {
-            if host.owner == owner {
-                return Some(host.hwnd);
-            }
-        }
-        // a different app window owns the pane now: start over
-        if let Some(old) = h.take() {
-            unload(old.handler);
-            if let Some(p) = old.player {
-                unsafe {
-                    let _ = p.mp.Shutdown();
-                }
-            }
-            crate::glass::exclude_from_capture(old.hwnd.0 as isize, false);
-            unsafe {
-                let _ = windows::Win32::UI::WindowsAndMessaging::DestroyWindow(old.hwnd);
-            }
+            return Some(host.hwnd);
         }
         unsafe {
             let inst = GetModuleHandleW(None).ok()?;
             let class = w!("rustyfiles-preview-host");
             // CS_DBLCLKS: the picture's double click arrives as one (see WM_LBUTTONDBLCLK)
-            let wc = WNDCLASSW { style: windows::Win32::UI::WindowsAndMessaging::CS_DBLCLKS, lpfnWndProc: Some(wndproc), hInstance: inst.into(), lpszClassName: class, ..Default::default() };
+            let wc = WNDCLASSW {
+                style: windows::Win32::UI::WindowsAndMessaging::CS_DBLCLKS,
+                lpfnWndProc: Some(wndproc),
+                hInstance: inst.into(),
+                lpszClassName: class,
+                ..Default::default()
+            };
             RegisterClassW(&wc);
             let hwnd = CreateWindowExW(
                 WINDOW_EX_STYLE(WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0),
@@ -489,7 +518,7 @@ fn host_window(owner: isize) -> Option<HWND> {
                 0,
                 10,
                 10,
-                Some(HWND(owner as *mut _)),
+                None,
                 None,
                 Some(inst.into()),
                 None,
@@ -498,9 +527,9 @@ fn host_window(owner: isize) -> Option<HWND> {
             // a playing video or a document in this popup lies over the glass window: while there is glass it must not be captured and
             // bent into it (and a video would keep the glass redrawing at its frame rate)
             crate::glass::exclude_from_capture(hwnd.0 as isize, true);
-            *h = Some(Host { hwnd, owner, path: None, handler: None, player: None });
-            SHOWN.store(hwnd.0 as isize, std::sync::atomic::Ordering::SeqCst);
-            SHOWN_OWNER.store(owner, std::sync::atomic::Ordering::SeqCst);
+            *h = Some(Host { hwnd, owner: 0, path: None, handler: None, player: None });
+            SHOWN.store(hwnd.0 as isize, Ordering::SeqCst);
+            SHOWN_OWNER.store(0, Ordering::SeqCst);
             Some(hwnd)
         }
     })
@@ -520,14 +549,32 @@ pub struct Colors {
     pub text: u32,
 }
 
+/// Starts a new preview generation for `owner` on the UI thread; pass the returned token to
+/// [`show_gen`] on `crate::sta::run_preview` so a subsequent hide, switch, or window close cancels
+/// an in-flight load before it attaches to `owner`.
+pub fn begin_show(owner: isize) -> u64 {
+    PENDING_OWNER.store(owner, Ordering::SeqCst);
+    GEN.fetch_add(1, Ordering::SeqCst).wrapping_add(1)
+}
+
 /// Shows `path` over `rect` (screen pixels). Returns false if no handler could preview it.
-/// Call on the shell STA thread.
+/// Call on the preview STA thread.
 pub fn show(owner: isize, path: &Path, rect: RECT, colors: &Colors) -> bool {
-    let Some(hwnd) = host_window(owner) else { return false };
+    let epoch = GEN.load(Ordering::SeqCst);
+    show_gen(epoch, owner, path, rect, colors)
+}
+
+/// Like [`show`], cancelling without attaching if [`begin_show`], [`detach_for_hide`], or
+/// [`detach_from`] advanced the generation while the handler was loading (issue 471).
+pub fn show_gen(epoch: u64, owner: isize, path: &Path, rect: RECT, colors: &Colors) -> bool {
+    if GEN.load(Ordering::SeqCst) != epoch || !is_window_alive(owner) {
+        return false;
+    }
+    let Some(hwnd) = ensure_host_window() else { return false };
     stop_player();
-    let same = HOST.with(|h| h.borrow().as_ref().is_some_and(|x| x.path.as_deref() == Some(path) && x.handler.is_some()));
-    position(hwnd, rect);
+    let same = HOST.with(|h| h.borrow().as_ref().is_some_and(|x| x.owner == owner && x.path.as_deref() == Some(path) && x.handler.is_some()));
     if same {
+        attach_and_position(hwnd, owner, rect);
         HOST.with(|h| {
             if let Some(ph) = h.borrow().as_ref().and_then(|x| x.handler.clone()) {
                 let r = client_rect(rect);
@@ -538,58 +585,125 @@ pub fn show(owner: isize, path: &Path, rect: RECT, colors: &Colors) -> bool {
         });
         return true;
     }
-    // replace the previous preview
+    // Detach from the UI window and hide BEFORE unloading the old handler or loading the new one:
+    // while `hwnd` has no owner, slow COM/PDF preview teardown or initialization can never form a
+    // cross-thread Win32 wait chain with the UI thread (issue 471).
+    unsafe { detach_window(hwnd) };
     let old = HOST.with(|h| h.borrow_mut().as_mut().and_then(|x| {
+        x.owner = 0;
         x.path = None;
         x.handler.take()
     }));
     unload(old);
-    match load(hwnd, path, rect, colors) {
-        Some(ph) => {
-            HOST.with(|h| {
-                if let Some(x) = h.borrow_mut().as_mut() {
-                    x.path = Some(path.to_path_buf());
-                    x.handler = Some(ph);
-                }
-            });
-            true
-        }
-        None => {
-            hide();
-            false
-        }
+    if GEN.load(Ordering::SeqCst) != epoch || !is_window_alive(owner) {
+        return false;
     }
+    // Size the hidden, unowned host to the target dimensions before SetWindow/DoPreview so the
+    // handler lays out its initial view at the right client rect without being visible or owned.
+    position_hidden(hwnd, rect);
+    let Some(ph) = load(hwnd, path, rect, colors) else {
+        return false;
+    };
+    if GEN.load(Ordering::SeqCst) != epoch || !is_window_alive(owner) {
+        unload(Some(ph));
+        return false;
+    }
+    HOST.with(|h| {
+        if let Some(x) = h.borrow_mut().as_mut() {
+            x.owner = owner;
+            x.path = Some(path.to_path_buf());
+            x.handler = Some(ph.clone());
+        }
+    });
+    attach_and_position(hwnd, owner, rect);
+    let r = client_rect(rect);
+    unsafe {
+        let _ = ph.SetRect(&r);
+    }
+    true
 }
 
 fn client_rect(rect: RECT) -> RECT {
-    RECT { left: 0, top: 0, right: rect.right - rect.left, bottom: rect.bottom - rect.top }
+    RECT { left: 0, top: 0, right: (rect.right - rect.left).max(1), bottom: (rect.bottom - rect.top).max(1) }
 }
 
-/// Puts the host window over `rect` and shows it, WITHOUT touching the order of windows: an owned window always stands above its
-/// owner, and one raised to the top takes its owner up with it (see `crate::window::raise_above_owner`). This is called for every
-/// frame the preview pane draws; with `HWND_TOP` here, the app window came back over whatever the user had just brought forward, so
-/// a video or song could not be dragged to another app through the taskbar while it was in the preview pane (issue 75: "Without the
-/// preview pane on the right, everything works as expected"). A window already shown where it should be is left alone.
-fn position(hwnd: HWND, rect: RECT) {
-    use windows::Win32::UI::WindowsAndMessaging::{GetWindowRect, IsWindowVisible, SWP_NOOWNERZORDER, SWP_NOZORDER};
+/// Sizes and moves `hwnd` while it remains hidden and unowned.
+fn position_hidden(hwnd: HWND, rect: RECT) {
+    let w = (rect.right - rect.left).max(1);
+    let h = (rect.bottom - rect.top).max(1);
+    unsafe {
+        let _ = SetWindowPos(hwnd, None, rect.left, rect.top, w, h, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_ASYNCWINDOWPOS);
+    }
+}
+
+/// Attaches `hwnd` to `owner` (if not already attached), places it over `rect` directly above
+/// `owner`, and shows it WITHOUT raising `owner` or jumping above another app that has since come
+/// to the front (issues 75 and 471). A window already attached and shown at `rect` is left alone.
+fn attach_and_position(hwnd: HWND, owner: isize, rect: RECT) {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GW_HWNDPREV, GWL_EXSTYLE, GWLP_HWNDPARENT, GetWindow, GetWindowLongPtrW, GetWindowRect,
+        HWND_TOP, HWND_TOPMOST, IsWindowVisible, SetWindowLongPtrW, WS_EX_TOPMOST,
+    };
+    let w = (rect.right - rect.left).max(1);
+    let h = (rect.bottom - rect.top).max(1);
+    let already_owned = SHOWN_OWNER.load(Ordering::SeqCst) == owner;
     unsafe {
         let mut now = RECT::default();
-        let w = (rect.right - rect.left).max(1);
-        let h = (rect.bottom - rect.top).max(1);
-        if IsWindowVisible(hwnd).as_bool()
+        if already_owned
+            && IsWindowVisible(hwnd).as_bool()
             && GetWindowRect(hwnd, &mut now).is_ok()
             && (now.left, now.top, now.right - now.left, now.bottom - now.top) == (rect.left, rect.top, w, h)
         {
             return;
         }
-        let _ = SetWindowPos(hwnd, None, rect.left, rect.top, w, h, SWP_NOACTIVATE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_SHOWWINDOW);
+        if !already_owned {
+            SetWindowLongPtrW(hwnd, GWLP_HWNDPARENT, owner);
+            SHOWN_OWNER.store(owner, Ordering::SeqCst);
+        }
+        let mut flags = SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_SHOWWINDOW | SWP_ASYNCWINDOWPOS;
+        let insert_after = if already_owned && IsWindowVisible(hwnd).as_bool() {
+            flags |= SWP_NOZORDER;
+            None
+        } else {
+            let owner_hwnd = HWND(owner as *mut _);
+            let owner_topmost = GetWindowLongPtrW(owner_hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0;
+            let above = GetWindow(owner_hwnd, GW_HWNDPREV).ok().filter(|p| !p.0.is_null());
+            match above {
+                Some(p) if p == hwnd => {
+                    flags |= SWP_NOZORDER;
+                    None
+                }
+                // Behind a topmost window would promote a non-topmost host to topmost; a topmost
+                // window above an ordinary owner means the owner is already the top ordinary window.
+                Some(p) if owner_topmost || (GetWindowLongPtrW(p, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 == 0) => Some(p),
+                _ => Some(if owner_topmost { HWND_TOPMOST } else { HWND_TOP }),
+            }
+        };
+        let _ = SetWindowPos(hwnd, insert_after, rect.left, rect.top, w, h, flags);
+    }
+}
+
+/// Instantiates a preview handler, preferring its out-of-process `prevhost.exe` COM surrogate
+/// (`CLSCTX_LOCAL_SERVER`) over in-process activation (`CLSCTX_INPROC_SERVER`).
+///
+/// WHY (issue 471): Windows' built-in Microsoft Edge PDF preview handler registers both
+/// `InProcServer32` (`PdfPreviewHandler.dll`, WebView2) and an AppID surrogate (`prevhost.exe`).
+/// Asking for `CLSCTX_INPROC_SERVER | CLSCTX_LOCAL_SERVER` caused COM to prefer in-process
+/// loading on our STA thread, where WebView2's child HWND and synchronous Win32 calls deadlocked
+/// against the main UI window (`EventID 1002, HangType: Cross-thread`). Explorer isolates preview
+/// handlers in `prevhost.exe` by activating `CLSCTX_LOCAL_SERVER` first.
+unsafe fn create_handler(clsid: &GUID) -> Option<IPreviewHandler> {
+    unsafe {
+        CoCreateInstance(clsid, None, CLSCTX_LOCAL_SERVER)
+            .or_else(|_| CoCreateInstance(clsid, None, CLSCTX_INPROC_SERVER))
+            .ok()
     }
 }
 
 fn load(hwnd: HWND, path: &Path, rect: RECT, colors: &Colors) -> Option<IPreviewHandler> {
     let clsid = handler_for(path)?;
     unsafe {
-        let ph: IPreviewHandler = CoCreateInstance(&clsid, None, CLSCTX_INPROC_SERVER | CLSCTX_LOCAL_SERVER).ok()?;
+        let ph = create_handler(&clsid)?;
         let wpath = wide(path);
         let mut ok = false;
         if let Ok(init) = ph.cast::<IInitializeWithItem>() {
@@ -604,7 +718,7 @@ fn load(hwnd: HWND, path: &Path, rect: RECT, colors: &Colors) -> Option<IPreview
         }
         if !ok {
             if let Ok(init) = ph.cast::<IInitializeWithStream>() {
-                if let Ok(stream) = SHCreateStreamOnFileEx(PCWSTR(wpath.as_ptr()), STGM_READ.0, 0, false, None) {
+                if let Ok(stream) = SHCreateStreamOnFileEx(PCWSTR(wpath.as_ptr()), (STGM_READ | STGM_SHARE_DENY_NONE).0, 0, false, None) {
                     ok = init.Initialize(&stream, STGM_READ.0).is_ok();
                 }
             }
@@ -628,52 +742,67 @@ fn bgr(c: u32) -> u32 {
     ((c & 0xFF) << 16) | (c & 0xFF00) | ((c >> 16) & 0xFF)
 }
 
-/// Hides the host and unloads the handler (frees the document). Call on the STA thread.
+/// Hides the host and unloads the handler (frees the document). Call on the preview STA thread.
 pub fn hide() {
     stop_player();
     let (hwnd, handler) = HOST.with(|h| match h.borrow_mut().as_mut() {
         Some(x) => {
+            x.owner = 0;
             x.path = None;
             (Some(x.hwnd), x.handler.take())
         }
         None => (None, None),
     });
-    unload(handler);
     if let Some(hwnd) = hwnd {
-        unsafe {
-            let _ = ShowWindow(hwnd, SW_HIDE);
-        }
+        unsafe { detach_window(hwnd) };
     }
+    unload(handler);
 }
 
-/// The host window and its owner, readable from any thread (the host itself lives on the STA thread). 0: none.
-static SHOWN: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
-static SHOWN_OWNER: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
+/// The host window, its currently attached owner, and the latest owner with a pending show —
+/// readable from any thread (the host itself lives on the preview STA thread). 0: none.
+static SHOWN: AtomicIsize = AtomicIsize::new(0);
+static SHOWN_OWNER: AtomicIsize = AtomicIsize::new(0);
+static PENDING_OWNER: AtomicIsize = AtomicIsize::new(0);
+/// Monotonic generation counter bumped on show/hide/detach so stale in-flight loads abort.
+static GEN: AtomicU64 = AtomicU64::new(0);
+
+/// Immediately cancels any in-flight preview load and detaches/hides the host window from the UI
+/// thread without waiting on the preview STA thread. Call before queuing [`hide`] on
+/// `crate::sta::run_preview`.
+pub fn detach_for_hide() {
+    GEN.fetch_add(1, Ordering::SeqCst);
+    PENDING_OWNER.store(0, Ordering::SeqCst);
+    let host = SHOWN.load(Ordering::SeqCst);
+    if host != 0 {
+        unsafe { detach_window(HWND(host as *mut _)) };
+    }
+}
 
 /// The app window `owner` is about to close. Call on ITS thread, before it is destroyed.
 ///
 /// WHY (issue 146: an app's Open dialog, a PDF previewed in it, "after opening the preview window stays. I have to quit the program
-/// to close it"). The host is owned by the app window but lives on the STA thread. Destroying an owner destroys its owned windows,
-/// and for one of another thread Windows asks that thread and WAITS: while the STA thread was busy in the PDF preview handler, the
-/// app window's thread hung inside its own DestroyWindow, the picker and the document stayed on the screen and the app stopped
-/// answering. So the host is let go first, without waiting for the STA thread: it gets no owner and is hidden asynchronously, and
-/// the STA thread unloads the handler and destroys it when it gets to it.
+/// to close it"; issue 471: cross-thread hang with PDF preview). The host is owned by the app window but lives on the preview STA
+/// thread. Destroying an owner destroys its owned windows, and for one of another thread Windows asks that thread and WAITS: while
+/// the STA thread was busy in the PDF preview handler, the app window's thread hung inside its own DestroyWindow. So the host is
+/// detached and hidden asynchronously first (and any in-flight load for `owner` is cancelled via `GEN`), and the preview STA thread
+/// unloads the handler and destroys it when it gets to it.
 pub fn detach_from(owner: isize) {
-    use windows::Win32::UI::WindowsAndMessaging::{GWLP_HWNDPARENT, SW_HIDE as HIDE, SetWindowLongPtrW, ShowWindowAsync};
-    let host = SHOWN.load(std::sync::atomic::Ordering::SeqCst);
-    if host == 0 || SHOWN_OWNER.load(std::sync::atomic::Ordering::SeqCst) != owner {
+    let attached = SHOWN_OWNER.load(Ordering::SeqCst);
+    let pending = PENDING_OWNER.load(Ordering::SeqCst);
+    if attached != owner && pending != owner {
         return;
     }
-    unsafe {
-        let h = HWND(host as *mut _);
-        let _ = ShowWindowAsync(h, HIDE);
-        SetWindowLongPtrW(h, GWLP_HWNDPARENT, 0);
+    GEN.fetch_add(1, Ordering::SeqCst);
+    let _ = PENDING_OWNER.compare_exchange(owner, 0, Ordering::SeqCst, Ordering::SeqCst);
+    let host = SHOWN.load(Ordering::SeqCst);
+    if host != 0 && attached == owner {
+        unsafe { detach_window(HWND(host as *mut _)) };
     }
-    SHOWN_OWNER.store(0, std::sync::atomic::Ordering::SeqCst);
-    crate::sta::run(move |_| owner_closed(owner));
+    crate::sta::run_preview(move |_| owner_closed(owner));
 }
 
-/// The app window `owner` is gone: if the host is its, the handler is unloaded and the host window destroyed. Call on the STA
+/// The app window `owner` is gone: if the host is its, the handler is unloaded and the host window destroyed. Call on the preview STA
 /// thread. (The host is owned by the app window but lives on this thread, and Windows does not destroy an owned window of another
 /// thread with its owner: a file picker's PDF preview stayed on the screen after the picker closed, issue 146.)
 pub fn owner_closed(owner: isize) {
@@ -682,6 +811,7 @@ pub fn owner_closed(owner: isize) {
         if h.as_ref().is_some_and(|x| x.owner == owner) { h.take() } else { None }
     });
     let Some(old) = old else { return };
+    unsafe { detach_window(old.hwnd) };
     unload(old.handler);
     if let Some(p) = old.player {
         unsafe {
@@ -689,7 +819,7 @@ pub fn owner_closed(owner: isize) {
         }
     }
     crate::glass::exclude_from_capture(old.hwnd.0 as isize, false);
-    let _ = SHOWN.compare_exchange(old.hwnd.0 as isize, 0, std::sync::atomic::Ordering::SeqCst, std::sync::atomic::Ordering::SeqCst);
+    let _ = SHOWN.compare_exchange(old.hwnd.0 as isize, 0, Ordering::SeqCst, Ordering::SeqCst);
     unsafe {
         let _ = windows::Win32::UI::WindowsAndMessaging::DestroyWindow(old.hwnd);
     }
@@ -699,8 +829,8 @@ pub fn owner_closed(owner: isize) {
 pub fn reposition(rect: RECT) {
     HOST.with(|h| {
         if let Some(x) = h.borrow().as_ref() {
-            if x.handler.is_some() {
-                position(x.hwnd, rect);
+            if x.handler.is_some() && x.owner != 0 {
+                attach_and_position(x.hwnd, x.owner, rect);
                 if let Some(ph) = &x.handler {
                     unsafe {
                         let _ = ph.SetRect(&client_rect(rect));
@@ -713,6 +843,11 @@ pub fn reposition(rect: RECT) {
 
 #[cfg(test)]
 mod mf_tests {
+    use super::*;
+
+    /// Serializes tests that touch the process-global preview host state (`GEN`, `SHOWN`, `SHOWN_OWNER`).
+    static TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
     #[test]
     fn h264_has_a_decoder_and_unknown_codecs_dont() {
         // Windows always ships an H.264 decoder
@@ -720,5 +855,114 @@ mod mf_tests {
         assert!(!super::mf_decodes("prores"));
         // HEVC comes from a Store extension: print, don't assert
         eprintln!("hevc decoder: {}", super::mf_decodes("hevc"));
+    }
+
+    #[test]
+    fn detach_for_hide_advances_generation_so_stale_show_is_skipped() {
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let epoch = begin_show(0x1234);
+        detach_for_hide();
+        assert_ne!(GEN.load(Ordering::SeqCst), epoch);
+        // Stale generation exits immediately without requiring a real HWND or handler
+        assert!(!show_gen(epoch, 0x1234, Path::new(r"C:\nonexistent.pdf"), RECT { left: 0, top: 0, right: 100, bottom: 100 }, &Colors { background: 0, text: 0 }));
+    }
+
+    #[test]
+    fn pdf_preview_isolates_out_of_process_and_detaches_cleanly_across_threads() {
+        use std::time::Duration;
+        use windows::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, GetWindow, GetWindowThreadProcessId,
+            GW_CHILD, GW_OWNER, MSG, PM_REMOVE, PeekMessageW, RegisterClassW, TranslateMessage, WINDOW_EX_STYLE,
+            WNDCLASSW, WS_OVERLAPPEDWINDOW,
+        };
+
+        let _guard = TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        let pdf_path = std::env::temp_dir().join(format!("rf-preview-test-{}.pdf", std::process::id()));
+        let tiny_pdf = b"%PDF-1.4\n1 0 obj<< /Type /Catalog /Pages 2 0 R >>endobj\n2 0 obj<< /Type /Pages /Kids [3 0 R] /Count 1 >>endobj\n3 0 obj<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>endobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \ntrailer<< /Size 4 /Root 1 0 R >>\nstartxref\n190\n%%EOF\n";
+        std::fs::write(&pdf_path, tiny_pdf).unwrap();
+
+        let Some(clsid) = handler_for(&pdf_path) else {
+            let _ = std::fs::remove_file(&pdf_path);
+            return;
+        };
+        let edge_pdf_clsid = GUID::try_from("3A84F9C2-6164-485C-A7D9-4B27F8AC009E").unwrap();
+
+        unsafe extern "system" fn test_wndproc(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+            unsafe { DefWindowProcW(hwnd, msg, wp, lp) }
+        }
+        // Create a real owner window on this thread (simulating the UI thread)
+        let owner_hwnd = unsafe {
+            let inst = GetModuleHandleW(None).unwrap();
+            let class = w!("rustyfiles-preview-test-owner");
+            let wc = WNDCLASSW { lpfnWndProc: Some(test_wndproc), hInstance: inst.into(), lpszClassName: class, ..Default::default() };
+            RegisterClassW(&wc);
+            CreateWindowExW(WINDOW_EX_STYLE(0), class, w!(""), WS_OVERLAPPEDWINDOW, 40, 40, 400, 300, None, None, Some(inst.into()), None).unwrap()
+        };
+        let owner = owner_hwnd.0 as isize;
+        let epoch = begin_show(owner);
+        let path_for_sta = pdf_path.clone();
+        let (tx, rx) = std::sync::mpsc::channel();
+        crate::sta::run_preview(move |_| {
+            let ok = show_gen(epoch, owner, &path_for_sta, RECT { left: 60, top: 60, right: 320, bottom: 260 }, &Colors { background: 0xFFFFFF, text: 0x000000 });
+            let host = SHOWN.load(Ordering::SeqCst);
+            let child_pid = if host != 0 {
+                unsafe {
+                    GetWindow(HWND(host as *mut _), GW_CHILD).ok().filter(|c| !c.0.is_null()).map(|c| {
+                        let mut pid = 0u32;
+                        GetWindowThreadProcessId(c, Some(&mut pid));
+                        pid
+                    })
+                }
+            } else {
+                None
+            };
+            let _ = tx.send((ok, host, child_pid));
+        });
+
+        // Pump messages on the owner thread while preview_host loads on rf-preview-sta
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        let (ok, host, child_pid) = loop {
+            if let Ok(res) = rx.try_recv() {
+                break res;
+            }
+            assert!(std::time::Instant::now() < deadline, "PDF preview hung across threads");
+            unsafe {
+                let mut msg = MSG::default();
+                while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
+                    let _ = TranslateMessage(&msg);
+                    DispatchMessageW(&msg);
+                }
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        };
+
+        if ok {
+            assert_ne!(host, 0);
+            let actual_owner = unsafe { GetWindow(HWND(host as *mut _), GW_OWNER).map(|h| h.0 as isize).unwrap_or(0) };
+            assert_eq!(actual_owner, owner, "host attaches to owner once loaded");
+            // Edge's surrogated PDF handler must run its child HWND out-of-process in prevhost.exe
+            if clsid == edge_pdf_clsid
+                && let Some(pid) = child_pid
+            {
+                assert_ne!(pid, std::process::id(), "Edge PDF preview handler should run out-of-process in prevhost.exe");
+            }
+        }
+
+        // Detach and destroy the owner window without blocking on rf-preview-sta
+        detach_from(owner);
+        if host != 0 {
+            let detached_owner = unsafe { GetWindow(HWND(host as *mut _), GW_OWNER).map(|h| h.0 as isize).unwrap_or(0) };
+            assert_eq!(detached_owner, 0, "detach_from clears owner immediately");
+        }
+        unsafe {
+            let _ = DestroyWindow(owner_hwnd);
+        }
+        // Wait for owner_closed cleanup on rf-preview-sta so the temp PDF can be removed
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        crate::sta::run_preview(move |_| {
+            let _ = done_tx.send(());
+        });
+        done_rx.recv_timeout(Duration::from_secs(10)).expect("preview STA finished teardown cleanly");
+        let _ = std::fs::remove_file(&pdf_path);
     }
 }

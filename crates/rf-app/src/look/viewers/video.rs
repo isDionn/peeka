@@ -382,7 +382,8 @@ impl MediaView {
             v.player = None;
             v.rd = None;
             if v.mf {
-                rf_win::sta::run(|_| rf_win::preview_host::hide());
+                rf_win::preview_host::detach_for_hide();
+                rf_win::sta::run_preview(|_| rf_win::preview_host::hide());
             }
             for img in [v.image.take(), v.previous.take(), v.cover.take()].into_iter().flatten() {
                 cx.drop_image(img, None);
@@ -667,7 +668,7 @@ impl MediaView {
         self._tasks.push(cx.spawn(async move |this, cx| loop {
             cx.background_executor().timer(Duration::from_millis(250)).await;
             let (tx, rx) = futures::channel::oneshot::channel();
-            rf_win::sta::run(move |_| {
+            rf_win::sta::run_preview(move |_| {
                 let _ = tx.send(rf_win::preview_host::media_state());
             });
             let st = rx.await.ok().flatten();
@@ -678,7 +679,8 @@ impl MediaView {
                     v.failed = Some(t!("Bu biçim desteklenmiyor (ne FilmCraft ne de Windows çözebildi)").to_string());
                     v.mf = false;
                     v.video = false;
-                    rf_win::sta::run(|_| rf_win::preview_host::hide());
+                    rf_win::preview_host::detach_for_hide();
+                    rf_win::sta::run_preview(|_| rf_win::preview_host::hide());
                 }
                 cx.notify();
                 v.failed.is_some()
@@ -721,7 +723,7 @@ impl MediaView {
             // decided by the player's own thread from its real state (our copy is polled, up to
             // 250 ms old: a second press decided from it repeated the first command); the button
             // follows its event (see `start_mf`)
-            rf_win::sta::run(|_| {
+            rf_win::sta::run_preview(|_| {
                 rf_win::preview_host::media_toggle();
             });
             return;
@@ -782,7 +784,7 @@ impl MediaView {
                 rd.seek_fraction(f);
             }
         } else if self.mf {
-            rf_win::sta::run(move |_| rf_win::preview_host::media_seek(f));
+            rf_win::sta::run_preview(move |_| rf_win::preview_host::media_seek(f));
         } else if let Some(p) = &mut self.player {
             let d = p.state().duration;
             p.seek(f * d);
@@ -1047,7 +1049,10 @@ impl Render for MediaView {
                 self.mf_owner = owner;
                 let path = self.path.clone();
                 let r = windows::Win32::Foundation::RECT { left: rect[0], top: rect[1], right: rect[2], bottom: rect[3] };
-                rf_win::sta::run(move |_| {
+                if first {
+                    rf_win::preview_host::begin_show(owner);
+                }
+                rf_win::sta::run_preview(move |_| {
                     if first {
                         rf_win::preview_host::media_play(owner, &path, Some(r));
                     } else {
