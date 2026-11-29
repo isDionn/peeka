@@ -74,6 +74,9 @@ struct StatusPress {
 }
 
 /// How often the pointer is looked at while one of the island's own buttons is held (the tray strip's rate).
+/// The right island's symbols (network, volume, the bell…), logical px.
+const STATUS_GLYPH: f32 = 18.0;
+
 const STATUS_POLL: Duration = Duration::from_millis(16);
 
 /// How often the removable drives are looked at (off the UI thread: a few system calls).
@@ -511,7 +514,8 @@ fn icon_button(id: &'static str, icon: L, pal: Palette, k: f32) -> impl IntoElem
         .cursor_pointer()
         .hover(move |s| s.bg(hover))
         .active(move |s| s.bg(pressed))
-        .child(Icon::new(icon).size(px(16. * k)).text_color(pal.text().hsla()))
+        // (18, not 16: the island's symbols looked small for its height, issue 455)
+        .child(Icon::new(icon).size(px(STATUS_GLYPH * k)).text_color(pal.text().hsla()))
 }
 
 /// The input language as the island reads it. `RUSTYFILES_DOCK_LANG=ENG` stands in for a second keyboard layout on a PC that has one,
@@ -639,7 +643,7 @@ fn bell_button(pal: Palette, dot: Option<Hsla>, k: f32, on_click: impl Fn(&mut A
         .cursor_pointer()
         .hover(move |s| s.bg(hover))
         .active(move |s| s.bg(pressed))
-        .child(Icon::new(L::Bell).size(px(16. * k)).text_color(pal.text().hsla()))
+        .child(Icon::new(L::Bell).size(px(STATUS_GLYPH * k)).text_color(pal.text().hsla()))
         .when_some(dot, |d, color| d.child(div().absolute().top(px(7. * k)).right(px(8. * k)).size(px(8. * k)).rounded_full().bg(color)))
         .on_click(move |_, _, cx| on_click(cx))
 }
