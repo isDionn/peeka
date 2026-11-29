@@ -85,6 +85,8 @@ pub(crate) enum Control {
     /// The left island's search (a dropdown).
     Search(fn(&Settings) -> crate::settings::DockSearch, fn(&mut Settings, crate::settings::DockSearch)),
     City(fn(&Settings) -> &str, fn(&mut Settings, String)),
+    /// The islands' corner radius (a dropdown, issue 463).
+    Radius(fn(&Settings) -> u8, fn(&mut Settings, u8)),
 }
 
 /// How an entry is drawn with the current settings.
@@ -328,6 +330,16 @@ pub(crate) fn entries() -> Vec<Entry> {
             t!("Simgeleri kilitle"),
             Some(t!("Dock'taki simgeler sürüklenince yer değiştirmez; yanlışlıkla bozulmaz.")),
             Control::Switch(|s| s.dock_lock_icons, |s, v| s.dock_lock_icons = v),
+        ),
+        e(
+            "dock-corner-radius",
+            "dock_corner_radius",
+            General,
+            dock,
+            L::Square,
+            t!("Köşe yuvarlaklığı"),
+            Some(t!("Dock'un adalarının köşeleri.")),
+            Control::Radius(|s| s.dock_corner_radius, |s, v| s.dock_corner_radius = v),
         ),
         e(
             "dock-scroll-volume",
@@ -616,6 +628,10 @@ fn search_choices() -> Vec<(crate::settings::DockSearch, String)> {
     vec![(DockSearch::Field, t!("Arama kutusu").into()), (DockSearch::Icon, t!("Yalnızca simge").into()), (DockSearch::Hidden, t!("Gizle").into())]
 }
 
+fn radius_choices() -> Vec<(u8, String)> {
+    vec![(0, t!("Köşeli").into()), (8, t!("Az yuvarlak").into()), (16, t!("Yuvarlak").into()), (24, t!("Varsayılan").into()), (32, t!("Çok yuvarlak").into())]
+}
+
 fn magnify_choices() -> Vec<(DockMagnify, String)> {
     vec![(DockMagnify::Off, t!("Kapalı").into()), (DockMagnify::Subtle, t!("Hafif").into()), (DockMagnify::Full, t!("Tam").into())]
 }
@@ -627,6 +643,7 @@ fn live_control(p: &Palette, s: &Settings, e: &Entry) -> AnyElement {
         // (the slider is built by `dock::size_slider` and handed to `page`; with none the row shows the value)
         Control::Size(..) => inert_control(p, s, e),
         Control::Magnify(get, set) => dropdown(e.id, p, get(s), magnify_choices(), set),
+        Control::Radius(get, set) => dropdown(e.id, p, get(s), radius_choices(), set),
         Control::AppsWhere(get, set) => dropdown(e.id, p, get(s), apps_where_choices(), set),
         Control::Search(get, set) => dropdown(e.id, p, get(s), search_choices(), set),
         Control::City(get, set) => {
@@ -687,6 +704,7 @@ fn inert_control(p: &Palette, s: &Settings, e: &Entry) -> AnyElement {
         }
         Control::Size(get, _) => label(get(s).percent_text(crate::i18n::is_tr())),
         Control::Magnify(get, _) => label(magnify_choices().into_iter().find(|(v, _)| *v == get(s)).map(|(_, l)| l).unwrap_or_default()),
+        Control::Radius(get, _) => label(radius_choices().into_iter().find(|(v, _)| *v == get(s)).map(|(_, l)| l).unwrap_or_else(|| format!("{} px", get(s)))),
         Control::AppsWhere(get, _) => label(apps_where_choices().into_iter().find(|(v, _)| *v == get(s)).map(|(_, l)| l).unwrap_or_default()),
         Control::Search(get, _) => label(search_choices().into_iter().find(|(v, _)| *v == get(s)).map(|(_, l)| l).unwrap_or_default()),
         Control::City(..) => v_flex().into_any_element(),
@@ -718,7 +736,7 @@ mod tests {
     use std::collections::HashSet;
 
     // (not `super::*`: the glob of gpui_kit up there brings a `test` of its own that would shadow `#[test]`)
-    use super::{Control, Entry, Needs, RowState, Section, apps_where_choices, city_line, entries, grouped, intro, magnify_choices, search_choices, while_turkish};
+    use super::{Control, Entry, Needs, RowState, Section, apps_where_choices, city_line, entries, grouped, intro, magnify_choices, radius_choices, search_choices, while_turkish};
     use crate::dock::parts::{self, Part};
     use crate::dock::size_pref::DockSizePref;
     use crate::settings::Settings;
@@ -818,7 +836,7 @@ mod tests {
         assert_eq!(secs, Section::ALL.to_vec(), "an empty section would be a heading with nothing under it");
         // the sections hold what the page promises
         let ids = |sec: Section| g.iter().find(|(s, _)| *s == sec).map(|(_, v)| v.iter().map(|e| e.field).collect::<Vec<_>>()).unwrap();
-        assert_eq!(ids(Section::General), ["dock_enabled", "dock_reserve", "dock_size", "dock_side_tall", "dock_autohide", "dock_autohide_windows", "dock_opaque", "dock_adaptive_tone", "dock_performance", "dock_show_desktop", "dock_tray_compact", "dock_pins_left", "dock_labels", "dock_tray_two_rows", "dock_all_monitors", "dock_magnify", "dock_lively", "dock_lock_icons", "dock_scroll_volume", "dock_start_grow"]);
+        assert_eq!(ids(Section::General), ["dock_enabled", "dock_reserve", "dock_size", "dock_side_tall", "dock_autohide", "dock_autohide_windows", "dock_opaque", "dock_adaptive_tone", "dock_performance", "dock_show_desktop", "dock_tray_compact", "dock_pins_left", "dock_labels", "dock_tray_two_rows", "dock_all_monitors", "dock_magnify", "dock_lively", "dock_lock_icons", "dock_corner_radius", "dock_scroll_volume", "dock_start_grow"]);
         assert_eq!(ids(Section::Left), ["dock_own_start", "dock_start_recommended", "dock_search", "dock_search_hypersearch", "dock_weather_city"]);
         assert_eq!(ids(Section::Middle), ["dock_hover_previews", "dock_app_menu", "dock_thin_when_maximized", "dock_apps_where", "dock_hide_places", "dock_running_divider", "dock_ignored_apps"]);
         assert_eq!(ids(Section::Right), ["dock_own_control_centre", "dock_own_calendar", "dock_own_notifications"]);
@@ -888,6 +906,7 @@ mod tests {
             Control::Switch(get, set) => set(s, !get(s)),
             Control::Size(get, set) => set(s, DockSizePref::at_position((get(s).position() + 1) % 16)),
             Control::Magnify(get, set) => set(s, magnify_choices().into_iter().map(|(v, _)| v).find(|v| *v != get(s)).unwrap()),
+            Control::Radius(get, set) => set(s, radius_choices().into_iter().map(|(v, _)| v).find(|v| *v != get(s)).unwrap()),
             Control::AppsWhere(get, set) => set(s, apps_where_choices().into_iter().map(|(v, _)| v).find(|v| *v != get(s)).unwrap()),
             Control::Search(get, set) => set(s, search_choices().into_iter().map(|(v, _)| v).find(|v| *v != get(s)).unwrap()),
             Control::City(get, set) => {

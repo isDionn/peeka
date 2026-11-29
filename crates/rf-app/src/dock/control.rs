@@ -166,6 +166,8 @@ pub struct Keys {
     /// Alt+Tab, the tray host. The dock starts or stops each of them when it reads the file, so the reload must not wait for its 5 s
     /// look at the file's date. These are the RESULT of the one switch and each part's own value, so the one switch moves all five.
     pub shell: [bool; 5],
+    /// The islands' corner radius: the running dock lays its islands out again.
+    pub corner_radius: u8,
 }
 
 impl Keys {
@@ -198,6 +200,7 @@ impl Keys {
             apps_where: s.dock_apps_where,
             middle_shape: (s.dock_hide_places, s.dock_running_divider, s.dock_ignored_apps.clone()),
             shell: super::parts::run_flags(s),
+            corner_radius: s.dock_corner_radius,
         }
     }
 }
@@ -378,7 +381,7 @@ mod tests {
     }
 
     fn keys(reserve: bool, city: &str) -> Keys {
-        Keys { reserve, city: city.into(), weather_location: false, look: [52, 50, 67, 62], magnify: crate::settings::DockMagnify::Full, animations: crate::settings::AnimPref::System, own_start: true, own_control_centre: true, own_calendar: true, own_notifications: true, status: Default::default(), side_tall: false, tray_compact: false, tray_two_rows: false, show_desktop: false, labels: false, pins_left: false, hover_previews: true, app_menu: true, thin_when_maximized: true, start_recommended: true, start_grow: true, size: Default::default(), all_monitors: true, apps_where: crate::settings::DockAppsWhere::All, middle_shape: (false, false, String::new()), shell: [false; 5] }
+        Keys { reserve, city: city.into(), weather_location: false, look: [52, 50, 67, 62], magnify: crate::settings::DockMagnify::Full, animations: crate::settings::AnimPref::System, own_start: true, own_control_centre: true, own_calendar: true, own_notifications: true, status: Default::default(), side_tall: false, tray_compact: false, tray_two_rows: false, show_desktop: false, labels: false, pins_left: false, hover_previews: true, app_menu: true, thin_when_maximized: true, start_recommended: true, start_grow: true, size: Default::default(), all_monitors: true, apps_where: crate::settings::DockAppsWhere::All, middle_shape: (false, false, String::new()), shell: [false; 5], corner_radius: 24 }
     }
 
     #[test]

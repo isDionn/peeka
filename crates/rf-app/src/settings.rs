@@ -934,6 +934,8 @@ pub struct Settings {
     /// The dock's icons stay where they are: a drag does not move them (off; a Discord request, 2026-11-28: "fixing the icon
     /// position").
     pub dock_lock_icons: bool,
+    /// The islands' corner radius in logical px (0 to 32; issue 463). 24 is the dock's own.
+    pub dock_corner_radius: u8,
     /// Apps never shown in the dock: program file names or app names, separated by commas (the same request).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub dock_ignored_apps: String,
@@ -1256,6 +1258,7 @@ impl Default for Settings {
             dock_running_divider: false,
             dock_lively: false,
             dock_lock_icons: false,
+            dock_corner_radius: 24,
             dock_ignored_apps: String::new(),
             dock_search: DockSearch::Field,
             dock_search_hypersearch: false,
@@ -1623,6 +1626,7 @@ impl Settings {
     }
 
     pub(crate) fn apply_side_effects(&self) {
+        rf_win::dock::layout::set_radius(self.dock_corner_radius as f32);
         sync_name_index(self.name_index, &self.index_excluded, self.index_hard_drives);
         crate::i18n::set(self.language);
         crate::aliases::set(self.folder_aliases.clone());

@@ -35,7 +35,7 @@ use gpui_kit::assets::IconName as L;
 use gpui_kit::component::Icon;
 use gpui_kit::*;
 use rf_win::dock::hover::Slot;
-use rf_win::dock::layout::{ICON_REST, MIDDLE_HEIGHT, RADIUS};
+use rf_win::dock::layout::{ICON_REST, MIDDLE_HEIGHT, radius};
 use rf_win::dock::magnify::{self, Frame, Presence};
 use rf_win::dock::{DockItem, IconSource, PinnedApp, Place, hit, model};
 use rf_win::tasklist::Task;
@@ -1347,7 +1347,7 @@ impl Render for MiddleIsland {
             super::thin::fit_glass(&mut glass_px, bottom_px, &sq, scale, full_px);
             glass_px[3] / env.scale
         };
-        let parts = hit::parts(glass_px, rf_win::dock::layout::px(RADIUS, scale) as f32, &boxes, (vw * scale).round() as i32, (vh * scale).round() as i32);
+        let parts = hit::parts(glass_px, rf_win::dock::layout::px(radius(), scale) as f32, &boxes, (vw * scale).round() as i32, (vh * scale).round() as i32);
         host::set_middle_frame(mon, &self.glass, glass_px, parts, cx);
         // side islands that are as tall as the dock (a setting) are as low as it is while it is thin
         host::set_side_squeeze(mon, &sq, cx);
@@ -1525,7 +1525,7 @@ impl Render for MiddleIsland {
                 .top(u(pic.glass[1]))
                 .w(u(pic.glass[2]))
                 .h(px(glass_h))
-                .rounded(u(RADIUS))
+                .rounded(u(radius()))
                 .bg(pal.fallback_fill().hsla())
         });
         div()
@@ -1534,7 +1534,7 @@ impl Render for MiddleIsland {
             .text_color(pal.text().hsla())
             .children(fill)
             // the quiet highlight while an app dragged out of the Start panel is over the island (nothing at rest: `drop_hint.rs`)
-            .children(super::drop_hint::overlay(cx, pal, [u(pic.glass[0]), u(pic.glass[1]), u(pic.glass[2]), px(glass_h)], u(RADIUS)))
+            .children(super::drop_hint::overlay(cx, pal, [u(pic.glass[0]), u(pic.glass[1]), u(pic.glass[2]), px(glass_h)], u(radius())))
             .child(
                 // The row covers the whole window, so the pointer over an icon that has grown out of the glass is still over the dock.
                 // (What of the window the system hands to this view at all is the region, see `hit`.)

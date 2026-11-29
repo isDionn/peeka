@@ -672,7 +672,7 @@ mod tests {
         let isl = layout::islands(work, unit, Widths { left: 330.0, middle: 600.0, right: 280.0 });
         let island = if side == Side::Left { isl.left } else { isl.right };
         let panel_rect = panel::place(island, (startpage::PANEL_W, startpage::PANEL_MAX_H), dpi, side, work);
-        let spec = Spec::new(island, panel_rect, side.into(), layout::RADIUS * unit, 8.0 * dpi);
+        let spec = Spec::new(island, panel_rect, side.into(), layout::radius() * unit, 8.0 * dpi);
         (island, panel_rect, spec)
     }
 

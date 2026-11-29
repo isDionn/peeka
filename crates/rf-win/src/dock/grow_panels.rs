@@ -293,7 +293,7 @@ mod tests {
                         assert_eq!(grown.width(), panel_rect.width().max(isl.right.width()), "{ctx}");
                         assert_eq!(grown.height(), panel_rect.height() + layout::px(GAP, dpi) + isl.right.height(), "{ctx}: the gap is inside the glass");
                         // it grows to the left and up from the corner, so the spec's own check agrees
-                        let spec = Spec::new(isl.right, panel_rect, Corner::BottomRight, layout::RADIUS * unit, 8.0 * dpi);
+                        let spec = Spec::new(isl.right, panel_rect, Corner::BottomRight, layout::radius() * unit, 8.0 * dpi);
                         assert!(spec.corner_is_fixed(), "{ctx}");
                         assert_eq!(spec.grown, grown, "{ctx}");
                         // it never touches another island, with the margin the host keeps

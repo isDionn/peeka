@@ -365,7 +365,7 @@ pub fn panel_size(cfg: Cfg, size: (f32, f32)) -> (f32, f32) {
 /// Opening it again while it is closing keeps the clock where it is and turns it round.
 pub fn prepare(p: Prep, cx: &mut App) -> Option<Rect> {
     let unit = host::dock_unit(cx)?;
-    let spec = Spec::new(p.island_glass, p.panel, Corner::from(p.side), layout::RADIUS * unit, PANEL_RADIUS * p.scale);
+    let spec = Spec::new(p.island_glass, p.panel, Corner::from(p.side), layout::radius() * unit, PANEL_RADIUS * p.scale);
     let grown = spec.grown;
     let extra = grown.bottom - p.panel.bottom;
     // (the Start panel is as wide as its glass; a narrow panel of the right island is lined up with the island's right edge in a glass as wide as the island)

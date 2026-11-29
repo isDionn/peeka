@@ -36,7 +36,7 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use rf_win::dock::hit;
 use rf_win::dock::island;
-use rf_win::dock::layout::{self, Islands, Placement, Placements, RADIUS, Rect, Widths};
+use rf_win::dock::layout::{self, Islands, Placement, Placements, radius, Rect, Widths};
 use rf_win::dock::monitors::{self, Change, Content, Search, Wants};
 use rf_win::dock::size_live::{self, Act, File as SizeFile, Live as SizeLive, Msg as SizeMsg, Redo, Step};
 use rf_win::dock::thin::Squeeze;
@@ -105,6 +105,8 @@ pub struct Prefs {
     pub autohide: bool,
     /// The islands on a solid fill, without glass.
     pub opaque: bool,
+    /// The islands' corner radius (logical px).
+    pub radius: u8,
 }
 
 impl Prefs {
@@ -122,6 +124,7 @@ impl Prefs {
             search: s.dock_search,
             autohide: s.dock_autohide,
             opaque: s.dock_opaque || s.dock_performance,
+            radius: s.dock_corner_radius,
         }
     }
 
@@ -159,7 +162,8 @@ pub fn changes(old: &Prefs, new: &Prefs) -> Changes {
         size: old.size != new.size,
         monitors: old.all_monitors != new.all_monitors,
         apps: old.apps_where != new.apps_where || old.pins_left != new.pins_left,
-        side: old.side_tall != new.side_tall,
+        // (a new corner radius: the islands' windows take new regions and their glass new corners, as when their height changes)
+        side: old.side_tall != new.side_tall || old.radius != new.radius,
         status: old.status != new.status,
         search: old.search != new.search,
         autohide: old.autohide != new.autohide,
@@ -670,7 +674,7 @@ pub fn island_box(pal: Palette, fallback: bool, size: f32) -> Div {
         .size_full()
         .text_size(px(13. * size))
         .text_color(pal.text().hsla())
-        .when(fallback, |d| d.bg(pal.fallback_fill().hsla()).rounded(px(RADIUS * size)))
+        .when(fallback, |d| d.bg(pal.fallback_fill().hsla()).rounded(px(radius() * size)))
 }
 
 /// What a view needs of its island's glass for one frame: the palette now, and a request for another frame while the foreground is
@@ -746,7 +750,7 @@ fn rest_parts(pl: &Placement, unit: f32) -> Vec<hit::Part> {
 
 /// [`rest_parts`] for a side island whose glass is lowered by `drop` device px.
 fn side_parts(pl: &Placement, unit: f32, drop: i32) -> Vec<hit::Part> {
-    hit::parts(lowered(pl.glass_in_window(), drop), layout::px(RADIUS, unit) as f32, &[], pl.window.width(), pl.window.height())
+    hit::parts(lowered(pl.glass_in_window(), drop), layout::px(radius(), unit) as f32, &[], pl.window.width(), pl.window.height())
 }
 
 /// A glass rectangle (x, y, w, h) with its top `drop` px lower and its bottom where it was.
@@ -1684,6 +1688,7 @@ fn apply_reloaded(fresh: Option<Settings>, stamp: Option<SystemTime>, cx: &mut A
     let Some(host) = host_mut(cx) else { return };
     host.settings_stamp = stamp;
     let ch = changes(&host.prefs, &new);
+    rf_win::dock::layout::set_radius(new.radius as f32);
     host.prefs = new.clone();
     let left = host.home().left.clone();
     if ch.size {
@@ -1726,6 +1731,11 @@ fn apply_reloaded(fresh: Option<Settings>, stamp: Option<SystemTime>, cx: &mut A
         // looked at again (a window beside the middle island lies under a tall side island: `full_glass_span_on`)
         request_layout(cx);
         super::thin::task_changed();
+        // (a new corner radius: every island's glass is given it)
+        let ids: Vec<MonId> = cx.try_global::<Host>().map(|h| h.docks.iter().map(|d| d.id).collect()).unwrap_or_default();
+        for id in ids {
+            resync_glass_of(id, cx);
+        }
     }
     if ch.status {
         // the right island's own buttons have another order, or one was hidden or shown: its width and its picture follow
@@ -2208,7 +2218,7 @@ mod tests {
     }
 
     fn prefs(reserve: bool, city: &str) -> Prefs {
-        Prefs { reserve, city: city.into(), location: false, size: Default::default(), all_monitors: true, apps_where: crate::settings::DockAppsWhere::All, pins_left: false, side_tall: false, status: Default::default(), search: Default::default(), autohide: false, opaque: false }
+        Prefs { reserve, city: city.into(), location: false, size: Default::default(), all_monitors: true, apps_where: crate::settings::DockAppsWhere::All, pins_left: false, side_tall: false, status: Default::default(), search: Default::default(), autohide: false, opaque: false, radius: 24 }
     }
 
     #[test]

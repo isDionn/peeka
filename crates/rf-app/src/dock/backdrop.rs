@@ -8,7 +8,7 @@
 use std::sync::LazyLock;
 use std::time::Instant;
 
-use rf_win::dock::layout::RADIUS;
+use rf_win::dock::layout::radius;
 use rf_win::glass::{GlassOptions, GlassState, Shadow};
 
 use super::look::Palette;
@@ -24,7 +24,7 @@ pub use crate::glass_watch::{Act, Machine, Phase};
 
 /// The corner radius of the island's glass in device px.
 pub fn radius_px(scale: f32) -> f32 {
-    RADIUS * scale.max(0.1)
+    radius() * scale.max(0.1)
 }
 
 /// The glass options of an island: its own radius, its own corners cut, its own rectangle inside the window (`shape`: x, y, w, h in
@@ -54,6 +54,8 @@ pub struct IslandGlass {
     shape: [f32; 4],
     /// The tint the engine was last given (`true` is the dark glass).
     sent_dark: bool,
+    /// The corner radius (logical px) the engine was last given: Settings › Dock › Corner roundness can change it while it runs.
+    sent_radius: f32,
     /// Whether the engine has been told about the window (and so must be told to let go of it).
     attached: bool,
     /// The island's glass is put away while a panel's glass, grown out of it, stands in its place (`grow_host.rs`): the engine is given
@@ -78,7 +80,7 @@ fn adaptive() -> bool {
 
 impl IslandGlass {
     pub fn new() -> IslandGlass {
-        IslandGlass { hwnd: 0, machine: Machine::default(), tone: Tone::new(true), scale: 1.0, shape: NO_SHAPE, sent_dark: true, attached: false, hidden: false, plain: super::look::plain() }
+        IslandGlass { hwnd: 0, machine: Machine::default(), tone: Tone::new(true), scale: 1.0, shape: NO_SHAPE, sent_dark: true, sent_radius: rf_win::dock::layout::DEFAULT_RADIUS, attached: false, hidden: false, plain: super::look::plain() }
     }
 
     /// Puts the glass away (`true`) or back: the engine is told at once, and only when something differs. The remembered shape is
@@ -218,6 +220,7 @@ impl IslandGlass {
         let dark = self.tone.glass_dark();
         if rf_win::glass::attach_with(self.hwnd, options(dark, self.scale, if self.hidden { NO_SHAPE } else { self.shape })) {
             self.sent_dark = dark;
+            self.sent_radius = rf_win::dock::layout::radius();
             self.attached = true;
         } else {
             let why = match rf_win::glass::state(self.hwnd) {
@@ -240,9 +243,11 @@ impl IslandGlass {
         if !self.attached {
             return;
         }
-        if scale_changed {
-            // the radius is in device px: it follows the DPI (this also carries the tint and the shape)
+        let radius_changed = (rf_win::dock::layout::radius() - self.sent_radius).abs() > 0.01;
+        if scale_changed || radius_changed {
+            // the radius is in device px: it follows the DPI and the setting (this also carries the tint and the shape)
             self.sent_dark = self.tone.glass_dark();
+            self.sent_radius = rf_win::dock::layout::radius();
             rf_win::glass::set_options(self.hwnd, self.engine_options());
         } else {
             self.send_tint();

@@ -56,7 +56,20 @@ pub const MIDDLE_HEIGHT: f32 = 72.0;
 /// The left and the right island.
 pub const SIDE_HEIGHT: f32 = 48.0;
 /// Corner radius of every island (a capsule for the 48 px ones).
-pub const RADIUS: f32 = 24.0;
+/// The islands' corner radius in logical px when nothing else is chosen.
+pub const DEFAULT_RADIUS: f32 = 24.0;
+
+static RADIUS_BITS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x41C0_0000); // 24.0
+
+/// The islands' corner radius in logical px: Settings › Dock › Corner roundness (issue 463), 24 unless chosen.
+pub fn radius() -> f32 {
+    f32::from_bits(RADIUS_BITS.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+/// Sets the islands' corner radius (logical px, 0 to 32).
+pub fn set_radius(r: f32) {
+    RADIUS_BITS.store(r.clamp(0.0, 32.0).to_bits(), std::sync::atomic::Ordering::Relaxed);
+}
 /// An icon at rest, the padding inside the middle island and the gap between two items of it, logical px.
 pub const ICON_REST: f32 = 44.0;
 pub const DOCK_PADDING: f32 = 12.0;
