@@ -2284,5 +2284,16 @@
  "b4a6907d": "Lejátszásjel a videókon",
  "d84f8454": "A videó bélyegképének sarkában a rácsnézetben, hogy megkülönböztesse a képtől",
  "7fd2f9c1": "Törölt elemek áthelyezése a Lomtárba",
- "d5cacc0d": "Kikapcsolt állapotban a Delete is véglegesen töröl, mint a Shift+Delete"
+ "d5cacc0d": "Kikapcsolt állapotban a Delete is véglegesen töröl, mint a Shift+Delete",
+ "de08d954": "Beszúrás:",
+ "98d8faa4": "Sarkok lekerekítése",
+ "b6cd3060": "A Dock szigeteinek sarkai.",
+ "0e512431": "Négyzetes",
+ "c713ec23": "Enyhén lekerekített",
+ "2a67b024": "Lekerekített",
+ "6414c806": "Erősen lekerekített",
+ "abd58b80": "Szám",
+ "bebc1bb3": "Eredeti név",
+ "68ae5674": "Mai dátum",
+ "72c9b034": "{n} számláló ({n:03} nullákkal tölti ki) · {name} eredeti név · {ext} kiterjesztés · {date} módosítva, {created} létrehozva, {today} mai dátum (ÉÉÉÉ-HH-NN)"
 }

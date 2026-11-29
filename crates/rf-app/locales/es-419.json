@@ -2284,5 +2284,16 @@
  "b4a6907d": "Marca de reproducción en los videos",
  "d84f8454": "En la esquina de la miniatura de un video en la cuadrícula, para distinguirlo de una imagen",
  "7fd2f9c1": "Mover los elementos eliminados a la Papelera de reciclaje",
- "d5cacc0d": "Si está desactivado, Suprimir también elimina de forma permanente, como Mayús+Suprimir"
+ "d5cacc0d": "Si está desactivado, Suprimir también elimina de forma permanente, como Mayús+Suprimir",
+ "de08d954": "Insertar:",
+ "98d8faa4": "Redondeado de esquinas",
+ "b6cd3060": "Las esquinas de las islas del Dock.",
+ "0e512431": "Cuadradas",
+ "c713ec23": "Ligeramente redondeadas",
+ "2a67b024": "Redondeadas",
+ "6414c806": "Muy redondeadas",
+ "abd58b80": "Número",
+ "bebc1bb3": "Nombre original",
+ "68ae5674": "Fecha de hoy",
+ "72c9b034": "{n} contador ({n:03} rellena con ceros) · {name} nombre original · {ext} extensión · {date} modificado, {created} creado, {today} fecha de hoy (AAAA-MM-DD)"
 }

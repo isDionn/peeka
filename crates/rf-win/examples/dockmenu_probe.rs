@@ -141,9 +141,9 @@ fn main() {
                     None => unknown += 1,
                     Some(s) => {
                         let ph = preview::pic_height(Some(s));
-                        if ph <= (preview::PIC_W * preview::MIN_PIC_RATIO).round() {
+                        if ph <= (preview::pic_w() * preview::MIN_PIC_RATIO).round() {
                             low += 1
-                        } else if ph >= (preview::PIC_W * preview::MAX_PIC_RATIO).round() {
+                        } else if ph >= (preview::pic_w() * preview::MAX_PIC_RATIO).round() {
                             high += 1
                         } else {
                             mid += 1

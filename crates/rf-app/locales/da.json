@@ -2284,5 +2284,16 @@
  "b4a6907d": "Afspilningsmærke på videoer",
  "d84f8454": "I hjørnet af en videos miniature i gitteret, så den kan skelnes fra et billede",
  "7fd2f9c1": "Flyt slettede elementer til Papirkurven",
- "d5cacc0d": "Når den er fra, sletter Slet også permanent, ligesom Shift+Slet"
+ "d5cacc0d": "Når den er fra, sletter Slet også permanent, ligesom Shift+Slet",
+ "de08d954": "Indsæt:",
+ "98d8faa4": "Hjørneafrunding",
+ "b6cd3060": "Hjørnerne på Docks øer.",
+ "0e512431": "Firkantet",
+ "c713ec23": "Let afrundet",
+ "2a67b024": "Afrundet",
+ "6414c806": "Meget afrundet",
+ "abd58b80": "Nummer",
+ "bebc1bb3": "Oprindeligt navn",
+ "68ae5674": "Dagens dato",
+ "72c9b034": "{n} tæller ({n:03} udfylder med nuller) · {name} oprindeligt navn · {ext} endelse · {date} ændret, {created} oprettet, {today} dagens dato (ÅÅÅÅ-MM-DD)"
 }

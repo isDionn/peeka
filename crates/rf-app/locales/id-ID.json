@@ -2284,5 +2284,16 @@
  "b4a6907d": "Tanda putar pada video",
  "d84f8454": "Di sudut miniatur video di kisi, untuk membedakannya dari gambar",
  "7fd2f9c1": "Pindahkan item yang dihapus ke Tempat Sampah",
- "d5cacc0d": "Jika nonaktif, Delete juga menghapus permanen, seperti Shift+Delete"
+ "d5cacc0d": "Jika nonaktif, Delete juga menghapus permanen, seperti Shift+Delete",
+ "de08d954": "Sisipkan:",
+ "98d8faa4": "Kelengkungan sudut",
+ "b6cd3060": "Sudut-sudut pulau Dock.",
+ "0e512431": "Persegi",
+ "c713ec23": "Sedikit melengkung",
+ "2a67b024": "Melengkung",
+ "6414c806": "Sangat melengkung",
+ "abd58b80": "Nomor",
+ "bebc1bb3": "Nama asli",
+ "68ae5674": "Tanggal hari ini",
+ "72c9b034": "{n} penghitung ({n:03} diisi nol di depan) · {name} nama asli · {ext} ekstensi · {date} tanggal diubah, {created} tanggal dibuat, {today} tanggal hari ini (YYYY-MM-DD)"
 }

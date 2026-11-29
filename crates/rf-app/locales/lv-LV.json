@@ -2284,5 +2284,16 @@
  "b4a6907d": "Atskaņošanas zīme videoklipos",
  "d84f8454": "Videoklipa sīktēla stūrī režģī, lai to atšķirtu no attēla",
  "7fd2f9c1": "Pārvietot dzēstos vienumus uz Atkritumu tvertni",
- "d5cacc0d": "Kad izslēgts, Dzēst arī neatgriezeniski dzēš vienumus, tāpat kā Shift+Delete"
+ "d5cacc0d": "Kad izslēgts, Dzēst arī neatgriezeniski dzēš vienumus, tāpat kā Shift+Delete",
+ "de08d954": "Ievietot:",
+ "98d8faa4": "Stūru noapaļojums",
+ "b6cd3060": "Doka salu stūri.",
+ "0e512431": "Taisni",
+ "c713ec23": "Mazliet noapaļoti",
+ "2a67b024": "Noapaļoti",
+ "6414c806": "Ļoti noapaļoti",
+ "abd58b80": "Numurs",
+ "bebc1bb3": "Sākotnējais nosaukums",
+ "68ae5674": "Šodienas datums",
+ "72c9b034": "{n} skaitītājs ({n:03} aizpilda ar nullēm) · {name} sākotnējais nosaukums · {ext} paplašinājums · {date} mainīts, {created} izveidots, {today} šodienas datums (GGGG-MM-DD)"
 }

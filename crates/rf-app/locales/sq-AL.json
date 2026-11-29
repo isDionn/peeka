@@ -2284,5 +2284,16 @@
  "b4a6907d": "Shenja e luajtjes te videot",
  "d84f8454": "Në qoshen e miniaturës së videos në rrjet, për ta dalluar nga një foto",
  "7fd2f9c1": "Zhvendos elementët e fshirë në Koshin e riciklimit",
- "d5cacc0d": "Kur është joaktiv, Fshi i fshin përgjithmonë, si Shift+Fshi"
+ "d5cacc0d": "Kur është joaktiv, Fshi i fshin përgjithmonë, si Shift+Fshi",
+ "de08d954": "Fut:",
+ "98d8faa4": "Rrumbullakimi i qosheve",
+ "b6cd3060": "Qoshet e ishujve të Dock-ut.",
+ "0e512431": "Me qoshe të drejta",
+ "c713ec23": "Pak të rrumbullakosura",
+ "2a67b024": "Të rrumbullakosura",
+ "6414c806": "Shumë të rrumbullakosura",
+ "abd58b80": "Numri",
+ "bebc1bb3": "Emri origjinal",
+ "68ae5674": "Data e sotme",
+ "72c9b034": "{n} numërues ({n:03} plotëson me zero) · {name} emri origjinal · {ext} zgjerimi · {date} e modifikuar, {created} e krijuar, {today} data e sotme (VVVV-MM-DD)"
 }

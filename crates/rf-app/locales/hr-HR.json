@@ -2284,5 +2284,16 @@
  "b4a6907d": "Oznaka reprodukcije na videozapisima",
  "d84f8454": "U kutu sličice videozapisa u mreži, da se razlikuje od slike",
  "7fd2f9c1": "Premjesti izbrisane stavke u Koš za otpatke",
- "d5cacc0d": "Kad je isključeno, Delete briše i trajno, kao Shift+Delete"
+ "d5cacc0d": "Kad je isključeno, Delete briše i trajno, kao Shift+Delete",
+ "de08d954": "Umetni:",
+ "98d8faa4": "Zaobljenost kutova",
+ "b6cd3060": "Kutovi otoka u Docku.",
+ "0e512431": "Oštri kutovi",
+ "c713ec23": "Malo zaobljeno",
+ "2a67b024": "Zaobljeno",
+ "6414c806": "Vrlo zaobljeno",
+ "abd58b80": "Broj",
+ "bebc1bb3": "Izvorni naziv",
+ "68ae5674": "Današnji datum",
+ "72c9b034": "{n} brojač ({n:03} popunjava nulama) · {name} izvorni naziv · {ext} proširenje · {date} izmijenjeno, {created} stvoreno, {today} današnji datum (GGGG-MM-DD)"
 }

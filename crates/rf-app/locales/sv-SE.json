@@ -2284,5 +2284,16 @@
  "b4a6907d": "Uppspelningsmarkering på videor",
  "d84f8454": "I hörnet på en videos miniatyrbild i rutnätet, för att skilja den från en bild",
  "7fd2f9c1": "Flytta borttagna objekt till Papperskorgen",
- "d5cacc0d": "När den är av tar Delete även bort objekt permanent, som Shift+Delete"
+ "d5cacc0d": "När den är av tar Delete även bort objekt permanent, som Shift+Delete",
+ "de08d954": "Infoga:",
+ "98d8faa4": "Hörnens rundning",
+ "b6cd3060": "Hörnen på Dockans öar.",
+ "0e512431": "Kantig",
+ "c713ec23": "Lätt rundad",
+ "2a67b024": "Rundad",
+ "6414c806": "Mycket rundad",
+ "abd58b80": "Nummer",
+ "bebc1bb3": "Ursprungligt namn",
+ "68ae5674": "Dagens datum",
+ "72c9b034": "{n} räknare ({n:03} fyller ut med nollor) · {name} ursprungligt namn · {ext} filändelse · {date} ändrad, {created} skapad, {today} dagens datum (ÅÅÅÅ-MM-DD)"
 }

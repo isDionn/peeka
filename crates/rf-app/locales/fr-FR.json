@@ -2284,5 +2284,16 @@
  "b4a6907d": "Marque de lecture sur les vidéos",
  "d84f8454": "Dans le coin de la miniature d'une vidéo dans la grille, pour la distinguer d'une image",
  "7fd2f9c1": "Déplacer les éléments supprimés vers la Corbeille",
- "d5cacc0d": "Désactivé : Supprimer efface aussi définitivement, comme Maj+Suppr"
+ "d5cacc0d": "Désactivé : Supprimer efface aussi définitivement, comme Maj+Suppr",
+ "de08d954": "Insérer :",
+ "98d8faa4": "Arrondi des angles",
+ "b6cd3060": "Les angles des îlots du Dock.",
+ "0e512431": "Carrés",
+ "c713ec23": "Légèrement arrondis",
+ "2a67b024": "Arrondis",
+ "6414c806": "Très arrondis",
+ "abd58b80": "Numéro",
+ "bebc1bb3": "Nom d'origine",
+ "68ae5674": "Date du jour",
+ "72c9b034": "{n} compteur ({n:03} complété par des zéros) · {name} nom d'origine · {ext} extension · {date} modifié, {created} créé, {today} date du jour (AAAA-MM-JJ)"
 }

@@ -2284,5 +2284,16 @@
  "b4a6907d": "Avspillingsmerke på videoer",
  "d84f8454": "I hjørnet av en videominiatyr i rutenettet, for å skille den fra et bilde",
  "7fd2f9c1": "Flytt slettede elementer til Papirkurven",
- "d5cacc0d": "Når av, sletter Slett også permanent, som Shift+Delete"
+ "d5cacc0d": "Når av, sletter Slett også permanent, som Shift+Delete",
+ "de08d954": "Sett inn:",
+ "98d8faa4": "Hjørneavrunding",
+ "b6cd3060": "Hjørnene på Dockens øyer.",
+ "0e512431": "Firkantet",
+ "c713ec23": "Litt avrundet",
+ "2a67b024": "Avrundet",
+ "6414c806": "Svært avrundet",
+ "abd58b80": "Nummer",
+ "bebc1bb3": "Opprinnelig navn",
+ "68ae5674": "Dagens dato",
+ "72c9b034": "{n} teller ({n:03} fyller med nuller) · {name} opprinnelig navn · {ext} filendelse · {date} endret, {created} opprettet, {today} dagens dato (ÅÅÅÅ-MM-DD)"
 }

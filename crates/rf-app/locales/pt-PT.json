@@ -2284,5 +2284,16 @@
  "b4a6907d": "Marca de reprodução nos vídeos",
  "d84f8454": "No canto da miniatura de um vídeo na grelha, para o distinguir de uma imagem",
  "7fd2f9c1": "Mover os itens eliminados para a Reciclagem",
- "d5cacc0d": "Quando desativado, Eliminar também elimina permanentemente, como Shift+Eliminar"
+ "d5cacc0d": "Quando desativado, Eliminar também elimina permanentemente, como Shift+Eliminar",
+ "de08d954": "Inserir:",
+ "98d8faa4": "Arredondamento dos cantos",
+ "b6cd3060": "Os cantos das ilhas do Dock.",
+ "0e512431": "Retos",
+ "c713ec23": "Ligeiramente arredondados",
+ "2a67b024": "Arredondados",
+ "6414c806": "Muito arredondados",
+ "abd58b80": "Número",
+ "bebc1bb3": "Nome original",
+ "68ae5674": "Data de hoje",
+ "72c9b034": "{n} contador ({n:03} preenche com zeros) · {name} nome original · {ext} extensão · {date} modificado, {created} criado, {today} data de hoje (AAAA-MM-DD)"
 }

@@ -2284,5 +2284,16 @@
  "b4a6907d": "Dấu phát trên video",
  "d84f8454": "Ở góc ảnh thu nhỏ của video trong lưới, để phân biệt với ảnh",
  "7fd2f9c1": "Chuyển mục đã xóa vào Thùng rác",
- "d5cacc0d": "Khi tắt, Delete cũng xóa vĩnh viễn, giống Shift+Delete"
+ "d5cacc0d": "Khi tắt, Delete cũng xóa vĩnh viễn, giống Shift+Delete",
+ "de08d954": "Chèn:",
+ "98d8faa4": "Độ bo góc",
+ "b6cd3060": "Các góc của các đảo trên Dock.",
+ "0e512431": "Vuông",
+ "c713ec23": "Bo góc nhẹ",
+ "2a67b024": "Bo góc",
+ "6414c806": "Bo góc nhiều",
+ "abd58b80": "Số",
+ "bebc1bb3": "Tên gốc",
+ "68ae5674": "Ngày hôm nay",
+ "72c9b034": "{n} bộ đếm ({n:03} thêm số 0 vào đầu) · {name} tên gốc · {ext} phần mở rộng · {date} ngày sửa đổi, {created} ngày tạo, {today} ngày hôm nay (YYYY-MM-DD)"
 }

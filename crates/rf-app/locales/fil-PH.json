@@ -2284,5 +2284,16 @@
  "b4a6907d": "Marka ng pag-play sa mga video",
  "d84f8454": "Sa sulok ng thumbnail ng video sa grid, para maiba sa larawan",
  "7fd2f9c1": "Ilipat sa Recycle Bin ang mga tinanggal na item",
- "d5cacc0d": "Kapag naka-off, permanente ring binubura ang Delete, tulad ng Shift+Delete"
+ "d5cacc0d": "Kapag naka-off, permanente ring binubura ang Delete, tulad ng Shift+Delete",
+ "de08d954": "Ipasok:",
+ "98d8faa4": "Kurba ng sulok",
+ "b6cd3060": "Ang mga sulok ng mga isla ng Dock.",
+ "0e512431": "Parisukat",
+ "c713ec23": "Bahagyang bilog",
+ "2a67b024": "Bilog",
+ "6414c806": "Lubhang bilog",
+ "abd58b80": "Numero",
+ "bebc1bb3": "Orihinal na pangalan",
+ "68ae5674": "Petsa ngayon",
+ "72c9b034": "{n} bilang ({n:03} nilalagyan ng mga zero) · {name} orihinal na pangalan · {ext} extension · {date} binago, {created} ginawa, {today} petsa ngayon (YYYY-MM-DD)"
 }

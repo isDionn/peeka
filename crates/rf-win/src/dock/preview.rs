@@ -248,12 +248,25 @@ pub fn pointer_away(cursor: (i32, i32), preview: Rect, glass: Rect, scale: f32, 
 // (`rf-app/src/dock/hover_preview.rs`) and DWM is told where to draw the live picture from the very same box (`picture`, through
 // [`to_device`]): there is no second formula that could drift from the first.
 //
-// A card is: CARD_PAD, the picture box (CARD_W - 2 CARD_PAD wide, as tall as the row's tallest window needs), the title row, CARD_PAD.
+// A card is: CARD_PAD, the picture box (card_w() - 2 CARD_PAD wide, as tall as the row's tallest window needs), the title row, CARD_PAD.
 // The box is DYNAMIC IN HEIGHT: it follows the shape of the window it shows ([`pic_height`]), the cards of one row share the row's
 // tallest box, and the window follows the rows.
 
-/// A card's width, logical px. It does not change with the window's shape.
-pub const CARD_W: f32 = 196.0;
+/// A card's width at the normal size, logical px. It does not change with the window's shape.
+pub const BASE_CARD_W: f32 = 196.0;
+
+/// The size setting's factor on the cards (Settings › Dock › Preview size, issue 463), as f32 bits; 1.0 unless chosen.
+static SIZE_BITS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x3F80_0000);
+
+/// Sets the cards' size factor (0.6 to 2).
+pub fn set_size(factor: f32) {
+    SIZE_BITS.store(factor.clamp(0.6, 2.0).to_bits(), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// A card's width, logical px: the normal one times the size setting.
+pub fn card_w() -> f32 {
+    (BASE_CARD_W * f32::from_bits(SIZE_BITS.load(std::sync::atomic::Ordering::Relaxed))).round()
+}
 /// Space between a card's edge and what is in it. Thin: the picture nearly fills the card.
 pub const CARD_PAD: f32 = 3.0;
 pub const CARD_GAP: f32 = 4.0;
@@ -261,7 +274,9 @@ pub const CARD_GAP: f32 = 4.0;
 pub const OUTER_PAD: f32 = 4.0;
 pub const TITLE_H: f32 = 28.0;
 /// The picture box's width.
-pub const PIC_W: f32 = CARD_W - 2.0 * CARD_PAD;
+pub fn pic_w() -> f32 {
+    card_w() - 2.0 * CARD_PAD
+}
 /// The box is never lower than this share of its width (a very wide window is fitted into a box this low and centred) ...
 pub const MIN_PIC_RATIO: f32 = 1.0 / 3.0;
 /// ... and never higher than this (a very tall window is fitted and centred).
@@ -282,7 +297,7 @@ pub fn pic_height(source: Option<(i32, i32)>) -> f32 {
         Some((w, h)) if w > 0 && h > 0 => (h as f32 / w as f32).clamp(MIN_PIC_RATIO, MAX_PIC_RATIO),
         _ => UNKNOWN_PIC_RATIO,
     };
-    (PIC_W * ratio).round()
+    (pic_w() * ratio).round()
 }
 
 /// A card's height for a picture box of `pic_h`.
@@ -304,7 +319,7 @@ pub struct Grid {
 /// The grid for `windows` windows in a room `room_w` logical px wide (the most the window may be). Few windows make one row; more wrap
 /// into rows of the widest size that fits, evened out (7 windows in rows of 4 and 3, not 6 and 1).
 pub fn grid(windows: usize, room_w: f32) -> Grid {
-    let fit = (((room_w - 2.0 * OUTER_PAD + CARD_GAP) / (CARD_W + CARD_GAP)).floor() as usize).clamp(1, MAX_COLS);
+    let fit = (((room_w - 2.0 * OUTER_PAD + CARD_GAP) / (card_w() + CARD_GAP)).floor() as usize).clamp(1, MAX_COLS);
     let capacity = fit * MAX_ROWS;
     let shown = windows.min(capacity);
     let rows = shown.div_ceil(fit).max(1);
@@ -347,7 +362,7 @@ pub fn layout(sources: &[Option<(i32, i32)>], room_w: f32) -> Layout {
 pub fn layout_in(sources: &[Option<(i32, i32)>], room_w: f32, room_h: f32) -> Layout {
     let mut l = layout_unbounded(sources, room_w);
     if l.size().1 > room_h {
-        let floor = (PIC_W * MIN_PIC_RATIO).round();
+        let floor = (pic_w() * MIN_PIC_RATIO).round();
         let mut cap = l.pic_h.iter().copied().fold(floor, f32::max);
         while cap > floor && window_height(l.pic_h.iter().map(|h| h.min(cap))) > room_h {
             cap -= 1.0;
@@ -389,7 +404,7 @@ impl Layout {
     /// The window's size, logical px.
     pub fn size(&self) -> (f32, f32) {
         let g = &self.grid;
-        let w = 2.0 * OUTER_PAD + g.cols as f32 * CARD_W + (g.cols.saturating_sub(1)) as f32 * CARD_GAP;
+        let w = 2.0 * OUTER_PAD + g.cols as f32 * card_w() + (g.cols.saturating_sub(1)) as f32 * CARD_GAP;
         (w, window_height((0..g.rows).map(|r| self.row_pic_height(r))))
     }
 
@@ -398,17 +413,17 @@ impl Layout {
         let g = &self.grid;
         let (row, col) = (i / g.cols, i % g.cols);
         let in_row = if row + 1 == g.rows { g.shown - row * g.cols } else { g.cols };
-        let full = g.cols as f32 * CARD_W + (g.cols.saturating_sub(1)) as f32 * CARD_GAP;
-        let this = in_row as f32 * CARD_W + (in_row.saturating_sub(1)) as f32 * CARD_GAP;
-        let x = OUTER_PAD + (full - this) / 2.0 + col as f32 * (CARD_W + CARD_GAP);
+        let full = g.cols as f32 * card_w() + (g.cols.saturating_sub(1)) as f32 * CARD_GAP;
+        let this = in_row as f32 * card_w() + (in_row.saturating_sub(1)) as f32 * CARD_GAP;
+        let x = OUTER_PAD + (full - this) / 2.0 + col as f32 * (card_w() + CARD_GAP);
         let y = OUTER_PAD + (0..row).map(|r| card_height(self.row_pic_height(r)) + CARD_GAP).sum::<f32>();
         let pic_h = self.row_pic_height(row);
         CardBox {
-            card: [x, y, CARD_W, card_height(pic_h)],
-            picture: [x + CARD_PAD, y + CARD_PAD, PIC_W, pic_h],
-            title: [x + CARD_PAD, y + CARD_PAD + pic_h, PIC_W, TITLE_H],
-            picture_in_card: [CARD_PAD, CARD_PAD, PIC_W, pic_h],
-            title_in_card: [CARD_PAD, CARD_PAD + pic_h, PIC_W, TITLE_H],
+            card: [x, y, card_w(), card_height(pic_h)],
+            picture: [x + CARD_PAD, y + CARD_PAD, pic_w(), pic_h],
+            title: [x + CARD_PAD, y + CARD_PAD + pic_h, pic_w(), TITLE_H],
+            picture_in_card: [CARD_PAD, CARD_PAD, pic_w(), pic_h],
+            title_in_card: [CARD_PAD, CARD_PAD + pic_h, pic_w(), TITLE_H],
         }
     }
 }
@@ -750,7 +765,7 @@ mod tests {
     #[test]
     fn a_narrow_room_means_fewer_columns() {
         // room for exactly two cards and their padding
-        let g = grid(5, 2.0 * OUTER_PAD + 2.0 * CARD_W + CARD_GAP);
+        let g = grid(5, 2.0 * OUTER_PAD + 2.0 * card_w() + CARD_GAP);
         assert_eq!(g.cols, 2);
         assert_eq!(g.rows, 3);
         let g = grid(5, 50.0);
@@ -762,7 +777,7 @@ mod tests {
     #[test]
     fn the_box_follows_the_windows_shape_between_a_third_and_one_and_a_tenth_of_its_width() {
         // 190 px wide boxes
-        assert_eq!(PIC_W, 190.0);
+        assert_eq!(pic_w(), 190.0);
         assert_eq!(pic_height(SRC_169), (190.0f32 * 9.0 / 16.0).round(), "16:9");
         assert_eq!(pic_height(Some((1000, 1000))), 190.0, "square");
         assert_eq!(pic_height(Some((1600, 1000))), 119.0, "16:10 as measured");
@@ -850,7 +865,7 @@ mod tests {
         }
         let l = layout(&[SRC_169; 3], 1_900.0);
         let (w, h) = l.size();
-        assert_eq!(w, 2.0 * OUTER_PAD + 3.0 * CARD_W + 2.0 * CARD_GAP);
+        assert_eq!(w, 2.0 * OUTER_PAD + 3.0 * card_w() + 2.0 * CARD_GAP);
         assert_eq!(h, 2.0 * OUTER_PAD + CARD_PAD + pic_height(SRC_169) + TITLE_H + CARD_PAD);
     }
 
@@ -919,7 +934,7 @@ mod tests {
         assert_eq!(layout_in(&src, 1_900.0, 5_000.0), free);
         // a room too small for even the lowest boxes: the lowest boxes, not less (the placement shortens the window then)
         let tiny = layout_in(&src, 1_900.0, 100.0);
-        assert_eq!(tiny.row_pic_height(0), (PIC_W * MIN_PIC_RATIO).round());
+        assert_eq!(tiny.row_pic_height(0), (pic_w() * MIN_PIC_RATIO).round());
         // a short row is not made taller by a cap, and a low row is left alone while a tall one is capped
         let mut mixed = vec![Some((3000, 600)); MAX_COLS];
         mixed.extend(vec![Some((900, 1000)); MAX_COLS * 2]);

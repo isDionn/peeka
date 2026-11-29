@@ -13794,5 +13794,77 @@
   "key": "Kapalıyken Delete de kalıcı olarak siler, Shift+Delete gibi",
   "tr": "Kapalıyken Delete de kalıcı olarak siler, Shift+Delete gibi",
   "en": "When off, Delete also deletes permanently, like Shift+Delete"
+ },
+ {
+  "id": "de08d954",
+  "key": "Ekle:",
+  "tr": "Ekle:",
+  "en": "Insert:",
+  "note": "A label in front of a row of buttons that insert parts (a number, a date) into a file name pattern."
+ },
+ {
+  "id": "98d8faa4",
+  "key": "Köşe yuvarlaklığı",
+  "tr": "Köşe yuvarlaklığı",
+  "en": "Corner roundness"
+ },
+ {
+  "id": "b6cd3060",
+  "key": "Dock'un adalarının köşeleri.",
+  "tr": "Dock'un adalarının köşeleri.",
+  "en": "The corners of the Dock's islands."
+ },
+ {
+  "id": "0e512431",
+  "key": "Köşeli",
+  "tr": "Köşeli",
+  "en": "Square",
+  "note": "An option for the corners of the dock's islands: square corners, not rounded."
+ },
+ {
+  "id": "c713ec23",
+  "key": "Az yuvarlak",
+  "tr": "Az yuvarlak",
+  "en": "Slightly rounded",
+  "note": "An option for the corners of the dock's islands: slightly rounded."
+ },
+ {
+  "id": "2a67b024",
+  "key": "Yuvarlak",
+  "tr": "Yuvarlak",
+  "en": "Rounded",
+  "note": "An option for the corners of the dock's islands: rounded."
+ },
+ {
+  "id": "6414c806",
+  "key": "Çok yuvarlak",
+  "tr": "Çok yuvarlak",
+  "en": "Very rounded",
+  "note": "An option for the corners of the dock's islands: very rounded."
+ },
+ {
+  "id": "abd58b80",
+  "key": "Sıra numarası",
+  "tr": "Sıra numarası",
+  "en": "Number",
+  "note": "A button: inserts a running number (01, 02, 03…) into a file name pattern."
+ },
+ {
+  "id": "bebc1bb3",
+  "key": "Özgün ad",
+  "tr": "Özgün ad",
+  "en": "Original name"
+ },
+ {
+  "id": "68ae5674",
+  "key": "Bugünün tarihi",
+  "tr": "Bugünün tarihi",
+  "en": "Today's date"
+ },
+ {
+  "id": "72c9b034",
+  "key": "{n} sayaç ({n:03} sıfırla doldurur) · {name} özgün ad · {ext} uzantı · {date} değiştirme, {created} oluşturma, {today} bugünün tarihi (YYYY-AA-GG)",
+  "tr": "{n} sayaç ({n:03} sıfırla doldurur) · {name} özgün ad · {ext} uzantı · {date} değiştirme, {created} oluşturma, {today} bugünün tarihi (YYYY-AA-GG)",
+  "en": "{n} counter ({n:03} pads with zeros) · {name} original name · {ext} extension · {date} modified, {created} created, {today} today's date (YYYY-MM-DD)"
  }
 ]

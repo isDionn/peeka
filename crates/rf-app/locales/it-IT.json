@@ -2284,5 +2284,16 @@
  "b4a6907d": "Segno di riproduzione sui video",
  "d84f8454": "Nell'angolo della miniatura di un video nella griglia, per distinguerlo da un'immagine",
  "7fd2f9c1": "Sposta gli elementi eliminati nel Cestino",
- "d5cacc0d": "Se disattivato, Elimina cancella anche in modo definitivo, come Shift+Delete"
+ "d5cacc0d": "Se disattivato, Elimina cancella anche in modo definitivo, come Shift+Delete",
+ "de08d954": "Inserisci:",
+ "98d8faa4": "Arrotondamento angoli",
+ "b6cd3060": "Gli angoli delle isole del Dock.",
+ "0e512431": "Squadrati",
+ "c713ec23": "Leggermente arrotondati",
+ "2a67b024": "Arrotondati",
+ "6414c806": "Molto arrotondati",
+ "abd58b80": "Numero",
+ "bebc1bb3": "Nome originale",
+ "68ae5674": "Data odierna",
+ "72c9b034": "{n} contatore ({n:03} riempie con zeri) · {name} nome originale · {ext} estensione · {date} modificato, {created} creato, {today} data odierna (AAAA-MM-GG)"
 }

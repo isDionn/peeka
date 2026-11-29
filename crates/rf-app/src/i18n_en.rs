@@ -1988,6 +1988,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Ana sayfaya dön", "Go to Home"),
     ("Ekle:", "Insert:"),
     ("Köşe yuvarlaklığı", "Corner roundness"),
+    ("Önizleme boyutu", "Preview size"),
+    ("Dock'taki bir uygulamanın üzerine gelince açılan pencere önizlemeleri.", "The window previews that open when the pointer rests on an app in the Dock."),
     ("Dock'un adalarının köşeleri.", "The corners of the Dock's islands."),
     ("Köşeli", "Square"),
     ("Az yuvarlak", "Slightly rounded"),

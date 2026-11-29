@@ -2284,5 +2284,16 @@
  "b4a6907d": "Speelmerker op video's",
  "d84f8454": "In die hoek van 'n video se duimnaelskets in die rooster, om dit van 'n prent te onderskei",
  "7fd2f9c1": "Skuif verwyderde items na die Asblik",
- "d5cacc0d": "As dit af is, verwyder Delete ook permanent, soos Shift+Delete"
+ "d5cacc0d": "As dit af is, verwyder Delete ook permanent, soos Shift+Delete",
+ "de08d954": "Voeg in:",
+ "98d8faa4": "Hoekrondheid",
+ "b6cd3060": "Die hoeke van die Dock se eilande.",
+ "0e512431": "Vierkantig",
+ "c713ec23": "Effens afgerond",
+ "2a67b024": "Afgerond",
+ "6414c806": "Baie afgerond",
+ "abd58b80": "Nommer",
+ "bebc1bb3": "Oorspronklike naam",
+ "68ae5674": "Vandag se datum",
+ "72c9b034": "{n} teller ({n:03} vul met nulle aan) · {name} oorspronklike naam · {ext} uitbreiding · {date} gewysig, {created} geskep, {today} vandag se datum (JJJJ-MM-DD)"
 }

@@ -2284,5 +2284,16 @@
  "b4a6907d": "Grojimo ženklas vaizdo įrašuose",
  "d84f8454": "Vaizdo įrašo miniatiūros kampe tinklelyje, kad jis skirtųsi nuo paveikslėlio",
  "7fd2f9c1": "Ištrintus elementus perkelti į Šiukšliadėžę",
- "d5cacc0d": "Kai išjungta, Delete ištrina ir visam laikui, kaip Shift+Delete"
+ "d5cacc0d": "Kai išjungta, Delete ištrina ir visam laikui, kaip Shift+Delete",
+ "de08d954": "Įterpti:",
+ "98d8faa4": "Kampų apvalumas",
+ "b6cd3060": "Doko salelių kampai.",
+ "0e512431": "Kampuoti",
+ "c713ec23": "Šiek tiek suapvalinti",
+ "2a67b024": "Suapvalinti",
+ "6414c806": "Labai suapvalinti",
+ "abd58b80": "Numeris",
+ "bebc1bb3": "Pradinis pavadinimas",
+ "68ae5674": "Šiandienos data",
+ "72c9b034": "{n} skaitiklis ({n:03} papildomas nuliais) · {name} pradinis pavadinimas · {ext} plėtinys · {date} keitimo data, {created} sukūrimo data, {today} šiandienos data (YYYY-MM-DD)"
 }

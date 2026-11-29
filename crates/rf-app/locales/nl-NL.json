@@ -2284,5 +2284,16 @@
  "b4a6907d": "Afspeelteken op video's",
  "d84f8454": "In de hoek van de miniatuur van een video in het raster, om die van een afbeelding te onderscheiden",
  "7fd2f9c1": "Verwijderde items naar de Prullenbak verplaatsen",
- "d5cacc0d": "Wanneer uitgeschakeld, verwijdert Delete ook definitief, zoals Shift+Delete"
+ "d5cacc0d": "Wanneer uitgeschakeld, verwijdert Delete ook definitief, zoals Shift+Delete",
+ "de08d954": "Invoegen:",
+ "98d8faa4": "Hoekafronding",
+ "b6cd3060": "De hoeken van de eilanden van het Dock.",
+ "0e512431": "Vierkant",
+ "c713ec23": "Licht afgerond",
+ "2a67b024": "Afgerond",
+ "6414c806": "Sterk afgerond",
+ "abd58b80": "Nummer",
+ "bebc1bb3": "Oorspronkelijke naam",
+ "68ae5674": "Datum van vandaag",
+ "72c9b034": "{n} teller ({n:03} vult aan met nullen) · {name} oorspronkelijke naam · {ext} extensie · {date} gewijzigd, {created} gemaakt, {today} datum van vandaag (JJJJ-MM-DD)"
 }

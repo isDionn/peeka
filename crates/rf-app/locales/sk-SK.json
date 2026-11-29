@@ -2284,5 +2284,16 @@
  "b4a6907d": "Značka prehrávania na videách",
  "d84f8454": "V rohu náhľadu videa v mriežke, aby sa odlíšilo od obrázka",
  "7fd2f9c1": "Presunúť odstránené položky do Koša",
- "d5cacc0d": "Keď je vypnuté, Delete odstráni položky aj natrvalo, rovnako ako Shift+Delete"
+ "d5cacc0d": "Keď je vypnuté, Delete odstráni položky aj natrvalo, rovnako ako Shift+Delete",
+ "de08d954": "Vložiť:",
+ "98d8faa4": "Zaoblenie rohov",
+ "b6cd3060": "Rohy ostrovov Docku.",
+ "0e512431": "Hranaté",
+ "c713ec23": "Mierne zaoblené",
+ "2a67b024": "Zaoblené",
+ "6414c806": "Veľmi zaoblené",
+ "abd58b80": "Číslo",
+ "bebc1bb3": "Pôvodný názov",
+ "68ae5674": "Dnešný dátum",
+ "72c9b034": "{n} počítadlo ({n:03} dopĺňa nulami) · {name} pôvodný názov · {ext} prípona · {date} upravené, {created} vytvorené, {today} dnešný dátum (RRRR-MM-DD)"
 }

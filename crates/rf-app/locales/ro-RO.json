@@ -2284,5 +2284,16 @@
  "b4a6907d": "Marcaj de redare la videoclipuri",
  "d84f8454": "În colțul miniaturii unui videoclip din grilă, pentru a-l deosebi de o imagine",
  "7fd2f9c1": "Mută elementele șterse în Coșul de reciclare",
- "d5cacc0d": "Când este dezactivată, Ștergere șterge și definitiv, ca Shift+Delete"
+ "d5cacc0d": "Când este dezactivată, Ștergere șterge și definitiv, ca Shift+Delete",
+ "de08d954": "Inserează:",
+ "98d8faa4": "Rotunjirea colțurilor",
+ "b6cd3060": "Colțurile insulelor din Dock.",
+ "0e512431": "Drepte",
+ "c713ec23": "Ușor rotunjite",
+ "2a67b024": "Rotunjite",
+ "6414c806": "Foarte rotunjite",
+ "abd58b80": "Număr",
+ "bebc1bb3": "Nume original",
+ "68ae5674": "Data de astăzi",
+ "72c9b034": "{n} contor ({n:03} completează cu zerouri) · {name} nume original · {ext} extensie · {date} modificat, {created} creat, {today} data de astăzi (AAAA-LL-ZZ)"
 }
