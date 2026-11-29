@@ -2267,5 +2267,11 @@
  "ed8b3754": "Zamknúť ikony",
  "4c8e2dfd": "Presúvanie ikon docku ich nepresunie, takže sa poradie náhodou nezmení.",
  "153420dd": "Je k dispozícii nová verzia:",
- "9cf0110b": "Keď sa ikony zväčšujú a presúvaná ikona sa posúva na svoje miesto, mierne prekročia cieľ a potom sa pružne vrátia."
+ "9cf0110b": "Keď sa ikony zväčšujú a presúvaná ikona sa posúva na svoje miesto, mierne prekročia cieľ a potom sa pružne vrátia.",
+ "b5d56656": "Skutočné názvy priečinkov v paneli adresy",
+ "01903f01": "Cesta zobrazuje názvy priečinkov na disku (Users, Documents…) namiesto názvov, na ktoré ich preloží Windows a ktoré používajú programy a príkazy",
+ "6fc96644": "Tlačidlá panela adresy",
+ "de8c1911": "Ukončiť v ponuke Viac",
+ "86b05647": "Keď v ponuke Viac nezostane nič iné, zmizne aj jej tlačidlo",
+ "09b065ec": "Tlačidlo napravo od panela adresy, ktoré otvára Nastavenia"
 }

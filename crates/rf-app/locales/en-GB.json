@@ -2267,5 +2267,11 @@
  "ed8b3754": "Lock the icons",
  "4c8e2dfd": "Dragging the Dock's icons does not move them, so their order is not changed by accident.",
  "153420dd": "New version available:",
- "9cf0110b": "As the icons grow, and as a dragged icon slides into its place, they overshoot slightly and then spring back."
+ "9cf0110b": "As the icons grow, and as a dragged icon slides into its place, they overshoot slightly and then spring back.",
+ "b5d56656": "Real folder names in the address bar",
+ "01903f01": "The path shows the folders' names on the disk (Users, Documents…) instead of the names Windows translates them to, as programs and commands use them",
+ "6fc96644": "Address bar buttons",
+ "de8c1911": "Exit in the More menu",
+ "86b05647": "When nothing else is left in More, its button goes too",
+ "09b065ec": "The button right of the address bar that opens Settings"
 }

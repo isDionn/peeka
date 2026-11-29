@@ -13685,5 +13685,44 @@
   "key": "Simgeler büyürken ve sürüklenip bırakılınca yerine kayarken hedefini biraz geçip geri gelir, yay gibi.",
   "tr": "Simgeler büyürken ve sürüklenip bırakılınca yerine kayarken hedefini biraz geçip geri gelir, yay gibi.",
   "en": "As the icons grow, and as a dragged icon slides into its place, they go a little past where they are going and spring back."
+ },
+ {
+  "id": "b5d56656",
+  "key": "Adres çubuğunda klasörlerin gerçek adları",
+  "tr": "Adres çubuğunda klasörlerin gerçek adları",
+  "en": "Real folder names in the address bar"
+ },
+ {
+  "id": "01903f01",
+  "key": "Yol, Windows'un çevirdiği adlar yerine diskteki adlarla gösterilir (Users, Documents…), programların ve komutların kullandığı gibi",
+  "tr": "Yol, Windows'un çevirdiği adlar yerine diskteki adlarla gösterilir (Users, Documents…), programların ve komutların kullandığı gibi",
+  "en": "The path shows the folders' names on the disk (Users, Documents…) instead of the names Windows translates them to, as programs and commands use them"
+ },
+ {
+  "id": "6fc96644",
+  "key": "Adres çubuğu düğmeleri",
+  "tr": "Adres çubuğu düğmeleri",
+  "en": "Address bar buttons",
+  "note": "Heading of a Settings section: the buttons shown next to the address bar (path box) of the file manager window."
+ },
+ {
+  "id": "de8c1911",
+  "key": "Diğer menüsünde Çıkış",
+  "tr": "Diğer menüsünde Çıkış",
+  "en": "Exit in the More menu",
+  "note": "A switch in Settings: whether the toolbar's More (…) menu has the Exit item that quits the app. \"More\" is the menu's name as the toolbar shows it."
+ },
+ {
+  "id": "86b05647",
+  "key": "Diğer'de başka bir şey kalmayınca düğmesi de gizlenir",
+  "tr": "Diğer'de başka bir şey kalmayınca düğmesi de gizlenir",
+  "en": "When nothing else is left in More, its button goes too",
+  "note": "Help text: when the toolbar's More (…) menu has nothing left in it, the More button is hidden too."
+ },
+ {
+  "id": "09b065ec",
+  "key": "Adres çubuğunun sağında, Ayarlar'ı açan düğme",
+  "tr": "Adres çubuğunun sağında, Ayarlar'ı açan düğme",
+  "en": "The button right of the address bar that opens Settings"
  }
 ]

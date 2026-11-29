@@ -2267,5 +2267,11 @@
  "ed8b3754": "Bloqueja les icones",
  "4c8e2dfd": "Arrossegar les icones del dock no les mou, de manera que el seu ordre no canvia per accident.",
  "153420dd": "Hi ha una nova versió disponible:",
- "9cf0110b": "Quan les icones creixen, i quan una icona arrossegada es desplaça al seu lloc, passen una mica del punt on van i tornen enrere amb un rebot."
+ "9cf0110b": "Quan les icones creixen, i quan una icona arrossegada es desplaça al seu lloc, passen una mica del punt on van i tornen enrere amb un rebot.",
+ "b5d56656": "Noms reals de les carpetes a la barra d’adreces",
+ "01903f01": "La ruta mostra els noms de les carpetes tal com són al disc (Users, Documents…), en lloc dels noms traduïts que mostra Windows, tal com els usen els programes i les ordres",
+ "6fc96644": "Botons de la barra d’adreces",
+ "de8c1911": "Surt al menú Més",
+ "86b05647": "Quan no queda res més al menú Més, també desapareix el seu botó",
+ "09b065ec": "El botó a la dreta de la barra d’adreces que obre la Configuració"
 }

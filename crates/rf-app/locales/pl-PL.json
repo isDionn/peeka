@@ -2267,5 +2267,11 @@
  "ed8b3754": "Zablokuj ikony",
  "4c8e2dfd": "Przeciąganie ikon docka nie przenosi ich, dzięki czemu ich kolejność nie zmienia się przypadkiem.",
  "153420dd": "Dostępna nowa wersja:",
- "9cf0110b": "Gdy ikony się powiększają i gdy przeciągana ikona wsuwa się na miejsce, lekko wykraczają poza miejsce docelowe i sprężyście wracają."
+ "9cf0110b": "Gdy ikony się powiększają i gdy przeciągana ikona wsuwa się na miejsce, lekko wykraczają poza miejsce docelowe i sprężyście wracają.",
+ "b5d56656": "Rzeczywiste nazwy folderów w pasku adresu",
+ "01903f01": "Ścieżka pokazuje nazwy folderów na dysku (Users, Documents…) zamiast nazw, na jakie tłumaczy je Windows i których używają programy oraz polecenia",
+ "6fc96644": "Przyciski paska adresu",
+ "de8c1911": "Zakończ w menu Więcej",
+ "86b05647": "Gdy w menu Więcej nic więcej nie zostaje, jego przycisk także znika",
+ "09b065ec": "Przycisk za paskiem adresu, który otwiera Ustawienia"
 }

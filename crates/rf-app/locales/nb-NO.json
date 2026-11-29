@@ -2267,5 +2267,11 @@
  "ed8b3754": "Lås ikonene",
  "4c8e2dfd": "Når du drar ikonene i docken, flyttes de ikke, slik at rekkefølgen ikke endres ved et uhell.",
  "153420dd": "Ny versjon tilgjengelig:",
- "9cf0110b": "Når ikonene forstørres, og et dratt ikon glir på plass, går de litt forbi målet og spretter tilbake."
+ "9cf0110b": "Når ikonene forstørres, og et dratt ikon glir på plass, går de litt forbi målet og spretter tilbake.",
+ "b5d56656": "Ekte mappenavn i adressefeltet",
+ "01903f01": "Stien viser mappenes navn på disken (Users, Documents…) i stedet for navnene Windows oversetter dem til, slik programmer og kommandoer bruker dem",
+ "6fc96644": "Knapper i adressefeltet",
+ "de8c1911": "Avslutt i Mer-menyen",
+ "86b05647": "Når ingenting annet er igjen i Mer, forsvinner også knappen",
+ "09b065ec": "Knappen til høyre for adressefeltet som åpner Innstillinger"
 }

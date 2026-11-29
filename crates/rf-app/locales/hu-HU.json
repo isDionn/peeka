@@ -2267,5 +2267,11 @@
  "ed8b3754": "Ikonok zárolása",
  "4c8e2dfd": "A dokk ikonjainak húzása nem mozgatja őket, így sorrendjük véletlenül sem változik.",
  "153420dd": "Új verzió érhető el:",
- "9cf0110b": "Az ikonok nagyításakor, illetve amikor a húzott ikon a helyére csúszik, kicsit túllendülnek a céljukon, majd visszapattannak."
+ "9cf0110b": "Az ikonok nagyításakor, illetve amikor a húzott ikon a helyére csúszik, kicsit túllendülnek a céljukon, majd visszapattannak.",
+ "b5d56656": "Valódi mappanevek a címsorban",
+ "01903f01": "Az elérési út a mappák lemezen tárolt nevét mutatja (Users, Documents…) a Windows által lefordított nevek helyett, amelyeket a programok és parancsok használnak",
+ "6fc96644": "Címsor gombjai",
+ "de8c1911": "Kilépés a További menüben",
+ "86b05647": "Ha a További menüben már nincs más elem, a gombja is eltűnik",
+ "09b065ec": "A címsor melletti gomb, amely a Beállításokat nyitja meg"
 }

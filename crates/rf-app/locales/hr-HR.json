@@ -2267,5 +2267,11 @@
  "ed8b3754": "Zaključaj ikone",
  "4c8e2dfd": "Povlačenje ikona Docka ih ne pomiče, pa se njihov redoslijed ne mijenja slučajno.",
  "153420dd": "Dostupna je nova verzija:",
- "9cf0110b": "Dok se ikone povećavaju i dok povučena ikona klizi na svoje mjesto, malo prijeđu cilj pa se vrate natrag."
+ "9cf0110b": "Dok se ikone povećavaju i dok povučena ikona klizi na svoje mjesto, malo prijeđu cilj pa se vrate natrag.",
+ "b5d56656": "Stvarni nazivi mapa u adresnoj traci",
+ "01903f01": "Putanja prikazuje nazive mapa na disku (Users, Documents…), a ne nazive koje Windows prevodi, kakve koriste programi i naredbe",
+ "6fc96644": "Gumbi adresne trake",
+ "de8c1911": "Izlaz u izborniku Više",
+ "86b05647": "Kad u izborniku Više ništa drugo ne ostane, nestaje i njegov gumb",
+ "09b065ec": "Gumb desno od adresne trake koji otvara Postavke"
 }

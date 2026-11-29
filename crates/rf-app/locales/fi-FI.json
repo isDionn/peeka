@@ -2267,5 +2267,11 @@
  "ed8b3754": "Lukitse kuvakkeet",
  "4c8e2dfd": "Dockin kuvakkeiden raahaaminen ei siirrä niitä, joten järjestystä ei muuteta vahingossa.",
  "153420dd": "Uusi versio saatavilla:",
- "9cf0110b": "Kun kuvakkeet kasvavat ja raahattu kuvake liukuu paikalleen, ne menevät hieman yli kohteensa ja palautuvat sitten takaisin."
+ "9cf0110b": "Kun kuvakkeet kasvavat ja raahattu kuvake liukuu paikalleen, ne menevät hieman yli kohteensa ja palautuvat sitten takaisin.",
+ "b5d56656": "Todelliset kansiennimet osoiterivillä",
+ "01903f01": "Polku näyttää kansioiden nimet levyllä (Users, Documents…) Windowsin kääntämien nimien sijaan, kuten ohjelmat ja komennot niitä käyttävät",
+ "6fc96644": "Osoitepalkin painikkeet",
+ "de8c1911": "Sulje Lisää-valikossa",
+ "86b05647": "Kun Lisää-valikossa ei ole muuta, myös sen painike poistuu",
+ "09b065ec": "Osoitepalkin oikealla puolella oleva painike, joka avaa asetukset"
 }

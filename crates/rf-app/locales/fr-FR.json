@@ -2267,5 +2267,11 @@
  "ed8b3754": "Verrouiller les icônes",
  "4c8e2dfd": "Faire glisser les icônes du Dock ne les déplace pas, afin que leur ordre ne soit pas modifié par accident.",
  "153420dd": "Nouvelle version disponible :",
- "9cf0110b": "Lorsque les icônes grossissent, et qu'une icône déplacée glisse à sa place, elles dépassent un peu leur destination puis reviennent en arrière."
+ "9cf0110b": "Lorsque les icônes grossissent, et qu'une icône déplacée glisse à sa place, elles dépassent un peu leur destination puis reviennent en arrière.",
+ "b5d56656": "Vrais noms de dossiers dans la barre d'adresse",
+ "01903f01": "Le chemin affiche les noms réels des dossiers sur le disque (Users, Documents…) au lieu des noms traduits par Windows, tels qu'utilisés par les programmes et les commandes",
+ "6fc96644": "Boutons de la barre d'adresse",
+ "de8c1911": "Quitter dans le menu Plus",
+ "86b05647": "Quand il ne reste plus rien dans Plus, son bouton disparaît aussi",
+ "09b065ec": "Le bouton à droite de la barre d'adresse qui ouvre les Paramètres"
 }

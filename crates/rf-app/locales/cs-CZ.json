@@ -2267,5 +2267,11 @@
  "ed8b3754": "Zamknout ikony",
  "4c8e2dfd": "Tažení ikon docku je nepřesune, takže se jejich pořadí náhodou nezmění.",
  "153420dd": "Je k dispozici nová verze:",
- "9cf0110b": "Při zvětšování ikon a při jejich posouvání na místo mírně přesáhnou cíl a pak se pružně vrátí."
+ "9cf0110b": "Při zvětšování ikon a při jejich posouvání na místo mírně přesáhnou cíl a pak se pružně vrátí.",
+ "b5d56656": "Skutečné názvy složek v adresním řádku",
+ "01903f01": "Cesta zobrazuje názvy složek na disku (Users, Documents…) místo názvů, které pro ně Windows překládá a které používají programy a příkazy",
+ "6fc96644": "Tlačítka adresního řádku",
+ "de8c1911": "Ukončit v nabídce Více",
+ "86b05647": "Když v nabídce Více nic nezbývá, zmizí i její tlačítko",
+ "09b065ec": "Tlačítko vpravo od adresního řádku, které otevírá Nastavení"
 }

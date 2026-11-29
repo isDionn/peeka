@@ -2267,5 +2267,11 @@
  "ed8b3754": "Blocca le icone",
  "4c8e2dfd": "Trascinando le icone del Dock non vengono spostate, così il loro ordine non cambia per errore.",
  "153420dd": "Nuova versione disponibile:",
- "9cf0110b": "Quando le icone si ingrandiscono e un'icona trascinata scivola al suo posto, superano leggermente la posizione di arrivo e poi tornano indietro."
+ "9cf0110b": "Quando le icone si ingrandiscono e un'icona trascinata scivola al suo posto, superano leggermente la posizione di arrivo e poi tornano indietro.",
+ "b5d56656": "Nomi reali delle cartelle nella barra degli indirizzi",
+ "01903f01": "Il percorso mostra i nomi delle cartelle sul disco (Users, Documents…) invece dei nomi tradotti da Windows, come li usano programmi e comandi",
+ "6fc96644": "Pulsanti della barra degli indirizzi",
+ "de8c1911": "Esci nel menu Altro",
+ "86b05647": "Se nel menu Altro non resta nient'altro, anche il suo pulsante viene nascosto",
+ "09b065ec": "Il pulsante a destra della barra degli indirizzi che apre Impostazioni"
 }

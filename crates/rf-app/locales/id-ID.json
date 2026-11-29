@@ -2267,5 +2267,11 @@
  "ed8b3754": "Kunci ikon",
  "4c8e2dfd": "Menyeret ikon dock tidak memindahkannya, sehingga urutannya tidak berubah karena kecelakaan.",
  "153420dd": "Versi baru tersedia:",
- "9cf0110b": "Saat ikon membesar, dan saat ikon yang diseret meluncur ke tempatnya, ikon sedikit melewati tujuannya lalu memantul kembali."
+ "9cf0110b": "Saat ikon membesar, dan saat ikon yang diseret meluncur ke tempatnya, ikon sedikit melewati tujuannya lalu memantul kembali.",
+ "b5d56656": "Nama folder asli di bilah alamat",
+ "01903f01": "Jalur menampilkan nama folder di disk (Users, Documents…), bukan nama terjemahan Windows yang dipakai program dan perintah",
+ "6fc96644": "Tombol bilah alamat",
+ "de8c1911": "Keluar di menu Lainnya",
+ "86b05647": "Jika tidak ada lagi yang tersisa di Lainnya, tombolnya juga dihilangkan",
+ "09b065ec": "Tombol di sebelah kanan bilah alamat yang membuka Pengaturan"
 }

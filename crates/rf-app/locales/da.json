@@ -2267,5 +2267,11 @@
  "ed8b3754": "Lås ikonerne",
  "4c8e2dfd": "Når man trækker i dockens ikoner, flyttes de ikke, så rækkefølgen ikke ændres ved en fejl.",
  "153420dd": "Ny version tilgængelig:",
- "9cf0110b": "Når ikonerne vokser, og et trukket ikon glider hen på sin plads, går det lidt forbi målet og springer tilbage."
+ "9cf0110b": "Når ikonerne vokser, og et trukket ikon glider hen på sin plads, går det lidt forbi målet og springer tilbage.",
+ "b5d56656": "Faktiske mappenavne i adresselinjen",
+ "01903f01": "Stien viser mappernes navne på disken (Users, Documents…) i stedet for de navne, Windows oversætter dem til, sådan som programmer og kommandoer bruger dem",
+ "6fc96644": "Knapper i adresselinjen",
+ "de8c1911": "Afslut i menuen Mere",
+ "86b05647": "Når der ikke er andet tilbage i Mere, forsvinder knappen også",
+ "09b065ec": "Knappen til højre for adresselinjen, der åbner Indstillinger"
 }

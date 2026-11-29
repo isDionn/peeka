@@ -2267,5 +2267,11 @@
  "ed8b3754": "Bloķēt ikonas",
  "4c8e2dfd": "Velkot doka ikonas, tās nepārvietojas, tāpēc to secība netiek mainīta nejauši.",
  "153420dd": "Pieejama jauna versija:",
- "9cf0110b": "Kad ikonas palielinās un velkamā ikona nobīdās savā vietā, tās nedaudz pārsniedz galamērķi un atsprūst atpakaļ."
+ "9cf0110b": "Kad ikonas palielinās un velkamā ikona nobīdās savā vietā, tās nedaudz pārsniedz galamērķi un atsprūst atpakaļ.",
+ "b5d56656": "Īstie mapju nosaukumi adreses joslā",
+ "01903f01": "Ceļā mapju nosaukumi tiek rādīti tādi, kādi tie ir diskā (Users, Documents…), nevis Windows tulkotie nosaukumi, ko izmanto programmas un komandas",
+ "6fc96644": "Adreses joslas pogas",
+ "de8c1911": "Iziet izvēlnē Vairāk",
+ "86b05647": "Kad izvēlnē Vairāk vairs nekas nav atlicis, arī tās poga tiek paslēpta",
+ "09b065ec": "Poga pa labi no adreses joslas, kas atver iestatījumus"
 }

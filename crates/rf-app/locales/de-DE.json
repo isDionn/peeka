@@ -2267,5 +2267,11 @@
  "ed8b3754": "Symbole sperren",
  "4c8e2dfd": "Symbole des Docks lassen sich durch Ziehen nicht verschieben, damit ihre Reihenfolge nicht versehentlich geändert wird.",
  "153420dd": "Neue Version verfügbar:",
- "9cf0110b": "Beim Vergrößern der Symbole und beim Einrasten eines gezogenen Symbols an seinem Platz schießen sie etwas über ihr Ziel hinaus und federn dann zurück."
+ "9cf0110b": "Beim Vergrößern der Symbole und beim Einrasten eines gezogenen Symbols an seinem Platz schießen sie etwas über ihr Ziel hinaus und federn dann zurück.",
+ "b5d56656": "Echte Ordnernamen in der Adressleiste",
+ "01903f01": "Der Pfad zeigt die Namen der Ordner auf dem Datenträger (Users, Documents…) statt der von Windows übersetzten Namen, wie Programme und Befehle sie verwenden",
+ "6fc96644": "Schaltflächen der Adressleiste",
+ "de8c1911": "Beenden im Menü „Mehr“",
+ "86b05647": "Wenn im Menü „Mehr“ nichts anderes mehr übrig ist, wird auch dessen Schaltfläche ausgeblendet",
+ "09b065ec": "Die Schaltfläche rechts neben der Adressleiste, die die Einstellungen öffnet"
 }

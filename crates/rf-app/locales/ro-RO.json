@@ -2267,5 +2267,11 @@
  "ed8b3754": "Blochează pictogramele",
  "4c8e2dfd": "Tragerea pictogramelor din Dock nu le mută, astfel încât ordinea lor nu se schimbă din greșeală.",
  "153420dd": "Versiune nouă disponibilă:",
- "9cf0110b": "Pe măsură ce pictogramele cresc și o pictogramă trasă se așază la locul ei, ele depășesc puțin poziția finală și revin."
+ "9cf0110b": "Pe măsură ce pictogramele cresc și o pictogramă trasă se așază la locul ei, ele depășesc puțin poziția finală și revin.",
+ "b5d56656": "Nume reale ale folderelor în bara de adrese",
+ "01903f01": "Calea afișează numele folderelor de pe disc (Users, Documents…) în loc de numele traduse de Windows, așa cum le folosesc programele și comenzile",
+ "6fc96644": "Butoane din bara de adrese",
+ "de8c1911": "Ieșire în meniul Mai multe",
+ "86b05647": "Când nu mai rămâne nimic în Mai multe, butonul acestuia dispare și el",
+ "09b065ec": "Butonul din dreapta barei de adrese care deschide Setările"
 }

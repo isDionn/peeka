@@ -2267,5 +2267,11 @@
  "ed8b3754": "Bloquear os ícones",
  "4c8e2dfd": "Arrastar os ícones do Dock não os move, por isso a sua ordem não é alterada por acidente.",
  "153420dd": "Nova versão disponível:",
- "9cf0110b": "Quando os ícones aumentam, e quando um ícone arrastado desliza para o seu lugar, ultrapassam ligeiramente a posição de destino e voltam atrás com um efeito de mola."
+ "9cf0110b": "Quando os ícones aumentam, e quando um ícone arrastado desliza para o seu lugar, ultrapassam ligeiramente a posição de destino e voltam atrás com um efeito de mola.",
+ "b5d56656": "Nomes reais das pastas na barra de endereços",
+ "01903f01": "O caminho mostra os nomes das pastas no disco (Users, Documents…) em vez dos nomes que o Windows lhes traduz, tal como os usam os programas e os comandos",
+ "6fc96644": "Botões da barra de endereços",
+ "de8c1911": "Sair no menu Mais",
+ "86b05647": "Quando não sobra mais nada no menu Mais, o respetivo botão também desaparece",
+ "09b065ec": "Botão à direita da barra de endereços que abre as Definições"
 }

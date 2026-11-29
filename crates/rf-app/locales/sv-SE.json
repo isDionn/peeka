@@ -2267,5 +2267,11 @@
  "ed8b3754": "Lås ikonerna",
  "4c8e2dfd": "Om du drar i dockans ikoner flyttas de inte, så att ordningen inte ändras av misstag.",
  "153420dd": "Ny version tillgänglig:",
- "9cf0110b": "När ikonerna växer, och när en dragen ikon glider till sin plats, går de lite förbi målet och studsar tillbaka."
+ "9cf0110b": "När ikonerna växer, och när en dragen ikon glider till sin plats, går de lite förbi målet och studsar tillbaka.",
+ "b5d56656": "Riktiga mappnamn i adressfältet",
+ "01903f01": "Sökvägen visar mapparnas namn på disken (Users, Documents…) i stället för de namn Windows översätter dem till, så som program och kommandon använder dem",
+ "6fc96644": "Knappar i adressfältet",
+ "de8c1911": "Avsluta i menyn Mer",
+ "86b05647": "När inget annat finns kvar i Mer försvinner även dess knapp",
+ "09b065ec": "Knappen till höger om adressfältet som öppnar Inställningar"
 }

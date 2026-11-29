@@ -2267,5 +2267,11 @@
  "ed8b3754": "I-lock ang mga icon",
  "4c8e2dfd": "Hindi inililipat ang mga icon ng Dock kapag hinila ang mga ito, kaya hindi nababago ang kanilang ayos nang hindi sinasadya.",
  "153420dd": "May bagong bersyon:",
- "9cf0110b": "Habang lumalaki ang mga icon, at habang dumudulas ang hinihilang icon papunta sa puwesto nito, bahagya silang lumalampas sa patutunguhan at bumabalik."
+ "9cf0110b": "Habang lumalaki ang mga icon, at habang dumudulas ang hinihilang icon papunta sa puwesto nito, bahagya silang lumalampas sa patutunguhan at bumabalik.",
+ "b5d56656": "Mga totoong pangalan ng folder sa address bar",
+ "01903f01": "Ipinapakita ng path ang mga pangalan ng folder sa disk (Users, Documents…) sa halip na ang mga pangalang isinalin ng Windows, gaya ng ginagamit ng mga program at command",
+ "6fc96644": "Mga button ng address bar",
+ "de8c1911": "Lumabas sa menu na Higit pa",
+ "86b05647": "Kapag wala nang natitira sa Higit pa, mawawala rin ang button nito",
+ "09b065ec": "Ang button sa kanan ng address bar na nagbubukas ng Settings"
 }
