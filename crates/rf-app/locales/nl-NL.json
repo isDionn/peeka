@@ -2297,5 +2297,16 @@
  "68ae5674": "Datum van vandaag",
  "72c9b034": "{n} teller ({n:03} vult aan met nullen) · {name} oorspronkelijke naam · {ext} extensie · {date} gewijzigd, {created} gemaakt, {today} datum van vandaag (JJJJ-MM-DD)",
  "3511f646": "Voorbeeldgrootte",
- "11ffe062": "De vensterminiaturen die verschijnen wanneer de aanwijzer op een app in het Dock blijft staan."
+ "11ffe062": "De vensterminiaturen die verschijnen wanneer de aanwijzer op een app in het Dock blijft staan.",
+ "a6ae0e02": "Altijd het klassieke Windows-menu",
+ "757d6e7d": "Een ander programma opent mappen",
+ "83ecca07": "{program} is geregistreerd als het programma dat mappen opent: Windows opent ze ermee, en de instelling voor de standaard bestandsbeheerder van rustyfiles heeft geen effect.",
+ "d6e6d0df": "Dat programma kan niet meer worden gevonden, dus mappen worden mogelijk helemaal niet geopend (\"Toepassing niet gevonden\").",
+ "479d7896": "Toch rustyfiles gebruiken",
+ "01e543e3": "Label verwijderen",
+ "b1f5924f": "Selecteren",
+ "1d37501f": "Uitpakken naar een map",
+ "bee02e0f": "Klikken op Uitpakken",
+ "bebe4aea": "Een klik op Uitpakken in het contextmenu pakt het archief meteen zo uit; de andere manieren openen wanneer je de muis erboven houdt",
+ "7b8096c3": "Een rechtsklik opent het klassieke Windows-menu (dat Shift+rechtsklik opent) in plaats van het menu van rustyfiles"
 }

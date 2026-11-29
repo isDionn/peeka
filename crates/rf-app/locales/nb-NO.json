@@ -2297,5 +2297,16 @@
  "68ae5674": "Dagens dato",
  "72c9b034": "{n} teller ({n:03} fyller med nuller) · {name} opprinnelig navn · {ext} filendelse · {date} endret, {created} opprettet, {today} dagens dato (ÅÅÅÅ-MM-DD)",
  "3511f646": "Forhåndsvisningsstørrelse",
- "11ffe062": "Vindusforhåndsvisningene som åpnes når pekeren står over et program i Dock."
+ "11ffe062": "Vindusforhåndsvisningene som åpnes når pekeren står over et program i Dock.",
+ "a6ae0e02": "Alltid den klassiske Windows-menyen",
+ "757d6e7d": "Et annet program åpner mapper",
+ "83ecca07": "{program} er registrert som programmet som åpner mapper: Windows åpner dem med det, og innstillingen for rustyfiles som standard filbehandler har ingen virkning.",
+ "d6e6d0df": "Det programmet finnes ikke lenger, så mapper åpnes kanskje ikke i det hele tatt («Fant ikke programmet»).",
+ "479d7896": "Bruk rustyfiles likevel",
+ "01e543e3": "Fjern merkelapp",
+ "b1f5924f": "Velg",
+ "1d37501f": "Pakk ut til en mappe",
+ "bee02e0f": "Klikk på Pakk ut",
+ "bebe4aea": "Et klikk på Pakk ut i høyreklikkmenyen pakker ut arkivet på denne måten med en gang; de andre måtene åpnes når du holder pekeren over dem",
+ "7b8096c3": "Et høyreklikk åpner Windows' klassiske meny (den Shift+høyreklikk åpner) i stedet for rustyfiles' meny"
 }

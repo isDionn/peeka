@@ -2297,5 +2297,16 @@
  "68ae5674": "Šodienas datums",
  "72c9b034": "{n} skaitītājs ({n:03} aizpilda ar nullēm) · {name} sākotnējais nosaukums · {ext} paplašinājums · {date} mainīts, {created} izveidots, {today} šodienas datums (GGGG-MM-DD)",
  "3511f646": "Priekšskatījuma izmērs",
- "11ffe062": "Logu priekšskatījumi, kas parādās, kad rādītājs uzkavējas virs lietotnes Dock."
+ "11ffe062": "Logu priekšskatījumi, kas parādās, kad rādītājs uzkavējas virs lietotnes Dock.",
+ "a6ae0e02": "Vienmēr klasiskā Windows izvēlne",
+ "757d6e7d": "Mapes atver cita programma",
+ "83ecca07": "Programma {program} ir reģistrēta kā programma, kas atver mapes: Windows tās atver ar to, un rustyfiles noklusējuma failu pārvaldnieka iestatījumam nav nekādas ietekmes.",
+ "d6e6d0df": "Šo programmu vairs nevar atrast, tāpēc mapes var nevērties vispār (\"Lietotne nav atrasta\").",
+ "479d7896": "Tomēr izmantot rustyfiles",
+ "01e543e3": "Noņemt birku",
+ "b1f5924f": "Atlasīt",
+ "1d37501f": "Izvilkt mapē",
+ "bee02e0f": "Noklikšķinot uz Izvērst",
+ "bebe4aea": "Klikšķis uz Izvilkt konteksta izvēlnē arhīvu uzreiz izvelk šādā veidā; pārējie veidi atveras, kad virs tiem novieto kursoru",
+ "7b8096c3": "Labais klikšķis atver Windows klasisko izvēlni (to, ko atver Shift+labais klikšķis), nevis rustyfiles izvēlni"
 }

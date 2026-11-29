@@ -2297,5 +2297,16 @@
  "68ae5674": "Data e sotme",
  "72c9b034": "{n} numërues ({n:03} plotëson me zero) · {name} emri origjinal · {ext} zgjerimi · {date} e modifikuar, {created} e krijuar, {today} data e sotme (VVVV-MM-DD)",
  "3511f646": "Madhësia e pamjes paraprake",
- "11ffe062": "Dritaret e pamjes paraprake që hapen kur treguesi qëndron mbi një aplikacion në Dock."
+ "11ffe062": "Dritaret e pamjes paraprake që hapen kur treguesi qëndron mbi një aplikacion në Dock.",
+ "a6ae0e02": "Gjithmonë menyja klasike e Windows-it",
+ "757d6e7d": "Një program tjetër hap dosjet",
+ "83ecca07": "{program} është regjistruar si programi që hap dosjet: Windows i hap me të, dhe cilësimi i menaxherit të parazgjedhur të skedarëve të rustyfiles nuk ka efekt.",
+ "d6e6d0df": "Ai program nuk gjendet më, prandaj dosjet mund të mos hapen fare (\"Aplikacioni nuk u gjet\").",
+ "479d7896": "Përdor rustyfiles-in gjithsesi",
+ "01e543e3": "Hiq etiketën",
+ "b1f5924f": "Zgjidh",
+ "1d37501f": "Nxirr në një dosje",
+ "bee02e0f": "Klikimi te Ekstrakt",
+ "bebe4aea": "Një klikim te Nxirr në menynë e klikimit me butonin e djathtë e nxjerr arkivin menjëherë në këtë mënyrë; mënyrat e tjera hapen kur kalon mbi të me miun",
+ "7b8096c3": "Klikimi me butonin e djathtë hap menynë klasike të Windows-it (atë që hapet me Shift+klikim me butonin e djathtë) në vend të menysë së rustyfiles"
 }

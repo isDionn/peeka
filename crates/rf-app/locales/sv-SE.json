@@ -2297,5 +2297,16 @@
  "68ae5674": "Dagens datum",
  "72c9b034": "{n} räknare ({n:03} fyller ut med nollor) · {name} ursprungligt namn · {ext} filändelse · {date} ändrad, {created} skapad, {today} dagens datum (ÅÅÅÅ-MM-DD)",
  "3511f646": "Förhandsgranskningsstorlek",
- "11ffe062": "Fönsterförhandsgranskningarna som visas när muspekaren vilar på ett program i Dock."
+ "11ffe062": "Fönsterförhandsgranskningarna som visas när muspekaren vilar på ett program i Dock.",
+ "a6ae0e02": "Visa alltid den klassiska Windows-menyn",
+ "757d6e7d": "Ett annat program öppnar mappar",
+ "83ecca07": "{program} är registrerat som programmet som öppnar mappar: Windows öppnar dem med det, och inställningen för standardfilhanterare i rustyfiles har ingen effekt.",
+ "d6e6d0df": "Det programmet hittas inte längre, så mappar kanske inte öppnas alls (”Programmet hittades inte”).",
+ "479d7896": "Använd rustyfiles ändå",
+ "01e543e3": "Ta bort tagg",
+ "b1f5924f": "Markera",
+ "1d37501f": "Extrahera till en mapp",
+ "bee02e0f": "Klicka på Extrahera",
+ "bebe4aea": "Ett klick på Extrahera i snabbmenyn extraherar arkivet direkt på det här sättet; de andra sätten öppnas när du håller muspekaren över det",
+ "7b8096c3": "Ett högerklick öppnar Windows klassiska meny (den som Shift+högerklick öppnar) i stället för rustyfiles-menyn"
 }

@@ -2297,5 +2297,16 @@
  "68ae5674": "Dagens dato",
  "72c9b034": "{n} tæller ({n:03} udfylder med nuller) · {name} oprindeligt navn · {ext} endelse · {date} ændret, {created} oprettet, {today} dagens dato (ÅÅÅÅ-MM-DD)",
  "3511f646": "Størrelse på forhåndsvisning",
- "11ffe062": "Vinduesforhåndsvisningerne, der åbnes, når markøren hviler på et program i Dock'en."
+ "11ffe062": "Vinduesforhåndsvisningerne, der åbnes, når markøren hviler på et program i Dock'en.",
+ "a6ae0e02": "Altid den klassiske Windows-menu",
+ "757d6e7d": "Et andet program åbner mapper",
+ "83ecca07": "{program} er registreret som det program, der åbner mapper: Windows åbner dem med det, og rustyfiles' indstilling for standardfilhåndtering har ingen virkning.",
+ "d6e6d0df": "Det program kan ikke længere findes, så mapper åbnes muligvis slet ikke (\"Application not found\").",
+ "479d7896": "Brug rustyfiles alligevel",
+ "01e543e3": "Fjern mærke",
+ "b1f5924f": "Vælg",
+ "1d37501f": "Udpak til en mappe",
+ "bee02e0f": "Klik på Udpak",
+ "bebe4aea": "Et klik på Udpak i genvejsmenuen udpakker arkivet på denne måde med det samme; de andre måder åbnes, når du peger på den",
+ "7b8096c3": "Et højreklik åbner Windows' klassiske menu (den, Shift+højreklik åbner) i stedet for rustyfiles' menu"
 }

@@ -2297,5 +2297,16 @@
  "68ae5674": "Tämän päivän päivämäärä",
  "72c9b034": "{n} laskuri ({n:03} täyttää nollilla) · {name} alkuperäinen nimi · {ext} tiedostopääte · {date} muokattu, {created} luotu, {today} tämän päivän päivämäärä (VVVV-KK-PP)",
  "3511f646": "Esikatselun koko",
- "11ffe062": "Ikkunoiden esikatselut, jotka avautuvat, kun osoitin viipyy telakan sovelluksen päällä."
+ "11ffe062": "Ikkunoiden esikatselut, jotka avautuvat, kun osoitin viipyy telakan sovelluksen päällä.",
+ "a6ae0e02": "Aina klassinen Windows-valikko",
+ "757d6e7d": "Toinen ohjelma avaa kansiot",
+ "83ecca07": "{program} on rekisteröity kansioiden avaavaksi ohjelmaksi: Windows avaa kansiot sillä, eikä rustyfilesin oletustiedostonhallinta-asetuksella ole vaikutusta.",
+ "d6e6d0df": "Tätä ohjelmaa ei enää löydy, joten kansiot eivät ehkä avaudu lainkaan (”Sovellusta ei löydy”).",
+ "479d7896": "Käytä silti rustyfilesiä",
+ "01e543e3": "Poista tunniste",
+ "b1f5924f": "Valitse",
+ "1d37501f": "Pura kansioon",
+ "bee02e0f": "Pura-kohdan napsautus",
+ "bebe4aea": "Pura-komennon napsautus hiiren kakkospainikkeen valikosta purkaa arkiston heti tällä tavalla; muut tavat avautuvat, kun osoitin viedään niiden päälle",
+ "7b8096c3": "Hiiren kakkospainike avaa Windowsin klassisen valikon (jonka Shift+kakkospainike avaa) rustyfilesin valikon sijaan"
 }

@@ -2297,5 +2297,16 @@
  "68ae5674": "Fecha de hoy",
  "72c9b034": "{n} contador ({n:03} rellena con ceros) · {name} nombre original · {ext} extensión · {date} modificado, {created} creado, {today} fecha de hoy (AAAA-MM-DD)",
  "3511f646": "Tamaño de la vista previa",
- "11ffe062": "Las vistas previas en ventana que se abren al colocar el puntero sobre una aplicación del Dock."
+ "11ffe062": "Las vistas previas en ventana que se abren al colocar el puntero sobre una aplicación del Dock.",
+ "a6ae0e02": "Siempre el menú clásico de Windows",
+ "757d6e7d": "Otro programa abre las carpetas",
+ "83ecca07": "{program} está registrado como el programa que abre las carpetas: Windows las abre con él, y el ajuste del administrador de archivos predeterminado de rustyfiles no tiene efecto.",
+ "d6e6d0df": "Ese programa ya no se encuentra, así que es posible que las carpetas no se abran (\"Aplicación no encontrada\").",
+ "479d7896": "Usar rustyfiles de todos modos",
+ "01e543e3": "Quitar etiqueta",
+ "b1f5924f": "Seleccionar",
+ "1d37501f": "Extraer a una carpeta",
+ "bee02e0f": "Al hacer clic en Extraer",
+ "bebe4aea": "Un clic en Extraer del menú contextual extrae el archivo de inmediato de esta forma; las otras formas se abren al pasar el puntero sobre él",
+ "7b8096c3": "Un clic derecho abre el menú clásico de Windows (el que abre Mayús+clic derecho) en lugar del menú de rustyfiles"
 }

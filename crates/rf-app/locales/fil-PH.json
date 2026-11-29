@@ -2297,5 +2297,16 @@
  "68ae5674": "Petsa ngayon",
  "72c9b034": "{n} bilang ({n:03} nilalagyan ng mga zero) · {name} orihinal na pangalan · {ext} extension · {date} binago, {created} ginawa, {today} petsa ngayon (YYYY-MM-DD)",
  "3511f646": "Laki ng preview",
- "11ffe062": "Ang mga window preview na bumubukas kapag itinuro ng pointer ang isang app sa Dock."
+ "11ffe062": "Ang mga window preview na bumubukas kapag itinuro ng pointer ang isang app sa Dock.",
+ "a6ae0e02": "Laging ang klasikong menu ng Windows",
+ "757d6e7d": "Ibang program ang nagbubukas ng mga folder",
+ "83ecca07": "Nakarehistro ang {program} bilang programang nagbubukas ng mga folder: ginagamit ito ng Windows sa pagbubukas ng mga ito, at walang epekto ang setting ng default na file manager ng rustyfiles.",
+ "d6e6d0df": "Hindi na mahanap ang programang iyon, kaya maaaring hindi na magbukas ang mga folder (\"Hindi mahanap ang application\").",
+ "479d7896": "Gamitin pa rin ang rustyfiles",
+ "01e543e3": "Alisin ang tanda",
+ "b1f5924f": "Piliin",
+ "1d37501f": "I-extract sa folder",
+ "bee02e0f": "Pag-click sa I-extract",
+ "bebe4aea": "Ang pag-click sa Extract sa right-click na menu ay agad na mag-e-extract ng archive sa ganitong paraan; bumubukas ang ibang paraan kapag itinapat mo ang cursor dito",
+ "7b8096c3": "Ang right click ay nagbubukas ng klasikong menu ng Windows (ang binubuksan ng Shift+right-click) sa halip na menu ng rustyfiles"
 }

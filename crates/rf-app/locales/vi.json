@@ -2297,5 +2297,16 @@
  "68ae5674": "Ngày hôm nay",
  "72c9b034": "{n} bộ đếm ({n:03} thêm số 0 vào đầu) · {name} tên gốc · {ext} phần mở rộng · {date} ngày sửa đổi, {created} ngày tạo, {today} ngày hôm nay (YYYY-MM-DD)",
  "3511f646": "Kích thước xem trước",
- "11ffe062": "Các cửa sổ xem trước mở ra khi con trỏ đặt lên một ứng dụng trên Dock."
+ "11ffe062": "Các cửa sổ xem trước mở ra khi con trỏ đặt lên một ứng dụng trên Dock.",
+ "a6ae0e02": "Luôn dùng menu Windows cổ điển",
+ "757d6e7d": "Một chương trình khác mở thư mục",
+ "83ecca07": "{program} được đăng ký làm chương trình mở thư mục: Windows mở thư mục bằng chương trình này, và cài đặt trình quản lý tệp mặc định của rustyfiles sẽ không có tác dụng.",
+ "d6e6d0df": "Không còn tìm thấy chương trình đó, nên thư mục có thể không mở được (\"Không tìm thấy ứng dụng\").",
+ "479d7896": "Vẫn dùng rustyfiles",
+ "01e543e3": "Xóa nhãn",
+ "b1f5924f": "Chọn",
+ "1d37501f": "Giải nén vào thư mục",
+ "bee02e0f": "Nhấn Giải nén",
+ "bebe4aea": "Nhấn Giải nén trong menu chuột phải sẽ giải nén tệp nén ngay theo cách này; các cách khác mở ra khi bạn rê chuột vào nó",
+ "7b8096c3": "Nhấn chuột phải mở menu cổ điển của Windows (menu mở bằng Shift+chuột phải) thay vì menu của rustyfiles"
 }

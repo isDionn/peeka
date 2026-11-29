@@ -2297,5 +2297,16 @@
  "68ae5674": "Mai dátum",
  "72c9b034": "{n} számláló ({n:03} nullákkal tölti ki) · {name} eredeti név · {ext} kiterjesztés · {date} módosítva, {created} létrehozva, {today} mai dátum (ÉÉÉÉ-HH-NN)",
  "3511f646": "Előnézet mérete",
- "11ffe062": "A Dockban lévő alkalmazásra helyezett mutatónál megjelenő ablakok előnézete."
+ "11ffe062": "A Dockban lévő alkalmazásra helyezett mutatónál megjelenő ablakok előnézete.",
+ "a6ae0e02": "Mindig a klasszikus Windows-menü",
+ "757d6e7d": "Másik program nyitja meg a mappákat",
+ "83ecca07": "A(z) {program} a mappákat megnyitó programként van regisztrálva: a Windows ezzel nyitja meg őket, ezért a rustyfiles alapértelmezett fájlkezelő beállítása nem érvényesül.",
+ "d6e6d0df": "Ez a program már nem található, ezért a mappák egyáltalán nem nyílhatnak meg („Az alkalmazás nem található”).",
+ "479d7896": "Rustyfiles használata mindenképpen",
+ "01e543e3": "Címke eltávolítása",
+ "b1f5924f": "Kijelölés",
+ "1d37501f": "Kibontás mappába",
+ "bee02e0f": "Kattintás a Kicsomagolásra",
+ "bebe4aea": "A jobb gombbal megnyitott menü Kibontás parancsára kattintva a tömörített fájl azonnal így bontódik ki; a többi mód akkor nyílik meg, ha fölé visszük az egeret",
+ "7b8096c3": "Jobb gombbal kattintva a rustyfiles menüje helyett a Windows klasszikus menüje nyílik meg (amelyet a Shift+jobb gombbal lehet megnyitni)"
 }

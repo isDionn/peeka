@@ -2297,5 +2297,16 @@
  "68ae5674": "Data odierna",
  "72c9b034": "{n} contatore ({n:03} riempie con zeri) · {name} nome originale · {ext} estensione · {date} modificato, {created} creato, {today} data odierna (AAAA-MM-GG)",
  "3511f646": "Dimensione anteprima",
- "11ffe062": "Le anteprime delle finestre che si aprono quando il puntatore si ferma su un'app nel Dock."
+ "11ffe062": "Le anteprime delle finestre che si aprono quando il puntatore si ferma su un'app nel Dock.",
+ "a6ae0e02": "Usa sempre il menu classico di Windows",
+ "757d6e7d": "Un altro programma apre le cartelle",
+ "83ecca07": "{program} è registrato come il programma che apre le cartelle: Windows le apre con quello, e l'impostazione del gestore file predefinito di rustyfiles non ha effetto.",
+ "d6e6d0df": "Quel programma non si trova più, quindi le cartelle potrebbero non aprirsi affatto (\"Applicazione non trovata\").",
+ "479d7896": "Usa comunque rustyfiles",
+ "01e543e3": "Rimuovi etichetta",
+ "b1f5924f": "Seleziona",
+ "1d37501f": "Estrai in una cartella",
+ "bee02e0f": "Clic su Estrai",
+ "bebe4aea": "Un clic su Estrai nel menu contestuale estrae subito l'archivio in questo modo; gli altri modi si aprono passando sopra con il puntatore",
+ "7b8096c3": "Il clic destro apre il menu classico di Windows (quello che si apre con Shift+clic destro) invece del menu di rustyfiles"
 }

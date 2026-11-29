@@ -2297,5 +2297,16 @@
  "68ae5674": "Šiandienos data",
  "72c9b034": "{n} skaitiklis ({n:03} papildomas nuliais) · {name} pradinis pavadinimas · {ext} plėtinys · {date} keitimo data, {created} sukūrimo data, {today} šiandienos data (YYYY-MM-DD)",
  "3511f646": "Peržiūros dydis",
- "11ffe062": "Langų peržiūros, kurios atsidaro, kai pelės žymeklis užvedamas ant programos Dock juostoje."
+ "11ffe062": "Langų peržiūros, kurios atsidaro, kai pelės žymeklis užvedamas ant programos Dock juostoje.",
+ "a6ae0e02": "Visada klasikinis Windows meniu",
+ "757d6e7d": "Kita programa atveria aplankus",
+ "83ecca07": "{program} įregistruota kaip programa, atveriant aplankus: Windows atveria juos ja, todėl rustyfiles numatytosios failų tvarkyklės nustatymas neveikia.",
+ "d6e6d0df": "Tos programos nebeįmanoma rasti, todėl aplankai gali visai neatsidaryti („Programa nerasta“).",
+ "479d7896": "Vis tiek naudoti rustyfiles",
+ "01e543e3": "Pašalinti žymą",
+ "b1f5924f": "Pasirinkti",
+ "1d37501f": "Išskleisti į aplanką",
+ "bee02e0f": "Spustelėjus Išskleisti",
+ "bebe4aea": "Spustelėjus Išskleisti dešiniojo spragtelėjimo meniu, archyvas iškart išskleidžiamas šiuo būdu; kiti būdai atsiveria užvedus žymeklį",
+ "7b8096c3": "Dešinysis spustelėjimas atveria klasikinį Windows meniu (kurį atveria Shift+dešinysis spustelėjimas), o ne rustyfiles meniu"
 }

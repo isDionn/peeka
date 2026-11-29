@@ -2297,5 +2297,16 @@
  "68ae5674": "Data de astăzi",
  "72c9b034": "{n} contor ({n:03} completează cu zerouri) · {name} nume original · {ext} extensie · {date} modificat, {created} creat, {today} data de astăzi (AAAA-LL-ZZ)",
  "3511f646": "Dimensiune previzualizare",
- "11ffe062": "Previzualizările ferestrelor care se deschid când indicatorul stă pe o aplicație din Dock."
+ "11ffe062": "Previzualizările ferestrelor care se deschid când indicatorul stă pe o aplicație din Dock.",
+ "a6ae0e02": "Întotdeauna meniul clasic Windows",
+ "757d6e7d": "Alt program deschide dosarele",
+ "83ecca07": "{program} este înregistrat ca programul care deschide dosarele: Windows le deschide cu acesta, iar setarea managerului de fișiere implicit din rustyfiles nu are efect.",
+ "d6e6d0df": "Acest program nu mai poate fi găsit, așa că dosarele s-ar putea să nu se deschidă deloc („Aplicația nu a fost găsită”).",
+ "479d7896": "Folosește totuși rustyfiles",
+ "01e543e3": "Elimină eticheta",
+ "b1f5924f": "Selectare",
+ "1d37501f": "Extrage într-un dosar",
+ "bee02e0f": "Clic pe Extragere",
+ "bebe4aea": "Un clic pe Extrage din meniul contextual extrage arhiva direct în acest fel; celelalte moduri se deschid când treci cu cursorul peste ele",
+ "7b8096c3": "Un clic dreapta deschide meniul clasic Windows (cel deschis cu Shift+clic dreapta) în locul meniului rustyfiles"
 }

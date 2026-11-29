@@ -2297,5 +2297,16 @@
  "68ae5674": "Date du jour",
  "72c9b034": "{n} compteur ({n:03} complété par des zéros) · {name} nom d'origine · {ext} extension · {date} modifié, {created} créé, {today} date du jour (AAAA-MM-JJ)",
  "3511f646": "Taille de l'aperçu",
- "11ffe062": "Aperçus des fenêtres qui s'affichent lorsque le pointeur reste sur une application du Dock."
+ "11ffe062": "Aperçus des fenêtres qui s'affichent lorsque le pointeur reste sur une application du Dock.",
+ "a6ae0e02": "Toujours le menu classique de Windows",
+ "757d6e7d": "Un autre programme ouvre les dossiers",
+ "83ecca07": "{program} est enregistré comme programme d'ouverture des dossiers : Windows les ouvre avec lui, et le réglage du gestionnaire de fichiers par défaut de rustyfiles n'a aucun effet.",
+ "d6e6d0df": "Ce programme est introuvable, les dossiers risquent donc de ne pas s'ouvrir du tout (« Application introuvable »).",
+ "479d7896": "Utiliser quand même rustyfiles",
+ "01e543e3": "Supprimer l'étiquette",
+ "b1f5924f": "Sélectionner",
+ "1d37501f": "Extraire dans un dossier",
+ "bee02e0f": "Clic sur Extraire",
+ "bebe4aea": "Un clic sur Extraire dans le menu contextuel extrait l'archive directement de cette manière ; les autres modes s'ouvrent au survol.",
+ "7b8096c3": "Un clic droit ouvre le menu classique de Windows (celui qu'ouvre Shift+clic droit) au lieu du menu de rustyfiles"
 }

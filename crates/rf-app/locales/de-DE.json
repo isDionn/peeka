@@ -2297,5 +2297,16 @@
  "68ae5674": "Heutiges Datum",
  "72c9b034": "{n} Zähler ({n:03} füllt mit Nullen auf) · {name} ursprünglicher Name · {ext} Dateiendung · {date} geändert, {created} erstellt, {today} heutiges Datum (JJJJ-MM-TT)",
  "3511f646": "Vorschaugröße",
- "11ffe062": "Die Fenstervorschauen, die erscheinen, wenn der Zeiger auf einer App im Dock verweilt."
+ "11ffe062": "Die Fenstervorschauen, die erscheinen, wenn der Zeiger auf einer App im Dock verweilt.",
+ "a6ae0e02": "Immer das klassische Windows-Menü",
+ "757d6e7d": "Ein anderes Programm öffnet Ordner",
+ "83ecca07": "{program} ist als Programm zum Öffnen von Ordnern registriert: Windows öffnet sie damit, die Einstellung für den Standarddateimanager von rustyfiles hat keine Wirkung.",
+ "d6e6d0df": "Dieses Programm wurde nicht mehr gefunden, daher lassen sich Ordner womöglich gar nicht öffnen („Anwendung nicht gefunden“).",
+ "479d7896": "rustyfiles trotzdem verwenden",
+ "01e543e3": "Tag entfernen",
+ "b1f5924f": "Auswählen",
+ "1d37501f": "In einen Ordner extrahieren",
+ "bee02e0f": "Klick auf Entpacken",
+ "bebe4aea": "Ein Klick auf „Extrahieren“ im Kontextmenü entpackt das Archiv sofort auf diese Weise; die anderen Varianten öffnen sich beim Darüberfahren mit der Maus.",
+ "7b8096c3": "Ein Rechtsklick öffnet das klassische Windows-Menü (das, das Umschalt+Rechtsklick öffnet) statt des rustyfiles-Menüs"
 }

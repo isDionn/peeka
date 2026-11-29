@@ -2297,5 +2297,16 @@
  "68ae5674": "Data de hoje",
  "72c9b034": "{n} contador ({n:03} completa com zeros) · {name} nome original · {ext} extensão · {date} modificado, {created} criado, {today} data de hoje (AAAA-MM-DD)",
  "3511f646": "Tamanho da prévia",
- "11ffe062": "As janelas de prévia que aparecem quando o ponteiro para sobre um aplicativo na Dock."
+ "11ffe062": "As janelas de prévia que aparecem quando o ponteiro para sobre um aplicativo na Dock.",
+ "a6ae0e02": "Sempre o menu clássico do Windows",
+ "757d6e7d": "Outro programa abre pastas",
+ "83ecca07": "{program} está registrado como o programa que abre pastas: o Windows as abre com ele, e a configuração de gerenciador de arquivos padrão do rustyfiles não tem efeito.",
+ "d6e6d0df": "Esse programa não é mais encontrado, então as pastas podem não abrir de jeito nenhum (\"Aplicativo não encontrado\").",
+ "479d7896": "Usar o rustyfiles mesmo assim",
+ "01e543e3": "Remover etiqueta",
+ "b1f5924f": "Selecionar",
+ "1d37501f": "Extrair para uma pasta",
+ "bee02e0f": "Clicar em Extrair",
+ "bebe4aea": "Um clique em Extrair no menu de contexto extrai o arquivo desta forma imediatamente; as outras formas são abertas ao passar o mouse sobre ele",
+ "7b8096c3": "Um clique com o botão direito abre o menu clássico do Windows (o que o Shift+clique com o botão direito abre) em vez do menu do rustyfiles"
 }

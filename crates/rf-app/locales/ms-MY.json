@@ -2297,5 +2297,16 @@
  "68ae5674": "Tarikh hari ini",
  "72c9b034": "{n} pembilang ({n:03} diisi dengan sifar) · {name} nama asal · {ext} sambungan · {date} diubah suai, {created} dicipta, {today} tarikh hari ini (YYYY-MM-DD)",
  "3511f646": "Saiz pratonton",
- "11ffe062": "Tetingkap pratonton yang dibuka apabila penuding berada di atas aplikasi dalam Dock."
+ "11ffe062": "Tetingkap pratonton yang dibuka apabila penuding berada di atas aplikasi dalam Dock.",
+ "a6ae0e02": "Sentiasa menu klasik Windows",
+ "757d6e7d": "Program lain membuka folder",
+ "83ecca07": "{program} didaftarkan sebagai program yang membuka folder: Windows membukanya dengan program itu, dan tetapan pengurus fail lalai rustyfiles tidak berkesan.",
+ "d6e6d0df": "Program itu tidak lagi dapat dijumpai, jadi folder mungkin tidak dapat dibuka langsung (\"Aplikasi tidak ditemui\").",
+ "479d7896": "Guna rustyfiles juga",
+ "01e543e3": "Alih keluar tag",
+ "b1f5924f": "Pilih",
+ "1d37501f": "Ekstrak ke folder",
+ "bee02e0f": "Klik Ekstrak",
+ "bebe4aea": "Klik pada Ekstrak dalam menu klik kanan terus mengekstrak arkib dengan cara ini; cara lain dibuka apabila anda menuding padanya",
+ "7b8096c3": "Klik kanan membuka menu klasik Windows (yang dibuka oleh Shift+klik kanan) dan bukannya menu rustyfiles"
 }

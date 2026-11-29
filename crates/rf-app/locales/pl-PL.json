@@ -2297,5 +2297,16 @@
  "68ae5674": "Dzisiejsza data",
  "72c9b034": "{n} licznik ({n:03} uzupełnia zerami) · {name} oryginalna nazwa · {ext} rozszerzenie · {date} zmodyfikowano, {created} utworzono, {today} dzisiejsza data (RRRR-MM-DD)",
  "3511f646": "Rozmiar podglądu",
- "11ffe062": "Podglądy okien, które otwierają się po najechaniu kursorem na aplikację w Docku."
+ "11ffe062": "Podglądy okien, które otwierają się po najechaniu kursorem na aplikację w Docku.",
+ "a6ae0e02": "Zawsze klasyczne menu Windows",
+ "757d6e7d": "Inny program otwiera foldery",
+ "83ecca07": "{program} jest zarejestrowany jako program otwierający foldery: Windows otwiera je za jego pomocą, a ustawienie domyślnego menedżera plików w rustyfiles nie ma wtedy skutku.",
+ "d6e6d0df": "Ten program nie istnieje już, więc foldery mogą się w ogóle nie otwierać („Nie znaleziono aplikacji”).",
+ "479d7896": "Mimo to użyj rustyfiles",
+ "01e543e3": "Usuń tag",
+ "b1f5924f": "Zaznacz",
+ "1d37501f": "Wypakuj do folderu",
+ "bee02e0f": "Kliknięcie polecenia Wypakuj",
+ "bebe4aea": "Kliknięcie polecenia Wypakuj w menu kontekstowym od razu wypakowuje archiwum w ten sposób; pozostałe sposoby otwierają się po najechaniu kursorem",
+ "7b8096c3": "Kliknięcie prawym przyciskiem myszy otwiera klasyczne menu Windows (to, które otwiera Shift+prawy przycisk), zamiast menu rustyfiles"
 }

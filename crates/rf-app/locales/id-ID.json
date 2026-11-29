@@ -2297,5 +2297,16 @@
  "68ae5674": "Tanggal hari ini",
  "72c9b034": "{n} penghitung ({n:03} diisi nol di depan) · {name} nama asli · {ext} ekstensi · {date} tanggal diubah, {created} tanggal dibuat, {today} tanggal hari ini (YYYY-MM-DD)",
  "3511f646": "Ukuran pratinjau",
- "11ffe062": "Pratinjau jendela yang muncul saat penunjuk diarahkan ke aplikasi di Dock."
+ "11ffe062": "Pratinjau jendela yang muncul saat penunjuk diarahkan ke aplikasi di Dock.",
+ "a6ae0e02": "Selalu gunakan menu klasik Windows",
+ "757d6e7d": "Program lain membuka folder",
+ "83ecca07": "{program} terdaftar sebagai program pembuka folder: Windows membukanya dengan program itu, dan pengaturan pengelola file bawaan rustyfiles tidak berpengaruh.",
+ "d6e6d0df": "Program itu tidak lagi ditemukan, jadi folder mungkin tidak dapat dibuka sama sekali (\"Aplikasi tidak ditemukan\").",
+ "479d7896": "Tetap gunakan rustyfiles",
+ "01e543e3": "Hapus penanda",
+ "b1f5924f": "Pilih",
+ "1d37501f": "Ekstrak ke folder",
+ "bee02e0f": "Mengklik Ekstrak",
+ "bebe4aea": "Klik Ekstrak di menu klik kanan langsung mengekstrak arsip dengan cara ini; cara lain terbuka saat kursor diarahkan ke sana",
+ "7b8096c3": "Klik kanan membuka menu klasik Windows (yang dibuka dengan Shift+klik kanan), bukan menu rustyfiles"
 }

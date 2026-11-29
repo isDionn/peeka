@@ -2297,5 +2297,16 @@
  "68ae5674": "Dnešní datum",
  "72c9b034": "{n} počítadlo ({n:03} doplní nulami) · {name} původní název · {ext} přípona · {date} upraveno, {created} vytvořeno, {today} dnešní datum (RRRR-MM-DD)",
  "3511f646": "Velikost náhledu",
- "11ffe062": "Náhledy oken, které se zobrazí, když ukazatel zůstane nad aplikací v Docku."
+ "11ffe062": "Náhledy oken, které se zobrazí, když ukazatel zůstane nad aplikací v Docku.",
+ "a6ae0e02": "Vždy klasická nabídka Windows",
+ "757d6e7d": "Jiný program otevírá složky",
+ "83ecca07": "Jako program pro otevírání složek je registrován {program}: Windows je otevírají v něm a nastavení výchozího správce souborů v rustyfiles nemá žádný vliv.",
+ "d6e6d0df": "Tento program už nelze najít, takže se složky nemusí otevřít vůbec (\"Aplikace nebyla nalezena\").",
+ "479d7896": "Přesto použít rustyfiles",
+ "01e543e3": "Odebrat štítek",
+ "b1f5924f": "Vybrat",
+ "1d37501f": "Extrahovat do složky",
+ "bee02e0f": "Kliknutí na Rozbalit",
+ "bebe4aea": "Kliknutí na Extrahovat v nabídce pravého tlačítka extrahuje archiv tímto způsobem hned; ostatní způsoby se otevřou najetím myší",
+ "7b8096c3": "Pravé tlačítko otevře klasickou nabídku Windows (tu, kterou otevře Shift+pravé tlačítko) místo nabídky rustyfiles"
 }

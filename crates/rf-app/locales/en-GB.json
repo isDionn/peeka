@@ -2297,5 +2297,16 @@
  "68ae5674": "Today's date",
  "72c9b034": "{n} counter ({n:03} pads with zeros) · {name} original name · {ext} extension · {date} modified, {created} created, {today} today's date (YYYY-MM-DD)",
  "3511f646": "Preview size",
- "11ffe062": "The window previews that open when the pointer rests on an app in the Dock."
+ "11ffe062": "The window previews that open when the pointer rests on an app in the Dock.",
+ "a6ae0e02": "Always the classic Windows menu",
+ "757d6e7d": "Another program opens folders",
+ "83ecca07": "{program} is registered as the program that opens folders: Windows opens them with it, and rustyfiles' default file manager setting has no effect.",
+ "d6e6d0df": "That program can't be found any more, so folders may not open at all (\"Application not found\").",
+ "479d7896": "Use rustyfiles anyway",
+ "01e543e3": "Remove tag",
+ "b1f5924f": "Select",
+ "1d37501f": "Extract to a folder",
+ "bee02e0f": "Clicking Extract",
+ "bebe4aea": "A click on Extract in the right-click menu extracts the archive this way at once; the other ways open when you hover over it",
+ "7b8096c3": "A right click opens Windows' classic menu (the one Shift+right-click opens) instead of rustyfiles' menu"
 }

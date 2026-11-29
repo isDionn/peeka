@@ -2297,5 +2297,16 @@
  "68ae5674": "Vandag se datum",
  "72c9b034": "{n} teller ({n:03} vul met nulle aan) · {name} oorspronklike naam · {ext} uitbreiding · {date} gewysig, {created} geskep, {today} vandag se datum (JJJJ-MM-DD)",
  "3511f646": "Voorskougrootte",
- "11ffe062": "Die vensters-voorskoue wat oopmaak wanneer die wyser op 'n program in die Dock rus."
+ "11ffe062": "Die vensters-voorskoue wat oopmaak wanneer die wyser op 'n program in die Dock rus.",
+ "a6ae0e02": "Altyd die klassieke Windows-kieslys",
+ "757d6e7d": "'n Ander program maak vouers oop",
+ "83ecca07": "{program} is geregistreer as die program wat vouers oopmaak: Windows maak hulle daarmee oop, en die rustyfiles-instelling vir die standaard lêerbestuurder het geen uitwerking nie.",
+ "d6e6d0df": "Daardie program kan nie meer gevind word nie, so vouers maak dalk glad nie oop nie (\"Program nie gevind nie\").",
+ "479d7896": "Gebruik tog rustyfiles",
+ "01e543e3": "Verwyder merker",
+ "b1f5924f": "Kies",
+ "1d37501f": "Pak uit na 'n vouer",
+ "bee02e0f": "Klik op Uitreksel",
+ "bebe4aea": "'n Klik op Pak uit in die regsklikkieslys pak die argief op hierdie manier dadelik uit; die ander maniere maak oop wanneer jy oor hulle beweeg",
+ "7b8096c3": "'n Regsklik maak Windows se klassieke kieslys oop (die een wat Shift+regsklik oopmaak) in plaas van rustyfiles se kieslys"
 }

@@ -2297,5 +2297,16 @@
  "68ae5674": "Današnji datum",
  "72c9b034": "{n} brojač ({n:03} popunjava nulama) · {name} izvorni naziv · {ext} proširenje · {date} izmijenjeno, {created} stvoreno, {today} današnji datum (GGGG-MM-DD)",
  "3511f646": "Veličina pregleda",
- "11ffe062": "Prozori pregleda koji se otvaraju kada pokazivač zadrži pokazivač na aplikaciji u Docku."
+ "11ffe062": "Prozori pregleda koji se otvaraju kada pokazivač zadrži pokazivač na aplikaciji u Docku.",
+ "a6ae0e02": "Uvijek klasični izbornik sustava Windows",
+ "757d6e7d": "Drugi program otvara mape",
+ "83ecca07": "Program {program} postavljen je kao program koji otvara mape: Windows ih otvara njime, a postavka zadanog upravitelja datotekama u rustyfilesu nema učinka.",
+ "d6e6d0df": "Taj program više nije pronađen, pa se mape možda uopće neće otvarati („Aplikacija nije pronađena”).",
+ "479d7896": "Ipak koristi rustyfiles",
+ "01e543e3": "Ukloni oznaku",
+ "b1f5924f": "Odaberi",
+ "1d37501f": "Raspakiraj u mapu",
+ "bee02e0f": "Klik na Raspakiraj",
+ "bebe4aea": "Klik na Raspakiraj u izborniku desnog klika odmah raspakirava arhivu na ovaj način; ostali načini otvaraju se kada pokazivač zadržite iznad njega",
+ "7b8096c3": "Desni klik otvara klasični izbornik sustava Windows (onaj koji se otvara tipkama Shift+desni klik) umjesto izbornika rustyfilesa"
 }

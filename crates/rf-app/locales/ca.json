@@ -2297,5 +2297,16 @@
  "68ae5674": "Data d’avui",
  "72c9b034": "{n} comptador ({n:03} omple amb zeros) · {name} nom original · {ext} extensió · {date} modificat, {created} creat, {today} data d’avui (AAAA-MM-DD)",
  "3511f646": "Mida de la previsualització",
- "11ffe062": "Les finestres de previsualització que s’obren quan el punter s’atura sobre una aplicació del Dock."
+ "11ffe062": "Les finestres de previsualització que s’obren quan el punter s’atura sobre una aplicació del Dock.",
+ "a6ae0e02": "Sempre el menú clàssic de Windows",
+ "757d6e7d": "Un altre programa obre les carpetes",
+ "83ecca07": "{program} està registrat com el programa que obre les carpetes: Windows les obre amb ell, i el paràmetre de gestor de fitxers predeterminat de rustyfiles no té efecte.",
+ "d6e6d0df": "Aquest programa ja no es troba, així que és possible que les carpetes no s'obrin (\"No s'ha trobat l'aplicació\").",
+ "479d7896": "Usa rustyfiles igualment",
+ "01e543e3": "Elimina l'etiqueta",
+ "b1f5924f": "Selecciona",
+ "1d37501f": "Extreu a una carpeta",
+ "bee02e0f": "En fer clic a Extreu",
+ "bebe4aea": "Un clic a Extreu al menú contextual extreu l'arxiu d'aquesta manera de seguida; les altres maneres s'obren en passar-hi el ratolí per sobre",
+ "7b8096c3": "Un clic dret obre el menú clàssic de Windows (el que obre Maj+clic dret) en lloc del menú de rustyfiles"
 }

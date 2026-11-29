@@ -2297,5 +2297,16 @@
  "68ae5674": "Dnešný dátum",
  "72c9b034": "{n} počítadlo ({n:03} dopĺňa nulami) · {name} pôvodný názov · {ext} prípona · {date} upravené, {created} vytvorené, {today} dnešný dátum (RRRR-MM-DD)",
  "3511f646": "Veľkosť náhľadu",
- "11ffe062": "Okná s náhľadmi, ktoré sa otvoria, keď ukazovateľ zostane nad aplikáciou v Doku."
+ "11ffe062": "Okná s náhľadmi, ktoré sa otvoria, keď ukazovateľ zostane nad aplikáciou v Doku.",
+ "a6ae0e02": "Vždy klasická ponuka systému Windows",
+ "757d6e7d": "Priečinky otvára iný program",
+ "83ecca07": "Program {program} je zaregistrovaný ako program na otváranie priečinkov: Windows ich otvára pomocou neho a nastavenie predvoleného správcu súborov v rustyfiles nemá žiadny účinok.",
+ "d6e6d0df": "Tento program už nie je možné nájsť, takže priečinky sa nemusia otvárať vôbec („Aplikácia sa nenašla“).",
+ "479d7896": "Napriek tomu použiť rustyfiles",
+ "01e543e3": "Odstrániť značku",
+ "b1f5924f": "Vybrať",
+ "1d37501f": "Extrahovať do priečinka",
+ "bee02e0f": "Kliknutie na Rozbaliť",
+ "bebe4aea": "Kliknutie na položku Extrahovať v kontextovej ponuke extrahuje archív týmto spôsobom okamžite; ostatné spôsoby sa otvoria, keď na ne ukážete myšou",
+ "7b8096c3": "Pravé tlačidlo myši otvorí klasickú ponuku systému Windows (tú, ktorú otvára Shift+pravé tlačidlo) namiesto ponuky rustyfiles"
 }
