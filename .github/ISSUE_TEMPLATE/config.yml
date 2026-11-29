@@ -1,5 +1,11 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Questions and help (Discord)
+  - name: Ideas and feature requests
+    url: https://github.com/gelenmedya/rustyfiles/discussions/categories/ideas
+    about: Suggest a feature or vote for the ideas others posted.
+  - name: Questions and help
+    url: https://github.com/gelenmedya/rustyfiles/discussions/categories/q-a
+    about: Ask how something works or get help with your setup.
+  - name: Chat with us (Discord)
     url: https://discord.gg/K2banZ36zJ
-    about: Ask questions, share your setup and talk to other users.
+    about: Share your setup and talk to other users.
