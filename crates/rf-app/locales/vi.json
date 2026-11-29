@@ -2308,5 +2308,18 @@
  "1d37501f": "Giải nén vào thư mục",
  "bee02e0f": "Nhấn Giải nén",
  "bebe4aea": "Nhấn Giải nén trong menu chuột phải sẽ giải nén tệp nén ngay theo cách này; các cách khác mở ra khi bạn rê chuột vào nó",
- "7b8096c3": "Nhấn chuột phải mở menu cổ điển của Windows (menu mở bằng Shift+chuột phải) thay vì menu của rustyfiles"
+ "7b8096c3": "Nhấn chuột phải mở menu cổ điển của Windows (menu mở bằng Shift+chuột phải) thay vì menu của rustyfiles",
+ "9f4e1e0b": "Thư mục tùy chọn",
+ "3832829d": "Thư mục của tab mới",
+ "98d6784e": "Chưa chọn: tab mới mở Trang chủ",
+ "08db405d": "Chọn thư mục…",
+ "6612a056": "Tệp đã tải xuống và sao chép trong Gần đây",
+ "7998c337": "Tệp mới trong Tải xuống và tệp được sao chép vào PC này sẽ hiện trong danh sách dù chưa từng mở. Khi tắt, chỉ hiện những tệp bạn đã mở.",
+ "932121c5": "Ctrl+cuộn chuột đổi bố cục",
+ "d68bc2da": "Khi bật, Ctrl+cuộn chuột chuyển qua các bố cục (Chi tiết, Danh sách, Thẻ, Lưới, Cột), còn Ctrl+Shift+cuộn chuột chuyển qua các kích cỡ của bố cục đang hiện. Khi tắt, cuộn chuột sẽ phóng to như trong File Explorer.",
+ "8c378a6e": "Kéo và thả",
+ "82813838": "Hành vi khi kéo mà không giữ Ctrl hoặc Shift. Ctrl luôn sao chép, Shift luôn di chuyển.",
+ "92e6a753": "Như Windows: di chuyển trên cùng ổ, sao chép sang ổ khác",
+ "a229717d": "Luôn di chuyển",
+ "b1599cfc": "Luôn sao chép"
 }

@@ -2308,5 +2308,18 @@
  "1d37501f": "Kibontás mappába",
  "bee02e0f": "Kattintás a Kicsomagolásra",
  "bebe4aea": "A jobb gombbal megnyitott menü Kibontás parancsára kattintva a tömörített fájl azonnal így bontódik ki; a többi mód akkor nyílik meg, ha fölé visszük az egeret",
- "7b8096c3": "Jobb gombbal kattintva a rustyfiles menüje helyett a Windows klasszikus menüje nyílik meg (amelyet a Shift+jobb gombbal lehet megnyitni)"
+ "7b8096c3": "Jobb gombbal kattintva a rustyfiles menüje helyett a Windows klasszikus menüje nyílik meg (amelyet a Shift+jobb gombbal lehet megnyitni)",
+ "9f4e1e0b": "Tetszőleges mappa",
+ "3832829d": "Az új lap mappája",
+ "98d6784e": "Még nincs kiválasztva: az új lapok a Kezdőlapot nyitják meg",
+ "08db405d": "Mappa kiválasztása…",
+ "6612a056": "Letöltött és másolt fájlok a Legutóbbiak között",
+ "7998c337": "A Letöltések mappában újonnan megjelent fájlok és a számítógépre másolt fájlok akkor is megjelennek a listában, ha még nem nyitotta meg őket. Ha ki van kapcsolva, csak a megnyitottak látszanak.",
+ "932121c5": "A Ctrl+görgő a nézetet változtatja",
+ "d68bc2da": "Ha be van kapcsolva, a Ctrl+görgővel a nézetek között lehet váltani (Részletek, Lista, Kártyák, Rács, Oszlopok), a Ctrl+Shift+görgővel pedig a megjelenített nézet méretei között. Ha ki van kapcsolva, az Intézőhöz hasonlóan nagyít.",
+ "8c378a6e": "Húzás és elengedés",
+ "82813838": "Mit tesz a húzás Ctrl vagy Shift nélkül. A Ctrl mindig másol, a Shift mindig áthelyez.",
+ "92e6a753": "A Windowshoz hasonlóan: áthelyezés ugyanazon a meghajtón, másolás másikra",
+ "a229717d": "Mindig áthelyezés",
+ "b1599cfc": "Mindig másolás"
 }

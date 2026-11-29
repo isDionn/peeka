@@ -2308,5 +2308,18 @@
  "1d37501f": "Extrair para uma pasta",
  "bee02e0f": "Clicar em Extrair",
  "bebe4aea": "Um clique em Extrair no menu de contexto extrai o arquivo desta forma de imediato; as outras formas abrem ao passar o rato por cima",
- "7b8096c3": "Um clique com o botão direito abre o menu clássico do Windows (o que se abre com Shift+clique com o botão direito) em vez do menu do rustyfiles"
+ "7b8096c3": "Um clique com o botão direito abre o menu clássico do Windows (o que se abre com Shift+clique com o botão direito) em vez do menu do rustyfiles",
+ "9f4e1e0b": "Uma pasta à minha escolha",
+ "3832829d": "A pasta do novo separador",
+ "98d6784e": "Ainda não escolhida: os novos separadores abrem o Início",
+ "08db405d": "Escolher uma pasta…",
+ "6612a056": "Ficheiros transferidos e copiados em Recentes",
+ "7998c337": "Os ficheiros novos em Transferências e os ficheiros copiados para este PC aparecem na lista, mesmo que nunca tenham sido abertos. Quando desativado, só aparece o que foi aberto.",
+ "932121c5": "Ctrl+roda altera a disposição",
+ "d68bc2da": "Quando ativado, Ctrl+roda percorre as disposições (Detalhes, Lista, Cartões, Grelha, Colunas) e Ctrl+Shift+roda percorre os tamanhos da disposição apresentada. Quando desativado, amplia como no Explorador.",
+ "8c378a6e": "Arrastar e largar",
+ "82813838": "O que faz um arrastamento sem Ctrl ou Shift. Ctrl copia sempre, Shift move sempre.",
+ "92e6a753": "Como o Windows: move na mesma unidade, copia para outra",
+ "a229717d": "Mover sempre",
+ "b1599cfc": "Copiar sempre"
 }

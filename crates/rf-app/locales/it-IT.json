@@ -2308,5 +2308,18 @@
  "1d37501f": "Estrai in una cartella",
  "bee02e0f": "Clic su Estrai",
  "bebe4aea": "Un clic su Estrai nel menu contestuale estrae subito l'archivio in questo modo; gli altri modi si aprono passando sopra con il puntatore",
- "7b8096c3": "Il clic destro apre il menu classico di Windows (quello che si apre con Shift+clic destro) invece del menu di rustyfiles"
+ "7b8096c3": "Il clic destro apre il menu classico di Windows (quello che si apre con Shift+clic destro) invece del menu di rustyfiles",
+ "9f4e1e0b": "Una cartella a scelta",
+ "3832829d": "La cartella della nuova scheda",
+ "98d6784e": "Nessuna scelta per ora: le nuove schede si aprono in Home",
+ "08db405d": "Scegli una cartella…",
+ "6612a056": "File scaricati e copiati in Recenti",
+ "7998c337": "I file nuovi in Download e i file copiati su questo PC compaiono nell'elenco anche se non sono mai stati aperti. Se disattivato, compare solo ciò che è stato aperto.",
+ "932121c5": "Ctrl+rotella cambia la disposizione",
+ "d68bc2da": "Se attivo, Ctrl+rotella scorre le disposizioni (Dettagli, Elenco, Schede, Griglia, Colonne) e Ctrl+Maiusc+rotella scorre le dimensioni di quella mostrata. Se disattivo, ingrandisce come in Esplora file.",
+ "8c378a6e": "Trascinamento e rilascio",
+ "82813838": "Che cosa fa un trascinamento senza Ctrl o Maiusc. Ctrl copia sempre, Maiusc sposta sempre.",
+ "92e6a753": "Come Windows: sposta sullo stesso disco, copia su un altro",
+ "a229717d": "Sposta sempre",
+ "b1599cfc": "Copia sempre"
 }

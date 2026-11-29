@@ -2308,5 +2308,18 @@
  "1d37501f": "Extrahera till en mapp",
  "bee02e0f": "Klicka på Extrahera",
  "bebe4aea": "Ett klick på Extrahera i snabbmenyn extraherar arkivet direkt på det här sättet; de andra sätten öppnas när du håller muspekaren över det",
- "7b8096c3": "Ett högerklick öppnar Windows klassiska meny (den som Shift+högerklick öppnar) i stället för rustyfiles-menyn"
+ "7b8096c3": "Ett högerklick öppnar Windows klassiska meny (den som Shift+högerklick öppnar) i stället för rustyfiles-menyn",
+ "9f4e1e0b": "En mapp efter eget val",
+ "3832829d": "Den nya flikens mapp",
+ "98d6784e": "Ingen vald ännu: nya flikar öppnas i Hem",
+ "08db405d": "Välj en mapp…",
+ "6612a056": "Nedladdade och kopierade filer i Senaste",
+ "7998c337": "Nya filer i Hämtade filer och filer som kopierats till den här datorn visas i listan även om de aldrig öppnats. När det är av visas bara det du har öppnat.",
+ "932121c5": "Ctrl+skrollhjul ändrar layouten",
+ "d68bc2da": "När det är på växlar Ctrl+skrollhjul mellan layouterna (Detaljer, Lista, Kort, Rutnät, Kolumner) och Ctrl+Skift+skrollhjul mellan storlekarna för den som visas. När det är av zoomar det som i Utforskaren.",
+ "8c378a6e": "Dra och släpp",
+ "82813838": "Vad en dragning utan Ctrl eller Skift gör. Ctrl kopierar alltid, Skift flyttar alltid.",
+ "92e6a753": "Som i Windows: flytta på samma enhet, kopiera till en annan",
+ "a229717d": "Flytta alltid",
+ "b1599cfc": "Kopiera alltid"
 }

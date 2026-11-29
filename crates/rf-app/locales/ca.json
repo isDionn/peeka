@@ -2308,5 +2308,18 @@
  "1d37501f": "Extreu a una carpeta",
  "bee02e0f": "En fer clic a Extreu",
  "bebe4aea": "Un clic a Extreu al menú contextual extreu l'arxiu d'aquesta manera de seguida; les altres maneres s'obren en passar-hi el ratolí per sobre",
- "7b8096c3": "Un clic dret obre el menú clàssic de Windows (el que obre Maj+clic dret) en lloc del menú de rustyfiles"
+ "7b8096c3": "Un clic dret obre el menú clàssic de Windows (el que obre Maj+clic dret) en lloc del menú de rustyfiles",
+ "9f4e1e0b": "Una carpeta a la meva elecció",
+ "3832829d": "La carpeta de la pestanya nova",
+ "98d6784e": "Encara no n'hi ha cap de triada: les pestanyes noves s'obren a Inici",
+ "08db405d": "Tria una carpeta…",
+ "6612a056": "Fitxers baixats i copiats a Recents",
+ "7998c337": "Els fitxers nous a Baixades i els fitxers copiats en aquest PC apareixen a la llista encara que no s'hagin obert mai. Quan està desactivat, només apareix el que s'ha obert.",
+ "932121c5": "Ctrl + roda canvia la disposició",
+ "d68bc2da": "Quan està activat, Ctrl + roda passa per les disposicions (Detalls, Llista, Targetes, Graella, Columnes) i Ctrl + Maj + roda per les mides de la que es mostra. Quan està desactivat, fa zoom com a l'Explorador.",
+ "8c378a6e": "Arrossegar i deixar anar",
+ "82813838": "Què fa un arrossegament sense Ctrl ni Maj. Ctrl sempre copia, Maj sempre mou.",
+ "92e6a753": "Com fa Windows: mou dins la mateixa unitat, copia a una altra",
+ "a229717d": "Mou sempre",
+ "b1599cfc": "Copia sempre"
 }

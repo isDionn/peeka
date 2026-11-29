@@ -2308,5 +2308,18 @@
  "1d37501f": "Ekstrak ke folder",
  "bee02e0f": "Mengklik Ekstrak",
  "bebe4aea": "Klik Ekstrak di menu klik kanan langsung mengekstrak arsip dengan cara ini; cara lain terbuka saat kursor diarahkan ke sana",
- "7b8096c3": "Klik kanan membuka menu klasik Windows (yang dibuka dengan Shift+klik kanan), bukan menu rustyfiles"
+ "7b8096c3": "Klik kanan membuka menu klasik Windows (yang dibuka dengan Shift+klik kanan), bukan menu rustyfiles",
+ "9f4e1e0b": "Folder pilihan saya",
+ "3832829d": "Folder tab baru",
+ "98d6784e": "Belum ada yang dipilih: tab baru membuka Beranda",
+ "08db405d": "Pilih folder…",
+ "6612a056": "File unduhan dan salinan di Terbaru",
+ "7998c337": "File baru di Unduhan dan file yang disalin ke PC ini ditampilkan dalam daftar meskipun belum pernah dibuka. Jika nonaktif, hanya file yang sudah dibuka.",
+ "932121c5": "Ctrl+gulir mengubah tata letak",
+ "d68bc2da": "Jika aktif, Ctrl+gulir berpindah di antara tata letak (Rincian, Daftar, Kartu, Kisi, Kolom) dan Ctrl+Shift+gulir di antara ukuran tampilan yang sedang ditampilkan. Jika nonaktif, perbesaran seperti di Explorer.",
+ "8c378a6e": "Seret dan lepas",
+ "82813838": "Fungsi seret tanpa Ctrl atau Shift. Ctrl selalu menyalin, Shift selalu memindahkan.",
+ "92e6a753": "Seperti Windows: pindahkan dalam drive yang sama, salin ke drive lain",
+ "a229717d": "Selalu pindahkan",
+ "b1599cfc": "Selalu salin"
 }

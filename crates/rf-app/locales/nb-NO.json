@@ -2308,5 +2308,18 @@
  "1d37501f": "Pakk ut til en mappe",
  "bee02e0f": "Klikk på Pakk ut",
  "bebe4aea": "Et klikk på Pakk ut i høyreklikkmenyen pakker ut arkivet på denne måten med en gang; de andre måtene åpnes når du holder pekeren over dem",
- "7b8096c3": "Et høyreklikk åpner Windows' klassiske meny (den Shift+høyreklikk åpner) i stedet for rustyfiles' meny"
+ "7b8096c3": "Et høyreklikk åpner Windows' klassiske meny (den Shift+høyreklikk åpner) i stedet for rustyfiles' meny",
+ "9f4e1e0b": "En mappe jeg velger",
+ "3832829d": "Den nye fanens mappe",
+ "98d6784e": "Ingen valgt ennå: nye faner åpnes i Hjem",
+ "08db405d": "Velg en mappe…",
+ "6612a056": "Nedlastede og kopierte filer under Nylige",
+ "7998c337": "Nye filer i Nedlastinger og filer kopiert til denne PC-en vises i listen, selv om de aldri er åpnet. Når av, vises bare det du har åpnet.",
+ "932121c5": "Ctrl+hjulet endrer oppsettet",
+ "d68bc2da": "Når på, bytter Ctrl+hjulet mellom oppsettene (Detaljer, Liste, Kort, Rutenett, Kolonner), og Ctrl+Shift+hjulet mellom størrelsene på det som vises. Når av, zoomer det som i Utforsker.",
+ "8c378a6e": "Dra og slipp",
+ "82813838": "Hva en dra-operasjon uten Ctrl eller Shift gjør. Ctrl kopierer alltid, Shift flytter alltid.",
+ "92e6a753": "Som i Windows: flytt på samme stasjon, kopier til en annen",
+ "a229717d": "Flytt alltid",
+ "b1599cfc": "Kopier alltid"
 }

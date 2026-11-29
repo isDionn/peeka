@@ -2308,5 +2308,18 @@
  "1d37501f": "Extrage într-un dosar",
  "bee02e0f": "Clic pe Extragere",
  "bebe4aea": "Un clic pe Extrage din meniul contextual extrage arhiva direct în acest fel; celelalte moduri se deschid când treci cu cursorul peste ele",
- "7b8096c3": "Un clic dreapta deschide meniul clasic Windows (cel deschis cu Shift+clic dreapta) în locul meniului rustyfiles"
+ "7b8096c3": "Un clic dreapta deschide meniul clasic Windows (cel deschis cu Shift+clic dreapta) în locul meniului rustyfiles",
+ "9f4e1e0b": "Un dosar ales de mine",
+ "3832829d": "Dosarul filei noi",
+ "98d6784e": "Nimic ales încă: filele noi se deschid în Pornire",
+ "08db405d": "Alege un dosar…",
+ "6612a056": "Fișierele descărcate și copiate, în Recente",
+ "7998c337": "Fișierele noi din Descărcări și cele copiate pe acest PC apar în listă, chiar dacă nu au fost deschise. Când este dezactivat, apar doar cele deschise.",
+ "932121c5": "Ctrl+rotița schimbă aspectul",
+ "d68bc2da": "Când este activat, Ctrl+rotița parcurge aspectele (Detalii, Listă, Carduri, Grilă, Coloane), iar Ctrl+Shift+rotița parcurge dimensiunile aspectului afișat. Când este dezactivat, mărește ca în Explorer.",
+ "8c378a6e": "Glisarea și plasarea",
+ "82813838": "Ce face o glisare fără Ctrl sau Shift. Ctrl copiază întotdeauna, Shift mută întotdeauna.",
+ "92e6a753": "Ca în Windows: mută pe aceeași unitate, copiază pe alta",
+ "a229717d": "Mută întotdeauna",
+ "b1599cfc": "Copiază întotdeauna"
 }

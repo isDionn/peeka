@@ -2308,5 +2308,18 @@
  "1d37501f": "Extrahovat do složky",
  "bee02e0f": "Kliknutí na Rozbalit",
  "bebe4aea": "Kliknutí na Extrahovat v nabídce pravého tlačítka extrahuje archiv tímto způsobem hned; ostatní způsoby se otevřou najetím myší",
- "7b8096c3": "Pravé tlačítko otevře klasickou nabídku Windows (tu, kterou otevře Shift+pravé tlačítko) místo nabídky rustyfiles"
+ "7b8096c3": "Pravé tlačítko otevře klasickou nabídku Windows (tu, kterou otevře Shift+pravé tlačítko) místo nabídky rustyfiles",
+ "9f4e1e0b": "Složka podle mého výběru",
+ "3832829d": "Složka nové karty",
+ "98d6784e": "Zatím nevybráno: nové karty se otevřou v Domově",
+ "08db405d": "Vybrat složku…",
+ "6612a056": "Stažené a zkopírované soubory v Nedávných",
+ "7998c337": "Nové soubory ve Stažených a soubory zkopírované do tohoto počítače se zobrazí v seznamu, i když je nikdy neotevřete. Když je vypnuto, zobrazí se jen soubory, které jste otevřeli.",
+ "932121c5": "Ctrl+kolečko mění rozložení",
+ "d68bc2da": "Když je zapnuto, Ctrl+kolečko přepíná rozložení (Podrobnosti, Seznam, Karty, Mřížka, Sloupce) a Ctrl+Shift+kolečko velikosti zobrazeného rozložení. Když je vypnuto, přibližuje se jako v Průzkumníkovi.",
+ "8c378a6e": "Přetahování a vkládání",
+ "82813838": "Co dělá přetažení bez Ctrl nebo Shift. Ctrl vždy kopíruje, Shift vždy přesouvá.",
+ "92e6a753": "Jako Windows: na stejném disku přesouvat, na jiný kopírovat",
+ "a229717d": "Vždy přesouvat",
+ "b1599cfc": "Vždy kopírovat"
 }

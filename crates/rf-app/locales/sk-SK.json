@@ -2308,5 +2308,18 @@
  "1d37501f": "Extrahovať do priečinka",
  "bee02e0f": "Kliknutie na Rozbaliť",
  "bebe4aea": "Kliknutie na položku Extrahovať v kontextovej ponuke extrahuje archív týmto spôsobom okamžite; ostatné spôsoby sa otvoria, keď na ne ukážete myšou",
- "7b8096c3": "Pravé tlačidlo myši otvorí klasickú ponuku systému Windows (tú, ktorú otvára Shift+pravé tlačidlo) namiesto ponuky rustyfiles"
+ "7b8096c3": "Pravé tlačidlo myši otvorí klasickú ponuku systému Windows (tú, ktorú otvára Shift+pravé tlačidlo) namiesto ponuky rustyfiles",
+ "9f4e1e0b": "Priečinok podľa vlastného výberu",
+ "3832829d": "Priečinok novej karty",
+ "98d6784e": "Zatiaľ nevybraný: nové karty sa otvoria v Domove",
+ "08db405d": "Vybrať priečinok…",
+ "6612a056": "Stiahnuté a skopírované súbory v Nedávnych",
+ "7998c337": "Nové súbory v Stiahnutých a súbory skopírované do tohto počítača sa zobrazia v zozname, aj keď ich nikto neotvoril. Keď je vypnuté, zobrazia sa iba otvorené súbory.",
+ "932121c5": "Ctrl+koliesko mení rozloženie",
+ "d68bc2da": "Keď je zapnuté, Ctrl+koliesko prechádza rozloženiami (Podrobnosti, Zoznam, Karty, Mriežka, Stĺpce) a Ctrl+Shift+koliesko veľkosťami zobrazeného rozloženia. Keď je vypnuté, priblíži ako v Prieskumníkovi.",
+ "8c378a6e": "Presúvanie myšou",
+ "82813838": "Čo robí presúvanie bez Ctrl alebo Shift. Ctrl vždy kopíruje, Shift vždy presúva.",
+ "92e6a753": "Ako Windows: presunúť na rovnakom disku, kopírovať na inom",
+ "a229717d": "Vždy presunúť",
+ "b1599cfc": "Vždy kopírovať"
 }

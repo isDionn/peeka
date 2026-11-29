@@ -2308,5 +2308,18 @@
  "1d37501f": "I-extract sa folder",
  "bee02e0f": "Pag-click sa I-extract",
  "bebe4aea": "Ang pag-click sa Extract sa right-click na menu ay agad na mag-e-extract ng archive sa ganitong paraan; bumubukas ang ibang paraan kapag itinapat mo ang cursor dito",
- "7b8096c3": "Ang right click ay nagbubukas ng klasikong menu ng Windows (ang binubuksan ng Shift+right-click) sa halip na menu ng rustyfiles"
+ "7b8096c3": "Ang right click ay nagbubukas ng klasikong menu ng Windows (ang binubuksan ng Shift+right-click) sa halip na menu ng rustyfiles",
+ "9f4e1e0b": "Isang folder na pinili ko",
+ "3832829d": "Ang folder ng bagong tab",
+ "98d6784e": "Wala pang napili: magbubukas ang mga bagong tab sa Home",
+ "08db405d": "Pumili ng folder…",
+ "6612a056": "Mga na-download at kinopyang file sa Recent",
+ "7998c337": "Lumalabas sa listahan ang mga bagong file sa Downloads at mga file na kinopya sa PC na ito, kahit hindi pa nabubuksan. Kapag naka-off, ang mga binuksan lamang ang ipinapakita.",
+ "932121c5": "Ang Ctrl+scroll ay nagpapalit ng layout",
+ "d68bc2da": "Kapag naka-on, ang Ctrl+scroll ay nagpapalipat-lipat sa mga layout (Details, List, Cards, Grid, Columns), at ang Ctrl+Shift+scroll naman sa mga laki ng ipinapakitang layout. Kapag naka-off, nag-zo-zoom ito gaya sa Explorer.",
+ "8c378a6e": "Pag-drag at pag-drop",
+ "82813838": "Ang ginagawa ng drag na walang Ctrl o Shift. Laging kinokopya ang Ctrl, laging inililipat ang Shift.",
+ "92e6a753": "Gaya ng Windows: ilipat sa parehong drive, kopyahin sa iba",
+ "a229717d": "Laging ilipat",
+ "b1599cfc": "Laging kopyahin"
 }

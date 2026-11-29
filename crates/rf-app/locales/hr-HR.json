@@ -2308,5 +2308,18 @@
  "1d37501f": "Raspakiraj u mapu",
  "bee02e0f": "Klik na Raspakiraj",
  "bebe4aea": "Klik na Raspakiraj u izborniku desnog klika odmah raspakirava arhivu na ovaj način; ostali načini otvaraju se kada pokazivač zadržite iznad njega",
- "7b8096c3": "Desni klik otvara klasični izbornik sustava Windows (onaj koji se otvara tipkama Shift+desni klik) umjesto izbornika rustyfilesa"
+ "7b8096c3": "Desni klik otvara klasični izbornik sustava Windows (onaj koji se otvara tipkama Shift+desni klik) umjesto izbornika rustyfilesa",
+ "9f4e1e0b": "Mapa po izboru",
+ "3832829d": "Mapa nove kartice",
+ "98d6784e": "Još nije odabrano: nove kartice otvaraju Početno",
+ "08db405d": "Odaberi mapu…",
+ "6612a056": "Preuzete i kopirane datoteke u Nedavno",
+ "7998c337": "Nove datoteke u Preuzimanjima i datoteke kopirane na ovo računalo prikazuju se na popisu i kad se nikad nisu otvorile. Kad je isključeno, prikazuje se samo ono što ste otvorili.",
+ "932121c5": "Ctrl+kotačić mijenja raspored",
+ "d68bc2da": "Kad je uključeno, Ctrl+kotačić prelazi kroz rasporede (Pojedinosti, Popis, Pločice, Mreža, Stupci), a Ctrl+Shift+kotačić kroz veličine prikazanog. Kad je isključeno, povećava i smanjuje kao u Exploreru.",
+ "8c378a6e": "Povlačenje i ispuštanje",
+ "82813838": "Što radi povlačenje bez Ctrl ili Shift. Ctrl uvijek kopira, a Shift uvijek premješta.",
+ "92e6a753": "Kao Windows: premješta na istom disku, kopira na drugi",
+ "a229717d": "Uvijek premjesti",
+ "b1599cfc": "Uvijek kopiraj"
 }

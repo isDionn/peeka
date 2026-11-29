@@ -2308,5 +2308,18 @@
  "1d37501f": "Izvilkt mapē",
  "bee02e0f": "Noklikšķinot uz Izvērst",
  "bebe4aea": "Klikšķis uz Izvilkt konteksta izvēlnē arhīvu uzreiz izvelk šādā veidā; pārējie veidi atveras, kad virs tiem novieto kursoru",
- "7b8096c3": "Labais klikšķis atver Windows klasisko izvēlni (to, ko atver Shift+labais klikšķis), nevis rustyfiles izvēlni"
+ "7b8096c3": "Labais klikšķis atver Windows klasisko izvēlni (to, ko atver Shift+labais klikšķis), nevis rustyfiles izvēlni",
+ "9f4e1e0b": "Izvēlēta mape",
+ "3832829d": "Jaunas cilnes mape",
+ "98d6784e": "Vēl nav izvēlēta: jaunas cilnes tiek atvērtas mapē Mājas",
+ "08db405d": "Izvēlēties mapi…",
+ "6612a056": "Lejupielādētie un kopētie faili sadaļā Nesen",
+ "7998c337": "Faili, kas jauni mapē Lejupielādes, un faili, kas nokopēti uz šo datoru, tiek rādīti sarakstā arī tad, ja tie nekad nav atvērti. Ja izslēgts, tiek rādīts tikai atvērtais.",
+ "932121c5": "Ctrl+ritenis maina izkārtojumu",
+ "d68bc2da": "Ja ieslēgts, Ctrl+ritenis pārslēdz izkārtojumus (Detalizēti, Saraksts, Kartes, Režģis, Kolonnas), bet Ctrl+Shift+ritenis pārslēdz parādītā skata izmērus. Ja izslēgts, tālummaiņa darbojas kā Explorer.",
+ "8c378a6e": "Vilkšana un nomešana",
+ "82813838": "Ko dara vilkšana bez Ctrl vai Shift. Ctrl vienmēr kopē, Shift vienmēr pārvieto.",
+ "92e6a753": "Kā Windows: pārvieto uz to pašu disku, kopē uz citu",
+ "a229717d": "Vienmēr pārvietot",
+ "b1599cfc": "Vienmēr kopēt"
 }

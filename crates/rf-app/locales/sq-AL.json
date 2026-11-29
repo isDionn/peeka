@@ -2308,5 +2308,18 @@
  "1d37501f": "Nxirr në një dosje",
  "bee02e0f": "Klikimi te Ekstrakt",
  "bebe4aea": "Një klikim te Nxirr në menynë e klikimit me butonin e djathtë e nxjerr arkivin menjëherë në këtë mënyrë; mënyrat e tjera hapen kur kalon mbi të me miun",
- "7b8096c3": "Klikimi me butonin e djathtë hap menynë klasike të Windows-it (atë që hapet me Shift+klikim me butonin e djathtë) në vend të menysë së rustyfiles"
+ "7b8096c3": "Klikimi me butonin e djathtë hap menynë klasike të Windows-it (atë që hapet me Shift+klikim me butonin e djathtë) në vend të menysë së rustyfiles",
+ "9f4e1e0b": "Një dosje me zgjedhjen time",
+ "3832829d": "Dosja e skedës së re",
+ "98d6784e": "Asnjë nuk është zgjedhur ende: skedat e reja hapen te Shtëpi",
+ "08db405d": "Zgjidh një dosje…",
+ "6612a056": "Skedarët e shkarkuar dhe të kopjuar te Të fundit",
+ "7998c337": "Skedarët e rinj në Shkarkimet dhe skedarët e kopjuar në këtë PC shfaqen në listë edhe nëse nuk janë hapur kurrë. Kur është joaktiv, shfaqen vetëm ato që keni hapur.",
+ "932121c5": "Ctrl+rrota e miut ndryshon paraqitjen",
+ "d68bc2da": "Kur është aktiv, Ctrl+rrota kalon nëpër paraqitjet (Detaje, Listë, Karta, Rrjet, Kolona) dhe Ctrl+Shift+rrota nëpër madhësitë e asaj që shfaqet. Kur është joaktiv, zmadhon si në Explorer.",
+ "8c378a6e": "Tërheqja dhe lëshimi",
+ "82813838": "Çfarë bën tërheqja pa Ctrl ose Shift. Ctrl kopjon gjithmonë, Shift zhvendos gjithmonë.",
+ "92e6a753": "Si bën Windows: zhvendos në të njëjtin disk, kopjo në tjetrin",
+ "a229717d": "Zhvendos gjithmonë",
+ "b1599cfc": "Kopjo gjithmonë"
 }

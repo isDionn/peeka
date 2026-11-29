@@ -2308,5 +2308,18 @@
  "1d37501f": "Wypakuj do folderu",
  "bee02e0f": "Kliknięcie polecenia Wypakuj",
  "bebe4aea": "Kliknięcie polecenia Wypakuj w menu kontekstowym od razu wypakowuje archiwum w ten sposób; pozostałe sposoby otwierają się po najechaniu kursorem",
- "7b8096c3": "Kliknięcie prawym przyciskiem myszy otwiera klasyczne menu Windows (to, które otwiera Shift+prawy przycisk), zamiast menu rustyfiles"
+ "7b8096c3": "Kliknięcie prawym przyciskiem myszy otwiera klasyczne menu Windows (to, które otwiera Shift+prawy przycisk), zamiast menu rustyfiles",
+ "9f4e1e0b": "Wybrany folder",
+ "3832829d": "Folder nowej karty",
+ "98d6784e": "Nie wybrano: nowe karty otwierają Stronę główną",
+ "08db405d": "Wybierz folder…",
+ "6612a056": "Pobrane i skopiowane pliki w Ostatnich",
+ "7998c337": "Nowe pliki w Pobranych oraz pliki skopiowane na ten komputer są na liście, nawet jeśli nigdy ich nie otwarto. Po wyłączeniu widoczne są tylko pliki otwierane przez użytkownika.",
+ "932121c5": "Ctrl+kółko zmienia układ",
+ "d68bc2da": "Po włączeniu Ctrl+kółko przełącza układy (Szczegóły, Lista, Karty, Siatka, Kolumny), a Ctrl+Shift+kółko – rozmiary aktualnego układu. Po wyłączeniu powiększa jak w Eksploratorze.",
+ "8c378a6e": "Przeciąganie i upuszczanie",
+ "82813838": "Działanie przeciągania bez Ctrl i Shift. Ctrl zawsze kopiuje, Shift zawsze przenosi.",
+ "92e6a753": "Jak w Windows: przenoszenie na tym samym dysku, kopiowanie na inny",
+ "a229717d": "Zawsze przenoś",
+ "b1599cfc": "Zawsze kopiuj"
 }

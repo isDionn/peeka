@@ -2308,5 +2308,18 @@
  "1d37501f": "Extraire dans un dossier",
  "bee02e0f": "Clic sur Extraire",
  "bebe4aea": "Un clic sur Extraire dans le menu contextuel extrait l'archive directement de cette manière ; les autres modes s'ouvrent au survol.",
- "7b8096c3": "Un clic droit ouvre le menu classique de Windows (celui qu'ouvre Shift+clic droit) au lieu du menu de rustyfiles"
+ "7b8096c3": "Un clic droit ouvre le menu classique de Windows (celui qu'ouvre Shift+clic droit) au lieu du menu de rustyfiles",
+ "9f4e1e0b": "Un dossier de mon choix",
+ "3832829d": "Dossier du nouvel onglet",
+ "98d6784e": "Aucun pour l'instant : les nouveaux onglets s'ouvrent sur Accueil",
+ "08db405d": "Choisir un dossier…",
+ "6612a056": "Fichiers téléchargés et copiés dans Récents",
+ "7998c337": "Les fichiers nouveaux dans Téléchargements et les fichiers copiés sur ce PC apparaissent dans la liste, même s'ils n'ont jamais été ouverts. Désactivé : seulement ceux que vous avez ouverts.",
+ "932121c5": "Ctrl+molette change la disposition",
+ "d68bc2da": "Activé : Ctrl+molette parcourt les dispositions (Détails, Liste, Tuiles, Grille, Colonnes) et Ctrl+Maj+molette parcourt les tailles de celle affichée. Désactivé : zoom comme dans l'Explorateur de fichiers.",
+ "8c378a6e": "Glisser-déposer",
+ "82813838": "Ce que fait un glisser-déposer sans Ctrl ni Maj. Ctrl copie toujours, Maj déplace toujours.",
+ "92e6a753": "Comme Windows : déplacer sur le même lecteur, copier vers un autre",
+ "a229717d": "Toujours déplacer",
+ "b1599cfc": "Toujours copier"
 }

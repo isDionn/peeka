@@ -13944,5 +13944,83 @@
   "key": "Sağ tık, rustyfiles'ın menüsü yerine Windows'un klasik menüsünü açar (Shift+sağ tıkın açtığı)",
   "tr": "Sağ tık, rustyfiles'ın menüsü yerine Windows'un klasik menüsünü açar (Shift+sağ tıkın açtığı)",
   "en": "A right click opens Windows' classic menu (the one Shift+right-click opens) instead of rustyfiles' menu"
+ },
+ {
+  "id": "9f4e1e0b",
+  "key": "Seçtiğim klasör",
+  "tr": "Seçtiğim klasör",
+  "en": "A folder of my choice"
+ },
+ {
+  "id": "3832829d",
+  "key": "Yeni sekmenin klasörü",
+  "tr": "Yeni sekmenin klasörü",
+  "en": "The new tab's folder"
+ },
+ {
+  "id": "98d6784e",
+  "key": "Henüz seçilmedi: yeni sekmeler Ana sayfayı açar",
+  "tr": "Henüz seçilmedi: yeni sekmeler Ana sayfayı açar",
+  "en": "None chosen yet: new tabs open Home"
+ },
+ {
+  "id": "08db405d",
+  "key": "Klasör seç…",
+  "tr": "Klasör seç…",
+  "en": "Choose a folder…"
+ },
+ {
+  "id": "6612a056",
+  "key": "Son kullanılanlarda indirilen ve kopyalanan dosyalar",
+  "tr": "Son kullanılanlarda indirilen ve kopyalanan dosyalar",
+  "en": "Downloaded and copied files in Recent"
+ },
+ {
+  "id": "7998c337",
+  "key": "İndirilenler'e yeni gelen ve bu bilgisayara kopyalanan dosyalar, açılmasalar da listede görünür. Kapalıyken yalnızca açtığınız öğeler.",
+  "tr": "İndirilenler'e yeni gelen ve bu bilgisayara kopyalanan dosyalar, açılmasalar da listede görünür. Kapalıyken yalnızca açtığınız öğeler.",
+  "en": "Files new in Downloads and files copied onto this PC show in the list even if never opened. When off, only what you opened."
+ },
+ {
+  "id": "932121c5",
+  "key": "Ctrl+tekerlek düzeni değiştirsin",
+  "tr": "Ctrl+tekerlek düzeni değiştirsin",
+  "en": "Ctrl+wheel changes the layout"
+ },
+ {
+  "id": "d68bc2da",
+  "key": "Açıkken Ctrl+tekerlek düzenler arasında gezer (Ayrıntılar, Liste, Kartlar, Izgara, Sütunlar), Ctrl+Shift+tekerlek o düzenin boyutunu değiştirir. Kapalıyken Explorer'daki gibi yakınlaştırır.",
+  "tr": "Açıkken Ctrl+tekerlek düzenler arasında gezer (Ayrıntılar, Liste, Kartlar, Izgara, Sütunlar), Ctrl+Shift+tekerlek o düzenin boyutunu değiştirir. Kapalıyken Explorer'daki gibi yakınlaştırır.",
+  "en": "When on, Ctrl+wheel steps through the layouts (Details, List, Cards, Grid, Columns) and Ctrl+Shift+wheel through the sizes of the one shown. When off, it zooms as in Explorer."
+ },
+ {
+  "id": "8c378a6e",
+  "key": "Sürükleyip bırakınca",
+  "tr": "Sürükleyip bırakınca",
+  "en": "Dragging and dropping"
+ },
+ {
+  "id": "82813838",
+  "key": "Ctrl'siz ve Shift'siz bir sürükleme ne yapsın. Ctrl her zaman kopyalar, Shift her zaman taşır.",
+  "tr": "Ctrl'siz ve Shift'siz bir sürükleme ne yapsın. Ctrl her zaman kopyalar, Shift her zaman taşır.",
+  "en": "What a drag without Ctrl or Shift does. Ctrl always copies, Shift always moves."
+ },
+ {
+  "id": "92e6a753",
+  "key": "Windows gibi: aynı sürücüde taşı, başka sürücüye kopyala",
+  "tr": "Windows gibi: aynı sürücüde taşı, başka sürücüye kopyala",
+  "en": "As Windows does: move on the same drive, copy to another"
+ },
+ {
+  "id": "a229717d",
+  "key": "Her zaman taşı",
+  "tr": "Her zaman taşı",
+  "en": "Always move"
+ },
+ {
+  "id": "b1599cfc",
+  "key": "Her zaman kopyala",
+  "tr": "Her zaman kopyala",
+  "en": "Always copy"
  }
 ]

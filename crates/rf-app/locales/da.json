@@ -2308,5 +2308,18 @@
  "1d37501f": "Udpak til en mappe",
  "bee02e0f": "Klik på Udpak",
  "bebe4aea": "Et klik på Udpak i genvejsmenuen udpakker arkivet på denne måde med det samme; de andre måder åbnes, når du peger på den",
- "7b8096c3": "Et højreklik åbner Windows' klassiske menu (den, Shift+højreklik åbner) i stedet for rustyfiles' menu"
+ "7b8096c3": "Et højreklik åbner Windows' klassiske menu (den, Shift+højreklik åbner) i stedet for rustyfiles' menu",
+ "9f4e1e0b": "En mappe efter eget valg",
+ "3832829d": "Den nye fanes mappe",
+ "98d6784e": "Ingen valgt endnu: nye faner åbner Startside",
+ "08db405d": "Vælg en mappe…",
+ "6612a056": "Downloadede og kopierede filer under Seneste",
+ "7998c337": "Nye filer i Overførsler og filer kopieret til denne pc vises i listen, også selvom de aldrig er åbnet. Når slået fra, vises kun de filer, du har åbnet.",
+ "932121c5": "Ctrl+hjulet ændrer layoutet",
+ "d68bc2da": "Når slået til, skifter Ctrl+hjulet mellem layouterne (Detaljer, Liste, Kort, Gitter, Kolonner), og Ctrl+Shift+hjulet skifter mellem størrelserne for den viste. Når slået fra, zoomer det som i Stifinder.",
+ "8c378a6e": "Træk og slip",
+ "82813838": "Hvad et træk uden Ctrl eller Shift gør. Ctrl kopierer altid, Shift flytter altid.",
+ "92e6a753": "Som Windows gør: flyt på samme drev, kopiér til et andet",
+ "a229717d": "Flyt altid",
+ "b1599cfc": "Kopiér altid"
 }

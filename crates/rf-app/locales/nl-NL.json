@@ -2308,5 +2308,18 @@
  "1d37501f": "Uitpakken naar een map",
  "bee02e0f": "Klikken op Uitpakken",
  "bebe4aea": "Een klik op Uitpakken in het contextmenu pakt het archief meteen zo uit; de andere manieren openen wanneer je de muis erboven houdt",
- "7b8096c3": "Een rechtsklik opent het klassieke Windows-menu (dat Shift+rechtsklik opent) in plaats van het menu van rustyfiles"
+ "7b8096c3": "Een rechtsklik opent het klassieke Windows-menu (dat Shift+rechtsklik opent) in plaats van het menu van rustyfiles",
+ "9f4e1e0b": "Een map naar keuze",
+ "3832829d": "De map van het nieuwe tabblad",
+ "98d6784e": "Nog niets gekozen: nieuwe tabbladen openen Start",
+ "08db405d": "Map kiezen…",
+ "6612a056": "Gedownloade en gekopieerde bestanden in Recent",
+ "7998c337": "Bestanden die nieuw zijn in Downloads en bestanden die op deze pc zijn gekopieerd, staan in de lijst, ook als ze nooit zijn geopend. Uitgeschakeld: alleen wat je hebt geopend.",
+ "932121c5": "Ctrl+scrollen wijzigt de indeling",
+ "d68bc2da": "Ingeschakeld: met Ctrl+scrollen wissel je tussen de indelingen (Details, Lijst, Kaarten, Raster, Kolommen) en met Ctrl+Shift+scrollen tussen de formaten van de getoonde indeling. Uitgeschakeld: zoomt zoals in Verkenner.",
+ "8c378a6e": "Slepen en neerzetten",
+ "82813838": "Wat een slepen zonder Ctrl of Shift doet. Ctrl kopieert altijd, Shift verplaatst altijd.",
+ "92e6a753": "Zoals Windows: verplaatsen op hetzelfde station, kopiëren naar een ander",
+ "a229717d": "Altijd verplaatsen",
+ "b1599cfc": "Altijd kopiëren"
 }

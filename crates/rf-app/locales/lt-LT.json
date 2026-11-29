@@ -2308,5 +2308,18 @@
  "1d37501f": "Išskleisti į aplanką",
  "bee02e0f": "Spustelėjus Išskleisti",
  "bebe4aea": "Spustelėjus Išskleisti dešiniojo spragtelėjimo meniu, archyvas iškart išskleidžiamas šiuo būdu; kiti būdai atsiveria užvedus žymeklį",
- "7b8096c3": "Dešinysis spustelėjimas atveria klasikinį Windows meniu (kurį atveria Shift+dešinysis spustelėjimas), o ne rustyfiles meniu"
+ "7b8096c3": "Dešinysis spustelėjimas atveria klasikinį Windows meniu (kurį atveria Shift+dešinysis spustelėjimas), o ne rustyfiles meniu",
+ "9f4e1e0b": "Pasirinktas aplankas",
+ "3832829d": "Naujo skirtuko aplankas",
+ "98d6784e": "Kol kas nepasirinkta: nauji skirtukai atsidaro Namuose",
+ "08db405d": "Pasirinkti aplanką…",
+ "6612a056": "Atsisiųsti ir nukopijuoti failai rodomi Neseniai pasiektuose",
+ "7998c337": "Naujai Atsisiuntimuose ir šiame kompiuteryje nukopijuoti failai rodomi sąraše, net jei jų niekada neatidarėte. Kai išjungta, rodomi tik atidaryti failai.",
+ "932121c5": "Ctrl ir ratukas keičia išdėstymą",
+ "d68bc2da": "Kai įjungta, Ctrl ir ratukas perjungia išdėstymus (Išsamiai, Sąrašas, Kortelės, Tinklelis, Stulpeliai), o Ctrl+Shift ir ratukas – rodomo išdėstymo dydžius. Kai išjungta, mastelis keičiamas kaip Failų naršyklėje.",
+ "8c378a6e": "Vilkimas ir nuleidimas",
+ "82813838": "Ką daro vilkimas be Ctrl ar Shift. Ctrl visada kopijuoja, Shift visada perkelia.",
+ "92e6a753": "Kaip Windows: perkelti tame pačiame diske, kopijuoti į kitą",
+ "a229717d": "Visada perkelti",
+ "b1599cfc": "Visada kopijuoti"
 }

@@ -2308,5 +2308,18 @@
  "1d37501f": "Extract to a folder",
  "bee02e0f": "Clicking Extract",
  "bebe4aea": "A click on Extract in the right-click menu extracts the archive this way at once; the other ways open when you hover over it",
- "7b8096c3": "A right click opens Windows' classic menu (the one Shift+right-click opens) instead of rustyfiles' menu"
+ "7b8096c3": "A right click opens Windows' classic menu (the one Shift+right-click opens) instead of rustyfiles' menu",
+ "9f4e1e0b": "A folder of my choice",
+ "3832829d": "The new tab's folder",
+ "98d6784e": "None chosen yet: new tabs open Home",
+ "08db405d": "Choose a folder…",
+ "6612a056": "Downloaded and copied files in Recent",
+ "7998c337": "Files new in Downloads and files copied onto this PC show in the list even if never opened. When off, only what you opened.",
+ "932121c5": "Ctrl+wheel changes the layout",
+ "d68bc2da": "When on, Ctrl+wheel steps through the layouts (Details, List, Cards, Grid, Columns) and Ctrl+Shift+wheel through the sizes of the one shown. When off, it zooms as in Explorer.",
+ "8c378a6e": "Dragging and dropping",
+ "82813838": "What a drag without Ctrl or Shift does. Ctrl always copies, Shift always moves.",
+ "92e6a753": "As Windows does: move on the same drive, copy to another",
+ "a229717d": "Always move",
+ "b1599cfc": "Always copy"
 }

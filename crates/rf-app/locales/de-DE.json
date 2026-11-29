@@ -2308,5 +2308,18 @@
  "1d37501f": "In einen Ordner extrahieren",
  "bee02e0f": "Klick auf Entpacken",
  "bebe4aea": "Ein Klick auf „Extrahieren“ im Kontextmenü entpackt das Archiv sofort auf diese Weise; die anderen Varianten öffnen sich beim Darüberfahren mit der Maus.",
- "7b8096c3": "Ein Rechtsklick öffnet das klassische Windows-Menü (das, das Umschalt+Rechtsklick öffnet) statt des rustyfiles-Menüs"
+ "7b8096c3": "Ein Rechtsklick öffnet das klassische Windows-Menü (das, das Umschalt+Rechtsklick öffnet) statt des rustyfiles-Menüs",
+ "9f4e1e0b": "Ein Ordner meiner Wahl",
+ "3832829d": "Der Ordner des neuen Tabs",
+ "98d6784e": "Noch keiner gewählt: Neue Tabs öffnen die Startseite",
+ "08db405d": "Ordner auswählen…",
+ "6612a056": "Heruntergeladene und kopierte Dateien in Zuletzt verwendet",
+ "7998c337": "In Downloads neu hinzugekommene Dateien und auf diesen PC kopierte Dateien erscheinen in der Liste, auch wenn sie nie geöffnet wurden. Ist die Option aus, erscheint nur, was geöffnet wurde.",
+ "932121c5": "Strg+Mausrad ändert die Ansicht",
+ "d68bc2da": "Ist die Option aktiv, wechselt Strg+Mausrad durch die Ansichten (Details, Liste, Karten, Raster, Spalten) und Strg+Umschalt+Mausrad durch die Größen der angezeigten Ansicht. Ist sie aus, zoomt es wie im Explorer.",
+ "8c378a6e": "Ziehen und Ablegen",
+ "82813838": "Was ein Ziehen ohne Strg oder Umschalt bewirkt. Strg kopiert immer, Umschalt verschiebt immer.",
+ "92e6a753": "Wie in Windows: auf demselben Laufwerk verschieben, auf ein anderes kopieren",
+ "a229717d": "Immer verschieben",
+ "b1599cfc": "Immer kopieren"
 }

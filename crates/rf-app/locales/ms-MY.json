@@ -2308,5 +2308,18 @@
  "1d37501f": "Ekstrak ke folder",
  "bee02e0f": "Klik Ekstrak",
  "bebe4aea": "Klik pada Ekstrak dalam menu klik kanan terus mengekstrak arkib dengan cara ini; cara lain dibuka apabila anda menuding padanya",
- "7b8096c3": "Klik kanan membuka menu klasik Windows (yang dibuka oleh Shift+klik kanan) dan bukannya menu rustyfiles"
+ "7b8096c3": "Klik kanan membuka menu klasik Windows (yang dibuka oleh Shift+klik kanan) dan bukannya menu rustyfiles",
+ "9f4e1e0b": "Folder pilihan saya",
+ "3832829d": "Folder tab baharu",
+ "98d6784e": "Belum dipilih: tab baharu dibuka di Rumah",
+ "08db405d": "Pilih folder…",
+ "6612a056": "Fail dimuat turun dan disalin dalam Terkini",
+ "7998c337": "Fail baharu dalam Muat Turun dan fail yang disalin ke PC ini ditunjukkan dalam senarai walaupun tidak pernah dibuka. Apabila dimatikan, hanya fail yang anda buka.",
+ "932121c5": "Roda Ctrl menukar reka letak",
+ "d68bc2da": "Apabila dihidupkan, Ctrl+roda bertukar antara reka letak (Butiran, Senarai, Kad, Grid, Lajur) dan Ctrl+Shift+roda antara saiz bagi yang dipaparkan. Apabila dimatikan, ia zum seperti dalam Explorer.",
+ "8c378a6e": "Seret dan lepas",
+ "82813838": "Tindakan seret tanpa Ctrl atau Shift. Ctrl sentiasa menyalin, Shift sentiasa mengalih.",
+ "92e6a753": "Seperti Windows: alih dalam pemacu yang sama, salin ke pemacu lain",
+ "a229717d": "Sentiasa alih",
+ "b1599cfc": "Sentiasa salin"
 }

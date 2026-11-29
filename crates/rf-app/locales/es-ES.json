@@ -2308,5 +2308,18 @@
  "1d37501f": "Extraer a una carpeta",
  "bee02e0f": "Al hacer clic en Extraer",
  "bebe4aea": "Un clic en Extraer del menú contextual extrae el archivo de inmediato de esta forma; las otras formas se abren al pasar el puntero sobre él",
- "7b8096c3": "Un clic derecho abre el menú clásico de Windows (el que abre Mayús+clic derecho) en lugar del menú de rustyfiles"
+ "7b8096c3": "Un clic derecho abre el menú clásico de Windows (el que abre Mayús+clic derecho) en lugar del menú de rustyfiles",
+ "9f4e1e0b": "Una carpeta de mi elección",
+ "3832829d": "La carpeta de la nueva pestaña",
+ "98d6784e": "Aún no se ha elegido ninguna: las nuevas pestañas se abren en Inicio",
+ "08db405d": "Elegir una carpeta…",
+ "6612a056": "Archivos descargados y copiados en Recientes",
+ "7998c337": "Los archivos nuevos en Descargas y los archivos copiados a este PC aparecen en la lista aunque nunca se hayan abierto. Si está desactivado, solo aparecen los que hayas abierto.",
+ "932121c5": "Ctrl+rueda cambia la disposición",
+ "d68bc2da": "Si está activado, Ctrl+rueda recorre las disposiciones (Detalles, Lista, Tarjetas, Rejilla, Columnas) y Ctrl+Shift+rueda recorre los tamaños de la que se muestra. Si está desactivado, amplía como en el Explorador.",
+ "8c378a6e": "Arrastrar y soltar",
+ "82813838": "Lo que hace un arrastre sin Ctrl ni Shift. Ctrl copia siempre, Shift mueve siempre.",
+ "92e6a753": "Como Windows: mover dentro de la misma unidad y copiar a otra",
+ "a229717d": "Mover siempre",
+ "b1599cfc": "Copiar siempre"
 }
