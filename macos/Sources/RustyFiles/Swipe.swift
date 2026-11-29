@@ -11,24 +11,35 @@ final class SwipeScrollView: NSScrollView {
     var onSwipe: ((Bool) -> Void)?
     var canSwipe: ((Bool) -> Bool)?
 
+    /// The gesture under way has not shown its direction yet: on macOS 26 its first event
+    /// (.began) often has no movement at all, which only the next ones show (issue 430).
+    private var undecided = false
+
     override func scrollWheel(with event: NSEvent) {
-        guard event.phase == .began, AppSettings.swipeNavigation, NSEvent.isSwipeTrackingFromScrollEventsEnabled,
-            abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY), onSwipe != nil
-        else { return super.scrollWheel(with: event) }
+        if event.phase == .began { undecided = true }
+        guard undecided, event.phase == .began || event.phase == .changed else { return super.scrollWheel(with: event) }
+        let dx = event.scrollingDeltaX, dy = event.scrollingDeltaY
+        // nothing moved yet: wait for the next event of this gesture
+        if dx == 0 && dy == 0 { return super.scrollWheel(with: event) }
+        undecided = false
+        guard AppSettings.swipeNavigation, NSEvent.isSwipeTrackingFromScrollEventsEnabled, abs(dx) > abs(dy), onSwipe != nil else {
+            return super.scrollWheel(with: event)
+        }
         // fingers moving right (a positive delta) is "back", as in Safari and Finder
-        let back = event.scrollingDeltaX > 0
+        let back = dx > 0
         guard canSwipe?(back) ?? false, !canScrollSideways(towardsStart: back) else { return super.scrollWheel(with: event) }
         let canBack = canSwipe?(true) ?? false, canForward = canSwipe?(false) ?? false
         var done = false
         event.trackSwipeEvent(
             options: [.lockDirection, .clampGestureAmount], dampenAmountThresholdMin: canForward ? -1 : 0, max: canBack ? 1 : 0
         ) { [weak self] amount, phase, isComplete, _ in
-            guard phase == .ended, !done else { return }
+            // the end can come as .ended or, on macOS 26, as .cancelled
+            guard phase == .ended || phase == .cancelled, !done else { return }
             done = true
             // (a swipe that went far enough; one let go too soon springs back and goes nowhere)
-            if isComplete || abs(amount) >= 1 {
-                MainActor.assumeIsolated { self?.onSwipe?(amount > 0) }
-            }
+            guard isComplete || abs(amount) >= 1 else { return }
+            let goBack = amount != 0 ? amount > 0 : back
+            MainActor.assumeIsolated { self?.onSwipe?(goBack) }
         }
     }
 
