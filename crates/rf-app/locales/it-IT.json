@@ -2295,5 +2295,7 @@
  "abd58b80": "Numero",
  "bebc1bb3": "Nome originale",
  "68ae5674": "Data odierna",
- "72c9b034": "{n} contatore ({n:03} riempie con zeri) · {name} nome originale · {ext} estensione · {date} modificato, {created} creato, {today} data odierna (AAAA-MM-GG)"
+ "72c9b034": "{n} contatore ({n:03} riempie con zeri) · {name} nome originale · {ext} estensione · {date} modificato, {created} creato, {today} data odierna (AAAA-MM-GG)",
+ "3511f646": "Dimensione anteprima",
+ "11ffe062": "Le anteprime delle finestre che si aprono quando il puntatore si ferma su un'app nel Dock."
 }

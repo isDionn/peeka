@@ -2295,5 +2295,7 @@
  "abd58b80": "Número",
  "bebc1bb3": "Nome original",
  "68ae5674": "Data de hoje",
- "72c9b034": "{n} contador ({n:03} preenche com zeros) · {name} nome original · {ext} extensão · {date} modificado, {created} criado, {today} data de hoje (AAAA-MM-DD)"
+ "72c9b034": "{n} contador ({n:03} preenche com zeros) · {name} nome original · {ext} extensão · {date} modificado, {created} criado, {today} data de hoje (AAAA-MM-DD)",
+ "3511f646": "Tamanho da pré-visualização",
+ "11ffe062": "As pré-visualizações das janelas que aparecem quando o ponteiro pousa sobre uma aplicação no Dock."
 }

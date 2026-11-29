@@ -2295,5 +2295,7 @@
  "abd58b80": "Nummer",
  "bebc1bb3": "Ursprünglicher Name",
  "68ae5674": "Heutiges Datum",
- "72c9b034": "{n} Zähler ({n:03} füllt mit Nullen auf) · {name} ursprünglicher Name · {ext} Dateiendung · {date} geändert, {created} erstellt, {today} heutiges Datum (JJJJ-MM-TT)"
+ "72c9b034": "{n} Zähler ({n:03} füllt mit Nullen auf) · {name} ursprünglicher Name · {ext} Dateiendung · {date} geändert, {created} erstellt, {today} heutiges Datum (JJJJ-MM-TT)",
+ "3511f646": "Vorschaugröße",
+ "11ffe062": "Die Fenstervorschauen, die erscheinen, wenn der Zeiger auf einer App im Dock verweilt."
 }

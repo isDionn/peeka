@@ -2295,5 +2295,7 @@
  "abd58b80": "Number",
  "bebc1bb3": "Original name",
  "68ae5674": "Today's date",
- "72c9b034": "{n} counter ({n:03} pads with zeros) · {name} original name · {ext} extension · {date} modified, {created} created, {today} today's date (YYYY-MM-DD)"
+ "72c9b034": "{n} counter ({n:03} pads with zeros) · {name} original name · {ext} extension · {date} modified, {created} created, {today} today's date (YYYY-MM-DD)",
+ "3511f646": "Preview size",
+ "11ffe062": "The window previews that open when the pointer rests on an app in the Dock."
 }

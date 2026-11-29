@@ -2295,5 +2295,7 @@
  "abd58b80": "Număr",
  "bebc1bb3": "Nume original",
  "68ae5674": "Data de astăzi",
- "72c9b034": "{n} contor ({n:03} completează cu zerouri) · {name} nume original · {ext} extensie · {date} modificat, {created} creat, {today} data de astăzi (AAAA-LL-ZZ)"
+ "72c9b034": "{n} contor ({n:03} completează cu zerouri) · {name} nume original · {ext} extensie · {date} modificat, {created} creat, {today} data de astăzi (AAAA-LL-ZZ)",
+ "3511f646": "Dimensiune previzualizare",
+ "11ffe062": "Previzualizările ferestrelor care se deschid când indicatorul stă pe o aplicație din Dock."
 }

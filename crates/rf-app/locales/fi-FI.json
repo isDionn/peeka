@@ -2295,5 +2295,7 @@
  "abd58b80": "Numero",
  "bebc1bb3": "Alkuperäinen nimi",
  "68ae5674": "Tämän päivän päivämäärä",
- "72c9b034": "{n} laskuri ({n:03} täyttää nollilla) · {name} alkuperäinen nimi · {ext} tiedostopääte · {date} muokattu, {created} luotu, {today} tämän päivän päivämäärä (VVVV-KK-PP)"
+ "72c9b034": "{n} laskuri ({n:03} täyttää nollilla) · {name} alkuperäinen nimi · {ext} tiedostopääte · {date} muokattu, {created} luotu, {today} tämän päivän päivämäärä (VVVV-KK-PP)",
+ "3511f646": "Esikatselun koko",
+ "11ffe062": "Ikkunoiden esikatselut, jotka avautuvat, kun osoitin viipyy telakan sovelluksen päällä."
 }

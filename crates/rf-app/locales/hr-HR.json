@@ -2295,5 +2295,7 @@
  "abd58b80": "Broj",
  "bebc1bb3": "Izvorni naziv",
  "68ae5674": "Današnji datum",
- "72c9b034": "{n} brojač ({n:03} popunjava nulama) · {name} izvorni naziv · {ext} proširenje · {date} izmijenjeno, {created} stvoreno, {today} današnji datum (GGGG-MM-DD)"
+ "72c9b034": "{n} brojač ({n:03} popunjava nulama) · {name} izvorni naziv · {ext} proširenje · {date} izmijenjeno, {created} stvoreno, {today} današnji datum (GGGG-MM-DD)",
+ "3511f646": "Veličina pregleda",
+ "11ffe062": "Prozori pregleda koji se otvaraju kada pokazivač zadrži pokazivač na aplikaciji u Docku."
 }

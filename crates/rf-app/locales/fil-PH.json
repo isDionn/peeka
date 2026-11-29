@@ -2295,5 +2295,7 @@
  "abd58b80": "Numero",
  "bebc1bb3": "Orihinal na pangalan",
  "68ae5674": "Petsa ngayon",
- "72c9b034": "{n} bilang ({n:03} nilalagyan ng mga zero) · {name} orihinal na pangalan · {ext} extension · {date} binago, {created} ginawa, {today} petsa ngayon (YYYY-MM-DD)"
+ "72c9b034": "{n} bilang ({n:03} nilalagyan ng mga zero) · {name} orihinal na pangalan · {ext} extension · {date} binago, {created} ginawa, {today} petsa ngayon (YYYY-MM-DD)",
+ "3511f646": "Laki ng preview",
+ "11ffe062": "Ang mga window preview na bumubukas kapag itinuro ng pointer ang isang app sa Dock."
 }

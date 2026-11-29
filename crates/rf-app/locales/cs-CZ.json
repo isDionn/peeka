@@ -2295,5 +2295,7 @@
  "abd58b80": "Číslo",
  "bebc1bb3": "Původní název",
  "68ae5674": "Dnešní datum",
- "72c9b034": "{n} počítadlo ({n:03} doplní nulami) · {name} původní název · {ext} přípona · {date} upraveno, {created} vytvořeno, {today} dnešní datum (RRRR-MM-DD)"
+ "72c9b034": "{n} počítadlo ({n:03} doplní nulami) · {name} původní název · {ext} přípona · {date} upraveno, {created} vytvořeno, {today} dnešní datum (RRRR-MM-DD)",
+ "3511f646": "Velikost náhledu",
+ "11ffe062": "Náhledy oken, které se zobrazí, když ukazatel zůstane nad aplikací v Docku."
 }

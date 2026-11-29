@@ -40,6 +40,8 @@ pub enum DefaultView {
     Details,
     Grid,
     Columns,
+    /// The List view (names in columns, filled top to bottom; issue 465).
+    List,
     /// Picks per folder, like Explorer's folder types: mostly pictures/videos → grid, Pictures
     /// and Videos → grid, Downloads → newest first in date groups, otherwise details.
     #[default]

@@ -2295,5 +2295,7 @@
  "abd58b80": "Szám",
  "bebc1bb3": "Eredeti név",
  "68ae5674": "Mai dátum",
- "72c9b034": "{n} számláló ({n:03} nullákkal tölti ki) · {name} eredeti név · {ext} kiterjesztés · {date} módosítva, {created} létrehozva, {today} mai dátum (ÉÉÉÉ-HH-NN)"
+ "72c9b034": "{n} számláló ({n:03} nullákkal tölti ki) · {name} eredeti név · {ext} kiterjesztés · {date} módosítva, {created} létrehozva, {today} mai dátum (ÉÉÉÉ-HH-NN)",
+ "3511f646": "Előnézet mérete",
+ "11ffe062": "A Dockban lévő alkalmazásra helyezett mutatónál megjelenő ablakok előnézete."
 }

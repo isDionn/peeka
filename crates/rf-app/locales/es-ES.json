@@ -2295,5 +2295,7 @@
  "abd58b80": "Número",
  "bebc1bb3": "Nombre original",
  "68ae5674": "Fecha de hoy",
- "72c9b034": "{n} contador ({n:03} rellena con ceros) · {name} nombre original · {ext} extensión · {date} modificado, {created} creado, {today} fecha de hoy (AAAA-MM-DD)"
+ "72c9b034": "{n} contador ({n:03} rellena con ceros) · {name} nombre original · {ext} extensión · {date} modificado, {created} creado, {today} fecha de hoy (AAAA-MM-DD)",
+ "3511f646": "Tamaño de la vista previa",
+ "11ffe062": "Las vistas previas en ventana que se abren al colocar el puntero sobre una aplicación del Dock."
 }

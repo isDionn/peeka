@@ -2295,5 +2295,7 @@
  "abd58b80": "Numéro",
  "bebc1bb3": "Nom d'origine",
  "68ae5674": "Date du jour",
- "72c9b034": "{n} compteur ({n:03} complété par des zéros) · {name} nom d'origine · {ext} extension · {date} modifié, {created} créé, {today} date du jour (AAAA-MM-JJ)"
+ "72c9b034": "{n} compteur ({n:03} complété par des zéros) · {name} nom d'origine · {ext} extension · {date} modifié, {created} créé, {today} date du jour (AAAA-MM-JJ)",
+ "3511f646": "Taille de l'aperçu",
+ "11ffe062": "Aperçus des fenêtres qui s'affichent lorsque le pointeur reste sur une application du Dock."
 }

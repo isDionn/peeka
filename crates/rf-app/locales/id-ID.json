@@ -2295,5 +2295,7 @@
  "abd58b80": "Nomor",
  "bebc1bb3": "Nama asli",
  "68ae5674": "Tanggal hari ini",
- "72c9b034": "{n} penghitung ({n:03} diisi nol di depan) · {name} nama asli · {ext} ekstensi · {date} tanggal diubah, {created} tanggal dibuat, {today} tanggal hari ini (YYYY-MM-DD)"
+ "72c9b034": "{n} penghitung ({n:03} diisi nol di depan) · {name} nama asli · {ext} ekstensi · {date} tanggal diubah, {created} tanggal dibuat, {today} tanggal hari ini (YYYY-MM-DD)",
+ "3511f646": "Ukuran pratinjau",
+ "11ffe062": "Pratinjau jendela yang muncul saat penunjuk diarahkan ke aplikasi di Dock."
 }

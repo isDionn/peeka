@@ -2295,5 +2295,7 @@
  "abd58b80": "Nummer",
  "bebc1bb3": "Oprindeligt navn",
  "68ae5674": "Dagens dato",
- "72c9b034": "{n} tæller ({n:03} udfylder med nuller) · {name} oprindeligt navn · {ext} endelse · {date} ændret, {created} oprettet, {today} dagens dato (ÅÅÅÅ-MM-DD)"
+ "72c9b034": "{n} tæller ({n:03} udfylder med nuller) · {name} oprindeligt navn · {ext} endelse · {date} ændret, {created} oprettet, {today} dagens dato (ÅÅÅÅ-MM-DD)",
+ "3511f646": "Størrelse på forhåndsvisning",
+ "11ffe062": "Vinduesforhåndsvisningerne, der åbnes, når markøren hviler på et program i Dock'en."
 }

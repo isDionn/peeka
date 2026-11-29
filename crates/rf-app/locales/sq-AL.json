@@ -2295,5 +2295,7 @@
  "abd58b80": "Numri",
  "bebc1bb3": "Emri origjinal",
  "68ae5674": "Data e sotme",
- "72c9b034": "{n} numërues ({n:03} plotëson me zero) · {name} emri origjinal · {ext} zgjerimi · {date} e modifikuar, {created} e krijuar, {today} data e sotme (VVVV-MM-DD)"
+ "72c9b034": "{n} numërues ({n:03} plotëson me zero) · {name} emri origjinal · {ext} zgjerimi · {date} e modifikuar, {created} e krijuar, {today} data e sotme (VVVV-MM-DD)",
+ "3511f646": "Madhësia e pamjes paraprake",
+ "11ffe062": "Dritaret e pamjes paraprake që hapen kur treguesi qëndron mbi një aplikacion në Dock."
 }

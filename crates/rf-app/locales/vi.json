@@ -2295,5 +2295,7 @@
  "abd58b80": "Số",
  "bebc1bb3": "Tên gốc",
  "68ae5674": "Ngày hôm nay",
- "72c9b034": "{n} bộ đếm ({n:03} thêm số 0 vào đầu) · {name} tên gốc · {ext} phần mở rộng · {date} ngày sửa đổi, {created} ngày tạo, {today} ngày hôm nay (YYYY-MM-DD)"
+ "72c9b034": "{n} bộ đếm ({n:03} thêm số 0 vào đầu) · {name} tên gốc · {ext} phần mở rộng · {date} ngày sửa đổi, {created} ngày tạo, {today} ngày hôm nay (YYYY-MM-DD)",
+ "3511f646": "Kích thước xem trước",
+ "11ffe062": "Các cửa sổ xem trước mở ra khi con trỏ đặt lên một ứng dụng trên Dock."
 }

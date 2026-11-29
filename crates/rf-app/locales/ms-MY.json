@@ -2295,5 +2295,7 @@
  "abd58b80": "Nombor",
  "bebc1bb3": "Nama asal",
  "68ae5674": "Tarikh hari ini",
- "72c9b034": "{n} pembilang ({n:03} diisi dengan sifar) · {name} nama asal · {ext} sambungan · {date} diubah suai, {created} dicipta, {today} tarikh hari ini (YYYY-MM-DD)"
+ "72c9b034": "{n} pembilang ({n:03} diisi dengan sifar) · {name} nama asal · {ext} sambungan · {date} diubah suai, {created} dicipta, {today} tarikh hari ini (YYYY-MM-DD)",
+ "3511f646": "Saiz pratonton",
+ "11ffe062": "Tetingkap pratonton yang dibuka apabila penuding berada di atas aplikasi dalam Dock."
 }

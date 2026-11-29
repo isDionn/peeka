@@ -2295,5 +2295,7 @@
  "abd58b80": "Nommer",
  "bebc1bb3": "Oorspronklike naam",
  "68ae5674": "Vandag se datum",
- "72c9b034": "{n} teller ({n:03} vul met nulle aan) · {name} oorspronklike naam · {ext} uitbreiding · {date} gewysig, {created} geskep, {today} vandag se datum (JJJJ-MM-DD)"
+ "72c9b034": "{n} teller ({n:03} vul met nulle aan) · {name} oorspronklike naam · {ext} uitbreiding · {date} gewysig, {created} geskep, {today} vandag se datum (JJJJ-MM-DD)",
+ "3511f646": "Voorskougrootte",
+ "11ffe062": "Die vensters-voorskoue wat oopmaak wanneer die wyser op 'n program in die Dock rus."
 }

@@ -2295,5 +2295,7 @@
  "abd58b80": "Nummer",
  "bebc1bb3": "Ursprungligt namn",
  "68ae5674": "Dagens datum",
- "72c9b034": "{n} räknare ({n:03} fyller ut med nollor) · {name} ursprungligt namn · {ext} filändelse · {date} ändrad, {created} skapad, {today} dagens datum (ÅÅÅÅ-MM-DD)"
+ "72c9b034": "{n} räknare ({n:03} fyller ut med nollor) · {name} ursprungligt namn · {ext} filändelse · {date} ändrad, {created} skapad, {today} dagens datum (ÅÅÅÅ-MM-DD)",
+ "3511f646": "Förhandsgranskningsstorlek",
+ "11ffe062": "Fönsterförhandsgranskningarna som visas när muspekaren vilar på ett program i Dock."
 }

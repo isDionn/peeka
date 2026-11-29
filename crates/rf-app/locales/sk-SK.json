@@ -2295,5 +2295,7 @@
  "abd58b80": "Číslo",
  "bebc1bb3": "Pôvodný názov",
  "68ae5674": "Dnešný dátum",
- "72c9b034": "{n} počítadlo ({n:03} dopĺňa nulami) · {name} pôvodný názov · {ext} prípona · {date} upravené, {created} vytvorené, {today} dnešný dátum (RRRR-MM-DD)"
+ "72c9b034": "{n} počítadlo ({n:03} dopĺňa nulami) · {name} pôvodný názov · {ext} prípona · {date} upravené, {created} vytvorené, {today} dnešný dátum (RRRR-MM-DD)",
+ "3511f646": "Veľkosť náhľadu",
+ "11ffe062": "Okná s náhľadmi, ktoré sa otvoria, keď ukazovateľ zostane nad aplikáciou v Doku."
 }

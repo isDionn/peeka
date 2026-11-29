@@ -2295,5 +2295,7 @@
  "abd58b80": "Número",
  "bebc1bb3": "Nom original",
  "68ae5674": "Data d’avui",
- "72c9b034": "{n} comptador ({n:03} omple amb zeros) · {name} nom original · {ext} extensió · {date} modificat, {created} creat, {today} data d’avui (AAAA-MM-DD)"
+ "72c9b034": "{n} comptador ({n:03} omple amb zeros) · {name} nom original · {ext} extensió · {date} modificat, {created} creat, {today} data d’avui (AAAA-MM-DD)",
+ "3511f646": "Mida de la previsualització",
+ "11ffe062": "Les finestres de previsualització que s’obren quan el punter s’atura sobre una aplicació del Dock."
 }

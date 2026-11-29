@@ -13866,5 +13866,17 @@
   "key": "{n} sayaç ({n:03} sıfırla doldurur) · {name} özgün ad · {ext} uzantı · {date} değiştirme, {created} oluşturma, {today} bugünün tarihi (YYYY-AA-GG)",
   "tr": "{n} sayaç ({n:03} sıfırla doldurur) · {name} özgün ad · {ext} uzantı · {date} değiştirme, {created} oluşturma, {today} bugünün tarihi (YYYY-AA-GG)",
   "en": "{n} counter ({n:03} pads with zeros) · {name} original name · {ext} extension · {date} modified, {created} created, {today} today's date (YYYY-MM-DD)"
+ },
+ {
+  "id": "3511f646",
+  "key": "Önizleme boyutu",
+  "tr": "Önizleme boyutu",
+  "en": "Preview size"
+ },
+ {
+  "id": "11ffe062",
+  "key": "Dock'taki bir uygulamanın üzerine gelince açılan pencere önizlemeleri.",
+  "tr": "Dock'taki bir uygulamanın üzerine gelince açılan pencere önizlemeleri.",
+  "en": "The window previews that open when the pointer rests on an app in the Dock."
  }
 ]

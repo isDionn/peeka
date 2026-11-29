@@ -2342,6 +2342,7 @@ fn layout(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
                     (DefaultView::Details, t!("Ayrıntılar").into()),
                     (DefaultView::Grid, t!("Izgara").into()),
                     (DefaultView::Columns, t!("Sütunlar").into()),
+                    (DefaultView::List, t!("Liste").into()),
                     (DefaultView::Adaptive, t!("Uyarlanabilir").into()),
                 ],
                 |s, v| s.default_view = v,

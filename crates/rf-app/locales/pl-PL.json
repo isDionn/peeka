@@ -2295,5 +2295,7 @@
  "abd58b80": "Numer",
  "bebc1bb3": "Oryginalna nazwa",
  "68ae5674": "Dzisiejsza data",
- "72c9b034": "{n} licznik ({n:03} uzupełnia zerami) · {name} oryginalna nazwa · {ext} rozszerzenie · {date} zmodyfikowano, {created} utworzono, {today} dzisiejsza data (RRRR-MM-DD)"
+ "72c9b034": "{n} licznik ({n:03} uzupełnia zerami) · {name} oryginalna nazwa · {ext} rozszerzenie · {date} zmodyfikowano, {created} utworzono, {today} dzisiejsza data (RRRR-MM-DD)",
+ "3511f646": "Rozmiar podglądu",
+ "11ffe062": "Podglądy okien, które otwierają się po najechaniu kursorem na aplikację w Docku."
 }

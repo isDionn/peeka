@@ -2295,5 +2295,7 @@
  "abd58b80": "Nummer",
  "bebc1bb3": "Oorspronkelijke naam",
  "68ae5674": "Datum van vandaag",
- "72c9b034": "{n} teller ({n:03} vult aan met nullen) · {name} oorspronkelijke naam · {ext} extensie · {date} gewijzigd, {created} gemaakt, {today} datum van vandaag (JJJJ-MM-DD)"
+ "72c9b034": "{n} teller ({n:03} vult aan met nullen) · {name} oorspronkelijke naam · {ext} extensie · {date} gewijzigd, {created} gemaakt, {today} datum van vandaag (JJJJ-MM-DD)",
+ "3511f646": "Voorbeeldgrootte",
+ "11ffe062": "De vensterminiaturen die verschijnen wanneer de aanwijzer op een app in het Dock blijft staan."
 }

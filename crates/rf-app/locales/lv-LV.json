@@ -2295,5 +2295,7 @@
  "abd58b80": "Numurs",
  "bebc1bb3": "Sākotnējais nosaukums",
  "68ae5674": "Šodienas datums",
- "72c9b034": "{n} skaitītājs ({n:03} aizpilda ar nullēm) · {name} sākotnējais nosaukums · {ext} paplašinājums · {date} mainīts, {created} izveidots, {today} šodienas datums (GGGG-MM-DD)"
+ "72c9b034": "{n} skaitītājs ({n:03} aizpilda ar nullēm) · {name} sākotnējais nosaukums · {ext} paplašinājums · {date} mainīts, {created} izveidots, {today} šodienas datums (GGGG-MM-DD)",
+ "3511f646": "Priekšskatījuma izmērs",
+ "11ffe062": "Logu priekšskatījumi, kas parādās, kad rādītājs uzkavējas virs lietotnes Dock."
 }

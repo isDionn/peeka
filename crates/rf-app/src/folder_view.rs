@@ -989,7 +989,7 @@ impl FolderView {
             view_mode: match prefs.default_view {
                 // Adaptive starts in details and switches once the listing shows a media folder
                 crate::settings::DefaultView::Details | crate::settings::DefaultView::Adaptive => ViewMode::Details,
-                crate::settings::DefaultView::Grid => ViewMode::Grid,
+                crate::settings::DefaultView::Grid | crate::settings::DefaultView::List => ViewMode::Grid,
                 crate::settings::DefaultView::Columns => ViewMode::Columns,
             },
             grid_cols: 1,
@@ -2721,7 +2721,8 @@ impl FolderView {
         let group = GroupBy::ALL[GroupBy::from_index(l.group).index() as usize].1.to_string();
         crate::settings::update(cx, move |s| {
             s.default_view = match l.view {
-                1 | 3 | 4 => DefaultView::Grid,
+                1 | 3 => DefaultView::Grid,
+                4 => DefaultView::List,
                 2 => DefaultView::Columns,
                 _ => DefaultView::Details,
             };
@@ -2837,6 +2838,7 @@ impl FolderView {
                     view: match s.default_view {
                         crate::settings::DefaultView::Grid => 1,
                         crate::settings::DefaultView::Columns => 2,
+                        crate::settings::DefaultView::List => 4,
                         _ => 0,
                     },
                     sort: s.default_sort,
@@ -3112,7 +3114,8 @@ impl FolderView {
     }
 
     fn move_cursor(&mut self, delta: isize, extend: bool, cx: &mut Context<Self>) {
-        if self.visible.is_empty() {
+        // (the arrow keys are the rename box's while it is open: they moved the selection behind it, issue 464)
+        if self.visible.is_empty() || self.renaming.is_some() {
             return;
         }
         let last = self.visible.len() as isize - 1;
@@ -7181,11 +7184,13 @@ impl Render for FolderView {
             .on_action(cx.listener(|this, _: &ExtendNext, _, cx| this.move_cursor(this.row_step(), true, cx)))
             .on_action(cx.listener(|this, _: &ExtendPrev, _, cx| this.move_cursor(-this.row_step(), true, cx)))
             .on_action(cx.listener(|this, _: &SelectLeft, _, cx| match this.view_mode {
+                _ if this.renaming.is_some() => {}
                 ViewMode::Grid => this.move_cursor(-this.side_step(), false, cx),
                 ViewMode::Columns => this.up(cx),
                 ViewMode::Details => {}
             }))
             .on_action(cx.listener(|this, _: &SelectRight, _, cx| match this.view_mode {
+                _ if this.renaming.is_some() => {}
                 ViewMode::Grid => this.move_cursor(this.side_step(), false, cx),
                 ViewMode::Columns => {
                     if let Some(ei) = this.cursor_entry().filter(|&ei| this.entries[ei as usize].is_dir()) {

@@ -2295,5 +2295,7 @@
  "abd58b80": "Numeris",
  "bebc1bb3": "Pradinis pavadinimas",
  "68ae5674": "Šiandienos data",
- "72c9b034": "{n} skaitiklis ({n:03} papildomas nuliais) · {name} pradinis pavadinimas · {ext} plėtinys · {date} keitimo data, {created} sukūrimo data, {today} šiandienos data (YYYY-MM-DD)"
+ "72c9b034": "{n} skaitiklis ({n:03} papildomas nuliais) · {name} pradinis pavadinimas · {ext} plėtinys · {date} keitimo data, {created} sukūrimo data, {today} šiandienos data (YYYY-MM-DD)",
+ "3511f646": "Peržiūros dydis",
+ "11ffe062": "Langų peržiūros, kurios atsidaro, kai pelės žymeklis užvedamas ant programos Dock juostoje."
 }
