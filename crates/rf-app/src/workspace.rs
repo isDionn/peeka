@@ -61,9 +61,17 @@ struct TabDrag {
     title: SharedString,
 }
 
+/// The tab being dragged, while one is (index in its window): a release outside the window moves it (`Workspace::tab_released_outside`).
+static TAB_DRAGGED: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(-1);
+
 impl Render for TabDrag {
     fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         let p = Palette::for_window(window);
+        // the pointer has left the window: nothing is drawn (the picture stuck at the window's edge, issue 305)
+        let (m, v) = (window.mouse_position(), window.viewport_size());
+        if m.x < px(0.) || m.y < px(0.) || m.x > v.width || m.y > v.height {
+            return div();
+        }
         div()
             .px_3()
             .py_1p5()
@@ -2714,7 +2722,10 @@ impl Workspace {
                         let over = ev.bounds.contains(&ev.event.position);
                         this.drag_over_tab(i, over, window, cx);
                     }))
-                    .on_drag(drag, |d: &TabDrag, _, _, cx| cx.new(|_| d.clone()))
+                    .on_drag(drag, |d: &TabDrag, _, _, cx| {
+                        TAB_DRAGGED.store(d.ix as isize, std::sync::atomic::Ordering::Relaxed);
+                        cx.new(|_| d.clone())
+                    })
                     // The drop marker of a tab that carries the glass lens must not change its box: the lens is measured from the box, and a
                     // 2 px left border made the pill jump and narrow while a dragged tab hovered the selected one. It gets a tint instead.
                     .drag_over::<TabDrag>(move |s, _, _, _| if lens_tab { s.bg(accent.opacity(0.22)) } else { s.border_l_2().border_color(accent) })
@@ -3235,6 +3246,55 @@ impl Workspace {
         }
         crate::settings::update(cx, |s| s.pinned = Some(list));
         self.places.update(cx, |p, cx| p.refresh(cx));
+    }
+
+    /// The button came up while a tab was dragged. Inside the window the drop targets take it as before; outside, the tab moves into the
+    /// rustyfiles window under the pointer (it becomes that window's last tab, and a window left with no tab closes), or, over anything
+    /// else, into a new window where it was let go of (issue 305: "dragging a tab into another existing window does not snap").
+    fn tab_released_outside(&mut self, ev: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let ix = TAB_DRAGGED.swap(-1, std::sync::atomic::Ordering::Relaxed);
+        if ix < 0 || ev.button != MouseButton::Left || !cx.has_active_drag() {
+            return;
+        }
+        let ix = ix as usize;
+        let v = window.viewport_size();
+        let inside = ev.position.x >= px(0.) && ev.position.y >= px(0.) && ev.position.x <= v.width && ev.position.y <= v.height;
+        if inside || ix >= self.tabs.len() {
+            return;
+        }
+        cx.stop_active_drag(window);
+        let own = crate::look::window::hwnd_of(window);
+        let scale = window.scale_factor().max(0.01);
+        let (x, y) = ((f32::from(ev.position.x) * scale).round() as i32, (f32::from(ev.position.y) * scale).round() as i32);
+        let Some((under, at)) = rf_win::window::root_window_at(own, x, y) else { return };
+        if under == own {
+            return;
+        }
+        let loc = self.tabs[ix].left.read(cx).location().clone();
+        // the rustyfiles window under the pointer, if it is one (an Open / Save dialog's is not)
+        let me = cx.entity();
+        let list = cx.try_global::<OpenWorkspaces>().map(|g| g.0.clone()).unwrap_or_default();
+        let target = list.into_iter().find_map(|(handle, ws)| {
+            let ws = ws.upgrade().filter(|w| *w != me && w.read(cx).picker.is_none())?;
+            (handle.update(cx, |_, w, _| crate::look::window::hwnd_of(w)).ok()? == under).then_some((handle, ws))
+        });
+        match target {
+            Some((handle, ws)) => {
+                self.close_tab(ix, window, cx);
+                let _ = handle.update(cx, |_, w, cx| {
+                    ws.update(cx, |t, cx| t.open_tab(loc, w, cx));
+                    w.activate_window();
+                });
+            }
+            None if self.tabs.len() >= 2 => {
+                self.close_tab(ix, window, cx);
+                // the new window's corner where the pointer is, a little up and left so the tab strip is under it
+                let mut b = window.bounds();
+                b.origin = point(px(at.0 as f32 / scale - 60.), px(at.1 as f32 / scale - 16.));
+                cx.defer(move |cx| crate::open_main_window(Some(loc), None, Some(WindowBounds::Windowed(b)), cx));
+            }
+            None => {}
+        }
     }
 
     /// Moves tab `ix` into a new window (tab dragged onto the content area).
@@ -6124,6 +6184,9 @@ impl Render for Workspace {
             .id("workspace")
             // (and on any click in the window: issue 80)
             .capture_any_mouse_down(|_, _, _| rf_win::dnd::sweep_drag_images())
+            // a tab let go of outside the window goes into the window under the pointer, or into a new one (issue 305; the capture
+            // phase's listeners run only for a pointer over the element, this one for a pointer outside it)
+            .on_mouse_up_out(MouseButton::Left, cx.listener(|this, ev: &MouseUpEvent, window, cx| this.tab_released_outside(ev, window, cx)))
             .size_full()
             .bg(p.window_bg)
             .text_color(p.text)

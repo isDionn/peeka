@@ -80,6 +80,18 @@ pub fn other_window_at_cursor(own: isize) -> bool {
     !root.0.is_null() && root != own_root && root.0 as isize != own
 }
 
+/// The top-level window at the point (`x`, `y`) of `own`'s client area (device px, may lie outside it), and that point on the screen.
+pub fn root_window_at(own: isize, x: i32, y: i32) -> Option<(isize, (i32, i32))> {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::Graphics::Gdi::ClientToScreen;
+    use windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, WindowFromPoint};
+    let mut pt = POINT { x, y };
+    unsafe { ClientToScreen(HWND(own as *mut _), &mut pt) }.ok().ok()?;
+    let under = unsafe { WindowFromPoint(pt) };
+    let root = (!under.0.is_null()).then(|| unsafe { GetAncestor(under, GA_ROOT) }).filter(|r| !r.0.is_null());
+    Some((root.map_or(0, |r| r.0 as isize), (pt.x, pt.y)))
+}
+
 pub fn is_minimized(hwnd: isize) -> bool {
     unsafe { windows::Win32::UI::WindowsAndMessaging::IsIconic(HWND(hwnd as *mut _)).as_bool() }
 }
