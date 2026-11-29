@@ -820,6 +820,10 @@ pub struct FolderView {
     picking: bool,
     /// A recent item of the Home page pressed with the left button, and where: moved far enough, it is dragged out (`drag_paths_out`).
     home_press: Option<(PathBuf, Point<Pixels>)>,
+    /// Where the right button went down on an item of the details or grid list: a move from there starts a drag with the right button
+    /// (dropped on Explorer or the desktop, Windows asks Copy here / Move here), a release without one opens the menu (issue 557: the
+    /// menu opened on the press, so a right-button drag never started). The columns layout still opens it on the press.
+    right_press: Option<Point<Pixels>>,
     /// The item of Home's recent list that a click selected: shown in the preview pane, given to the menu (issue 440).
     home_selected: Option<PathBuf>,
     /// Ctrl and the wheel turned so far toward the next size step (a touchpad turns in small pixel steps).
@@ -1067,6 +1071,7 @@ impl FolderView {
             pending_rename: false,
             picking: false,
             home_press: None,
+            right_press: None,
             home_selected: None,
             zoom_acc: 0.0,
             name_hit: false,
@@ -1405,7 +1410,7 @@ impl FolderView {
                     .on_mouse_up(MouseButton::Left, cx.listener(move |this, ev: &MouseUpEvent, _, cx| this.on_row_mouse_up(vi, ev, cx)))
                     .on_mouse_down(
                         MouseButton::Right,
-                        cx.listener(move |this, _: &MouseDownEvent, window, cx| this.on_row_right_down(vi, window, cx)),
+                        cx.listener(move |this, _: &MouseDownEvent, window, cx| this.on_row_right_down(vi, None, window, cx)),
                     )
                     .on_mouse_down(MouseButton::Middle, cx.listener(move |this, _: &MouseDownEvent, _, cx| this.middle_open(vi, cx)))
                     .when_some(self.path_of(ei), |d, path| file_drop_target(d, path, is_dir, &p))
@@ -3695,7 +3700,7 @@ impl FolderView {
             .on_mouse_up(MouseButton::Left, cx.listener(move |this, ev: &MouseUpEvent, _, cx| this.on_row_mouse_up(vi, ev, cx)))
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(move |this, _: &MouseDownEvent, window, cx| this.on_row_right_down(vi, window, cx)),
+                cx.listener(move |this, ev: &MouseDownEvent, window, cx| this.on_row_right_down(vi, Some(ev.position), window, cx)),
             )
             .on_mouse_down(MouseButton::Middle, cx.listener(move |this, _: &MouseDownEvent, _, cx| this.middle_open(vi, cx)))
             .when_some(self.path_of(ei), |d, path| file_drop_target(d, path, e.is_dir(), &p))
@@ -4698,7 +4703,8 @@ impl FolderView {
         }
     }
 
-    fn on_row_right_down(&mut self, vi: usize, window: &mut Window, cx: &mut Context<Self>) {
+    /// `at`: where the press was, when the list follows the button (a drag, or the menu on the release); `None` opens the menu now.
+    fn on_row_right_down(&mut self, vi: usize, at: Option<Point<Pixels>>, window: &mut Window, cx: &mut Context<Self>) {
         cx.stop_propagation();
         // The row being renamed: a right click is the name box's own (its Cut, Copy, Paste menu). The row took it, gave the list
         // the keyboard and so ended the rename (Discord: "right-click inside the text field to paste ... causes rf to exit the
@@ -4713,7 +4719,10 @@ impl FolderView {
             }
         }
         cx.notify();
-        self.show_context_menu(false, window, cx);
+        match at {
+            Some(at) => self.right_press = Some(at),
+            None => self.show_context_menu(false, window, cx),
+        }
     }
 
     // ---------- opening ----------
@@ -5602,7 +5611,7 @@ impl FolderView {
                 .on_mouse_up(MouseButton::Left, cx.listener(move |this, ev: &MouseUpEvent, _, cx| this.on_row_mouse_up(vi, ev, cx)))
                 .on_mouse_down(
                     MouseButton::Right,
-                    cx.listener(move |this, _: &MouseDownEvent, window, cx| this.on_row_right_down(vi, window, cx)),
+                    cx.listener(move |this, ev: &MouseDownEvent, window, cx| this.on_row_right_down(vi, Some(ev.position), window, cx)),
                 )
                 .when_some(self.path_of(ei), |d, path| file_drop_target(d, path, e.is_dir(), &p))
                 .on_mouse_down(MouseButton::Middle, cx.listener(move |this, _: &MouseDownEvent, _, cx| this.middle_open(vi, cx)))
@@ -5888,6 +5897,16 @@ impl FolderView {
                         }),
                     )
                     .on_mouse_move(cx.listener(|this, ev: &MouseMoveEvent, window, cx| {
+                        if let Some(at) = this.right_press {
+                            if ev.pressed_button != Some(MouseButton::Right) {
+                                this.right_press = None;
+                            } else if (ev.position - at).x.abs() + (ev.position - at).y.abs() > px(8.) {
+                                // (Windows' drag follows the button that is down: the right one, so the drop asks what to do)
+                                this.right_press = None;
+                                this.start_drag_out(window, cx);
+                            }
+                            return;
+                        }
                         if this.marquee.is_some() {
                             if ev.pressed_button == Some(MouseButton::Left) {
                                 this.update_marquee(ev.position, cx);
@@ -5899,6 +5918,14 @@ impl FolderView {
                         }
                         this.on_drag_motion(ev, window, cx)
                     }))
+                    .on_mouse_up(
+                        MouseButton::Right,
+                        cx.listener(|this, _: &MouseUpEvent, window, cx| {
+                            if this.right_press.take().is_some() {
+                                this.show_context_menu(false, window, cx);
+                            }
+                        }),
+                    )
                     .on_mouse_up(
                         MouseButton::Left,
                         cx.listener(|this, _: &MouseUpEvent, _, cx| {
