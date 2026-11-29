@@ -20,7 +20,7 @@ fn main() {
     let islands = layout::islands(work, unit, Widths { left: 330.0, middle: 600.0, right: 280.0 });
     let island = islands.left;
     let panel_rect = panel::place(island, (startpage::PANEL_W, startpage::PANEL_MAX_H), dpi, Side::Left, work);
-    let spec = Spec::new(island, panel_rect, Corner::BottomLeft, layout::RADIUS * unit, 8.0 * dpi);
+    let spec = Spec::new(island, panel_rect, Corner::BottomLeft, layout::radius() * unit, 8.0 * dpi);
     println!("dpi {dpi}, dock size {factor}, unit {unit}, work area {}x{}", work.width(), work.height());
     println!("island glass {island:?}\npanel        {panel_rect:?}\ngrown glass  {:?} (the panel's window), corner fixed: {}", spec.grown, spec.corner_is_fixed());
     let region_area = |s: f32| {

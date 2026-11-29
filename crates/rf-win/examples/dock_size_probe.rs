@@ -8,7 +8,7 @@
 
 use rf_win::dock::empty_spot;
 use rf_win::dock::hover::{Slot, slot_spans};
-use rf_win::dock::layout::{self, ICON_REST, MIDDLE_HEIGHT, RADIUS, Rect, Widths};
+use rf_win::dock::layout::{self, ICON_REST, MIDDLE_HEIGHT, Rect, radius, Widths};
 use rf_win::dock::size::{self, DockSize};
 
 fn main() {
@@ -58,7 +58,7 @@ fn main() {
             .filter(|(sl, _)| **sl == Slot::Icon)
             .map(|(_, &(x, w))| [x * unit, (MIDDLE_HEIGHT - 12.0 - w) * unit, w * unit, w * unit])
             .collect();
-        let empty = empty_spot::is_empty(glass_local, RADIUS * unit, &boxes, local);
+        let empty = empty_spot::is_empty(glass_local, radius() * unit, &boxes, local);
         let [ml, mt, ..] = p.middle.margins();
         let client = (ml as f32 + local.0, mt as f32 + local.1);
         let screen = (p.middle.glass.left as f32 + local.0, p.middle.glass.top as f32 + local.1);
