@@ -820,6 +820,8 @@ pub struct FolderView {
     picking: bool,
     /// A recent item of the Home page pressed with the left button, and where: moved far enough, it is dragged out (`drag_paths_out`).
     home_press: Option<(PathBuf, Point<Pixels>)>,
+    /// The item of Home's recent list that a click selected: shown in the preview pane, given to the menu (issue 440).
+    home_selected: Option<PathBuf>,
     /// Ctrl and the wheel turned so far toward the next size step (a touchpad turns in small pixel steps).
     zoom_acc: f32,
     /// The mouse went down on an item's name (set by the name label, read by the row).
@@ -1065,6 +1067,7 @@ impl FolderView {
             pending_rename: false,
             picking: false,
             home_press: None,
+            home_selected: None,
             zoom_acc: 0.0,
             name_hit: false,
             icon_hit: false,
@@ -4531,6 +4534,12 @@ impl FolderView {
 
     /// Item shown in the preview pane.
     pub fn preview_target(&self) -> Option<(PathBuf, Entry)> {
+        // Home: the recent item a click selected (issue 440)
+        if matches!(self.location(), Location::Home) {
+            let path = self.home_selected.clone()?;
+            let name = path.file_name()?.to_string_lossy().into_owned();
+            return Some((path, Entry::new(&name, rf_core::EntryKind::File, 0, 0, 0, 0)));
+        }
         let ei = self.cursor_entry()?;
         let e = self.entries.get(ei as usize)?;
         Some((self.path_of(ei)?, e.clone()))
@@ -6263,6 +6272,7 @@ impl FolderView {
             let picture = item_icon(cx, &r.target, &names, cat, ext, is_dir, 16.);
             // folders under their Explorer name (Downloads → İndirilenler)
             let shown: String = if is_dir { rf_win::localized::label_if_known(&target).map_or_else(|| r.name.clone(), |l| l.to_string()) } else { r.name.clone() };
+            let selected = self.home_selected.as_deref() == Some(target.as_path());
             recent_list = recent_list.child(
                 h_flex()
                     .id(("recent", i))
@@ -6272,6 +6282,7 @@ impl FolderView {
                     .items_center()
                     .rounded(theme::RADIUS_SM)
                     .text_sm()
+                    .when(selected, |d| d.bg(p.selection))
                     .hover(|s| s.bg(p.hover))
                     .cursor_pointer()
                     .child(home_icon(picture, icons::icon_for(cat), 16., Some(theme::kind_color(cat, p.dark))))
@@ -6305,8 +6316,42 @@ impl FolderView {
                             crate::ops::drag_paths_out(vec![path]);
                         }
                     }))
+                    // a right click: the item selected and Windows' menu for it (copy, delete, Open with, Properties…), issue 440
+                    .on_mouse_down(MouseButton::Right, {
+                        let target = target.clone();
+                        cx.listener(move |this, _: &MouseDownEvent, _, cx| {
+                            cx.stop_propagation();
+                            this.home_selected = Some(target.clone());
+                            cx.notify();
+                            let path = target.clone();
+                            let shift = unsafe {
+                                windows::Win32::UI::Input::KeyboardAndMouse::GetKeyState(windows::Win32::UI::Input::KeyboardAndMouse::VK_SHIFT.0 as i32) < 0
+                            };
+                            rf_win::sta::run(move |owner| {
+                                let mut pt = windows::Win32::Foundation::POINT::default();
+                                unsafe {
+                                    let _ = windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut pt);
+                                }
+                                if let Err(e) = rf_win::ctxmenu::show_for_one(owner, &path, (pt.x, pt.y), shift, &[]) {
+                                    log::warn!("recent item menu: {e:#}");
+                                }
+                            });
+                        })
+                    })
                     .on_click(cx.listener(move |this, ev: &ClickEvent, _, cx| {
                         this.home_press = None;
+                        // as a row of the list (issue 440): a click selects, a double click opens, unless "Open items with a
+                        // single click" says otherwise; the Open dialog keeps its own rules below
+                        let single = match cx.global::<crate::settings::Settings>().single_click {
+                            crate::settings::ClickPref::Never => false,
+                            crate::settings::ClickPref::Folders => is_dir,
+                            crate::settings::ClickPref::Always => true,
+                        };
+                        if !this.picking && !single && ev.click_count() < 2 {
+                            this.home_selected = Some(target.clone());
+                            cx.notify();
+                            return;
+                        }
                         if is_dir {
                             this.navigate(Location::Path(target.clone()), cx);
                         } else if this.picking {
