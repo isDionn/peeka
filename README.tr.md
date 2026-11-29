@@ -394,7 +394,7 @@ cd rustyfiles
 .\scripts\install.ps1 -Uninstall
 ```
 
-`cargo run --release -p rf-app` yüklemeden başlatır. macOS uygulaması `macos/` ve `crates/rf-mac` içinde, Windows çalışma
+`cargo run --release -p rf-app --bin rustyfiles` yüklemeden başlatır. macOS uygulaması `macos/` ve `crates/rf-mac` içinde, Windows çalışma
 alanının dışındadır.
 
 </details>

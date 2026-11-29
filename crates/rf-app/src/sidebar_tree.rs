@@ -371,7 +371,9 @@ impl SidebarTree {
         }
         let s = cx.global::<crate::settings::Settings>();
         let filter = TreeFilter { show_hidden: s.show_hidden, show_system: s.show_system_files, dot_hidden: !s.show_dot_files };
-        let follow = s.sidebar_tree_follow;
+        // (a place the sidebar already shows selected, a pinned Desktop, is not opened in the tree as well: Discord, 2026-11-29, a click
+        // on the pinned Desktop unfolded the whole user folder below)
+        let follow = s.sidebar_tree_follow && !shown_elsewhere;
         let mut changed = self.model.set_filter(filter);
         let key = (cur.map(Path::to_path_buf), follow);
         if self.followed.as_ref() != Some(&key) {

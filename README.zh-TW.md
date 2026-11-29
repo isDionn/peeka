@@ -324,7 +324,7 @@ cd rustyfiles
 .\scripts\install.ps1 -Uninstall
 ```
 
-`cargo run --release -p rf-app` 可在不安裝的情況下啟動它。macOS 應用程式位於 `macos/` 與 `crates/rf-mac`，不在 Windows 工作區之中。
+`cargo run --release -p rf-app --bin rustyfiles` 可在不安裝的情況下啟動它。macOS 應用程式位於 `macos/` 與 `crates/rf-mac`，不在 Windows 工作區之中。
 
 </details>
 

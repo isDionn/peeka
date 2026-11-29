@@ -559,8 +559,34 @@ fn run_menu(
     }
 }
 
-/// Puts our own entries into Windows' menu (see [`extras_place`] for where).
+/// A menu row's words as people read them: no `&` accelerator mark, no `\t` shortcut, any letter case.
+pub fn plain_label(s: &str) -> String {
+    s.split('\t').next().unwrap_or("").replace('&', "").trim().to_lowercase()
+}
+
+/// The entries of `extra` that Windows' menu does not already have under the same words (`existing`, as [`plain_label`] gives
+/// them). Issue 446: with Windows Terminal installed, its own "Open in Terminal" stood above ours, "Open in terminal".
+pub fn extras_not_in(extra: &[ExtraItem], existing: &[String]) -> Vec<ExtraItem> {
+    extra.iter().filter(|it| !existing.contains(&plain_label(&it.label))).cloned().collect()
+}
+
+/// The words of every row of a menu, as [`plain_label`] gives them.
+fn labels_of(hmenu: windows::Win32::UI::WindowsAndMessaging::HMENU) -> Vec<String> {
+    use windows::Win32::UI::WindowsAndMessaging::{GetMenuItemCount, GetMenuStringW, MF_BYPOSITION};
+    let n = unsafe { GetMenuItemCount(Some(hmenu)) }.max(0);
+    (0..n)
+        .map(|i| {
+            let mut buf = [0u16; 260];
+            // SAFETY: a live menu of this thread, asked for one row's text into a buffer of the size given
+            let len = unsafe { GetMenuStringW(hmenu, i as u32, Some(&mut buf), MF_BYPOSITION) }.max(0) as usize;
+            plain_label(&String::from_utf16_lossy(&buf[..len.min(buf.len())]))
+        })
+        .collect()
+}
+
+/// Puts our own entries into Windows' menu (see [`extras_place`] for where), less those it already has (see [`extras_not_in`]).
 fn insert_extras(hmenu: windows::Win32::UI::WindowsAndMessaging::HMENU, extra: &[ExtraItem]) {
+    let extra = extras_not_in(extra, &labels_of(hmenu));
     if extra.is_empty() {
         return;
     }
@@ -572,7 +598,7 @@ fn insert_extras(hmenu: windows::Win32::UI::WindowsAndMessaging::HMENU, extra: &
             let _ = InsertMenuW(hmenu, i, MF_BYPOSITION | MF_SEPARATOR, 0, PCWSTR::null());
             i += 1;
         }
-        for it in extra {
+        for it in &extra {
             let label = crate::wide::wide(&it.label);
             let mut f = MF_BYPOSITION | MF_STRING;
             if !it.enabled {
@@ -644,6 +670,20 @@ pub fn show_simple(owner: HWND, screen: (i32, i32), items: &[ExtraItem]) -> Opti
 
 #[cfg(test)]
 mod tests {
+    use super::{ExtraItem, extras_not_in, plain_label};
+
+    /// Issue 446: Windows Terminal's "Open in &Terminal" is already in the menu, so ours ("Open in terminal") is not added again;
+    /// the other rows are.
+    #[test]
+    fn a_row_windows_already_has_is_not_added_twice() {
+        let row = |id, label: &str| ExtraItem { id, label: label.into(), enabled: true };
+        let ours = [row(1, "Open in terminal"), row(2, "Copy path	Ctrl+Shift+C")];
+        let windows = vec![plain_label("Open in &Terminal"), plain_label("Properties")];
+        let kept: Vec<u32> = extras_not_in(&ours, &windows).iter().map(|e| e.id).collect();
+        assert_eq!(kept, vec![2]);
+        assert_eq!(plain_label("Yolu kopyala	Ctrl+Shift+C"), "yolu kopyala");
+    }
+
     use super::*;
 
     #[test]

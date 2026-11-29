@@ -64,18 +64,21 @@ if ($zip) {
     $exe = Join-Path $PSScriptRoot "rustyfiles.exe"
     $dlExe = Join-Path $PSScriptRoot "directlook.exe"
     $dll = Join-Path $PSScriptRoot "rustyfiles_dialog.dll"
+    $guard = Join-Path $PSScriptRoot "rustyfiles-shellguard.exe"
 } else {
     if (-not $NoBuild) {
         Push-Location $root
-        cargo build --release -p rf-app -p rf-dialog
+        cargo build --release -p rf-app -p rf-dialog -p rf-shellguard
         if ($LASTEXITCODE -ne 0) { Pop-Location; throw "The build failed." }
         Pop-Location
     }
     $exe = Join-Path $root "target\release\rustyfiles.exe"
     $dlExe = Join-Path $root "target\release\directlook.exe"
     $dll = Join-Path $root "target\release\rustyfiles_dialog.dll"
+    # (the Dock hides Windows' taskbar through it, and gives it back if the Dock stops: issue 445)
+    $guard = Join-Path $root "target\release\rustyfiles-shellguard.exe"
 }
-foreach ($e in @($exe, $dlExe, $dll)) { if (-not (Test-Path $e)) { throw "Not found: $e (build with: cargo build --release -p rf-app -p rf-dialog)" } }
+foreach ($e in @($exe, $dlExe, $dll)) { if (-not (Test-Path $e)) { throw "Not found: $e (build with: cargo build --release -p rf-app -p rf-dialog -p rf-shellguard)" } }
 
 New-Item -ItemType Directory $dest -Force | Out-Null
 $running = @(Get-Process rustyfiles, directlook -ErrorAction SilentlyContinue)
@@ -89,6 +92,11 @@ for ($try = 1; ; $try++) {
         Start-Sleep -Milliseconds 500
     }
 }
+# the taskbar guard (a release zip of an older version may not have it)
+if (Test-Path $guard) {
+    try { Copy-Item $guard $dest -Force -ErrorAction Stop }
+    catch { Write-Warning "rustyfiles-shellguard.exe was not replaced (in use?): $_" }
+} else { Write-Warning "rustyfiles-shellguard.exe not found: without it the Dock cannot hide Windows' taskbar" }
 # The dialog DLL may be loaded in running apps (when Open/Save dialogs are on): a loaded DLL
 # can't be overwritten but can be renamed. Apps keep the old one; new dialogs load the new.
 Get-ChildItem $dest -Filter "rustyfiles_dialog.old-*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue

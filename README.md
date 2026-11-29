@@ -408,7 +408,7 @@ cd rustyfiles
 .\scripts\install.ps1 -Uninstall
 ```
 
-`cargo run --release -p rf-app` starts it without installing. The macOS app lives in `macos/` and
+`cargo run --release -p rf-app --bin rustyfiles` starts it without installing. The macOS app lives in `macos/` and
 `crates/rf-mac`, outside the Windows workspace.
 
 </details>

@@ -16,8 +16,11 @@ pub trait WindowOps {
     fn now(&self, windows: &[Hwnd]) -> Vec<Now>;
     /// Minimizes without activating anything.
     fn minimize(&self, hwnd: Hwnd);
-    /// Brings a minimized window back.
+    /// Brings a minimized window back, without activating it.
     fn restore(&self, hwnd: Hwnd);
+    /// Puts windows that were brought back in this order, the first on top and active (issue 461: restored one by one and each
+    /// in its own time, they came back in a random order).
+    fn order(&self, top_to_bottom: &[Hwnd]);
     /// The cover windows go above the windows that stayed (`true`) or back to their place (`false`).
     fn raise_desktop(&self, raised: bool);
 }
@@ -53,8 +56,13 @@ impl<O: WindowOps> Driver<O> {
                 if lower_desktop {
                     self.ops.raise_desktop(false);
                 }
-                for h in windows {
+                for &h in &windows {
                     self.ops.restore(h);
+                }
+                // (restored from the bottom up: the order they had is that list read backwards)
+                let top_to_bottom: Vec<Hwnd> = windows.iter().rev().copied().collect();
+                if !top_to_bottom.is_empty() {
+                    self.ops.order(&top_to_bottom);
                 }
             }
             Action::Nothing => {}
@@ -146,13 +154,43 @@ impl WindowOps for SystemOps {
 
     fn restore(&self, hwnd: Hwnd) {
         use windows::Win32::Foundation::HWND;
-        use windows::Win32::UI::WindowsAndMessaging::{SW_RESTORE, ShowWindowAsync};
-        let _ = unsafe { ShowWindowAsync(HWND(hwnd as *mut _), SW_RESTORE) };
+        use windows::Win32::UI::WindowsAndMessaging::{SW_SHOWNOACTIVATE, ShowWindowAsync};
+        // (not SW_RESTORE: it activates, and the windows, each restored by its own thread when it gets to it, then came up in the
+        // order those threads happened to answer; `order` sets it afterwards)
+        let _ = unsafe { ShowWindowAsync(HWND(hwnd as *mut _), SW_SHOWNOACTIVATE) };
+    }
+
+    fn order(&self, top_to_bottom: &[Hwnd]) {
+        let list = top_to_bottom.to_vec();
+        // after the restores have been carried out (they are asynchronous), on a thread of its own so nothing waits
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(120));
+            order_now(&list);
+        });
     }
 
     fn raise_desktop(&self, raised: bool) {
         super::cover::set_raised(raised);
         super::cover::reinsert_all();
+    }
+}
+
+/// Puts `top_to_bottom` in that order, each right under the one before it, and activates the first. Windows that are gone or hung
+/// are passed over (`SWP_ASYNCWINDOWPOS`: a window that does not answer holds nothing up).
+pub fn order_now(top_to_bottom: &[Hwnd]) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        HWND_TOP, IsWindow, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetForegroundWindow, SetWindowPos,
+    };
+    let hwnds: Vec<HWND> = top_to_bottom.iter().map(|&h| HWND(h as *mut _)).filter(|&h| unsafe { IsWindow(Some(h)) }.as_bool()).collect();
+    let Some(&top) = hwnds.first() else { return };
+    let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+    unsafe {
+        let _ = SetWindowPos(top, Some(HWND_TOP), 0, 0, 0, 0, flags);
+        for pair in hwnds.windows(2) {
+            let _ = SetWindowPos(pair[1], Some(pair[0]), 0, 0, 0, 0, flags);
+        }
+        let _ = SetForegroundWindow(top);
     }
 }
 
@@ -198,6 +236,9 @@ mod tests {
             self.log.borrow_mut().push(format!("restore {hwnd}"));
             self.set(hwnd, |w| w.minimized = false);
         }
+        fn order(&self, top_to_bottom: &[Hwnd]) {
+            self.log.borrow_mut().push(format!("order {top_to_bottom:?}"));
+        }
         fn raise_desktop(&self, raised: bool) {
             self.log.borrow_mut().push(format!("desktop {}", if raised { "up" } else { "down" }));
         }
@@ -210,7 +251,7 @@ mod tests {
         assert_eq!(d.ops.log(), ["min 10", "min 20", "min 30", "desktop up"]);
         assert!(d.showing());
         d.toggle_show_desktop();
-        assert_eq!(d.ops.log()[4..], ["desktop down", "restore 30", "restore 20", "restore 10"]);
+        assert_eq!(d.ops.log()[4..], ["desktop down", "restore 30", "restore 20", "restore 10", "order [10, 20, 30]"]);
         assert!(!d.showing());
         assert!(d.ops.z_order().iter().all(|w| !w.minimized));
     }
@@ -221,7 +262,7 @@ mod tests {
         d.minimize_all();
         assert_eq!(d.ops.log(), ["min 1", "min 2"]);
         d.undo_minimize_all();
-        assert_eq!(d.ops.log()[2..], ["restore 2", "restore 1"]);
+        assert_eq!(d.ops.log()[2..], ["restore 2", "restore 1", "order [1, 2]"]);
     }
 
     #[test]
@@ -231,7 +272,7 @@ mod tests {
         d.ops.set(2, |w| w.minimized = false); // the user brought it back
         d.ops.z.borrow_mut().retain(|w| w.hwnd != 3); // the user closed it
         d.undo_minimize_all();
-        assert_eq!(d.ops.log()[3..], ["restore 1"]);
+        assert_eq!(d.ops.log()[3..], ["restore 1", "order [1]"]);
     }
 
     #[test]

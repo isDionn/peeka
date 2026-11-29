@@ -302,6 +302,8 @@ impl FolderView {
             // which programs hold these open (the reason a delete or a move says another program uses a file)
             let held = items.to_vec();
             v.push(Item::action(t!("Kullanan programlar"), icon(L::Lock), act(me, move |v, w, cx| v.show_lockers(held.clone(), w, cx))));
+            // past the Recycle Bin, as Shift+Delete (issue 458: it was only the shortcut)
+            v.push(Item::action(t!("Kalıcı olarak sil"), icon(L::TrashOff), act(me, |v, w, cx| v.delete_selected(true, w, cx))).hint("Shift+Del"));
         }
         if mp.create_shortcut && !in_archive {
             let link_items = items.to_vec();
@@ -574,7 +576,8 @@ impl FolderView {
         }
         let fallback = Rc::new(own_new_items(me));
         v.push(Item::Sub { label: t!("Yeni").into(), icon: icon(L::CirclePlus), items: Sub::Pending { key: "new", fallback: Some(fallback) }, click: None });
-        let in_archive = crate::archive_view::split(dir).is_some() && !dir.exists();
+        // (the archive's top level is the archive FILE, which exists: only a real folder is not inside one, issue 447)
+        let in_archive = crate::archive_view::split(dir).is_some() && !dir.is_dir();
         if !in_archive {
             v.push(Item::action(t!("Kısayol yapıştır"), icon(L::ClipboardPaste), act(me, |v, w, cx| v.paste_shortcuts(w, cx))).enabled(rf_win::clipboard::has_files()));
         }
