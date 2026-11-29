@@ -391,7 +391,10 @@ impl ImageCache {
         } else if e.is_dir() {
             key_of(&[&"dir", &size])
         } else if unique {
-            key_of(&[&"path", &dir, &&*e.name, &size])
+            // (with the file's time and F5's count: a shortcut given another icon kept the old picture through a refresh, issue 564;
+            // changing the icon rewrites the .lnk, and F5 asks every such picture again)
+            let generation = FOLDER_ICON_GEN.load(std::sync::atomic::Ordering::Relaxed);
+            key_of(&[&"path", &dir, &&*e.name, &e.modified_ms, &size, &generation])
         } else {
             key_of(&[&"ext", &&*e.ext, &size])
         };
