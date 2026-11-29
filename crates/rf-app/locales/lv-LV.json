@@ -2275,5 +2275,14 @@
  "86b05647": "Kad izvēlnē Vairāk vairs nekas nav atlicis, arī tās poga tiek paslēpta",
  "09b065ec": "Poga pa labi no adreses joslas, kas atver iestatījumus",
  "7ea5d2fd": "Ātrā atkritne",
- "d7044aa5": "NTFS diskos vienumi tiek ievietoti atkritnē vienā solī (20 000 failu mazāk nekā sekundē). Kad izslēgts, to dara Windows dzinējs."
+ "d7044aa5": "NTFS diskos vienumi tiek ievietoti atkritnē vienā solī (20 000 failu mazāk nekā sekundē). Kad izslēgts, to dara Windows dzinējs.",
+ "efbd31b1": "Kad aizvērta pēdējā cilne",
+ "c0582a77": "Ctrl+W vai cilnes poga X, kad logā atlikusi viena cilne",
+ "e1866cb6": "Pāriet uz Mājas",
+ "3bbd886c": "Nosaukuma rindas režģī",
+ "da7717ca": "Gari nosaukumi aizņem līdz šim rindu skaitam zem ikonas",
+ "b4a6907d": "Atskaņošanas zīme videoklipos",
+ "d84f8454": "Videoklipa sīktēla stūrī režģī, lai to atšķirtu no attēla",
+ "7fd2f9c1": "Pārvietot dzēstos vienumus uz Atkritumu tvertni",
+ "d5cacc0d": "Kad izslēgts, Dzēst arī neatgriezeniski dzēš vienumus, tāpat kā Shift+Delete"
 }

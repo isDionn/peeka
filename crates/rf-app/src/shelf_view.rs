@@ -219,10 +219,23 @@ impl Render for ShelfView {
                 cx.notify();
             })));
 
+        // files and folders dropped here go on the Shelf (issue 454: only the menu and Ctrl+Shift+S put them there); the panel shows
+        // it takes them while they are over it
+        let drop_fill = p.selection;
+        let drop_line = p.accent;
         v_flex()
+            .id("shelf-panel")
             .size_full()
             .gap_2()
             .p_3()
+            .rounded(theme::RADIUS)
+            .border_1()
+            .border_color(gpui_kit::transparent_black())
+            .drag_over::<ExternalPaths>(move |s, _, _, _| s.bg(drop_fill).border_color(drop_line))
+            .on_drop(cx.listener(|this, paths: &ExternalPaths, _, cx| {
+                let added = this.add(paths.paths().to_vec(), cx);
+                log::info!("shelf: {added} dropped item(s) added");
+            }))
             .child(header)
             .child(body)
             .when(!empty, |d| d.child(actions))

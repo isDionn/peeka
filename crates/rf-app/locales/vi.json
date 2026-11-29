@@ -2275,5 +2275,14 @@
  "86b05647": "Khi không còn mục nào khác trong Thêm, nút Thêm cũng sẽ ẩn",
  "09b065ec": "Nút bên phải thanh địa chỉ, mở Cài đặt",
  "7ea5d2fd": "Thùng rác nhanh",
- "d7044aa5": "Trên ổ NTFS, các mục đã xóa được chuyển thẳng vào Thùng rác trong một bước (20.000 tệp trong chưa đến một giây). Khi tắt, engine của Windows sẽ xử lý."
+ "d7044aa5": "Trên ổ NTFS, các mục đã xóa được chuyển thẳng vào Thùng rác trong một bước (20.000 tệp trong chưa đến một giây). Khi tắt, engine của Windows sẽ xử lý.",
+ "efbd31b1": "Khi đóng tab cuối cùng",
+ "c0582a77": "Ctrl+W hoặc nút X của tab, khi cửa sổ chỉ còn một tab",
+ "e1866cb6": "Về Trang chủ",
+ "3bbd886c": "Số dòng tên trong lưới",
+ "da7717ca": "Tên dài chiếm tối đa số dòng này bên dưới biểu tượng",
+ "b4a6907d": "Dấu phát trên video",
+ "d84f8454": "Ở góc ảnh thu nhỏ của video trong lưới, để phân biệt với ảnh",
+ "7fd2f9c1": "Chuyển mục đã xóa vào Thùng rác",
+ "d5cacc0d": "Khi tắt, Delete cũng xóa vĩnh viễn, giống Shift+Delete"
 }

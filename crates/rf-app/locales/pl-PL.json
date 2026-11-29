@@ -2275,5 +2275,14 @@
  "86b05647": "Gdy w menu Więcej nic więcej nie zostaje, jego przycisk także znika",
  "09b065ec": "Przycisk za paskiem adresu, który otwiera Ustawienia",
  "7ea5d2fd": "Szybki kosz",
- "d7044aa5": "Na dyskach NTFS usunięte elementy trafiają do Kosza jednym krokiem (20 000 plików w mniej niż sekundę). Gdy wyłączone, robi to silnik systemu Windows."
+ "d7044aa5": "Na dyskach NTFS usunięte elementy trafiają do Kosza jednym krokiem (20 000 plików w mniej niż sekundę). Gdy wyłączone, robi to silnik systemu Windows.",
+ "efbd31b1": "Po zamknięciu ostatniej karty",
+ "c0582a77": "Ctrl+W lub przycisk X karty, gdy w oknie została jedna karta",
+ "e1866cb6": "Przejdź do strony głównej",
+ "3bbd886c": "Wiersze nazwy w siatce",
+ "da7717ca": "Długie nazwy zajmują pod ikoną do tylu wierszy",
+ "b4a6907d": "Znacznik odtwarzania na wideo",
+ "d84f8454": "W rogu miniatury wideo w siatce, aby odróżnić je od zdjęć",
+ "7fd2f9c1": "Przenoś usunięte elementy do Kosza",
+ "d5cacc0d": "Po wyłączeniu Delete również usuwa trwale, jak Shift+Delete"
 }

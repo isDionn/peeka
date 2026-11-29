@@ -2275,5 +2275,14 @@
  "86b05647": "Quand il ne reste plus rien dans Plus, son bouton disparaît aussi",
  "09b065ec": "Le bouton à droite de la barre d'adresse qui ouvre les Paramètres",
  "7ea5d2fd": "Corbeille rapide",
- "d7044aa5": "Sur les disques NTFS, les éléments supprimés vont dans la Corbeille en une seule étape (20 000 fichiers en moins d'une seconde). Désactivé, c'est le moteur de Windows qui s'en charge."
+ "d7044aa5": "Sur les disques NTFS, les éléments supprimés vont dans la Corbeille en une seule étape (20 000 fichiers en moins d'une seconde). Désactivé, c'est le moteur de Windows qui s'en charge.",
+ "efbd31b1": "Quand le dernier onglet est fermé",
+ "c0582a77": "Ctrl+W ou le bouton X de l'onglet, lorsqu'il ne reste qu'un onglet dans la fenêtre",
+ "e1866cb6": "Aller à l'accueil",
+ "3bbd886c": "Lignes du nom dans la grille",
+ "da7717ca": "Les noms longs occupent jusqu'à ce nombre de lignes sous l'icône",
+ "b4a6907d": "Marque de lecture sur les vidéos",
+ "d84f8454": "Dans le coin de la miniature d'une vidéo dans la grille, pour la distinguer d'une image",
+ "7fd2f9c1": "Déplacer les éléments supprimés vers la Corbeille",
+ "d5cacc0d": "Désactivé : Supprimer efface aussi définitivement, comme Maj+Suppr"
 }

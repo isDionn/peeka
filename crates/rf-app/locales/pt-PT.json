@@ -2275,5 +2275,14 @@
  "86b05647": "Quando não sobra mais nada no menu Mais, o respetivo botão também desaparece",
  "09b065ec": "Botão à direita da barra de endereços que abre as Definições",
  "7ea5d2fd": "Reciclagem rápida",
- "d7044aa5": "Em unidades NTFS, os itens eliminados vão para a Reciclagem de uma só vez (20 000 ficheiros em menos de um segundo). Quando desativado, o motor do Windows trata disso."
+ "d7044aa5": "Em unidades NTFS, os itens eliminados vão para a Reciclagem de uma só vez (20 000 ficheiros em menos de um segundo). Quando desativado, o motor do Windows trata disso.",
+ "efbd31b1": "Ao fechar o último separador",
+ "c0582a77": "Ctrl+W ou o botão X do separador, com um único separador na janela",
+ "e1866cb6": "Ir para o Início",
+ "3bbd886c": "Linhas do nome na grelha",
+ "da7717ca": "Os nomes longos ocupam até este número de linhas por baixo do ícone",
+ "b4a6907d": "Marca de reprodução nos vídeos",
+ "d84f8454": "No canto da miniatura de um vídeo na grelha, para o distinguir de uma imagem",
+ "7fd2f9c1": "Mover os itens eliminados para a Reciclagem",
+ "d5cacc0d": "Quando desativado, Eliminar também elimina permanentemente, como Shift+Eliminar"
 }

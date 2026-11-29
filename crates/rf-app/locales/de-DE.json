@@ -2275,5 +2275,14 @@
  "86b05647": "Wenn im Menü „Mehr“ nichts anderes mehr übrig ist, wird auch dessen Schaltfläche ausgeblendet",
  "09b065ec": "Die Schaltfläche rechts neben der Adressleiste, die die Einstellungen öffnet",
  "7ea5d2fd": "Schneller Papierkorb",
- "d7044aa5": "Auf NTFS-Laufwerken werden gelöschte Elemente in einem Schritt in den Papierkorb verschoben (20.000 Dateien in unter einer Sekunde). Wenn ausgeschaltet, erledigt das die Engine von Windows."
+ "d7044aa5": "Auf NTFS-Laufwerken werden gelöschte Elemente in einem Schritt in den Papierkorb verschoben (20.000 Dateien in unter einer Sekunde). Wenn ausgeschaltet, erledigt das die Engine von Windows.",
+ "efbd31b1": "Beim Schließen des letzten Tabs",
+ "c0582a77": "Strg+W oder die X-Schaltfläche des Tabs, wenn im Fenster nur noch ein Tab offen ist",
+ "e1866cb6": "Zur Startseite wechseln",
+ "3bbd886c": "Namenszeilen im Raster",
+ "da7717ca": "Lange Namen belegen unter dem Symbol bis zu so vielen Zeilen",
+ "b4a6907d": "Wiedergabezeichen bei Videos",
+ "d84f8454": "In der Ecke der Vorschau eines Videos im Raster, um es von einem Bild zu unterscheiden",
+ "7fd2f9c1": "Gelöschte Elemente in den Papierkorb verschieben",
+ "d5cacc0d": "Wenn aus, löscht Entf die Elemente ebenfalls endgültig, wie Umschalt+Entf"
 }

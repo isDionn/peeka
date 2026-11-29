@@ -2275,5 +2275,14 @@
  "86b05647": "Når der ikke er andet tilbage i Mere, forsvinder knappen også",
  "09b065ec": "Knappen til højre for adresselinjen, der åbner Indstillinger",
  "7ea5d2fd": "Hurtig papirkurv",
- "d7044aa5": "På NTFS-drev flyttes slettede elementer til Papirkurven i ét trin (20.000 filer på under et sekund). Når indstillingen er slået fra, klarer Windows' motor det."
+ "d7044aa5": "På NTFS-drev flyttes slettede elementer til Papirkurven i ét trin (20.000 filer på under et sekund). Når indstillingen er slået fra, klarer Windows' motor det.",
+ "efbd31b1": "Når den sidste fane lukkes",
+ "c0582a77": "Ctrl+W eller fanens X-knap, når der kun er én fane tilbage i vinduet",
+ "e1866cb6": "Gå til startside",
+ "3bbd886c": "Navnelinjer i gitteret",
+ "da7717ca": "Lange navne fylder op til så mange linjer under ikonet",
+ "b4a6907d": "Afspilningsmærke på videoer",
+ "d84f8454": "I hjørnet af en videos miniature i gitteret, så den kan skelnes fra et billede",
+ "7fd2f9c1": "Flyt slettede elementer til Papirkurven",
+ "d5cacc0d": "Når den er fra, sletter Slet også permanent, ligesom Shift+Slet"
 }

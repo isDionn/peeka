@@ -2275,5 +2275,14 @@
  "86b05647": "När inget annat finns kvar i Mer försvinner även dess knapp",
  "09b065ec": "Knappen till höger om adressfältet som öppnar Inställningar",
  "7ea5d2fd": "Snabb papperskorg",
- "d7044aa5": "På NTFS-enheter går raderade objekt till Papperskorgen i ett steg (20 000 filer på under en sekund). När det är av sköter Windows det."
+ "d7044aa5": "På NTFS-enheter går raderade objekt till Papperskorgen i ett steg (20 000 filer på under en sekund). När det är av sköter Windows det.",
+ "efbd31b1": "När sista fliken stängs",
+ "c0582a77": "Ctrl+W eller fliksens X-knapp, med en flik kvar i fönstret",
+ "e1866cb6": "Gå till Start",
+ "3bbd886c": "Namnrader i rutnätet",
+ "da7717ca": "Långa namn tar upp till så här många rader under ikonen",
+ "b4a6907d": "Uppspelningsmarkering på videor",
+ "d84f8454": "I hörnet på en videos miniatyrbild i rutnätet, för att skilja den från en bild",
+ "7fd2f9c1": "Flytta borttagna objekt till Papperskorgen",
+ "d5cacc0d": "När den är av tar Delete även bort objekt permanent, som Shift+Delete"
 }

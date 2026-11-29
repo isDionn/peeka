@@ -2275,5 +2275,14 @@
  "86b05647": "Kad u izborniku Više ništa drugo ne ostane, nestaje i njegov gumb",
  "09b065ec": "Gumb desno od adresne trake koji otvara Postavke",
  "7ea5d2fd": "Brzi koš za otpatke",
- "d7044aa5": "Na NTFS pogonima izbrisane stavke odlaze u Koš za otpatke u jednom koraku (20.000 datoteka za manje od sekunde). Kad je isključeno, to radi Windows."
+ "d7044aa5": "Na NTFS pogonima izbrisane stavke odlaze u Koš za otpatke u jednom koraku (20.000 datoteka za manje od sekunde). Kad je isključeno, to radi Windows.",
+ "efbd31b1": "Kad se zatvori zadnja kartica",
+ "c0582a77": "Ctrl+W ili gumb X na kartici kada u prozoru ostane jedna kartica",
+ "e1866cb6": "Idi na Početno",
+ "3bbd886c": "Redovi naziva u mreži",
+ "da7717ca": "Dugi nazivi zauzimaju do ovoliko redaka ispod ikone",
+ "b4a6907d": "Oznaka reprodukcije na videozapisima",
+ "d84f8454": "U kutu sličice videozapisa u mreži, da se razlikuje od slike",
+ "7fd2f9c1": "Premjesti izbrisane stavke u Koš za otpatke",
+ "d5cacc0d": "Kad je isključeno, Delete briše i trajno, kao Shift+Delete"
 }

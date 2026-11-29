@@ -2275,5 +2275,14 @@
  "86b05647": "Kun Lisää-valikossa ei ole muuta, myös sen painike poistuu",
  "09b065ec": "Osoitepalkin oikealla puolella oleva painike, joka avaa asetukset",
  "7ea5d2fd": "Nopea roskakori",
- "d7044aa5": "NTFS-asemissa poistetut kohteet siirtyvät roskakoriin yhdessä vaiheessa (20 000 tiedostoa alle sekunnissa). Kun asetus on pois päältä, Windowsin oma moottori hoitaa siirron."
+ "d7044aa5": "NTFS-asemissa poistetut kohteet siirtyvät roskakoriin yhdessä vaiheessa (20 000 tiedostoa alle sekunnissa). Kun asetus on pois päältä, Windowsin oma moottori hoitaa siirron.",
+ "efbd31b1": "Kun viimeinen välilehti suljetaan",
+ "c0582a77": "Ctrl+W tai välilehden X-painike, kun ikkunassa on yksi välilehti jäljellä",
+ "e1866cb6": "Siirry aloitussivulle",
+ "3bbd886c": "Nimirivit ruudukossa",
+ "da7717ca": "Pitkät nimet vievät kuvakkeen alla enintään tämän verran rivejä",
+ "b4a6907d": "Toistomerkki videoissa",
+ "d84f8454": "Videon esikatselukuvan kulmassa ruudukossa, jotta se erottuu kuvasta",
+ "7fd2f9c1": "Siirrä poistetut kohteet roskakoriin",
+ "d5cacc0d": "Kun tämä on pois päältä, Delete poistaa myös pysyvästi, kuten Shift+Delete"
 }

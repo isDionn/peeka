@@ -2275,5 +2275,14 @@
  "86b05647": "Jika tidak ada lagi yang tersisa di Lainnya, tombolnya juga dihilangkan",
  "09b065ec": "Tombol di sebelah kanan bilah alamat yang membuka Pengaturan",
  "7ea5d2fd": "Tempat Sampah cepat",
- "d7044aa5": "Di drive NTFS, item yang dihapus masuk ke Tempat Sampah dalam satu langkah (20.000 file dalam waktu kurang dari satu detik). Jika nonaktif, mesin Windows yang melakukannya."
+ "d7044aa5": "Di drive NTFS, item yang dihapus masuk ke Tempat Sampah dalam satu langkah (20.000 file dalam waktu kurang dari satu detik). Jika nonaktif, mesin Windows yang melakukannya.",
+ "efbd31b1": "Saat tab terakhir ditutup",
+ "c0582a77": "Ctrl+W atau tombol X pada tab, saat hanya tersisa satu tab di jendela",
+ "e1866cb6": "Buka Beranda",
+ "3bbd886c": "Baris nama di kisi",
+ "da7717ca": "Nama panjang memakai hingga jumlah baris ini di bawah ikon",
+ "b4a6907d": "Tanda putar pada video",
+ "d84f8454": "Di sudut miniatur video di kisi, untuk membedakannya dari gambar",
+ "7fd2f9c1": "Pindahkan item yang dihapus ke Tempat Sampah",
+ "d5cacc0d": "Jika nonaktif, Delete juga menghapus permanen, seperti Shift+Delete"
 }

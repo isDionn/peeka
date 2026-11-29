@@ -2275,5 +2275,14 @@
  "86b05647": "Quan no queda res més al menú Més, també desapareix el seu botó",
  "09b065ec": "El botó a la dreta de la barra d’adreces que obre la Configuració",
  "7ea5d2fd": "Paperera de reciclatge ràpida",
- "d7044aa5": "En les unitats NTFS, els elements eliminats van a la Paperera de reciclatge en un sol pas (20.000 fitxers en menys d’un segon). Si està desactivat, ho fa el motor de Windows."
+ "d7044aa5": "En les unitats NTFS, els elements eliminats van a la Paperera de reciclatge en un sol pas (20.000 fitxers en menys d’un segon). Si està desactivat, ho fa el motor de Windows.",
+ "efbd31b1": "Quan es tanca l’última pestanya",
+ "c0582a77": "Ctrl+W o el botó X de la pestanya, amb una sola pestanya a la finestra",
+ "e1866cb6": "Vés a Inici",
+ "3bbd886c": "Línies del nom a la graella",
+ "da7717ca": "Els noms llargs ocupen fins a aquestes línies sota la icona",
+ "b4a6907d": "Marca de reproducció als vídeos",
+ "d84f8454": "A la cantonada de la miniatura d’un vídeo a la graella, per distingir-lo d’una imatge",
+ "7fd2f9c1": "Mou els elements suprimits a la Paperera de reciclatge",
+ "d5cacc0d": "Quan està desactivat, Suprimeix també esborra definitivament, com Maj+Supr"
 }

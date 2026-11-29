@@ -2275,5 +2275,14 @@
  "86b05647": "Kai meniu Daugiau nebelieka nieko, pats mygtukas taip pat dingsta",
  "09b065ec": "Mygtukas adresų juostos dešinėje, atidarantis nustatymus",
  "7ea5d2fd": "Greitoji šiukšlinė",
- "d7044aa5": "NTFS diskuose ištrinti elementai į šiukšlinę perkeliami vienu veiksmu (20 000 failų – per mažiau nei sekundę). Kai išjungta, tai atlieka Windows variklis."
+ "d7044aa5": "NTFS diskuose ištrinti elementai į šiukšlinę perkeliami vienu veiksmu (20 000 failų – per mažiau nei sekundę). Kai išjungta, tai atlieka Windows variklis.",
+ "efbd31b1": "Uždarius paskutinę kortelę",
+ "c0582a77": "Ctrl+W arba kortelės X mygtukas, kai lange liko viena kortelė",
+ "e1866cb6": "Eiti į pradžios puslapį",
+ "3bbd886c": "Pavadinimo eilutės tinklelyje",
+ "da7717ca": "Ilgi pavadinimai po piktograma užima iki tiek eilučių",
+ "b4a6907d": "Grojimo ženklas vaizdo įrašuose",
+ "d84f8454": "Vaizdo įrašo miniatiūros kampe tinklelyje, kad jis skirtųsi nuo paveikslėlio",
+ "7fd2f9c1": "Ištrintus elementus perkelti į Šiukšliadėžę",
+ "d5cacc0d": "Kai išjungta, Delete ištrina ir visam laikui, kaip Shift+Delete"
 }

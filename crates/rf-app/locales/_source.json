@@ -13737,5 +13737,62 @@
   "key": "NTFS sürücülerde silinen öğeler Geri Dönüşüm Kutusu'na tek adımda taşınır (20.000 dosya bir saniyeden kısa). Kapalıyken Windows'un motoru kullanılır.",
   "tr": "NTFS sürücülerde silinen öğeler Geri Dönüşüm Kutusu'na tek adımda taşınır (20.000 dosya bir saniyeden kısa). Kapalıyken Windows'un motoru kullanılır.",
   "en": "On NTFS drives, deleted items go to the Recycle Bin in one step (20,000 files in under a second). When off, Windows' engine does it."
+ },
+ {
+  "id": "efbd31b1",
+  "key": "Son sekme kapatılınca",
+  "tr": "Son sekme kapatılınca",
+  "en": "When the last tab is closed"
+ },
+ {
+  "id": "c0582a77",
+  "key": "Ctrl+W ya da sekmenin X düğmesi, pencerede tek sekme kalmışken",
+  "tr": "Ctrl+W ya da sekmenin X düğmesi, pencerede tek sekme kalmışken",
+  "en": "Ctrl+W or the tab's X button, with one tab left in the window"
+ },
+ {
+  "id": "e1866cb6",
+  "key": "Ana sayfaya dön",
+  "tr": "Ana sayfaya dön",
+  "en": "Go to Home",
+  "note": "An option in a list: when the last tab is closed, the window stays and the tab goes to the app's Home page (the start page), instead of the window closing."
+ },
+ {
+  "id": "3bbd886c",
+  "key": "Izgarada ad satırları",
+  "tr": "Izgarada ad satırları",
+  "en": "Name lines in the grid",
+  "note": "A setting: how many lines of text a file's name may take under its icon in the grid (icon) view."
+ },
+ {
+  "id": "da7717ca",
+  "key": "Uzun adlar simgenin altında en çok bu kadar satıra yayılır",
+  "tr": "Uzun adlar simgenin altında en çok bu kadar satıra yayılır",
+  "en": "Long names take up to this many lines under the icon"
+ },
+ {
+  "id": "b4a6907d",
+  "key": "Videolarda oynat işareti",
+  "tr": "Videolarda oynat işareti",
+  "en": "Play mark on videos",
+  "note": "A setting: a small play symbol drawn on video thumbnails in the grid view."
+ },
+ {
+  "id": "d84f8454",
+  "key": "Izgarada videoların küçük resminin köşesinde, resimlerden ayırt edilsin diye",
+  "tr": "Izgarada videoların küçük resminin köşesinde, resimlerden ayırt edilsin diye",
+  "en": "In the corner of a video's thumbnail in the grid, to tell it from a picture"
+ },
+ {
+  "id": "7fd2f9c1",
+  "key": "Silinenleri Geri Dönüşüm Kutusu'na taşı",
+  "tr": "Silinenleri Geri Dönüşüm Kutusu'na taşı",
+  "en": "Move deleted items to the Recycle Bin"
+ },
+ {
+  "id": "d5cacc0d",
+  "key": "Kapalıyken Delete de kalıcı olarak siler, Shift+Delete gibi",
+  "tr": "Kapalıyken Delete de kalıcı olarak siler, Shift+Delete gibi",
+  "en": "When off, Delete also deletes permanently, like Shift+Delete"
  }
 ]

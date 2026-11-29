@@ -2275,5 +2275,14 @@
  "86b05647": "Cuando no queda nada más en Más, su botón también se oculta",
  "09b065ec": "Botón a la derecha de la barra de direcciones que abre la configuración",
  "7ea5d2fd": "Papelera de reciclaje rápida",
- "d7044aa5": "En las unidades NTFS, los elementos eliminados van a la Papelera de reciclaje en un solo paso (20,000 archivos en menos de un segundo). Si está desactivado, lo hace el motor de Windows."
+ "d7044aa5": "En las unidades NTFS, los elementos eliminados van a la Papelera de reciclaje en un solo paso (20,000 archivos en menos de un segundo). Si está desactivado, lo hace el motor de Windows.",
+ "efbd31b1": "Al cerrar la última pestaña",
+ "c0582a77": "Ctrl+W o el botón X de la pestaña, con una sola pestaña abierta en la ventana",
+ "e1866cb6": "Ir a Inicio",
+ "3bbd886c": "Líneas del nombre en la cuadrícula",
+ "da7717ca": "Los nombres largos ocupan hasta esta cantidad de líneas debajo del icono",
+ "b4a6907d": "Marca de reproducción en los videos",
+ "d84f8454": "En la esquina de la miniatura de un video en la cuadrícula, para distinguirlo de una imagen",
+ "7fd2f9c1": "Mover los elementos eliminados a la Papelera de reciclaje",
+ "d5cacc0d": "Si está desactivado, Suprimir también elimina de forma permanente, como Mayús+Suprimir"
 }

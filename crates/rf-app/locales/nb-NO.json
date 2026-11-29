@@ -2275,5 +2275,14 @@
  "86b05647": "Når ingenting annet er igjen i Mer, forsvinner også knappen",
  "09b065ec": "Knappen til høyre for adressefeltet som åpner Innstillinger",
  "7ea5d2fd": "Hurtig papirkurv",
- "d7044aa5": "På NTFS-stasjoner går slettede elementer til papirkurven i ett trinn (20 000 filer på under ett sekund). Når dette er av, gjør Windows’ egen motor jobben."
+ "d7044aa5": "På NTFS-stasjoner går slettede elementer til papirkurven i ett trinn (20 000 filer på under ett sekund). Når dette er av, gjør Windows’ egen motor jobben.",
+ "efbd31b1": "Når siste fane lukkes",
+ "c0582a77": "Ctrl+W eller fanens X-knapp når det bare er én fane igjen i vinduet",
+ "e1866cb6": "Gå til Hjem",
+ "3bbd886c": "Linjer for navn i rutenettet",
+ "da7717ca": "Lange navn tar opp til så mange linjer under ikonet",
+ "b4a6907d": "Avspillingsmerke på videoer",
+ "d84f8454": "I hjørnet av en videominiatyr i rutenettet, for å skille den fra et bilde",
+ "7fd2f9c1": "Flytt slettede elementer til Papirkurven",
+ "d5cacc0d": "Når av, sletter Slett også permanent, som Shift+Delete"
 }

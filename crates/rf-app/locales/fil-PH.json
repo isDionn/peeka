@@ -2275,5 +2275,14 @@
  "86b05647": "Kapag wala nang natitira sa Higit pa, mawawala rin ang button nito",
  "09b065ec": "Ang button sa kanan ng address bar na nagbubukas ng Settings",
  "7ea5d2fd": "Mabilis na Recycle Bin",
- "d7044aa5": "Sa mga NTFS drive, dumidiretso ang mga binurang item sa Recycle Bin sa isang hakbang (20,000 file sa loob ng wala pang isang segundo). Kapag naka-off, ang makina ng Windows ang gumagawa nito."
+ "d7044aa5": "Sa mga NTFS drive, dumidiretso ang mga binurang item sa Recycle Bin sa isang hakbang (20,000 file sa loob ng wala pang isang segundo). Kapag naka-off, ang makina ng Windows ang gumagawa nito.",
+ "efbd31b1": "Kapag isinara ang huling tab",
+ "c0582a77": "Ctrl+W o ang X ng tab, kapag isa na lang ang tab sa window",
+ "e1866cb6": "Pumunta sa Home",
+ "3bbd886c": "Mga linya ng pangalan sa grid",
+ "da7717ca": "Hanggang ilang linya ang mahahabang pangalan sa ilalim ng icon",
+ "b4a6907d": "Marka ng pag-play sa mga video",
+ "d84f8454": "Sa sulok ng thumbnail ng video sa grid, para maiba sa larawan",
+ "7fd2f9c1": "Ilipat sa Recycle Bin ang mga tinanggal na item",
+ "d5cacc0d": "Kapag naka-off, permanente ring binubura ang Delete, tulad ng Shift+Delete"
 }

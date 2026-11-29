@@ -2275,5 +2275,14 @@
  "86b05647": "Ha a További menüben már nincs más elem, a gombja is eltűnik",
  "09b065ec": "A címsor melletti gomb, amely a Beállításokat nyitja meg",
  "7ea5d2fd": "Gyors Lomtár",
- "d7044aa5": "NTFS-meghajtókon a törölt elemek egy lépésben kerülnek a Lomtárba (20 000 fájl egy másodperc alatt). Kikapcsolt állapotban a Windows motorja végzi el."
+ "d7044aa5": "NTFS-meghajtókon a törölt elemek egy lépésben kerülnek a Lomtárba (20 000 fájl egy másodperc alatt). Kikapcsolt állapotban a Windows motorja végzi el.",
+ "efbd31b1": "Az utolsó lap bezárásakor",
+ "c0582a77": "Ctrl+W vagy a lap X gombja, ha az ablakban egy lap maradt",
+ "e1866cb6": "Ugrás a Kezdőlapra",
+ "3bbd886c": "Sorok száma a rácsban",
+ "da7717ca": "A hosszú nevek legfeljebb ennyi sorban jelennek meg az ikon alatt",
+ "b4a6907d": "Lejátszásjel a videókon",
+ "d84f8454": "A videó bélyegképének sarkában a rácsnézetben, hogy megkülönböztesse a képtől",
+ "7fd2f9c1": "Törölt elemek áthelyezése a Lomtárba",
+ "d5cacc0d": "Kikapcsolt állapotban a Delete is véglegesen töröl, mint a Shift+Delete"
 }

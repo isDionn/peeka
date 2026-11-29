@@ -2275,5 +2275,14 @@
  "86b05647": "Keď v ponuke Viac nezostane nič iné, zmizne aj jej tlačidlo",
  "09b065ec": "Tlačidlo napravo od panela adresy, ktoré otvára Nastavenia",
  "7ea5d2fd": "Rýchly kôš",
- "d7044aa5": "Na jednotkách NTFS sa vymazané položky presúvajú do Koša v jednom kroku (20 000 súborov za menej ako sekundu). Keď je vypnuté, postará sa o to engine systému Windows."
+ "d7044aa5": "Na jednotkách NTFS sa vymazané položky presúvajú do Koša v jednom kroku (20 000 súborov za menej ako sekundu). Keď je vypnuté, postará sa o to engine systému Windows.",
+ "efbd31b1": "Keď sa zavrie posledná karta",
+ "c0582a77": "Ctrl+W alebo tlačidlo X na karte, keď v okne zostáva jedna karta",
+ "e1866cb6": "Prejsť na Domov",
+ "3bbd886c": "Riadky názvov v mriežke",
+ "da7717ca": "Dlhé názvy zaberajú pod ikonou najviac tento počet riadkov",
+ "b4a6907d": "Značka prehrávania na videách",
+ "d84f8454": "V rohu náhľadu videa v mriežke, aby sa odlíšilo od obrázka",
+ "7fd2f9c1": "Presunúť odstránené položky do Koša",
+ "d5cacc0d": "Keď je vypnuté, Delete odstráni položky aj natrvalo, rovnako ako Shift+Delete"
 }

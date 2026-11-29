@@ -2275,5 +2275,14 @@
  "86b05647": "Když v nabídce Více nic nezbývá, zmizí i její tlačítko",
  "09b065ec": "Tlačítko vpravo od adresního řádku, které otevírá Nastavení",
  "7ea5d2fd": "Rychlý koš",
- "d7044aa5": "Na discích NTFS se smazané položky přesunou do koše v jednom kroku (20 000 souborů za méně než sekundu). Když je to vypnuto, provede to nástroj Windows."
+ "d7044aa5": "Na discích NTFS se smazané položky přesunou do koše v jednom kroku (20 000 souborů za méně než sekundu). Když je to vypnuto, provede to nástroj Windows.",
+ "efbd31b1": "Při zavření poslední karty",
+ "c0582a77": "Ctrl+W nebo tlačítko X karty, když v okně zbývá jedna karta",
+ "e1866cb6": "Přejít na Domov",
+ "3bbd886c": "Řádky názvu v mřížce",
+ "da7717ca": "Dlouhé názvy zabírají pod ikonou nejvýš tento počet řádků",
+ "b4a6907d": "Značka přehrávání u videí",
+ "d84f8454": "V rohu náhledu videa v mřížce, aby se odlišil od obrázku",
+ "7fd2f9c1": "Přesouvat smazané položky do Koše",
+ "d5cacc0d": "Když je vypnuto, Delete maže trvale, stejně jako Shift+Delete"
 }

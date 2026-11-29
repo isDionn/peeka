@@ -2275,5 +2275,14 @@
  "86b05647": "Se nel menu Altro non resta nient'altro, anche il suo pulsante viene nascosto",
  "09b065ec": "Il pulsante a destra della barra degli indirizzi che apre Impostazioni",
  "7ea5d2fd": "Cestino veloce",
- "d7044aa5": "Sui dischi NTFS, gli elementi eliminati vanno nel Cestino in un solo passaggio (20.000 file in meno di un secondo). Se disattivato, lo fa il motore di Windows."
+ "d7044aa5": "Sui dischi NTFS, gli elementi eliminati vanno nel Cestino in un solo passaggio (20.000 file in meno di un secondo). Se disattivato, lo fa il motore di Windows.",
+ "efbd31b1": "Quando si chiude l'ultima scheda",
+ "c0582a77": "Ctrl+W o il pulsante X della scheda, con una sola scheda rimasta nella finestra",
+ "e1866cb6": "Vai alla Home",
+ "3bbd886c": "Righe del nome nella griglia",
+ "da7717ca": "I nomi lunghi occupano fino a questo numero di righe sotto l'icona",
+ "b4a6907d": "Segno di riproduzione sui video",
+ "d84f8454": "Nell'angolo della miniatura di un video nella griglia, per distinguerlo da un'immagine",
+ "7fd2f9c1": "Sposta gli elementi eliminati nel Cestino",
+ "d5cacc0d": "Se disattivato, Elimina cancella anche in modo definitivo, come Shift+Delete"
 }

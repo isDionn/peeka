@@ -2275,5 +2275,14 @@
  "86b05647": "Quando nada mais restar no menu Mais, o próprio botão também é ocultado",
  "09b065ec": "O botão à direita da barra de endereços que abre as Configurações",
  "7ea5d2fd": "Lixeira rápida",
- "d7044aa5": "Em unidades NTFS, os itens excluídos vão para a Lixeira em uma única etapa (20.000 arquivos em menos de um segundo). Quando desativado, o mecanismo do Windows faz isso."
+ "d7044aa5": "Em unidades NTFS, os itens excluídos vão para a Lixeira em uma única etapa (20.000 arquivos em menos de um segundo). Quando desativado, o mecanismo do Windows faz isso.",
+ "efbd31b1": "Quando a última aba for fechada",
+ "c0582a77": "Ctrl+W ou o botão X da aba, com uma única aba restante na janela",
+ "e1866cb6": "Ir para o Início",
+ "3bbd886c": "Linhas do nome na grade",
+ "da7717ca": "Nomes longos ocupam até esta quantidade de linhas abaixo do ícone",
+ "b4a6907d": "Marca de reprodução em vídeos",
+ "d84f8454": "No canto da miniatura de um vídeo na grade, para diferenciá-lo de uma imagem",
+ "7fd2f9c1": "Mover itens excluídos para a Lixeira",
+ "d5cacc0d": "Quando desativado, Excluir também apaga permanentemente, como Shift+Delete"
 }

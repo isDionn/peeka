@@ -2275,5 +2275,14 @@
  "86b05647": "When nothing else is left in More, its button goes too",
  "09b065ec": "The button right of the address bar that opens Settings",
  "7ea5d2fd": "Fast Recycle Bin",
- "d7044aa5": "On NTFS drives, deleted items go to the Recycle Bin in one step (20,000 files in under a second). When off, Windows' engine does it."
+ "d7044aa5": "On NTFS drives, deleted items go to the Recycle Bin in one step (20,000 files in under a second). When off, Windows' engine does it.",
+ "efbd31b1": "When the last tab is closed",
+ "c0582a77": "Ctrl+W or the tab's X button, with one tab left in the window",
+ "e1866cb6": "Go to Home",
+ "3bbd886c": "Name lines in the grid",
+ "da7717ca": "Long names take up to this many lines under the icon",
+ "b4a6907d": "Play mark on videos",
+ "d84f8454": "In the corner of a video's thumbnail in the grid, to tell it from a picture",
+ "7fd2f9c1": "Move deleted items to the Recycle Bin",
+ "d5cacc0d": "When off, Delete also deletes permanently, like Shift+Delete"
 }

@@ -2275,5 +2275,14 @@
  "86b05647": "Când nu mai rămâne nimic în Mai multe, butonul acestuia dispare și el",
  "09b065ec": "Butonul din dreapta barei de adrese care deschide Setările",
  "7ea5d2fd": "Coșul de reciclare rapid",
- "d7044aa5": "Pe unitățile NTFS, fișierele șterse ajung în Coșul de reciclare dintr-un singur pas (20.000 de fișiere în mai puțin de o secundă). Când este dezactivată, motorul Windows face asta."
+ "d7044aa5": "Pe unitățile NTFS, fișierele șterse ajung în Coșul de reciclare dintr-un singur pas (20.000 de fișiere în mai puțin de o secundă). Când este dezactivată, motorul Windows face asta.",
+ "efbd31b1": "Când se închide ultima filă",
+ "c0582a77": "Ctrl+W sau butonul X al filei, când mai există o singură filă în fereastră",
+ "e1866cb6": "Accesare Pornire",
+ "3bbd886c": "Rânduri de nume în grilă",
+ "da7717ca": "Numele lungi ocupă până la acest număr de rânduri sub pictogramă",
+ "b4a6907d": "Marcaj de redare la videoclipuri",
+ "d84f8454": "În colțul miniaturii unui videoclip din grilă, pentru a-l deosebi de o imagine",
+ "7fd2f9c1": "Mută elementele șterse în Coșul de reciclare",
+ "d5cacc0d": "Când este dezactivată, Ștergere șterge și definitiv, ca Shift+Delete"
 }
