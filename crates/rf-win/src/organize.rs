@@ -187,7 +187,7 @@ impl Recycler for ShellRecycler {
     }
 }
 
-fn on_fixed_drive(path: &Path) -> bool {
+pub(crate) fn on_fixed_drive(path: &Path) -> bool {
     let s = path.to_string_lossy();
     let s = s.strip_prefix(r"\\?\").unwrap_or(&s);
     let b = s.as_bytes();

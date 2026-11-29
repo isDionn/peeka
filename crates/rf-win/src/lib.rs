@@ -35,6 +35,7 @@ pub mod encoding;
 pub mod engine_guard;
 pub mod fastcopy;
 pub mod fastdelete;
+pub mod fastrecycle;
 pub mod fileops;
 pub mod foldersize;
 pub mod sysparams;

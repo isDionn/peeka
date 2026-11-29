@@ -1363,6 +1363,11 @@ fn delete_inner(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, r
         // permanent: our parallel delete (the shell takes what it can't); recycle bin: the shell
         let r = if permanent && fast {
             rf_win::fastdelete::delete_permanent(&paths, t.clone(), rf_win::fastdelete::threads_for(&paths))
+        } else if fast {
+            // the Recycle Bin by renaming where that is sure (rf_win::fastrecycle: 20,000 files in a moment instead of ~47 s); the
+            // rest, and every case it is not sure of, through Windows' engine as before
+            let rest = rf_win::fastrecycle::recycle(&paths, &t);
+            if rest.is_empty() { Ok(true) } else { fileops::delete_tracked(&rest, false, t.clone()) }
         } else {
             fileops::delete_tracked(&paths, permanent, t.clone())
         };
