@@ -2334,7 +2334,8 @@ impl FolderView {
                 }
                 self.cursor = found.first().copied();
                 self.anchor = found.first().copied();
-                self.scroll.scroll_to_item(self.list_row(found[0]), ScrollStrategy::Center);
+                let line = self.scroll_line(found[0]);
+                self.scroll.scroll_to_item(line, ScrollStrategy::Center);
                 cx.notify();
             }
             // keep waiting for the rest while the watcher catches up
@@ -2359,7 +2360,8 @@ impl FolderView {
                     base.set_offset(o);
                 }
                 let strategy = if std::mem::take(&mut self.center_reselect) { ScrollStrategy::Center } else { ScrollStrategy::Nearest };
-                self.scroll.scroll_to_item(self.list_row(vi), strategy);
+                let line = self.scroll_line(vi);
+                self.scroll.scroll_to_item(line, strategy);
                 if std::mem::take(&mut self.rename_after_load) {
                     self.pending_rename = true;
                 }
@@ -2995,6 +2997,13 @@ impl FolderView {
     }
 
     /// Details-list row for a visible index (accounts for group headers).
+    /// The list line to scroll to for visible index `vi`: the grid's row of tiles in the Grid (a Back or Up there brought the folder
+    /// one came out of to the line of its INDEX, four times further down with four tiles a row: Discord, 2026-11-29), else
+    /// [`Self::list_row`].
+    fn scroll_line(&mut self, vi: usize) -> usize {
+        if self.view_mode == ViewMode::Grid { self.grid_line_of(vi) } else { self.list_row(vi) }
+    }
+
     fn list_row(&self, vi: usize) -> usize {
         if self.grouped() { self.row_of_vi.get(vi).copied().unwrap_or(vi) } else { vi }
     }
@@ -3063,7 +3072,8 @@ impl FolderView {
         self.clear_reselect();
         if let Some(nvi) = self.visible.iter().position(|&i| i == next_ei) {
             self.select_only(nvi);
-            self.scroll.scroll_to_item(self.list_row(nvi), ScrollStrategy::Nearest);
+            let line = self.scroll_line(nvi);
+            self.scroll.scroll_to_item(line, ScrollStrategy::Nearest);
             self.begin_rename(window, cx);
         }
         true
