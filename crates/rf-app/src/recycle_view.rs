@@ -16,7 +16,7 @@ use gpui_kit::*;
 use rf_core::format;
 use rf_win::recycle::RecycleItem;
 
-use crate::actions::{DeleteItems, DeletePermanently, InvertSelection, SelectAll};
+use crate::actions::{CutItems, DeleteItems, DeletePermanently, InvertSelection, SelectAll};
 use crate::fluent_menu::{self, Item, Menu, MenuIcon};
 use crate::image_cache::ImageCache;
 use crate::recycle_settings_view::{BinDialogEvent, BinSettingsDialog, Store};
@@ -189,6 +189,22 @@ impl RecycleView {
         }
     }
 
+    /// Ctrl+X: the selected items go to the clipboard to be pasted into another folder (`rf_win::recycle::cut`).
+    fn cut_selected(&mut self, cx: &mut Context<Self>) {
+        let items: Vec<RecycleItem> = rf_core::recycle_bin::command_targets(&self.order, &self.selected).into_iter().filter_map(|i| self.items.get(i).cloned()).collect();
+        if items.is_empty() {
+            return;
+        }
+        self.status = None;
+        // (on the shell thread, where the bin's verbs run)
+        rf_win::sta::run(move |_| {
+            if let Err(e) = rf_win::recycle::cut(&items) {
+                log::warn!("recycle bin: cut: {e:#}");
+            }
+        });
+        cx.notify();
+    }
+
     fn empty_bin(&mut self, cx: &mut Context<Self>) {
         if self.items.is_empty() || self.busy {
             return;
@@ -300,6 +316,16 @@ impl RecycleView {
                 Item::action(t!("Geri yükle"), MenuIcon::Lucide(L::Undo2), move |_, cx| {
                     let _ = me.update(cx, |v, cx| v.restore_selected(cx));
                 })
+                .enabled(has_sel),
+            );
+        }
+        {
+            let me = me.clone();
+            items.push(
+                Item::action(t!("Kes"), MenuIcon::Lucide(L::Scissors), move |_, cx| {
+                    let _ = me.update(cx, |v, cx| v.cut_selected(cx));
+                })
+                .hint("Ctrl+X")
                 .enabled(has_sel),
             );
         }
@@ -663,6 +689,7 @@ impl Render for RecycleView {
             .track_focus(&self.focus)
             // the folder list's own Delete / Shift+Delete bindings reach here first, because the view has the focus
             .on_action(cx.listener(|this, _: &DeleteItems, window, cx| this.delete_key(window, cx)))
+            .on_action(cx.listener(|this, _: &CutItems, _, cx| this.cut_selected(cx)))
             .on_action(cx.listener(|this, _: &DeletePermanently, window, cx| this.delete_key(window, cx)))
             // Ctrl+A and "invert selection": every row that is shown (what the search box hides is left alone)
             .on_action(cx.listener(|this, _: &SelectAll, _, cx| {

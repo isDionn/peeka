@@ -562,6 +562,15 @@ impl FolderView {
                     });
                 };
                 match clip {
+                    // items cut in the Recycle Bin: the shell restores them here under their own names (`rf_win::recycle::cut`)
+                    Some((paths, _)) if paths.iter().any(|p| rf_win::recycle::in_bin(p)) => {
+                        let target = rf_win::ctxmenu::ShellTarget::Background(dir.clone());
+                        rf_win::sta::run(move |owner| {
+                            if let Err(e) = rf_win::ctxmenu::invoke_verb(owner, &target, "paste", (0, 0)) {
+                                log::warn!("paste from the Recycle Bin: {e:#}");
+                            }
+                        });
+                    }
                     Some((paths, kind)) => crate::status_center::transfer_then(cx, kind, paths, dir, select),
                     None => crate::status_center::paste_virtual(cx, dir, select),
                 }

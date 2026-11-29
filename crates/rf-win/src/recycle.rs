@@ -190,6 +190,27 @@ pub fn restore(items: &[RecycleItem]) -> anyhow::Result<()> {
     }
     // the bin's verb runs the shell's file engine: with no shell window it would sit in its own progress window for ever
     refuse_without_shell(crate::engine_guard::Op::RestoreFromBin)?;
+    invoke_on(items, s!("undelete"))
+}
+
+/// Cuts `items` to the clipboard with the bin's own "cut" verb, as Explorer's Ctrl+X in the bin does: a paste then restores them into
+/// the folder pasted into, under their own names, and the bin forgets them (a Discord request, 2026-11-29: "use Ctrl + X on a file or
+/// folder directly in the Recycle Bin, rather than having to restore it, locate it in its original folder, and then move it"). The
+/// paste must be the shell's too (`ctxmenu::invoke_verb` "paste" on the folder): the clipboard holds the bin's `$R` names.
+pub fn cut(items: &[RecycleItem]) -> anyhow::Result<()> {
+    if items.is_empty() {
+        return Ok(());
+    }
+    invoke_on(items, s!("cut"))
+}
+
+/// Whether `path` lies inside a Recycle Bin (`X:\$Recycle.Bin\...`): what the bin's "cut" puts on the clipboard.
+pub fn in_bin(path: &std::path::Path) -> bool {
+    path.to_string_lossy().to_lowercase().contains("\\$recycle.bin\\")
+}
+
+/// Invokes the bin's verb `verb` on the items of the bin that are `items`.
+fn invoke_on(items: &[RecycleItem], verb: PCSTR) -> anyhow::Result<()> {
     let folder = bin_folder()?;
     let wanted: Vec<String> = items.iter().map(|i| i.parsing_path.to_lowercase()).collect();
     // Keep the matching pidls alive past enumeration.
@@ -219,7 +240,7 @@ pub fn restore(items: &[RecycleItem]) -> anyhow::Result<()> {
             cm.QueryContextMenu(menu, 0, 1, 0x7FFF, CMF_NORMAL).ok()?;
             let info = CMINVOKECOMMANDINFO {
                 cbSize: std::mem::size_of::<CMINVOKECOMMANDINFO>() as u32,
-                lpVerb: PCSTR(s!("undelete").as_ptr()),
+                lpVerb: verb,
                 nShow: SW_SHOWNORMAL.0,
                 ..Default::default()
             };
@@ -328,6 +349,45 @@ pub fn info() -> anyhow::Result<(u64, u64)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Cut in the bin, paste into a folder: the item arrives there under its own name and leaves the bin. Changes the user's bin
+    /// (one file of this test goes in and out), so it runs only when asked: `cargo test -p rf-win --lib cut_from_the_bin -- --ignored`.
+    #[test]
+    #[ignore]
+    fn cut_from_the_bin_and_paste_restores_it_there() {
+        let root = std::env::temp_dir().join(format!("rf-bincut-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let (from, to) = (root.join("from"), root.join("to"));
+        std::fs::create_dir_all(&from).unwrap();
+        std::fs::create_dir_all(&to).unwrap();
+        let name = format!("rf-bincut-{}.txt", std::process::id());
+        std::fs::write(from.join(&name), b"cut me").unwrap();
+        crate::fileops::delete(&[from.join(&name)], false).unwrap();
+        let item = list().unwrap().into_iter().find(|i| i.name == name).expect("the file is in the bin");
+        // (on the shell thread, as the app does: the clipboard wants a thread that pumps messages)
+        let (ctx, crx) = std::sync::mpsc::channel();
+        crate::sta::run(move |_| {
+            let _ = ctx.send(cut(&[item]).map_err(|e| format!("{e:#}")));
+        });
+        crx.recv_timeout(std::time::Duration::from_secs(20)).unwrap().unwrap();
+        let target = crate::ctxmenu::ShellTarget::Background(to.clone());
+        let (tx, rx) = std::sync::mpsc::channel();
+        crate::sta::run(move |owner| {
+            let _ = tx.send(crate::ctxmenu::invoke_verb(owner, &target, "paste", (0, 0)).map_err(|e| format!("{e:#}")));
+        });
+        rx.recv_timeout(std::time::Duration::from_secs(20)).unwrap().unwrap();
+        let landed = to.join(&name);
+        for _ in 0..50 {
+            if landed.exists() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
+        }
+        assert!(landed.exists(), "pasted under its own name");
+        assert_eq!(std::fs::read(&landed).unwrap(), b"cut me");
+        assert!(!list().unwrap().iter().any(|i| i.name == name), "gone from the bin");
+        let _ = std::fs::remove_dir_all(&root);
+    }
 
     #[test]
     fn info_works() {
