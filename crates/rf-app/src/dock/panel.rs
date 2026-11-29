@@ -516,6 +516,7 @@ fn open_panel(id: PanelId, cx: &mut App) {
     // the dock whose island asked is the one the panel sits above: everything below asks about THAT monitor
     let want = panel(cx).map_or(MonId::HOME, |p| p.want_mon);
     host::force_active(want, cx);
+    super::hover_preview::panel_opening(cx);
     if host::is_fullscreen(cx) {
         // Over a full-screen program (a game) only the Start panel opens: it is asked for by the Windows key, and the dock comes back
         // up for it (`host::peek_over_fullscreen`). Every other panel is asked for from an island, and the islands are hidden.

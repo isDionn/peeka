@@ -145,6 +145,15 @@ pub fn clicked(cx: &mut App) {
     }
 }
 
+/// A panel (Start, the calendar...) is being opened: a preview that is up or on its way closes at once, and the icon under the pointer
+/// does not ask again until the pointer leaves it (issue 570: opening Start showed the terminal's preview for a moment, from an icon
+/// the pointer rested on while the dock's layout moved under it).
+pub fn panel_opening(cx: &mut App) {
+    if cx.has_global::<PreviewHost>() {
+        feed(Input::Click, cx);
+    }
+}
+
 /// A menu is open (`true`) or no longer is: no preview meanwhile.
 pub fn block(on: bool, cx: &mut App) {
     if on || cx.has_global::<PreviewHost>() {
