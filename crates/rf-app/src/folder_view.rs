@@ -3515,6 +3515,13 @@ impl FolderView {
             let mark = (visual_px * 0.28).max(px(16.));
             div()
                 .relative()
+                // (the box's own size, as in faded(): without it a picture taller than wide grew out of its tile, issue 298 again)
+                .size(visual_px)
+                .flex()
+                .flex_shrink_0()
+                .items_center()
+                .justify_center()
+                .overflow_hidden()
                 .child(visual)
                 // (in the middle: the picture is centred in its square box, so a corner of the box can be off a wide video's
                 // picture, and the middle never is)

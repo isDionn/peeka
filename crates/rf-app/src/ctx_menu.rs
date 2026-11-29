@@ -87,8 +87,8 @@ impl FolderView {
             self.show_native_menu(background, cx);
             return;
         }
-        let Some(dir) = self.current_dir() else { return };
         let items = if background { Vec::new() } else { self.selection_paths() };
+        let Some(dir) = self.menu_dir(&items) else { return };
         let background = background || items.is_empty();
         let me = cx.entity().downgrade();
         let menu = if background { self.background_menu(&me, &dir, cx) } else { self.items_menu(&me, &dir, &items, cx) };
@@ -509,6 +509,17 @@ impl FolderView {
             ));
         }
         raise(&mut v, extract_from, &mut type_at);
+        // in a tag's view: take that tag off here, without going to the item's folder (issue 469)
+        if let rf_core::history::Location::Tag(id) = self.location().clone() {
+            let paths = items.to_vec();
+            v.push(Item::action(t!("Etiketi kaldır"), icon(L::Tag), act(me, move |this, _, cx| {
+                crate::tags::update(cx, |t| {
+                    let on: Vec<PathBuf> = paths.iter().filter(|p| t.has(p, id)).cloned().collect();
+                    t.toggle(&on, id);
+                });
+                this.refresh(cx);
+            })));
+        }
         if mp.tags && !in_archive {
             v.push(Item::sub(t!("Etiketler"), icon(L::Tag), tag_items(me, items, cx)));
         }

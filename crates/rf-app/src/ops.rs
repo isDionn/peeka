@@ -997,9 +997,15 @@ impl FolderView {
     }
 
     /// The classic Explorer context menu (Shift+right-click) for the selection or background.
+    /// The folder a menu works in: the open folder, or, in a tag's view, which has none of its own (issue 469: right-clicking an item
+    /// there did nothing), the first item's folder.
+    pub(crate) fn menu_dir(&self, items: &[PathBuf]) -> Option<PathBuf> {
+        self.current_dir().or_else(|| items.first().and_then(|p| p.parent()).map(|p| p.to_path_buf()))
+    }
+
     pub fn show_native_menu(&mut self, background: bool, cx: &mut Context<Self>) {
-        let Some(dir) = self.current_dir() else { return };
         let items = if background { Vec::new() } else { self.selection_paths() };
+        let Some(dir) = self.menu_dir(&items) else { return };
         let background = background || items.is_empty();
         // From the listing, not the disk: a stat here could hang on an offline network path.
         let single_dir = items.len() == 1 && self.selected_is_single_dir();
