@@ -1894,26 +1894,23 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             });
         }
     }));
-    // font
-    let fonts = font_choices(cx);
+    // font (issue 45: any font installed on this PC, like macOS SettingsAppearance)
     let current_font = s.font.clone().unwrap_or_default();
-    let mut font_opts: Vec<(usize, String)> = vec![(0, t!("Varsayılan").to_string())];
-    font_opts.extend(fonts.iter().enumerate().map(|(i, f)| (i + 1, f.clone())));
-    let cur_ix = fonts.iter().position(|f| *f == current_font).map(|i| i + 1).unwrap_or(0);
-    let fonts2 = fonts.clone();
+    let font_label = if current_font.is_empty() { t!("Varsayılan").to_string() } else { current_font.clone() };
     v.push(card(
         p,
         L::Type,
         t!("Yazı tipi"),
         None,
-        select_box("font", p, font_opts.iter().find(|(i, _)| *i == cur_ix).map(|x| x.1.clone()).unwrap_or_default(), move |_| {
-            font_opts
-                .iter()
-                .map(|(i, l)| {
-                    let name = if *i == 0 { None } else { fonts2.get(i - 1).cloned() };
-                    Choice::new(l.clone(), *i == cur_ix, move |_, cx| {
-                        let n = name.clone();
-                        settings::update(cx, |s| s.font = n)
+        select_box("font", p, font_label, move |cx| {
+            std::iter::once(String::new())
+                .chain(font_choices(cx))
+                .map(|f| {
+                    let label = if f.is_empty() { t!("Varsayılan").to_string() } else { f.clone() };
+                    let sel = f == current_font;
+                    Choice::new(label, sel, move |_, cx| {
+                        let name = if f.is_empty() { None } else { Some(f.clone()) };
+                        settings::update(cx, |s| s.font = name)
                     })
                 })
                 .collect()
@@ -2276,29 +2273,23 @@ fn hsla_alpha(c: u32, a: f32) -> Hsla {
     h
 }
 
-/// Installed UI-friendly fonts (curated, only those present).
+/// Every font installed on the PC (alphabetical, without internal `.` or vertical `@` faces).
 fn font_choices(cx: &App) -> Vec<String> {
-    let all: HashSet<String> = cx.text_system().all_font_names().into_iter().collect();
-    [
-        "Segoe UI Variable Text",
-        "Segoe UI",
-        "Inter",
-        "Aptos",
-        "Calibri",
-        "Arial",
-        "Verdana",
-        "Tahoma",
-        "Roboto",
-        "Open Sans",
-        "Noto Sans",
-        "Source Sans 3",
-        "Cascadia Code",
-        "Consolas",
-    ]
-    .iter()
-    .filter(|f| all.contains(**f))
-    .map(|f| f.to_string())
-    .collect()
+    sort_font_names(cx.text_system().all_font_names())
+}
+
+/// Filters out blank, internal (`.…`), and vertical (`@…`) font faces, then sorts alphabetically without duplicates.
+fn sort_font_names(names: Vec<String>) -> Vec<String> {
+    let mut out: Vec<String> = names
+        .into_iter()
+        .filter(|f| {
+            let trimmed = f.trim();
+            !trimmed.is_empty() && !trimmed.starts_with('.') && !trimmed.starts_with('@')
+        })
+        .collect();
+    out.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()).then_with(|| a.cmp(b)));
+    out.dedup();
+    out
 }
 
 fn layout(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
@@ -3207,15 +3198,14 @@ fn look(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     // text font and size
     let font_label = if l.look_text_font.is_empty() { t!("Varsayılan").to_string() } else { l.look_text_font.clone() };
     let cur_font = l.look_text_font.clone();
-    let fonts = font_choices(cx);
     v.push(card(
         p,
         L::Type,
         t!("Metin yazı tipi"),
         None,
-        select_box("look-font", p, font_label, move |_| {
+        select_box("look-font", p, font_label, move |cx| {
             std::iter::once(String::new())
-                .chain(fonts.iter().cloned())
+                .chain(font_choices(cx))
                 .map(|f| {
                     let label = if f.is_empty() { t!("Varsayılan").to_string() } else { f.clone() };
                     let sel = f == cur_font;
@@ -4340,5 +4330,32 @@ mod hyperglass_tests {
         for which in Hg::ALL {
             assert!(!which.title().is_empty() && !which.desc().is_empty());
         }
+    }
+}
+
+#[cfg(test)]
+mod font_tests {
+    use super::sort_font_names;
+
+    #[test]
+    fn font_names_are_filtered_deduped_and_alphabetical() {
+        let names = vec![
+            "Tahoma".into(),
+            ".SystemUIFont".into(),
+            "@Yu Gothic".into(),
+            "   ".into(),
+            "".into(),
+            "arial".into(),
+            "Arial".into(),
+            "Arial".into(),
+            "BIZ UDGothic".into(),
+            "游ゴシック".into(),
+            "Consolas".into(),
+            " @Vertical".into(),
+        ];
+        assert_eq!(
+            sort_font_names(names),
+            vec!["Arial", "arial", "BIZ UDGothic", "Consolas", "Tahoma", "游ゴシック"]
+        );
     }
 }
