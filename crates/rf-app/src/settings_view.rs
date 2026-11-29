@@ -1034,7 +1034,7 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         None,
         move || {
             type Set = fn(&mut Settings, bool);
-            let rows: [(&str, bool, Set); 10] = [
+            let rows: [(&str, bool, Set); 11] = [
                 (t!("Yeni sekmede aç"), m.open_in_new_tab, |s, v| s.menu.open_in_new_tab = v),
                 (t!("Yeni pencerede aç"), m.open_in_new_window, |s, v| s.menu.open_in_new_window = v),
                 (t!("Öğe yolunu kopyala"), m.copy_path, |s, v| s.menu.copy_path = v),
@@ -1042,6 +1042,7 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
                 (t!("Kenar çubuğuna sabitle"), m.pin, |s, v| s.menu.pin = v),
                 (t!("Sıkıştır / Çıkar"), m.compress, |s, v| s.menu.compress = v),
                 (t!("Etiketler"), m.tags, |s, v| s.menu.tags = v),
+                (t!("Seç"), m.select, |s, v| s.menu.select = v),
                 (t!("Rafa ekle"), m.shelf, |s, v| s.menu.shelf = v),
                 (t!("Terminalde aç"), m.terminal, |s, v| s.menu.terminal = v),
                 (t!("Gönder"), m.send_to, |s, v| s.menu.send_to = v),
@@ -2598,6 +2599,22 @@ fn files(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             t!("Sıkıştır'a tıklayınca"),
             Some(t!("Sağ tık menüsünde Sıkıştır'a tıklamak seçilenleri bu biçimde hemen sıkıştırır; diğer seçenekler üzerine gelince açılır")),
             dropdown("quick-compress", p, s.quick_compress, options, |s, v| s.quick_compress = v),
+        ));
+    }
+    {
+        use crate::settings::QuickExtract as X;
+        let options = vec![
+            (X::Menu, t!("Yalnızca menüyü aç").to_string()),
+            (X::Named, t!("Klasöre çıkar").to_string()),
+            (X::Smart, t!("Akıllı çıkar").to_string()),
+            (X::Here, t!("Buraya çıkar").to_string()),
+        ];
+        v.push(card(
+            p,
+            L::FolderOutput,
+            t!("Çıkar'a tıklayınca"),
+            Some(t!("Sağ tık menüsünde Çıkar'a tıklamak arşivi bu şekilde hemen çıkarır; diğer seçenekler üzerine gelince açılır")),
+            dropdown("quick-extract", p, s.quick_extract, options, |s, v| s.quick_extract = v),
         ));
     }
     v.push(card(

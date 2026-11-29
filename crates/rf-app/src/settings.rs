@@ -332,6 +332,22 @@ pub enum ArchiveOpen {
     NewWindow,
 }
 
+/// What a click on "Çıkar" itself does (Discord, 2026-11-29, after hearing that a click on Compress compresses at once: "It'd also be
+/// cool to do the same with the Extract option").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum QuickExtract {
+    /// A click only opens the submenu.
+    Menu,
+    /// Into a new folder named after the archive ("Klasöre çıkar").
+    #[default]
+    Named,
+    /// Its own folder when everything is under one folder, else a new one ("Akıllı çıkar").
+    Smart,
+    /// Into the archive's own folder ("Buraya çıkar").
+    Here,
+}
+
 /// The format a click on "Sıkıştır" compresses in (Discord, 2026-11-20: "a default zipping method setting in settings").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "snake_case")]
@@ -358,6 +374,9 @@ pub struct MenuPrefs {
     pub pin: bool,
     pub compress: bool,
     pub tags: bool,
+    /// "Seç": select all, none, invert (Discord, 2026-11-29: "a new context sub menu that gives you options to quickly select/de-select
+    /// items without having to rely on keyboard shortcuts").
+    pub select: bool,
     pub shelf: bool,
     pub terminal: bool,
     /// Explorer's "Send to" (the SendTo folder's entries and the drives) in the first menu. Issue 117.
@@ -383,6 +402,7 @@ impl Default for MenuPrefs {
             pin: true,
             compress: true,
             tags: true,
+            select: true,
             shelf: true,
             terminal: true,
             send_to: true,
@@ -831,6 +851,8 @@ pub struct Settings {
     pub archives_open_in: ArchiveOpen,
     /// What a click on "Sıkıştır" in the right-click menu does: compress at once in this format, or (`Menu`) only open its submenu.
     pub quick_compress: QuickCompress,
+    /// What a click on "Çıkar" in the right-click menu does: extract at once, or (`Menu`) only open its submenu.
+    pub quick_extract: QuickExtract,
     /// After extracting an archive into a new folder, that folder opens in a tab.
     pub open_after_extract: bool,
     /// Search through the Windows Search index (contents, AQS) where the folder is indexed.
@@ -1223,6 +1245,7 @@ impl Default for Settings {
             address_real_names: false,
             browse_archives: true,
             quick_compress: QuickCompress::Zip,
+            quick_extract: QuickExtract::Named,
             archives_open_in: ArchiveOpen::Here,
             open_after_extract: false,
             search_index: true,

@@ -497,16 +497,27 @@ impl FolderView {
                 format!("{} {}\\", t!("Klasöre çıkar:"), crate::ops::archive_stem(&items[0]))
             };
             let pick = list.clone();
-            v.push(Item::sub(
-                t!("Çıkar"),
-                icon(L::FolderOutput),
-                vec![
-                    act(t!("Buraya çıkar").to_string(), L::FolderDown, ExtractTo::Here),
-                    act(t!("Akıllı çıkar").to_string(), L::Zap, ExtractTo::Smart),
-                    act(named, L::FolderInput, ExtractTo::Named),
-                    Item::action(t!("Şuraya çıkar…"), icon(L::FolderSearch), move |_, cx| crate::status_center::extract_pick(cx, pick.clone())),
-                ],
-            ));
+            let sub_items = vec![
+                act(t!("Buraya çıkar").to_string(), L::FolderDown, ExtractTo::Here),
+                act(t!("Akıllı çıkar").to_string(), L::Zap, ExtractTo::Smart),
+                act(named, L::FolderInput, ExtractTo::Named),
+                Item::action(t!("Şuraya çıkar…"), icon(L::FolderSearch), move |_, cx| crate::status_center::extract_pick(cx, pick.clone())),
+            ];
+            // a click on "Çıkar" itself extracts at once, as a click on "Sıkıştır" compresses (Settings › Files and folders)
+            use crate::settings::QuickExtract as X;
+            let quick = match cx.global::<crate::settings::Settings>().quick_extract {
+                X::Menu => None,
+                X::Named => Some(ExtractTo::Named),
+                X::Smart => Some(ExtractTo::Smart),
+                X::Here => Some(ExtractTo::Here),
+            };
+            v.push(match quick {
+                Some(to) => {
+                    let list = list.clone();
+                    Item::sub_click(t!("Çıkar"), icon(L::FolderOutput), sub_items, move |_, cx| crate::status_center::extract_to(cx, list.clone(), to.clone()))
+                }
+                None => Item::sub(t!("Çıkar"), icon(L::FolderOutput), sub_items),
+            });
         }
         raise(&mut v, extract_from, &mut type_at);
         // in a tag's view: take that tag off here, without going to the item's folder (issue 469)
@@ -522,6 +533,9 @@ impl FolderView {
         }
         if mp.tags && !in_archive {
             v.push(Item::sub(t!("Etiketler"), icon(L::Tag), tag_items(me, items, cx)));
+        }
+        if mp.select {
+            v.push(Item::sub(t!("Seç"), icon(L::SquareCheck), select_items(me, true)));
         }
         if mp.shelf && !in_archive {
             let shelf_items = items.to_vec();
@@ -578,6 +592,9 @@ impl FolderView {
         group_menu.extend(self.property_group_items(me, cx));
         v.push(Item::sub(t!("Gruplandır"), icon(L::ListTree), group_menu));
         v.push(Item::action(t!("Yenile"), icon(L::RotateCw), act(me, |v, _, cx| v.refresh(cx))).hint("Ctrl+R"));
+        if cx.global::<crate::settings::Settings>().menu.select {
+            v.push(Item::sub(t!("Seç"), icon(L::SquareCheck), select_items(me, !self.selected.is_empty())));
+        }
         v.push(Item::Separator);
         // what Ctrl+Z and Ctrl+Y would do, when there is something (issue 55: Explorer's "Undo Delete")
         let (undo, redo) = crate::undo::next_labels();
@@ -957,6 +974,15 @@ fn new_menu_order(labels: &[&str], text_label: &str) -> Vec<Option<usize>> {
     let name = |o: &Option<usize>| o.map_or(text_label, |i| labels[i]);
     order.sort_by(|a, b| rf_core::sort::natural_cmp(&name(a).to_lowercase(), &name(b).to_lowercase()));
     order
+}
+
+/// "Seç": select all, select none, invert (the same commands as the toolbar's "..." menu); `has_selection` enables "Hiçbirini seçme".
+fn select_items(me: &Me, has_selection: bool) -> Vec<Item> {
+    vec![
+        Item::action(t!("Tümünü seç"), icon(L::SquareCheck), act(me, |v, _, cx| v.select_all_items(cx))).hint("Ctrl+A"),
+        Item::action(t!("Hiçbirini seçme"), icon(L::Square), act(me, |v, _, cx| v.select_no_items(cx))).enabled(has_selection),
+        Item::action(t!("Seçimi tersine çevir"), icon(L::ArrowLeftRight), act(me, |v, _, cx| v.invert_selected_items(cx))),
+    ]
 }
 
 fn tag_items(me: &Me, items: &[PathBuf], cx: &App) -> Vec<Item> {
