@@ -539,6 +539,21 @@ Built with [windows-rs](https://github.com/microsoft/windows-rs), [Velopack](htt
 [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans) and
 [Doto](https://fonts.google.com/specimen/Doto).
 
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
+
+Only files built from this repository by its GitHub Actions release workflow are signed, and every release is approved by hand before it
+is signed. Programs that come from other projects and ship alongside rustyfiles are not signed by us.
+
+- Committers and reviewers: [gelenmedya](https://github.com/gelenmedya). Pull requests from other contributors are reviewed by them
+  before they are merged.
+- Approvers: [gelenmedya](https://github.com/gelenmedya).
+
+Privacy: rustyfiles has no telemetry. This program will not transfer any information to other networked systems unless specifically
+requested by the user or the person installing or operating it. The connections it can make, and how to turn each off, are listed in
+the [privacy policy](PRIVACY.md).
+
 ## License
 
 MIT, see [LICENSE](LICENSE). The GPUI fork keeps Zed's Apache-2.0 license in its own repository.

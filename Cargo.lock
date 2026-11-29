@@ -6442,6 +6442,7 @@ dependencies = [
 name = "rf-dialog"
 version = "1.0.5"
 dependencies = [
+ "embed-resource",
  "serde",
  "serde_json",
  "windows 0.62.2",
@@ -6487,6 +6488,7 @@ dependencies = [
 name = "rf-shellguard"
 version = "1.0.5"
 dependencies = [
+ "embed-resource",
  "windows 0.62.2",
 ]
 

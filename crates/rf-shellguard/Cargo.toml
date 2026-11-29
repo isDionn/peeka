@@ -14,6 +14,10 @@ path = "src/lib.rs"
 name = "rustyfiles-shellguard"
 path = "src/main.rs"
 
+# (build time only: the version resource)
+[build-dependencies]
+embed-resource = "3"
+
 # Tiny on purpose: std and the windows crate, nothing else (no GPUI, no rf-app, no serde, no logging crate).
 [dependencies]
 windows = { version = "0.62", features = [
