@@ -45,5 +45,7 @@ fn version_resource(description: &str, file: &str) {
     );
     let path = out.join("version.rc");
     std::fs::write(&path, rc).expect("write version.rc");
-    embed_resource::compile(&path, embed_resource::NONE).manifest_optional().expect("embed the version resource");
+    // (the DLL only: `compile` also linked it into rustyfiles.exe, which depends on this crate and has a version resource of its own,
+    // and the two collided: LNK1123)
+    embed_resource::compile_for_cdylib(&path, embed_resource::NONE).manifest_optional().expect("embed the version resource");
 }

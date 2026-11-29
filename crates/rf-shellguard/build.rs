@@ -18,5 +18,6 @@ fn version_resource(description: &str, file: &str) {
     );
     let path = out.join("version.rc");
     std::fs::write(&path, rc).expect("write version.rc");
-    embed_resource::compile(&path, embed_resource::NONE).manifest_optional().expect("embed the version resource");
+    // (the program only, not the library other crates link)
+    embed_resource::compile_for(&path, ["rustyfiles-shellguard"], embed_resource::NONE).manifest_optional().expect("embed the version resource");
 }
