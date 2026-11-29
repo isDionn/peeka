@@ -5,6 +5,7 @@
   <a href="README.ja.md">日本語</a> ·
   <a href="README.de.md">Deutsch</a> ·
   <b>Español</b> ·
+  <a href="README.fr.md">Français</a> ·
   <a href="README.pt-BR.md">Português (Brasil)</a> ·
   <a href="README.ru.md">Русский</a> ·
   <a href="README.tr.md">Türkçe</a>
