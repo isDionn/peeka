@@ -13878,5 +13878,71 @@
   "key": "Dock'taki bir uygulamanın üzerine gelince açılan pencere önizlemeleri.",
   "tr": "Dock'taki bir uygulamanın üzerine gelince açılan pencere önizlemeleri.",
   "en": "The window previews that open when the pointer rests on an app in the Dock."
+ },
+ {
+  "id": "a6ae0e02",
+  "key": "Her zaman klasik Windows menüsü",
+  "tr": "Her zaman klasik Windows menüsü",
+  "en": "Always the classic Windows menu"
+ },
+ {
+  "id": "757d6e7d",
+  "key": "Klasörleri başka bir program açıyor",
+  "tr": "Klasörleri başka bir program açıyor",
+  "en": "Another program opens folders"
+ },
+ {
+  "id": "83ecca07",
+  "key": "{program} klasörleri açan program olarak kayıtlı: Windows klasörleri onunla açar, rustyfiles'ın varsayılan dosya yöneticisi ayarı geçerli olmaz.",
+  "tr": "{program} klasörleri açan program olarak kayıtlı: Windows klasörleri onunla açar, rustyfiles'ın varsayılan dosya yöneticisi ayarı geçerli olmaz.",
+  "en": "{program} is registered as the program that opens folders: Windows opens them with it, and rustyfiles' default file manager setting has no effect."
+ },
+ {
+  "id": "d6e6d0df",
+  "key": "Bu program artık bulunamıyor, bu yüzden klasörler açılmıyor olabilir (\"Uygulama bulunamadı\").",
+  "tr": "Bu program artık bulunamıyor, bu yüzden klasörler açılmıyor olabilir (\"Uygulama bulunamadı\").",
+  "en": "That program can't be found anymore, so folders may not open at all (\"Application not found\")."
+ },
+ {
+  "id": "479d7896",
+  "key": "Yine de rustyfiles kullansın",
+  "tr": "Yine de rustyfiles kullansın",
+  "en": "Use rustyfiles anyway"
+ },
+ {
+  "id": "01e543e3",
+  "key": "Etiketi kaldır",
+  "tr": "Etiketi kaldır",
+  "en": "Remove tag"
+ },
+ {
+  "id": "b1f5924f",
+  "key": "Seç",
+  "tr": "Seç",
+  "en": "Select"
+ },
+ {
+  "id": "1d37501f",
+  "key": "Klasöre çıkar",
+  "tr": "Klasöre çıkar",
+  "en": "Extract to a folder"
+ },
+ {
+  "id": "bee02e0f",
+  "key": "Çıkar'a tıklayınca",
+  "tr": "Çıkar'a tıklayınca",
+  "en": "Clicking Extract"
+ },
+ {
+  "id": "bebe4aea",
+  "key": "Sağ tık menüsünde Çıkar'a tıklamak arşivi bu şekilde hemen çıkarır; diğer seçenekler üzerine gelince açılır",
+  "tr": "Sağ tık menüsünde Çıkar'a tıklamak arşivi bu şekilde hemen çıkarır; diğer seçenekler üzerine gelince açılır",
+  "en": "A click on Extract in the right-click menu extracts the archive this way at once; the other ways open when you hover over it"
+ },
+ {
+  "id": "7b8096c3",
+  "key": "Sağ tık, rustyfiles'ın menüsü yerine Windows'un klasik menüsünü açar (Shift+sağ tıkın açtığı)",
+  "tr": "Sağ tık, rustyfiles'ın menüsü yerine Windows'un klasik menüsünü açar (Shift+sağ tıkın açtığı)",
+  "en": "A right click opens Windows' classic menu (the one Shift+right-click opens) instead of rustyfiles' menu"
  }
 ]
