@@ -1152,7 +1152,7 @@ impl Workspace {
         // the preview pane helps picking (Windows' dialogs have one too): on until it is closed in a dialog, which the next dialogs
         // remember (issue 87); the sidebar starts as a strip of icons (it opens over the list while hovered)
         self.preview_open = cx.global::<crate::settings::Settings>().picker_preview_open;
-        self.sidebar_rail = true;
+        self.sidebar_rail = cx.global::<crate::settings::Settings>().picker_sidebar_rail;
         // closing the window (X, Alt+F4) cancels; it is not the user's session
         let ws = cx.entity().downgrade();
         window.on_window_should_close(cx, move |window, cx| {
@@ -2854,6 +2854,9 @@ impl Workspace {
                 self.sidebar_rail = rail;
                 if self.picker.is_none() {
                     cx.update_global::<crate::settings::Settings, _>(|s, _| s.sidebar_rail = rail);
+                } else {
+                    // (a dialog keeps its own: the next Open/Save dialog starts the same way, issue 473)
+                    crate::settings::update(cx, |s| s.picker_sidebar_rail = rail);
                 }
                 cx.notify();
             }
