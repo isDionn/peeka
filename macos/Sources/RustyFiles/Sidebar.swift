@@ -75,11 +75,15 @@ final class SidebarView: FlippedView {
         let roots = [FileManager.default.homeDirectoryForCurrentUser.standardizedFileURL.path, "/"]
         guard let root = roots.first(where: { target == $0 || target.hasPrefix($0 == "/" ? "/" : $0 + "/") }) else { return }
         var add: [String] = []
-        var d = URL(fileURLWithPath: target).deletingLastPathComponent()
-        while d.path.count >= root.count, d.path.hasPrefix(root) {
-            add.append(d.standardizedFileURL.path)
-            if d.path == root || d.path == "/" { break }
-            d = d.deletingLastPathComponent()
+        // by path, so it ends at "/" whatever a URL above the root comes back as (issue 429:
+        // "/.." and then "/../.." made the same walk endless, here on the main thread)
+        var d = (target as NSString).deletingLastPathComponent
+        while d.count >= root.count, d.hasPrefix(root) {
+            add.append(d)
+            if d == root || d == "/" { break }
+            let up = (d as NSString).deletingLastPathComponent
+            if up.isEmpty || up == d { break }
+            d = up
         }
         let new = Set(add).subtracting(expanded)
         guard !new.isEmpty else { return }

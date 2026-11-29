@@ -43,7 +43,10 @@ final class BreadcrumbView: HoverView {
                 break
             }
             result.append(Segment(title: FileManager.default.displayName(atPath: u.path), url: u))
-            u = u.deletingLastPathComponent()
+            // the parent by path: a URL above the root can come back as "/.." (issue 429)
+            let up = (u.path as NSString).deletingLastPathComponent
+            if up.isEmpty || up == u.path { break }
+            u = URL(fileURLWithPath: up, isDirectory: true)
         }
         return result.reversed()
     }
