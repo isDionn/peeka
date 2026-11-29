@@ -349,7 +349,7 @@ mod tests {
             ("folder_view", folder_view, "fn render_home(&mut self"),
             ("workspace", workspace, "    fn navigate(&mut self, loc: Location"),
             ("workspace", workspace, "fn render_breadcrumb(&mut self"),
-            ("workspace", workspace, "fn breadcrumbs(path: &Path)"),
+            ("workspace", workspace, "fn breadcrumbs(path: &Path, real: bool)"),
             ("workspace", workspace, "fn update_jump_list(places"),
         ];
         for (file, src, head) in heads {

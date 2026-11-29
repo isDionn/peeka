@@ -173,9 +173,22 @@ pub fn main() {
         cx.set_quit_mode(gpui_kit::QuitMode::Explicit);
         cx.on_window_closed(|cx, _| {
             if !LookManager::is_visible(cx) {
-                std::thread::spawn(|| {
-                    let _ = rf_win::single_instance::send_to(&rf_win::single_instance::instance_name(), &ToApp::LookClosed.encode());
+                let stays = cx.global::<LookSettings>().stays_alone();
+                std::thread::spawn(move || {
+                    let told = rf_win::single_instance::send_to(&rf_win::single_instance::instance_name(), &ToApp::LookClosed.encode());
+                    // rustyfiles is gone and nothing else needs DirectLook (issue 440): it leaves too
+                    if !told && !stays && let Some(tx) = AGAIN.get() {
+                        let _ = tx.unbounded_send(Msg::Quit);
+                    }
                 });
+                // with no preview open for a while, the memory the last one used goes back to Windows (issue 440: ~200 MB idle)
+                cx.spawn(async move |cx| {
+                    cx.background_executor().timer(std::time::Duration::from_secs(20)).await;
+                    if !cx.update(LookManager::is_visible) {
+                        rf_win::memory::trim_working_set();
+                    }
+                })
+                .detach();
             }
         })
         .detach();

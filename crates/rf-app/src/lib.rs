@@ -463,7 +463,12 @@ fn save_and_quit(cx: &mut App) {
     // the search index keeps its place in the change journal (or its changes): the next start
     // then catches up instead of walking the drives; bounded, quitting must not hang on it
     let (tx, rx) = std::sync::mpsc::channel();
+    // DirectLook leaves with rustyfiles unless it has work of its own (issue 440: it stayed, idle, holding 200 MB)
+    let look_leaves = !look::config::LookSettings::load().stays_alone();
     std::thread::spawn(move || {
+        if look_leaves {
+            rf_win::single_instance::send_to(&look::ipc::app_name(), &look::ipc::Msg::Quit.encode());
+        }
         rf_win::indexer::stop();
         let _ = tx.send(());
     });
