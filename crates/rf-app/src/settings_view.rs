@@ -2163,10 +2163,7 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
                 let controls = h_flex().gap_2().items_center().when(matches!(key, "sort" | "view"), |d| d.child(look_box(key))).child(arrows).child(shown_switch(key, id, optional));
                 rows.push(sub(&pp, crate::i18n::t(label), None, controls.into_any_element()));
             }
-            // (the rest that is not in the left group: Settings as a button of its own, in the address row)
-            for &(key, id, label, optional) in BUTTONS.iter().filter(|b| !bar_order.iter().any(|o| o == b.0) && !right.iter().any(|r| r == b.0)) {
-                rows.push(sub(&pp, crate::i18n::t(label), None, h_flex().gap_2().items_center().child(shown_switch(key, id, optional)).into_any_element()));
-            }
+            // (Settings, when it is not in either group, stands in the address row: its switch is under "Address bar buttons")
             let with_line = bar_order.clone();
             rows.push(sub(
                 &pp,
@@ -2195,6 +2192,39 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         },
         cx,
     ));
+    // the buttons beside the address bar (issue 438: the Settings button's switch was among the toolbar's, but it stands there)
+    let in_toolbar = |key: &str| {
+        crate::toolbar_layout::order(&s.toolbar_order, explorer).iter().any(|o| o == key)
+            || crate::toolbar_layout::right_order(&s.toolbar_right_order, explorer).iter().any(|r| r == key)
+    };
+    if !in_toolbar("settings") {
+        let settings_shown = s.toolbar_extra.iter().any(|k| k == "settings");
+        let pp = p.clone();
+        v.push(expander(
+            "address-buttons",
+            p,
+            L::TextCursorInput,
+            t!("Adres çubuğu düğmeleri"),
+            None,
+            None,
+            move || {
+                vec![sub(
+                    &pp,
+                    t!("Ayarlar"),
+                    Some(t!("Adres çubuğunun sağında, Ayarlar'ı açan düğme")),
+                    switch("tb-settings", &pp, settings_shown, move |_, cx| {
+                        settings::update(cx, |s| {
+                            s.toolbar_extra.retain(|k| k != "settings");
+                            if !settings_shown {
+                                s.toolbar_extra.push("settings".to_string());
+                            }
+                        })
+                    }),
+                )]
+            },
+            cx,
+        ));
+    }
     let home_hidden = s.home_hidden.clone();
     v.push(expander(
         "home-sections",
@@ -2481,6 +2511,13 @@ fn files(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         t!("Adres çubuğundan komut çalıştır"),
         Some(t!("Adres çubuğuna yazılan metin var olan bir yer değilse program olarak aranır (cmd, powershell, wt…) ve açık klasörde başlatılır; Enter ile onaylanır")),
         sw("addr-cmd", p, s.address_commands, |s, v| s.address_commands = v),
+    ));
+    v.push(card(
+        p,
+        L::FolderTree,
+        t!("Adres çubuğunda klasörlerin gerçek adları"),
+        Some(t!("Yol, Windows'un çevirdiği adlar yerine diskteki adlarla gösterilir (Users, Documents…), programların ve komutların kullandığı gibi")),
+        sw("addr-real", p, s.address_real_names, |s, v| s.address_real_names = v),
     ));
     v.push(card(
         p,

@@ -2290,9 +2290,19 @@ impl Workspace {
         }
     }
 
-    /// Up/Down move the highlight; Escape closes the list.
-    fn address_key(&mut self, ev: &KeyDownEvent, _window: &mut Window, cx: &mut Context<Self>) {
-        if !self.editing_address || self.addr_suggest.is_empty() {
+    /// Up/Down move the highlight; Escape closes the list, and with no list open leaves the box: the path shows again and the
+    /// keyboard goes back to the page (issue 440: on Home nothing let the box go).
+    fn address_key(&mut self, ev: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if !self.editing_address {
+            return;
+        }
+        if self.addr_suggest.is_empty() {
+            if ev.keystroke.key == "escape" {
+                cx.stop_propagation();
+                self.editing_address = false;
+                self.focus_active(window, cx);
+                cx.notify();
+            }
             return;
         }
         let n = self.addr_suggest.len();
@@ -3864,7 +3874,7 @@ impl Workspace {
             .size_full(),
         );
         let crumbs: Vec<(String, Location)> = match loc {
-            Location::Path(path) | Location::Search { root: path, .. } => breadcrumbs(path),
+            Location::Path(path) | Location::Search { root: path, .. } => breadcrumbs(path, cx.global::<crate::settings::Settings>().address_real_names),
             // the shell's own name for the folder (the location may carry none)
             Location::Shell { .. } => {
                 let tab = self.active_tab().read(cx);
@@ -5328,7 +5338,8 @@ fn render_backend_badge(p: &Palette) -> impl IntoElement + use<> {
 }
 
 /// "C:\Users\x" → [("C:", C:\), ("Users", C:\Users), ("x", C:\Users\x)]
-fn breadcrumbs(path: &Path) -> Vec<(String, Location)> {
+/// The address bar's crumbs: one per folder of `path`, named as Explorer names them, or with `real` as on the disk (issue 442).
+fn breadcrumbs(path: &Path, real: bool) -> Vec<(String, Location)> {
     let mut out = Vec::new();
     let mut acc = PathBuf::new();
     for comp in path.components() {
@@ -5342,7 +5353,7 @@ fn breadcrumbs(path: &Path) -> Vec<(String, Location)> {
             continue;
         }
         // (the cache only: this runs while drawing; FolderView::warm_labels fills it from a worker)
-        let label = match rf_win::localized::label_if_known(&acc) {
+        let label = match rf_win::localized::label_if_known(&acc).filter(|_| !real) {
             Some(l) => l.to_string(),
             None => rf_core::history::redact_credentials(comp.as_os_str().to_string_lossy().trim_end_matches('\\')),
         };
@@ -6390,11 +6401,14 @@ mod tests {
     fn crumbs() {
         // the names are read on a worker in the app (FolderView::warm_labels); here the same call, first
         rf_win::localized::warm(crate::nav_touch::label_paths(Path::new(r"C:\Users\demo")));
-        let c = breadcrumbs(Path::new(r"C:\Users\demo"));
+        let c = breadcrumbs(Path::new(r"C:\Users\demo"), false);
         let labels: Vec<_> = c.iter().map(|(l, _)| l.as_str()).collect();
         // C:\Users shows Explorer's localized name ("Kullanıcılar" on Turkish Windows)
         let users = rf_win::localized::label_if_known(Path::new(r"C:\Users")).map_or("Users".to_string(), |l| l.to_string());
         assert_eq!(labels, vec!["C:", users.as_str(), "demo"]);
+        // with the disk's names (issue 442)
+        let real: Vec<String> = breadcrumbs(Path::new(r"C:\Users\demo"), true).into_iter().map(|(l, _)| l).collect();
+        assert_eq!(real, vec!["C:", "Users", "demo"]);
         assert_ne!(users, "");
         assert_eq!(c[0].1, Location::Path(PathBuf::from(r"C:\")));
         assert_eq!(parse_location("d:"), Some(Location::Path(PathBuf::from(r"d:\"))));

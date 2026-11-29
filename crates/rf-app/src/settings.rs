@@ -803,6 +803,9 @@ pub struct Settings {
     /// started in the open folder, as Explorer does (see `workspace/address_cmd.rs`). On by default, as in Explorer (the issue that asked
     /// for it expects it to work); only a name that IS a program on the search path starts anything, and the switch turns it off.
     pub address_commands: bool,
+    /// The path in the address bar shows the folders' names on the disk (`C:\Users\me\Documents`) instead of the names Windows
+    /// translates them to (`C:\Kullanıcılar\me\Belgeler`), as typed or used by programs (issue 442). Off: Explorer's look.
+    pub address_real_names: bool,
     /// Double-clicking a ZIP/7z/tar opens it like a folder (read-only).
     pub browse_archives: bool,
     /// Where an archive opened like a folder goes (Discord, 2026-11-20: "an option/toggle to make zips open separately from the
@@ -1179,6 +1182,7 @@ impl Default for Settings {
             sidebar_tree: false,
             sidebar_tree_follow: true,
             address_commands: true,
+            address_real_names: false,
             browse_archives: true,
             quick_compress: QuickCompress::Zip,
             archives_open_in: ArchiveOpen::Here,
