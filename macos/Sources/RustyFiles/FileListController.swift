@@ -666,7 +666,16 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     // MARK: Settings
 
     /// The Settings page fills the card; the command bar, the list and the status line go.
+    /// A page (Settings, Home, Disk usage) fills the card: the preview pane, its handle and the
+    /// shelf go at once, not at the next layout (issue 439: the preview pane's text and edge
+    /// showed through Settings).
+    private func hideSidePanes() {
+        [previewPane, previewHandle, shelfPane].forEach { $0.isHidden = true }
+        card.needsLayout = true
+    }
+
     func showSettings(page: SettingsPage? = nil) {
+        renaming = nil
         folder = nil
         url = nil
         homeView?.isHidden = true
@@ -680,6 +689,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         v.isHidden = false
         if let page { v.show(page) }
         [commandBar, header, scroll, tileScroll, status, message].forEach { $0.isHidden = true }
+        hideSidePanes()
         selectionChanged()
     }
 
@@ -701,6 +711,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         v.frame = card.bounds
         v.isHidden = false
         [commandBar, header, scroll, tileScroll, status, message].forEach { $0.isHidden = true }
+        hideSidePanes()
         selectionChanged()
     }
 
@@ -724,8 +735,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         v.frame = card.bounds
         v.isHidden = false
         [commandBar, header, scroll, tileScroll, status, message].forEach { $0.isHidden = true }
-        previewPane.isHidden = true
-        previewHandle.isHidden = true
+        hideSidePanes()
         selectionChanged()
         return v.show(root, scan: scan)
     }
@@ -742,6 +752,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         commandBar.isHidden = false
         status.isHidden = false
         applyViewMode()
+        card.needsLayout = true
     }
 
     /// A setting changed (`key` as in AppSettings).
@@ -800,6 +811,8 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
 
     func show(_ folder: Folder, at url: URL, selecting names: [String], scrollTo y: CGFloat? = nil, archive: ArchiveView? = nil) {
         let same = self.url == url
+        // another folder: a rename left open here is over (its cell is reset when reused)
+        if !same { renaming = nil }
         self.folder = folder
         self.url = url
         self.archive = archive
@@ -1391,16 +1404,26 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         field.currentEditor()?.selectedRange = NSRange(location: 0, length: stem == 0 ? (item.name as NSString).length : stem)
     }
 
-    private func endRename(commit: Bool) {
-        guard let (row, original) = renaming else { return }
-        renaming = nil
-        guard let field = nameField(row, make: false) else { return }
-        let newName = field.stringValue.trimmingCharacters(in: .whitespaces)
+    /// A name back to a label: not editable, no frame. A rename that ended without endRename
+    /// (the list reloaded or another folder opened meanwhile) left its field editable, and
+    /// table and grid reuse their cells, so another item later showed a text cursor and took
+    /// a double-click as the start of an edit instead of opening (issue 439).
+    private static func plainLabel(_ field: NSTextField) {
+        guard field.isEditable || field.isSelectable || field.isBordered || field.drawsBackground || field.delegate != nil else { return }
+        field.abortEditing()
         field.isEditable = false
         field.isSelectable = false
         field.isBordered = false
         field.drawsBackground = false
         field.delegate = nil
+    }
+
+    private func endRename(commit: Bool) {
+        guard let (row, original) = renaming else { return }
+        renaming = nil
+        guard let field = nameField(row, make: false) else { return }
+        let newName = field.stringValue.trimmingCharacters(in: .whitespaces)
+        Self.plainLabel(field)
         focus()
         guard commit, !newName.isEmpty, newName != original, let url else {
             field.stringValue = display.name(original: original)
@@ -1471,12 +1494,13 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     // MARK: opening
 
     @objc private func doubleClicked(_ sender: Any?) {
-        guard table.clickedRow >= 0 else {
-            // Files › Double-click empty space to go up
-            if AppSettings.doubleClickEmptyGoesUp { onGoUp?() }
-            return
-        }
+        guard table.clickedRow >= 0 else { return emptySpaceDoubleClicked() }
         openSelected()
+    }
+
+    /// Files › Double-click empty space to go up, on by default as on Windows (issue 439).
+    func emptySpaceDoubleClicked() {
+        if AppSettings.doubleClickEmptyGoesUp, archive != nil || url != nil { onGoUp?() }
     }
 
     /// Files › Open items with a single click: a plain click (no ⌘ or ⇧) opens.
@@ -2045,6 +2069,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             cell.checked = tableView.selectedRowIndexes.contains(row)
             cell.textField?.stringValue = display.name(item)
             cell.textField?.textColor = Palette.of(tableView).text
+            if renaming?.row != row, let f = cell.textField { Self.plainLabel(f) }
             cell.imageView?.image = display.icon(item, path: folder.childPath(row: UInt32(row)) ?? "")
             cell.alphaValue = faded(item, row: row) ? 0.5 : 1
             return cell
@@ -2384,6 +2409,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         item.path = path
         let tile = item.tile
         tile.style = viewMode
+        if renaming?.row != row { Self.plainLabel(tile.label) }
         tile.label.stringValue = display.name(entry)
         if viewMode == .cards {
             var facts = [display.kind(entry)]

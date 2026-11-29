@@ -145,7 +145,7 @@ extension AppSettings {
     }
 
     static var doubleClickEmptyGoesUp: Bool {
-        get { flag("doubleClickEmptyGoesUp", false) }
+        get { flag("doubleClickEmptyGoesUp", true) }
         set { store(newValue, "doubleClickEmptyGoesUp") }
     }
 

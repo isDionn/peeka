@@ -267,8 +267,12 @@ final class TileCollectionView: NSCollectionView, NSServicesMenuRequestor {
 
     override func mouseDown(with event: NSEvent) {
         super.mouseDown(with: event)
-        if event.clickCount == 2, indexPathForItem(at: convert(event.locationInWindow, from: nil)) != nil {
+        guard event.clickCount == 2 else { return }
+        if indexPathForItem(at: convert(event.locationInWindow, from: nil)) != nil {
             list?.openSelected()
+        } else {
+            // Files › Double-click empty space to go up (issue 439)
+            list?.emptySpaceDoubleClicked()
         }
     }
 
