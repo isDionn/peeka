@@ -238,7 +238,9 @@ impl FolderView {
         } else {
             icon(L::SquareArrowOutUpRight)
         };
-        v.push(Item::action(t!("Aç"), open_icon, act(me, |v, _, cx| v.open_selected(cx))).hint("Enter"));
+        if mp.open {
+            v.push(Item::action(t!("Aç"), open_icon, act(me, |v, _, cx| v.open_selected(cx))).hint("Enter"));
+        }
         // the commands of the file's own type go here, right below Open (see `raise`)
         let mut type_at = v.len();
         if single_dir || single_archive {
@@ -567,7 +569,7 @@ impl FolderView {
             items: Sub::Pending { key: "more", fallback: None },
             click: None,
         });
-        if explorer_theme {
+        if explorer_theme && mp.properties {
             v.push(Item::action(t!("Özellikler"), icon(L::Wrench), act(me, |v, _, cx| v.properties(cx))).hint("Alt+Enter"));
         }
         let mut quick = self.quick_clipboard(me, true);
@@ -585,13 +587,16 @@ impl FolderView {
         let mode = self.view_mode;
         let sort = self.sort;
         let group = self.group;
+        let mp = cx.global::<crate::settings::Settings>().menu.clone();
         let mut v: Vec<Item> = Vec::new();
         v.push(Item::sub(t!("Sayfa düzeni"), icon(L::LayoutGrid), layout_items(me, mode, self.grid_style)));
         v.push(Item::sub(t!("Sırala"), icon(L::ArrowUpDown), sort_items(me, sort, self.sort_offers(cx))));
         let mut group_menu = group_items(me, group);
         group_menu.extend(self.property_group_items(me, cx));
         v.push(Item::sub(t!("Gruplandır"), icon(L::ListTree), group_menu));
-        v.push(Item::action(t!("Yenile"), icon(L::RotateCw), act(me, |v, _, cx| v.refresh(cx))).hint("Ctrl+R"));
+        if mp.refresh {
+            v.push(Item::action(t!("Yenile"), icon(L::RotateCw), act(me, |v, _, cx| v.refresh(cx))).hint("Ctrl+R"));
+        }
         if cx.global::<crate::settings::Settings>().menu.select {
             v.push(Item::sub(t!("Seç"), icon(L::SquareCheck), select_items(me, !self.selected.is_empty())));
         }
@@ -625,7 +630,9 @@ impl FolderView {
             })));
         }
         let show_hidden = self.filter.show_hidden;
-        v.push(Item::action(t!("Gizli öğeleri göster"), icon(L::Eye), act(me, |v, _, cx| v.toggle_hidden(cx))).checked(show_hidden).hint("Ctrl+H"));
+        if mp.show_hidden {
+            v.push(Item::action(t!("Gizli öğeleri göster"), icon(L::Eye), act(me, |v, _, cx| v.toggle_hidden(cx))).checked(show_hidden).hint("Ctrl+H"));
+        }
         v.push(Item::Separator);
         if can_open_terminal(dir) {
             let d = dir.to_path_buf();

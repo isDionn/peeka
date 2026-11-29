@@ -390,6 +390,14 @@ pub struct MenuPrefs {
     /// A right click opens Windows' classic menu (the one Shift+right-click gives) instead of ours: for those who set Windows 11 to
     /// the classic menu everywhere (Discord, 2026-11-29).
     pub always_classic: bool,
+    /// Show the "Open" item in the context menu.
+    pub open: bool,
+    /// Show the "Properties" item in the context menu.
+    pub properties: bool,
+    /// Show the "Refresh" item in the context menu.
+    pub refresh: bool,
+    /// Show the "Show hidden items" item in the context menu.
+    pub show_hidden: bool,
 }
 
 impl Default for MenuPrefs {
@@ -409,6 +417,10 @@ impl Default for MenuPrefs {
             shell_submenu: true,
             prefer_classic_commands: false,
             always_classic: false,
+            open: true,
+            properties: true,
+            refresh: true,
+            show_hidden: true,
         }
     }
 }
@@ -1952,6 +1964,16 @@ mod tests {
 show_hidden = true").unwrap();
         assert_eq!(odd.preview_position, PreviewPos::Right);
         assert!(odd.show_hidden);
+    }
+
+    #[test]
+    fn menu_prefs_default_to_true() {
+        use crate::settings::MenuPrefs;
+        let prefs = MenuPrefs::default();
+        assert!(prefs.open, "Open should be visible by default");
+        assert!(prefs.properties, "Properties should be visible by default");
+        assert!(prefs.refresh, "Refresh should be visible by default");
+        assert!(prefs.show_hidden, "Show hidden items should be visible by default");
     }
 }
 
