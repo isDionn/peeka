@@ -13724,5 +13724,18 @@
   "key": "Adres çubuğunun sağında, Ayarlar'ı açan düğme",
   "tr": "Adres çubuğunun sağında, Ayarlar'ı açan düğme",
   "en": "The button right of the address bar that opens Settings"
+ },
+ {
+  "id": "7ea5d2fd",
+  "key": "Hızlı Geri Dönüşüm Kutusu",
+  "tr": "Hızlı Geri Dönüşüm Kutusu",
+  "en": "Fast Recycle Bin",
+  "note": "Name of a setting: send deleted items to the Recycle Bin the fast way. \"Recycle Bin\" is Windows' own name for it in this language (use exactly that name)."
+ },
+ {
+  "id": "d7044aa5",
+  "key": "NTFS sürücülerde silinen öğeler Geri Dönüşüm Kutusu'na tek adımda taşınır (20.000 dosya bir saniyeden kısa). Kapalıyken Windows'un motoru kullanılır.",
+  "tr": "NTFS sürücülerde silinen öğeler Geri Dönüşüm Kutusu'na tek adımda taşınır (20.000 dosya bir saniyeden kısa). Kapalıyken Windows'un motoru kullanılır.",
+  "en": "On NTFS drives, deleted items go to the Recycle Bin in one step (20,000 files in under a second). When off, Windows' engine does it."
  }
 ]

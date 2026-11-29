@@ -2273,5 +2273,7 @@
  "6fc96644": "Tlačidlá panela adresy",
  "de8c1911": "Ukončiť v ponuke Viac",
  "86b05647": "Keď v ponuke Viac nezostane nič iné, zmizne aj jej tlačidlo",
- "09b065ec": "Tlačidlo napravo od panela adresy, ktoré otvára Nastavenia"
+ "09b065ec": "Tlačidlo napravo od panela adresy, ktoré otvára Nastavenia",
+ "7ea5d2fd": "Rýchly kôš",
+ "d7044aa5": "Na jednotkách NTFS sa vymazané položky presúvajú do Koša v jednom kroku (20 000 súborov za menej ako sekundu). Keď je vypnuté, postará sa o to engine systému Windows."
 }

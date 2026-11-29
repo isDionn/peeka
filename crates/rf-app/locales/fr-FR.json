@@ -2273,5 +2273,7 @@
  "6fc96644": "Boutons de la barre d'adresse",
  "de8c1911": "Quitter dans le menu Plus",
  "86b05647": "Quand il ne reste plus rien dans Plus, son bouton disparaît aussi",
- "09b065ec": "Le bouton à droite de la barre d'adresse qui ouvre les Paramètres"
+ "09b065ec": "Le bouton à droite de la barre d'adresse qui ouvre les Paramètres",
+ "7ea5d2fd": "Corbeille rapide",
+ "d7044aa5": "Sur les disques NTFS, les éléments supprimés vont dans la Corbeille en une seule étape (20 000 fichiers en moins d'une seconde). Désactivé, c'est le moteur de Windows qui s'en charge."
 }

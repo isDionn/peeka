@@ -2273,5 +2273,7 @@
  "6fc96644": "Botones de la barra de direcciones",
  "de8c1911": "Salir en el menú Más",
  "86b05647": "Cuando no queda nada más en Más, su botón también se oculta",
- "09b065ec": "Botón a la derecha de la barra de direcciones que abre la configuración"
+ "09b065ec": "Botón a la derecha de la barra de direcciones que abre la configuración",
+ "7ea5d2fd": "Papelera de reciclaje rápida",
+ "d7044aa5": "En las unidades NTFS, los elementos eliminados van a la Papelera de reciclaje en un solo paso (20,000 archivos en menos de un segundo). Si está desactivado, lo hace el motor de Windows."
 }

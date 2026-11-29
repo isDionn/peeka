@@ -2273,5 +2273,7 @@
  "6fc96644": "Címsor gombjai",
  "de8c1911": "Kilépés a További menüben",
  "86b05647": "Ha a További menüben már nincs más elem, a gombja is eltűnik",
- "09b065ec": "A címsor melletti gomb, amely a Beállításokat nyitja meg"
+ "09b065ec": "A címsor melletti gomb, amely a Beállításokat nyitja meg",
+ "7ea5d2fd": "Gyors Lomtár",
+ "d7044aa5": "NTFS-meghajtókon a törölt elemek egy lépésben kerülnek a Lomtárba (20 000 fájl egy másodperc alatt). Kikapcsolt állapotban a Windows motorja végzi el."
 }

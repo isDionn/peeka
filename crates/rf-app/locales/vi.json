@@ -2273,5 +2273,7 @@
  "6fc96644": "Nút thanh địa chỉ",
  "de8c1911": "Thoát trong menu Thêm",
  "86b05647": "Khi không còn mục nào khác trong Thêm, nút Thêm cũng sẽ ẩn",
- "09b065ec": "Nút bên phải thanh địa chỉ, mở Cài đặt"
+ "09b065ec": "Nút bên phải thanh địa chỉ, mở Cài đặt",
+ "7ea5d2fd": "Thùng rác nhanh",
+ "d7044aa5": "Trên ổ NTFS, các mục đã xóa được chuyển thẳng vào Thùng rác trong một bước (20.000 tệp trong chưa đến một giây). Khi tắt, engine của Windows sẽ xử lý."
 }

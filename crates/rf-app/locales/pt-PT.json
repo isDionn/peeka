@@ -2273,5 +2273,7 @@
  "6fc96644": "Botões da barra de endereços",
  "de8c1911": "Sair no menu Mais",
  "86b05647": "Quando não sobra mais nada no menu Mais, o respetivo botão também desaparece",
- "09b065ec": "Botão à direita da barra de endereços que abre as Definições"
+ "09b065ec": "Botão à direita da barra de endereços que abre as Definições",
+ "7ea5d2fd": "Reciclagem rápida",
+ "d7044aa5": "Em unidades NTFS, os itens eliminados vão para a Reciclagem de uma só vez (20 000 ficheiros em menos de um segundo). Quando desativado, o motor do Windows trata disso."
 }

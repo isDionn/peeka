@@ -781,6 +781,9 @@ pub struct Settings {
     /// Our own parallel engine for copies, moves to other drives and permanent deletes
     /// (off: Windows' engine for everything, like Explorer).
     pub fast_file_ops: bool,
+    /// To the Recycle Bin by renaming each item into it on NTFS drives (`rf_win::fastrecycle`), instead of Windows' engine, which
+    /// takes ~47 s for 20,000 files. Its own switch, so it can be turned off by itself if it ever misbehaves on a PC.
+    pub fast_recycle: bool,
     /// Check copies after writing them.
     pub copy_verify: CopyVerify,
     /// A copy into a WSL distribution leaves no "file:Zone.Identifier" file beside it (the download mark Windows writes there as a
@@ -1172,6 +1175,7 @@ impl Default for Settings {
             calculate_folder_sizes: false,
             folder_size_on_disk: false,
             fast_file_ops: true,
+            fast_recycle: true,
             copy_verify: CopyVerify::Off,
             wsl_drop_zone: false,
             copy_speed_limit: 0,

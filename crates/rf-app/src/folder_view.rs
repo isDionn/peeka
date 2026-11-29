@@ -5499,6 +5499,7 @@ impl FolderView {
                 })
             };
             let rename_input = self.renaming.as_ref().filter(|(i, _)| *i == ei).map(|(_, inp)| inp.clone());
+            let renaming_row = rename_input.is_some();
             let name_el: AnyElement = match rename_input {
                 // the box grows to the left (border + padding) so the text keeps its place
                 Some(inp) => div()
@@ -5621,7 +5622,9 @@ impl FolderView {
                         .children((e.attrs & rf_core::attrs::ENCRYPTED != 0).then(|| Icon::new(L::Lock).size(px(12.)).flex_shrink_0().text_color(p.text_secondary)))
                         .children(tag_dots)
                         .children(git_badge)
-                        .child(div().flex_1())
+                        // (not while the rename box is there: it took half the column with the box, which then showed only part
+                        // of the name and scrolled it, issue 449)
+                        .when(!renaming_row, |d| d.child(div().flex_1()))
                         .children(cloud_badge),
                 )
                 // the columns after Name: clipped to what the pane shows and scrolled sideways together (issues 342, 372)

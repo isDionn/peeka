@@ -2273,5 +2273,7 @@
  "6fc96644": "Tlačítka adresního řádku",
  "de8c1911": "Ukončit v nabídce Více",
  "86b05647": "Když v nabídce Více nic nezbývá, zmizí i její tlačítko",
- "09b065ec": "Tlačítko vpravo od adresního řádku, které otevírá Nastavení"
+ "09b065ec": "Tlačítko vpravo od adresního řádku, které otevírá Nastavení",
+ "7ea5d2fd": "Rychlý koš",
+ "d7044aa5": "Na discích NTFS se smazané položky přesunou do koše v jednom kroku (20 000 souborů za méně než sekundu). Když je to vypnuto, provede to nástroj Windows."
 }

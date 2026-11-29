@@ -2273,5 +2273,7 @@
  "6fc96644": "Pulsanti della barra degli indirizzi",
  "de8c1911": "Esci nel menu Altro",
  "86b05647": "Se nel menu Altro non resta nient'altro, anche il suo pulsante viene nascosto",
- "09b065ec": "Il pulsante a destra della barra degli indirizzi che apre Impostazioni"
+ "09b065ec": "Il pulsante a destra della barra degli indirizzi che apre Impostazioni",
+ "7ea5d2fd": "Cestino veloce",
+ "d7044aa5": "Sui dischi NTFS, gli elementi eliminati vanno nel Cestino in un solo passaggio (20.000 file in meno di un secondo). Se disattivato, lo fa il motore di Windows."
 }

@@ -2273,5 +2273,7 @@
  "6fc96644": "Knapper i adresselinjen",
  "de8c1911": "Afslut i menuen Mere",
  "86b05647": "Når der ikke er andet tilbage i Mere, forsvinder knappen også",
- "09b065ec": "Knappen til højre for adresselinjen, der åbner Indstillinger"
+ "09b065ec": "Knappen til højre for adresselinjen, der åbner Indstillinger",
+ "7ea5d2fd": "Hurtig papirkurv",
+ "d7044aa5": "På NTFS-drev flyttes slettede elementer til Papirkurven i ét trin (20.000 filer på under et sekund). Når indstillingen er slået fra, klarer Windows' motor det."
 }

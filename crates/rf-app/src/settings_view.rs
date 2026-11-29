@@ -3408,6 +3408,13 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         ),
         card(
             p,
+            L::Trash,
+            t!("Hızlı Geri Dönüşüm Kutusu"),
+            Some(t!("NTFS sürücülerde silinen öğeler Geri Dönüşüm Kutusu'na tek adımda taşınır (20.000 dosya bir saniyeden kısa). Kapalıyken Windows'un motoru kullanılır.")),
+            sw("fast-recycle", p, s.fast_recycle, |s, v| s.fast_recycle = v),
+        ),
+        card(
+            p,
             L::SquareTerminal,
             t!("WSL'e kopyalarken indirme işaretini bırakma"),
             Some(t!("Windows, internetten inen bir dosyanın yanına WSL'de ayrı bir \"Zone.Identifier\" dosyası yazar. Açıkken kopyalama onu siler.")),

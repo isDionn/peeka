@@ -2273,5 +2273,7 @@
  "6fc96644": "Knapper i adressefeltet",
  "de8c1911": "Avslutt i Mer-menyen",
  "86b05647": "Når ingenting annet er igjen i Mer, forsvinner også knappen",
- "09b065ec": "Knappen til høyre for adressefeltet som åpner Innstillinger"
+ "09b065ec": "Knappen til høyre for adressefeltet som åpner Innstillinger",
+ "7ea5d2fd": "Hurtig papirkurv",
+ "d7044aa5": "På NTFS-stasjoner går slettede elementer til papirkurven i ett trinn (20 000 filer på under ett sekund). Når dette er av, gjør Windows’ egen motor jobben."
 }

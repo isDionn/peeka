@@ -2273,5 +2273,7 @@
  "6fc96644": "Adreses joslas pogas",
  "de8c1911": "Iziet izvēlnē Vairāk",
  "86b05647": "Kad izvēlnē Vairāk vairs nekas nav atlicis, arī tās poga tiek paslēpta",
- "09b065ec": "Poga pa labi no adreses joslas, kas atver iestatījumus"
+ "09b065ec": "Poga pa labi no adreses joslas, kas atver iestatījumus",
+ "7ea5d2fd": "Ātrā atkritne",
+ "d7044aa5": "NTFS diskos vienumi tiek ievietoti atkritnē vienā solī (20 000 failu mazāk nekā sekundē). Kad izslēgts, to dara Windows dzinējs."
 }

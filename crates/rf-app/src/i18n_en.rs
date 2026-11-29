@@ -1982,6 +1982,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Adres çubuğunda klasörlerin gerçek adları", "Real folder names in the address bar"),
     ("Yol, Windows'un çevirdiği adlar yerine diskteki adlarla gösterilir (Users, Documents…), programların ve komutların kullandığı gibi", "The path shows the folders' names on the disk (Users, Documents…) instead of the names Windows translates them to, as programs and commands use them"),
     ("Adres çubuğu düğmeleri", "Address bar buttons"),
+    ("Hızlı Geri Dönüşüm Kutusu", "Fast Recycle Bin"),
+    ("NTFS sürücülerde silinen öğeler Geri Dönüşüm Kutusu'na tek adımda taşınır (20.000 dosya bir saniyeden kısa). Kapalıyken Windows'un motoru kullanılır.", "On NTFS drives, deleted items go to the Recycle Bin in one step (20,000 files in under a second). When off, Windows' engine does it."),
     ("Diğer menüsünde Çıkış", "Exit in the More menu"),
     ("Diğer'de başka bir şey kalmayınca düğmesi de gizlenir", "When nothing else is left in More, its button goes too"),
     ("Adres çubuğunun sağında, Ayarlar'ı açan düğme", "The button right of the address bar that opens Settings"),

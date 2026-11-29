@@ -2273,5 +2273,7 @@
  "6fc96644": "Przyciski paska adresu",
  "de8c1911": "Zakończ w menu Więcej",
  "86b05647": "Gdy w menu Więcej nic więcej nie zostaje, jego przycisk także znika",
- "09b065ec": "Przycisk za paskiem adresu, który otwiera Ustawienia"
+ "09b065ec": "Przycisk za paskiem adresu, który otwiera Ustawienia",
+ "7ea5d2fd": "Szybki kosz",
+ "d7044aa5": "Na dyskach NTFS usunięte elementy trafiają do Kosza jednym krokiem (20 000 plików w mniej niż sekundę). Gdy wyłączone, robi to silnik systemu Windows."
 }

@@ -2273,5 +2273,7 @@
  "6fc96644": "Adresų juostos mygtukai",
  "de8c1911": "Išeiti meniu Daugiau",
  "86b05647": "Kai meniu Daugiau nebelieka nieko, pats mygtukas taip pat dingsta",
- "09b065ec": "Mygtukas adresų juostos dešinėje, atidarantis nustatymus"
+ "09b065ec": "Mygtukas adresų juostos dešinėje, atidarantis nustatymus",
+ "7ea5d2fd": "Greitoji šiukšlinė",
+ "d7044aa5": "NTFS diskuose ištrinti elementai į šiukšlinę perkeliami vienu veiksmu (20 000 failų – per mažiau nei sekundę). Kai išjungta, tai atlieka Windows variklis."
 }

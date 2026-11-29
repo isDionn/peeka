@@ -2273,5 +2273,7 @@
  "6fc96644": "Botons de la barra d’adreces",
  "de8c1911": "Surt al menú Més",
  "86b05647": "Quan no queda res més al menú Més, també desapareix el seu botó",
- "09b065ec": "El botó a la dreta de la barra d’adreces que obre la Configuració"
+ "09b065ec": "El botó a la dreta de la barra d’adreces que obre la Configuració",
+ "7ea5d2fd": "Paperera de reciclatge ràpida",
+ "d7044aa5": "En les unitats NTFS, els elements eliminats van a la Paperera de reciclatge en un sol pas (20.000 fitxers en menys d’un segon). Si està desactivat, ho fa el motor de Windows."
 }

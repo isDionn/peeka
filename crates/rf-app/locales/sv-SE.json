@@ -2273,5 +2273,7 @@
  "6fc96644": "Knappar i adressfältet",
  "de8c1911": "Avsluta i menyn Mer",
  "86b05647": "När inget annat finns kvar i Mer försvinner även dess knapp",
- "09b065ec": "Knappen till höger om adressfältet som öppnar Inställningar"
+ "09b065ec": "Knappen till höger om adressfältet som öppnar Inställningar",
+ "7ea5d2fd": "Snabb papperskorg",
+ "d7044aa5": "På NTFS-enheter går raderade objekt till Papperskorgen i ett steg (20 000 filer på under en sekund). När det är av sköter Windows det."
 }

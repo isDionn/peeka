@@ -1356,6 +1356,7 @@ fn delete_inner(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, r
         format!("{} {}", t!("Geri dönüşüm kutusuna taşınıyor:"), named(&paths))
     };
     let fast = cx.global::<crate::settings::Settings>().fast_file_ops;
+    let fast_bin = cx.global::<crate::settings::Settings>().fast_recycle;
     let mark = Arc::new(std::sync::Mutex::new(None::<std::path::PathBuf>));
     let marker = mark.clone();
     let listed = paths.clone();
@@ -1363,7 +1364,7 @@ fn delete_inner(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, r
         // permanent: our parallel delete (the shell takes what it can't); recycle bin: the shell
         let r = if permanent && fast {
             rf_win::fastdelete::delete_permanent(&paths, t.clone(), rf_win::fastdelete::threads_for(&paths))
-        } else if fast {
+        } else if !permanent && fast_bin {
             // the Recycle Bin by renaming where that is sure (rf_win::fastrecycle: 20,000 files in a moment instead of ~47 s); the
             // rest, and every case it is not sure of, through Windows' engine as before
             let rest = rf_win::fastrecycle::recycle(&paths, &t);

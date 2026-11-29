@@ -2273,5 +2273,7 @@
  "6fc96644": "Gumbi adresne trake",
  "de8c1911": "Izlaz u izborniku Više",
  "86b05647": "Kad u izborniku Više ništa drugo ne ostane, nestaje i njegov gumb",
- "09b065ec": "Gumb desno od adresne trake koji otvara Postavke"
+ "09b065ec": "Gumb desno od adresne trake koji otvara Postavke",
+ "7ea5d2fd": "Brzi koš za otpatke",
+ "d7044aa5": "Na NTFS pogonima izbrisane stavke odlaze u Koš za otpatke u jednom koraku (20.000 datoteka za manje od sekunde). Kad je isključeno, to radi Windows."
 }

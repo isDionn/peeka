@@ -2273,5 +2273,7 @@
  "6fc96644": "Botões da barra de endereços",
  "de8c1911": "Sair no menu Mais",
  "86b05647": "Quando nada mais restar no menu Mais, o próprio botão também é ocultado",
- "09b065ec": "O botão à direita da barra de endereços que abre as Configurações"
+ "09b065ec": "O botão à direita da barra de endereços que abre as Configurações",
+ "7ea5d2fd": "Lixeira rápida",
+ "d7044aa5": "Em unidades NTFS, os itens excluídos vão para a Lixeira em uma única etapa (20.000 arquivos em menos de um segundo). Quando desativado, o mecanismo do Windows faz isso."
 }

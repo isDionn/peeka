@@ -2273,5 +2273,7 @@
  "6fc96644": "Tombol bilah alamat",
  "de8c1911": "Keluar di menu Lainnya",
  "86b05647": "Jika tidak ada lagi yang tersisa di Lainnya, tombolnya juga dihilangkan",
- "09b065ec": "Tombol di sebelah kanan bilah alamat yang membuka Pengaturan"
+ "09b065ec": "Tombol di sebelah kanan bilah alamat yang membuka Pengaturan",
+ "7ea5d2fd": "Tempat Sampah cepat",
+ "d7044aa5": "Di drive NTFS, item yang dihapus masuk ke Tempat Sampah dalam satu langkah (20.000 file dalam waktu kurang dari satu detik). Jika nonaktif, mesin Windows yang melakukannya."
 }

@@ -2273,5 +2273,7 @@
  "6fc96644": "Knoppen in de adresbalk",
  "de8c1911": "Afsluiten in het menu Meer",
  "86b05647": "Als er niets anders meer in Meer staat, verdwijnt ook de knop",
- "09b065ec": "De knop rechts van de adresbalk die Instellingen opent"
+ "09b065ec": "De knop rechts van de adresbalk die Instellingen opent",
+ "7ea5d2fd": "Snelle Prullenbak",
+ "d7044aa5": "Op NTFS-schijven gaan verwijderde items in één keer naar de Prullenbak (20.000 bestanden in minder dan een seconde). Als dit is uitgeschakeld, doet de engine van Windows dat."
 }

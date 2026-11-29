@@ -2273,5 +2273,7 @@
  "6fc96644": "Address bar buttons",
  "de8c1911": "Exit in the More menu",
  "86b05647": "When nothing else is left in More, its button goes too",
- "09b065ec": "The button right of the address bar that opens Settings"
+ "09b065ec": "The button right of the address bar that opens Settings",
+ "7ea5d2fd": "Fast Recycle Bin",
+ "d7044aa5": "On NTFS drives, deleted items go to the Recycle Bin in one step (20,000 files in under a second). When off, Windows' engine does it."
 }

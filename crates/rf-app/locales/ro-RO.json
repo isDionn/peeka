@@ -2273,5 +2273,7 @@
  "6fc96644": "Butoane din bara de adrese",
  "de8c1911": "Ieșire în meniul Mai multe",
  "86b05647": "Când nu mai rămâne nimic în Mai multe, butonul acestuia dispare și el",
- "09b065ec": "Butonul din dreapta barei de adrese care deschide Setările"
+ "09b065ec": "Butonul din dreapta barei de adrese care deschide Setările",
+ "7ea5d2fd": "Coșul de reciclare rapid",
+ "d7044aa5": "Pe unitățile NTFS, fișierele șterse ajung în Coșul de reciclare dintr-un singur pas (20.000 de fișiere în mai puțin de o secundă). Când este dezactivată, motorul Windows face asta."
 }
