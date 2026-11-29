@@ -4644,8 +4644,13 @@ impl Workspace {
             }
         }
         let network = self.places.read(cx).network.clone();
-        if !network.is_empty() && shown("network") {
+        if shown("network") {
             col = col.child(header(t!("Ağ")));
+            // Windows' Network folder first: the computers on the network, each opening to its shares (issue 468: "I don't see
+            // Network like in Explorer. I see only network mapped drives")
+            let net = Location::Shell { parsing: rf_win::shellfolder::NETWORK.to_string(), name: t!("Ağ").to_string() };
+            let active = cur == net;
+            col = col.child(self.sidebar_item("sb-net-all".into(), L::Network, p.text_secondary, t!("Ağ").to_string(), net, active, false, None, p, cx, &["network-workgroup", "network-server", "folder-remote"]));
             for (i, (name, target)) in network.into_iter().enumerate() {
                 let loc = Location::Path(target);
                 let active = cur == loc;

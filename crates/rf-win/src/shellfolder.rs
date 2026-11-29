@@ -25,6 +25,8 @@ use crate::shell::ensure_com;
 
 /// "This PC": its non-file-system children are the devices (phones, cameras).
 pub const THIS_PC: &str = "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}";
+/// Windows' Network folder: the computers and devices found on the local network (issue 468).
+pub const NETWORK: &str = "::{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}";
 
 /// One child of a shell folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -328,7 +330,6 @@ mod tests {
     use super::*;
 
     const LIBRARIES: &str = "::{031E4825-7B94-4DC3-B131-E946B44C8DD5}";
-    const NETWORK: &str = "::{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}";
 
     #[test]
     fn libraries_list_and_parsing_names_round_trip() {
