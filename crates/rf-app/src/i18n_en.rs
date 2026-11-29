@@ -1989,6 +1989,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Ekle:", "Insert:"),
     ("Köşe yuvarlaklığı", "Corner roundness"),
     ("Önizleme boyutu", "Preview size"),
+    ("Her zaman klasik Windows menüsü", "Always the classic Windows menu"),
+    ("Sağ tık, rustyfiles'ın menüsü yerine Windows'un klasik menüsünü açar (Shift+sağ tıkın açtığı)", "A right click opens Windows' classic menu (the one Shift+right-click opens) instead of rustyfiles' menu"),
     ("Dock'taki bir uygulamanın üzerine gelince açılan pencere önizlemeleri.", "The window previews that open when the pointer rests on an app in the Dock."),
     ("Dock'un adalarının köşeleri.", "The corners of the Dock's islands."),
     ("Köşeli", "Square"),

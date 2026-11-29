@@ -82,8 +82,8 @@ impl FolderView {
             use windows::Win32::UI::Input::KeyboardAndMouse::{GetKeyState, VK_SHIFT};
             GetKeyState(VK_SHIFT.0 as i32) < 0
         };
-        if shift {
-            // power users: the full classic Explorer menu (extended verbs)
+        if shift || cx.global::<crate::settings::Settings>().menu.always_classic {
+            // power users: the full classic Explorer menu (extended verbs); or always, by the setting
             self.show_native_menu(background, cx);
             return;
         }

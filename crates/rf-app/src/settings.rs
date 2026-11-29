@@ -368,6 +368,9 @@ pub struct MenuPrefs {
     /// this on the classic entry is the one kept, else the new one, as Windows' own first menu shows it. A user on Discord,
     /// 2026-11-24: "Only one item should be present, and we need a switch to select the preference (classic vs. modern)".
     pub prefer_classic_commands: bool,
+    /// A right click opens Windows' classic menu (the one Shift+right-click gives) instead of ours: for those who set Windows 11 to
+    /// the classic menu everywhere (Discord, 2026-11-29).
+    pub always_classic: bool,
 }
 
 impl Default for MenuPrefs {
@@ -385,6 +388,7 @@ impl Default for MenuPrefs {
             send_to: true,
             shell_submenu: true,
             prefer_classic_commands: false,
+            always_classic: false,
         }
     }
 }
