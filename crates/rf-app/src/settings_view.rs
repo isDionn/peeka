@@ -2164,6 +2164,21 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
                 rows.push(sub(&pp, crate::i18n::t(label), None, controls.into_any_element()));
             }
             // (Settings, when it is not in either group, stands in the address row: its switch is under "Address bar buttons")
+            // the More menu's Exit (issue 443)
+            let exit_shown = !bar_hidden.iter().any(|k| k == crate::ctx_menu::MORE_EXIT);
+            rows.push(sub(
+                &pp,
+                t!("Diğer menüsünde Çıkış"),
+                Some(t!("Diğer'de başka bir şey kalmayınca düğmesi de gizlenir")),
+                switch("tb-more-exit", &pp, exit_shown, move |_, cx| {
+                    settings::update(cx, |s| {
+                        s.toolbar_hidden.retain(|k| k != crate::ctx_menu::MORE_EXIT);
+                        if exit_shown {
+                            s.toolbar_hidden.push(crate::ctx_menu::MORE_EXIT.to_string());
+                        }
+                    })
+                }),
+            ));
             let with_line = bar_order.clone();
             rows.push(sub(
                 &pp,

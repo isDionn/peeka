@@ -805,23 +805,13 @@ impl FolderView {
                 return;
             }
             BarMenu::More => {
+                // (what it holds: `MORE_KEYS`, less what `more_left_out` takes away)
                 let (undo, redo) = crate::undo::next_labels();
                 let none = self.selected.is_empty();
                 // A command that stands on the toolbar as a button of its own is not asked for here a second time (issue 402), as
                 // Explorer's "See more" has only what its bar has no room for. (The bar hidden: all of them.)
-                let on_bar = {
-                    let st = cx.global::<crate::settings::Settings>();
-                    let (show, extra, hidden) = (st.show_toolbar, st.toolbar_extra.clone(), st.toolbar_hidden.clone());
-                    move |key: &str| {
-                        show && match key {
-                            // (on the bar unless hidden, in either look)
-                            "props" => !hidden.iter().any(|h| h == key),
-                            // (Settings as a button stands in the address row, which every page has)
-                            "settings" => extra.iter().any(|h| h == key),
-                            _ => extra.iter().any(|h| h == key),
-                        }
-                    }
-                };
+                let st = cx.global::<crate::settings::Settings>();
+                let left_out = |key: &str| more_left_out(st, key);
                 let keyed: Vec<(&str, Item)> = vec![
                     ("undo", Item::action(
                         undo_text(undo),
@@ -868,9 +858,9 @@ impl FolderView {
                     )
                     .hint("Ctrl+,")),
                     // (closing the window leaves rustyfiles running with background mode or the Dock: issue 410)
-                    ("", Item::action(t!("Çıkış"), icon(L::LogOut), |_, cx| cx.defer(crate::background::quit_all))),
+                    (MORE_EXIT, Item::action(t!("Çıkış"), icon(L::LogOut), |_, cx| cx.defer(crate::background::quit_all))),
                 ];
-                crate::fluent_menu::without_stray_separators(keyed.into_iter().filter(|(k, _)| k.is_empty() || !on_bar(k)).map(|(_, it)| it).collect())
+                crate::fluent_menu::without_stray_separators(keyed.into_iter().filter(|(k, _)| k.is_empty() || !left_out(k)).map(|(_, it)| it).collect())
             }
             BarMenu::Sort => {
                 // Files' layout: Sort ▸ / Group ▸, then the folder/file order; these apply to
@@ -1693,5 +1683,49 @@ mod new_menu_tests {
         let names: Vec<&str> = order.iter().map(|o| o.map_or("Metin belgesi", |i| shell[i])).collect();
         assert_eq!(names, ["akıllı not", "Bit eşlem resmi", "CorelDRAW 2026 Graphic", "Google Docs", "Metin belgesi", "Sıkıştırılmış Klasör"]);
         assert_eq!(new_menu_order(&[], "Text document"), [None], "no templates: ours alone");
+    }
+}
+
+/// The More menu's commands, by the keys the toolbar knows them by (`MORE_EXIT` is the menu's own Exit).
+pub const MORE_KEYS: [&str; 8] = ["undo", "redo", "selectall", "selectnone", "invertsel", "props", "settings", MORE_EXIT];
+/// The key of the More menu's Exit: listed in `toolbar_hidden` when it is turned off (issue 443).
+pub const MORE_EXIT: &str = "more-exit";
+
+/// Whether the More menu leaves the command `key` out: a command that stands on the toolbar as a button of its own is not asked for
+/// there a second time (issue 402), as Explorer's "See more" has only what its bar has no room for (the bar hidden: all of them);
+/// Exit, when it is turned off (issue 443).
+pub fn more_left_out(st: &crate::settings::Settings, key: &str) -> bool {
+    match key {
+        MORE_EXIT => st.toolbar_hidden.iter().any(|h| h == key),
+        // (on the bar unless hidden, in either look)
+        "props" => st.show_toolbar && !st.toolbar_hidden.iter().any(|h| h == key),
+        // (Settings as a button stands in the address row, which every page has)
+        _ => st.show_toolbar && st.toolbar_extra.iter().any(|h| h == key),
+    }
+}
+
+/// The More menu would have nothing in it: its button is not drawn (issue 443).
+pub fn more_is_empty(st: &crate::settings::Settings) -> bool {
+    MORE_KEYS.iter().all(|k| more_left_out(st, k))
+}
+
+#[cfg(test)]
+mod more_tests {
+    use super::{MORE_EXIT, more_is_empty, more_left_out};
+
+    #[test]
+    fn the_more_menu_is_empty_only_when_everything_is_elsewhere() {
+        let mut s = crate::settings::Settings::default();
+        assert!(!more_is_empty(&s));
+        assert!(!more_left_out(&s, MORE_EXIT), "Exit is there unless turned off");
+        s.toolbar_hidden.push(MORE_EXIT.into());
+        assert!(more_left_out(&s, MORE_EXIT));
+        for k in ["undo", "redo", "selectall", "selectnone", "invertsel", "settings"] {
+            s.toolbar_extra.push(k.into());
+        }
+        s.toolbar_hidden.retain(|h| h != "props");
+        assert!(more_is_empty(&s), "every command on the bar and Exit off");
+        s.show_toolbar = false;
+        assert!(!more_is_empty(&s), "with the bar hidden the menu has them all");
     }
 }

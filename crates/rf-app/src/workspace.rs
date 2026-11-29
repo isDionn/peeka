@@ -3653,7 +3653,8 @@ impl Workspace {
                 }),
                 // the View menu's switches as buttons of their own, on the selected fill while on (off unless asked for: issue 405)
                 "extensions" => extra("extensions").then(|| {
-                    cmd("cb-extensions", L::FileType, "Dosya uzantıları", true, look("extensions"), cx, |_, w, cx| {
+                    // (the picture says which: a file with its type while extensions show, a plain one while they do not, issue 443)
+                    cmd("cb-extensions", if ext_shown { L::FileType } else { L::File }, "Dosya uzantıları", true, look("extensions"), cx, |_, w, cx| {
                         let v = !cx.global::<crate::settings::Settings>().show_extensions;
                         crate::settings::update(cx, |s| s.show_extensions = v);
                         w.refresh();
@@ -3695,7 +3696,8 @@ impl Workspace {
                     })
                     .into_any_element()
                 }),
-                "more" => on("more").then(|| drop("cb-more", L::Ellipsis, None, "Diğer", in_folder, look("more"), cx, |_, _| crate::ctx_menu::BarMenu::More).into_any_element()),
+                // (with nothing to offer, no button: issue 443)
+                "more" => (on("more") && !crate::ctx_menu::more_is_empty(cx.global::<crate::settings::Settings>())).then(|| drop("cb-more", L::Ellipsis, None, "Diğer", in_folder, look("more"), cx, |_, _| crate::ctx_menu::BarMenu::More).into_any_element()),
                 // (in the Explorer look only: in the other one they stand in the right group)
                 "sort" => on("sort").then(|| drop("cb-sort", L::ArrowUpDown, sort_label, "Sırala ve gruplandır", in_folder, look("sort"), cx, |_, _| crate::ctx_menu::BarMenu::Sort).into_any_element()),
                 "view" => on("view").then(|| {

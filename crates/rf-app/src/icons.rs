@@ -59,6 +59,8 @@ pub fn windows_theme_icon_glyph(icon: L) -> Option<char> {
         "copy" => 0xE8C8,
         "ellipsis" => 0xE712,
         "eye" => 0xE890,
+        // (Hide: the struck-out eye in the same set as the open one, issue 443)
+        "eye-off" => 0xED1A,
         "folder-input" | "folder-plus" | "folder-plus-2" => 0xE8F4,
         "house" => 0xE80F,
         "layout-grid" => 0xECA5,
@@ -94,6 +96,7 @@ mod windows_theme_tests {
             (L::ClipboardPaste, '\u{E77F}'),
             (L::Copy, '\u{E8C8}'),
             (L::Eye, '\u{E890}'),
+            (L::EyeOff, '\u{ED1A}'),
             (L::PanelRight, '\u{EA4C}'),
             (L::House, '\u{E80F}'),
             (L::Scissors, '\u{E8C6}'),

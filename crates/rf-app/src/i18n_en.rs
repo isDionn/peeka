@@ -1982,6 +1982,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Adres çubuğunda klasörlerin gerçek adları", "Real folder names in the address bar"),
     ("Yol, Windows'un çevirdiği adlar yerine diskteki adlarla gösterilir (Users, Documents…), programların ve komutların kullandığı gibi", "The path shows the folders' names on the disk (Users, Documents…) instead of the names Windows translates them to, as programs and commands use them"),
     ("Adres çubuğu düğmeleri", "Address bar buttons"),
+    ("Diğer menüsünde Çıkış", "Exit in the More menu"),
+    ("Diğer'de başka bir şey kalmayınca düğmesi de gizlenir", "When nothing else is left in More, its button goes too"),
     ("Adres çubuğunun sağında, Ayarlar'ı açan düğme", "The button right of the address bar that opens Settings"),
     ("Adres çubuğuna yazılan metin var olan bir yer değilse program olarak aranır (cmd, powershell, wt…) ve açık klasörde başlatılır; Enter ile onaylanır", "Text typed into the address bar that is not an existing place is looked up as a program (cmd, powershell, wt…) and started in the open folder; confirmed with Enter"),
     ("Dock", "Dock"),
