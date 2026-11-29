@@ -709,6 +709,8 @@ pub struct Settings {
     /// What a new tab opens (Ctrl+T, the "+" button, the tab menu): Home (the default) or the folder of the tab in front (a Reddit
     /// suggestion, 2026-11-18). Duplicating a tab keeps its folder either way.
     pub new_tab_opens: NewTabOpens,
+    /// The folder a new tab opens with `NewTabOpens::Folder`; Home when it is empty or gone.
+    pub new_tab_folder: String,
     /// What closing the window's only tab does (issue 456: a browser's "keep the window, open the new tab page").
     pub last_tab_close: LastTabClose,
     /// A new tab (Ctrl+T, the + button) puts the keyboard in the address bar, ready for a typed or pasted path (issue 240).
@@ -1114,6 +1116,8 @@ pub enum NewTabOpens {
     #[default]
     Home,
     Current,
+    /// The folder in `new_tab_folder` (a discussion of 2026-11-25: "a folder of your choice for what the + button opens").
+    Folder,
 }
 
 /// Settings -> Ferry: who sees this PC.
@@ -1194,6 +1198,7 @@ impl Default for Settings {
             startup_pages: Vec::new(),
             focus_new_tab: false,
             new_tab_opens: NewTabOpens::Home,
+            new_tab_folder: String::new(),
             last_tab_close: LastTabClose::Window,
             new_tab_address: false,
             pages_in_new_tab: false,

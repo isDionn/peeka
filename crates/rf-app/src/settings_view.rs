@@ -959,10 +959,38 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             "new-tab-opens",
             p,
             s.new_tab_opens,
-            vec![(crate::settings::NewTabOpens::Home, t!("Ana sayfa").to_string()), (crate::settings::NewTabOpens::Current, t!("Açık olan klasör").to_string())],
+            vec![
+                (crate::settings::NewTabOpens::Home, t!("Ana sayfa").to_string()),
+                (crate::settings::NewTabOpens::Current, t!("Açık olan klasör").to_string()),
+                (crate::settings::NewTabOpens::Folder, t!("Seçtiğim klasör").to_string()),
+            ],
             |s, v| s.new_tab_opens = v,
         ),
     ));
+    // the folder of "Seçtiğim klasör" (D532 on GitHub Discussions)
+    if s.new_tab_opens == crate::settings::NewTabOpens::Folder {
+        let shown = if s.new_tab_folder.is_empty() { t!("Henüz seçilmedi: yeni sekmeler Ana sayfayı açar").to_string() } else { s.new_tab_folder.clone() };
+        v.push(card(
+            p,
+            L::FolderOpen,
+            t!("Yeni sekmenin klasörü"),
+            Some(&shown),
+            button("new-tab-folder", p, t!("Klasör seç…"), |_, cx| {
+                // (on the shell thread, never inside the click: see the index's "Klasör ekle…")
+                let (tx, rx) = futures::channel::oneshot::channel::<Option<std::path::PathBuf>>();
+                let title = t!("Yeni sekmenin klasörü").to_string();
+                rf_win::sta::run(move |owner| {
+                    let _ = tx.send(rf_win::dialogs::pick(owner, &title, rf_win::dialogs::Pick::Folder));
+                });
+                cx.spawn(async move |cx| {
+                    let Ok(Some(dir)) = rx.await else { return };
+                    let d = dir.to_string_lossy().to_string();
+                    cx.update(|cx| settings::update(cx, |s| s.new_tab_folder = d));
+                })
+                .detach();
+            }),
+        ));
+    }
     v.push(card(
         p,
         L::X,

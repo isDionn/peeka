@@ -1592,9 +1592,15 @@ impl Workspace {
 
     /// A new tab asked for by the user (Ctrl+T, "+", the tab menu): Home, or the folder of the tab in front when the setting says so.
     fn open_new_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let current = cx.global::<crate::settings::Settings>().new_tab_opens == crate::settings::NewTabOpens::Current;
+        let s = cx.global::<crate::settings::Settings>();
+        let current = s.new_tab_opens == crate::settings::NewTabOpens::Current;
+        // a folder of the user's own (while it is there; else Home)
+        let own = (s.new_tab_opens == crate::settings::NewTabOpens::Folder && !s.new_tab_folder.is_empty())
+            .then(|| PathBuf::from(&s.new_tab_folder))
+            .filter(|p| p.is_dir());
         let front = self.tabs.get(self.active).map(|t| t.view().read(cx).location().clone());
-        self.open_tab(new_tab_start(current, front), window, cx);
+        let start = own.map(Location::Path).unwrap_or_else(|| new_tab_start(current, front));
+        self.open_tab(start, window, cx);
         if cx.global::<crate::settings::Settings>().new_tab_address {
             // (on the next frame: the new tab's address bar is not drawn yet, and a focus target outside the frame is dropped)
             cx.on_next_frame(window, |this, window, cx| this.begin_address_edit(window, cx));
