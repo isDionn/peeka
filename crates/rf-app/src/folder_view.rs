@@ -6020,7 +6020,7 @@ impl FolderView {
             .into_any_element()
     }
 
-    fn render_home(&mut self, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
+    fn render_home(&mut self, p: &Palette, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let places = self.places.read(cx);
         let pinned = places.pinned.clone();
         let drives = places.drives.clone();
@@ -6253,7 +6253,24 @@ impl FolderView {
         let recent_off_note = recent.is_empty() && recent_off && shown("recent");
         let has_devices = has_devices && shown("devices");
         let mut recent_list = v_flex().gap_0p5().max_w(px(900.));
-        for (i, r) in recent.into_iter().enumerate() {
+        let recent_times: Vec<String> = if has_recent { recent.iter().map(|r| format::datetime(r.used_ms)).collect() } else { Vec::new() };
+        let time_w = if has_recent {
+            let sm = px(f32::from(window.rem_size()) * 0.875);
+            let font = window.text_style().font();
+            let ts = window.text_system();
+            let widest = recent_times
+                .iter()
+                .filter(|s| !s.is_empty())
+                .map(|s| {
+                    let run = TextRun { len: s.len(), font: font.clone(), color: Hsla::default(), background_color: None, underline: None, strikethrough: None };
+                    f32::from(ts.layout_line(s, sm, &[run], None).width)
+                })
+                .fold(0., f32::max);
+            recent_time_width(widest)
+        } else {
+            130.
+        };
+        for (i, (r, time)) in recent.into_iter().zip(recent_times).enumerate() {
             let e = rf_core::Entry::new(&r.name, if r.is_dir { rf_core::EntryKind::Dir } else { rf_core::EntryKind::File }, 0, 0, 0, 0);
             let cat = icons::category(&e);
             let parent = r.target.parent().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
@@ -6297,7 +6314,16 @@ impl FolderView {
                             .text_color(p.text_tertiary)
                             .child(parent),
                     )
-                    .child(div().w(px(130.)).flex_shrink_0().text_color(p.text_secondary).child(format::datetime(r.used_ms)))
+                    .child(
+                        div()
+                            .w(px(time_w))
+                            .flex_shrink_0()
+                            .overflow_hidden()
+                            .text_ellipsis()
+                            .whitespace_nowrap()
+                            .text_color(p.text_secondary)
+                            .child(time),
+                    )
                     // dragged out like a row of the list (the owner: "son kullanılanlarda ... drag drop ta olmuyor")
                     .on_mouse_down(MouseButton::Left, {
                         let target = target.clone();
@@ -6449,6 +6475,17 @@ fn is_hyperdownload_part(name: &str) -> bool {
     let suffix = ".hdpart";
     name.get(name.len().saturating_sub(suffix.len())..)
         .is_some_and(|tail| tail.eq_ignore_ascii_case(suffix))
+}
+
+/// Width of the timestamp column in Home's recent list (issue 450): wide enough for the widest
+/// rendered date on a single line (e.g. Korean "2026-11-20 오후 9:28" or 12-hour AM/PM), with a
+/// small margin for fractional DPI rounding, never narrower than the stock 130 px and capped so an
+/// extreme system date format cannot crowd out the name and path columns. Pure.
+fn recent_time_width(widest: f32) -> f32 {
+    if !widest.is_finite() {
+        return 130.;
+    }
+    (widest.ceil() + 4.).clamp(130., 260.)
 }
 
 /// Columns for a row of equal cards: as many as fit at `min` width, but enough that none is
@@ -7049,7 +7086,7 @@ impl Render for FolderView {
             self.refresh_auto_cols(window, cx);
         }
         let content = match self.location() {
-            Location::Home => self.render_home(&p, cx),
+            Location::Home => self.render_home(&p, window, cx),
             Location::Settings => crate::settings_view::render(&p, window, cx, self.lens_owner, &self.settings_scroll),
             Location::DiskUsage(root) => {
                 let root = root.clone();
@@ -7899,5 +7936,31 @@ mod grid_units_tests {
         assert_eq!(units.len(), 1 + 3 + 1);
         assert_eq!(units[4], GridUnit::Header("Folded".into(), 4));
         assert_eq!(first, [1, 1]);
+    }
+}
+
+#[cfg(test)]
+mod recent_time_width_tests {
+    use super::recent_time_width;
+
+    #[test]
+    fn keeps_stock_minimum_for_short_or_empty_timestamps() {
+        assert_eq!(recent_time_width(0.), 130.);
+        assert_eq!(recent_time_width(95.4), 130.);
+        assert_eq!(recent_time_width(126.), 130.);
+        assert_eq!(recent_time_width(f32::NAN), 130.);
+    }
+
+    #[test]
+    fn grows_for_wider_locale_timestamps_with_rounding_margin() {
+        assert_eq!(recent_time_width(126.1), 131.);
+        assert_eq!(recent_time_width(148.2), 153.);
+        assert_eq!(recent_time_width(195.0), 199.);
+    }
+
+    #[test]
+    fn caps_extreme_timestamps() {
+        assert_eq!(recent_time_width(256.0), 260.);
+        assert_eq!(recent_time_width(400.0), 260.);
     }
 }
