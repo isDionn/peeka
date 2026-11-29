@@ -897,6 +897,10 @@ pub struct FolderView {
     size_batches: Vec<(Arc<rf_win::foldersize::SizeBatch>, Vec<PathBuf>)>,
     size_polling: bool,
     col_scroll: ScrollHandle,
+    /// The columns strip is to show its last column at the next frame its width is known (see `render_columns`).
+    col_reveal: bool,
+    /// The list width the strip was last revealed for.
+    col_view_w: Pixels,
     col_key: Option<(PathBuf, Option<PathBuf>)>,
     /// The folder of the leftmost column, as last drawn (`column_ancestors`).
     col_root: Option<PathBuf>,
@@ -1119,6 +1123,8 @@ impl FolderView {
             size_batches: Default::default(),
             size_polling: false,
             col_scroll: ScrollHandle::new(),
+            col_reveal: false,
+            col_view_w: px(0.),
             col_key: None,
             col_root: None,
             col_scrolls: Default::default(),
@@ -1458,12 +1464,28 @@ impl FolderView {
         let key = (cur.clone().unwrap_or_default(), next_dir.clone());
         if self.col_key.as_ref() != Some(&key) {
             self.col_key = Some(key);
+            self.col_reveal = true;
+        }
+        // Show the last column: the strip scrolled as far right as its columns reach (each COL_W wide), after a move to another folder
+        // and whenever the list's width changes (`content_width`, measured every frame; a change draws again). `scroll_to_item` was
+        // used: it waited for a frame an idle window never drew, and nothing followed a resize, so a narrow window showed the current
+        // column off to the right; the wheel hid that by scrolling the strip sideways until issue 560 stopped it.
+        if self.col_view_w != self.content_width {
+            self.col_view_w = self.content_width;
+            self.col_reveal = true;
+        }
+        if std::mem::take(&mut self.col_reveal) {
             let n_cols = ancestors.len() + 1 + usize::from(next_dir.is_some());
-            self.col_scroll.scroll_to_item(n_cols.saturating_sub(1));
+            let over = (COL_W * n_cols as f32 - self.content_width).max(px(0.));
+            self.col_scroll.set_offset(point(-over, px(0.)));
         }
 
         let entity = cx.entity();
         let mut strip = h_flex().id("columns").size_full().overflow_x_scroll().track_scroll(&self.col_scroll);
+        // The wheel scrolls the column under the pointer, not the strip sideways (issue 560: GPUI turns a vertical wheel into a sideways
+        // scroll of a box that scrolls only sideways, and the column and the strip both moved). Sideways: Shift+wheel, a tilt wheel, a
+        // touchpad, or clicking into a column.
+        strip.style().restrict_scroll_to_axis = Some(true);
         for (k, (dir, on_path)) in ancestors.into_iter().enumerate() {
             let list = self.column_cache.get(&dir).cloned();
             let handle = self.col_scrolls.entry(dir.clone()).or_insert_with(UniformListScrollHandle::new).clone();
