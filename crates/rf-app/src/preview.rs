@@ -111,8 +111,9 @@ fn left_at(position: f64, duration: f64) -> Option<f64> {
 /// A closing window (or tab) must not leave audio playing: the app can stay in the tray.
 impl Drop for Preview {
     fn drop(&mut self) {
-        if self.player.as_ref().is_some_and(|p| p.started) {
-            rf_win::sta::run(|_| rf_win::preview_host::hide());
+        if self.host.take().is_some() || self.player.as_ref().is_some_and(|p| p.started) {
+            rf_win::preview_host::detach_for_hide();
+            rf_win::sta::run_preview(|_| rf_win::preview_host::hide());
         }
     }
 }
@@ -360,7 +361,8 @@ impl Preview {
 
     fn hide_host(&mut self) {
         if self.host.take().is_some() {
-            rf_win::sta::run(|_| rf_win::preview_host::hide());
+            rf_win::preview_host::detach_for_hide();
+            rf_win::sta::run_preview(|_| rf_win::preview_host::hide());
         }
     }
 
@@ -378,7 +380,8 @@ impl Preview {
                 None => {}
             }
         }
-        rf_win::sta::run(|_| rf_win::preview_host::hide());
+        rf_win::preview_host::detach_for_hide();
+        rf_win::sta::run_preview(|_| rf_win::preview_host::hide());
     }
 
     /// The file on disk for the target `path`: itself, or for an item inside an archive its extracted copy (None until it is there).
@@ -486,15 +489,17 @@ impl Preview {
         let pl = self.player.get_or_insert_with(|| PlayerUi { path: path.clone(), started: false, rect: None, state: None, bar: Default::default(), resume_at, _poll: None });
         let playing = pl.state.is_some_and(|s| s.playing);
         if playing {
-            rf_win::sta::run(|_| rf_win::preview_host::media_pause());
+            rf_win::sta::run_preview(|_| rf_win::preview_host::media_pause());
         } else if !video {
             // audio: no window to show
             pl.started = true;
             let from = pl.resume_at.take();
-            rf_win::sta::run(move |_| rf_win::preview_host::media_play_from(owner, &media, None, from));
+            rf_win::preview_host::begin_show(owner);
+            rf_win::sta::run_preview(move |_| rf_win::preview_host::media_play_from(owner, &media, None, from));
         } else if pl.started {
             let rect = pl.rect.map(|r| windows::Win32::Foundation::RECT { left: r[0], top: r[1], right: r[2], bottom: r[3] });
-            rf_win::sta::run(move |_| rf_win::preview_host::media_play(owner, &media, rect));
+            rf_win::preview_host::begin_show(owner);
+            rf_win::sta::run_preview(move |_| rf_win::preview_host::media_play(owner, &media, rect));
         } else {
             // the video box takes its place on the next frame and starts playback there
             pl.started = true;
@@ -506,7 +511,7 @@ impl Preview {
                 loop {
                     cx.background_executor().timer(std::time::Duration::from_millis(250)).await;
                     let (tx, rx) = futures::channel::oneshot::channel();
-                    rf_win::sta::run(move |_| {
+                    rf_win::sta::run_preview(move |_| {
                         let _ = tx.send(rf_win::preview_host::media_state());
                     });
                     let st = rx.await.ok().flatten();
@@ -548,7 +553,10 @@ impl Preview {
         pl.rect = Some(r);
         let from = pl.resume_at.take().filter(|_| first);
         let rect = windows::Win32::Foundation::RECT { left: r[0], top: r[1], right: r[2], bottom: r[3] };
-        rf_win::sta::run(move |_| {
+        if first {
+            rf_win::preview_host::begin_show(owner);
+        }
+        rf_win::sta::run_preview(move |_| {
             if first {
                 rf_win::preview_host::media_play_from(owner, &media, Some(rect), from);
             } else {
@@ -634,7 +642,7 @@ impl Preview {
                             let w = f32::from(b.size.width).max(1.0);
                             let f = ((f32::from(e.position.x) - f32::from(b.origin.x)) / w).clamp(0.0, 1.0) as f64;
                             if this.player.as_ref().is_some_and(|pl| pl.started) {
-                                rf_win::sta::run(move |_| rf_win::preview_host::media_seek(f));
+                                rf_win::sta::run_preview(move |_| rf_win::preview_host::media_seek(f));
                                 if let Some(st) = this.player.as_mut().and_then(|pl| pl.state.as_mut()) {
                                     st.position = st.duration * f;
                                 }
@@ -717,18 +725,19 @@ impl Preview {
         };
         let dark = Palette::for_window(window).dark;
         let rect = windows::Win32::Foundation::RECT { left: r[0], top: r[1], right: r[2], bottom: r[3] };
-        rf_win::sta::run(move |_| {
-            if same_file {
-                rf_win::preview_host::reposition(rect);
-            } else {
+        if same_file {
+            rf_win::sta::run_preview(move |_| rf_win::preview_host::reposition(rect));
+        } else {
+            let epoch = rf_win::preview_host::begin_show(owner);
+            rf_win::sta::run_preview(move |_| {
                 let colors = if dark {
                     rf_win::preview_host::Colors { background: 0x2B2B2B, text: 0xF0F0F0 }
                 } else {
                     rf_win::preview_host::Colors { background: 0xF9F9F9, text: 0x1B1B1B }
                 };
-                rf_win::preview_host::show(owner, &path, rect, &colors);
-            }
-        });
+                rf_win::preview_host::show_gen(epoch, owner, &path, rect, &colors);
+            });
+        }
     }
 
     /// The lines of the property block, in order (label, value): the same for the pane at the right and at the bottom.
