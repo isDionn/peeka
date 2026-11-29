@@ -3532,6 +3532,30 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             sw("catch-explorer", p, s.catch_explorer_windows, |s, v| s.catch_explorer_windows = v),
         ),
     ];
+    // another program is the folder handler for this user (Discord, 2026-11-29: File Pilot's leftover entry, its program gone, made
+    // every folder answer "Application not found", and it also wins over the switch above): said, with a way to take its place
+    if let Some(other) = rf_win::default_fm::other_folder_handler(rf_win::default_fm::CLASSES) {
+        let who = other.program.as_ref().map(|p| p.display().to_string()).unwrap_or_else(|| other.command.clone());
+        let mut text = t!("{program} klasörleri açan program olarak kayıtlı: Windows klasörleri onunla açar, rustyfiles'ın varsayılan dosya yöneticisi ayarı geçerli olmaz.").replace("{program}", &who);
+        if !other.program_exists {
+            text.push(' ');
+            text.push_str(t!("Bu program artık bulunamıyor, bu yüzden klasörler açılmıyor olabilir (\"Uygulama bulunamadı\")."));
+        }
+        let take = button("dfm-take-over", p, t!("Yine de rustyfiles kullansın"), |window, _| {
+            let exe = std::env::current_exe().map(|e| e.display().to_string()).unwrap_or_default();
+            std::thread::spawn(move || {
+                let classes = rf_win::default_fm::CLASSES;
+                // (its values are kept and put back when the default file manager is turned off)
+                let r = rf_win::default_fm::enable(&exe, classes).and_then(|_| rf_win::default_fm::take_over_folders(&exe, classes));
+                if let Err(e) = r {
+                    log::warn!("default file manager, taking over: {e:#}");
+                }
+                crate::DEFAULT_FM.store(rf_win::default_fm::is_enabled(classes), std::sync::atomic::Ordering::Relaxed);
+            });
+            window.refresh();
+        });
+        out.push(card(p, L::TriangleAlert, t!("Klasörleri başka bir program açıyor"), Some(&text), take));
+    }
     out.extend(archives);
     // other apps' Open / Save / folder dialogs show rustyfiles (needs rustyfiles_dialog.dll)
     out.push(card(

@@ -133,13 +133,99 @@ pub fn add_archives(exe: &str, classes_root: &str) -> bool {
     removed || added
 }
 
-/// Removes our overrides (the system defaults under HKLM take over again).
+/// Another program's folder handler (Discord, 2026-11-29: File Pilot's `Directory\shell\open`, left pointing at an exe that was
+/// gone, made Windows answer every folder with "Application not found", and it also beat our `Folder\shell\open`, which is the less
+/// specific key). `Directory` is what a folder on disk is; its verb wins over `Folder`'s.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OtherHandler {
+    /// The command it runs (`"E:\apps\fpilot\FPilot.exe" "%1"`).
+    pub command: String,
+    /// Its program, when the command names one.
+    pub program: Option<std::path::PathBuf>,
+    /// Whether that program is still on the disk.
+    pub program_exists: bool,
+}
+
+/// The program a command line starts: the quoted first part, or up to the first space.
+fn program_of(command: &str) -> Option<std::path::PathBuf> {
+    let c = command.trim();
+    let p = match c.strip_prefix('"') {
+        Some(rest) => rest.split('"').next()?,
+        None => c.split(' ').next()?,
+    };
+    (!p.is_empty()).then(|| p.into())
+}
+
+/// The verb `Directory\shell` opens with for this user (its default value, else `open`) and that verb's command, when the user's own
+/// classes have one that is not ours.
+pub fn other_folder_handler(classes_root: &str) -> Option<OtherHandler> {
+    let verb = CURRENT_USER
+        .open(format!(r"{classes_root}\Directory\shell"))
+        .and_then(|k| k.get_string(""))
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .unwrap_or_else(|| "open".into());
+    let command = verb_command(classes_root, &format!(r"Directory\shell\{verb}"))?;
+    if command.to_lowercase().contains("rustyfiles") {
+        return None;
+    }
+    let program = program_of(&command);
+    let program_exists = program.as_ref().is_some_and(|p| p.exists());
+    Some(OtherHandler { command, program, program_exists })
+}
+
+/// Where the other handler's values are kept while ours stand in their place (see [`take_over_folders`]).
+fn backup_key(classes_root: &str) -> String {
+    format!(r"{}\rustyfiles\FolderHandlerBackup", software_root(classes_root))
+}
+
+/// Puts our command in the place of another program's folder handler (`Directory\shell`), keeping its values to be put back by
+/// [`disable`]. The user asked for it: "use rustyfiles anyway".
+pub fn take_over_folders(exe: &str, classes_root: &str) -> anyhow::Result<()> {
+    let base = CURRENT_USER.create(classes_root)?;
+    let shell = base.create(r"Directory\shell")?;
+    let backup = CURRENT_USER.create(backup_key(classes_root))?;
+    // (only the first time: a second take-over must not back up our own values)
+    if backup.get_string("Saved").is_err() {
+        backup.set_string("ShellDefault", shell.get_string("").unwrap_or_default())?;
+        backup.set_string("OpenCommand", verb_command(classes_root, r"Directory\shell\open").unwrap_or_default())?;
+        backup.set_string("Saved", "1")?;
+    }
+    shell.set_string("", "open")?;
+    set_command(&base, r"Directory\shell\open\command", &format!("\"{exe}\" \"%1\""))?;
+    Ok(())
+}
+
+/// Puts back what [`take_over_folders`] replaced (nothing when it never ran).
+fn give_back_folders(classes_root: &str) {
+    let Ok(backup) = CURRENT_USER.open(backup_key(classes_root)) else { return };
+    if backup.get_string("Saved").is_err() {
+        return;
+    }
+    let (default, open) = (backup.get_string("ShellDefault").unwrap_or_default(), backup.get_string("OpenCommand").unwrap_or_default());
+    if let Ok(base) = CURRENT_USER.create(classes_root) {
+        if open.is_empty() {
+            let _ = base.remove_tree(r"Directory\shell\open");
+        } else if let Ok(k) = base.create(r"Directory\shell\open\command") {
+            let _ = k.set_string("", &open);
+            let _ = k.remove_value("DelegateExecute");
+        }
+        if let Ok(shell) = base.create(r"Directory\shell") {
+            let _ = if default.is_empty() { shell.remove_value("") } else { shell.set_string("", &default) };
+        }
+    }
+    let _ = CURRENT_USER.remove_tree(backup_key(classes_root));
+}
+
+/// Removes our overrides (the system defaults under HKLM take over again), and gives another program's folder handler back when we
+/// had taken its place.
 pub fn disable(classes_root: &str) -> anyhow::Result<()> {
     let base = CURRENT_USER.create(classes_root)?;
     for sub in [r"Folder\shell\open", r"Folder\shell\explore", WIN_E_CLSID] {
         // missing keys are fine
         let _ = base.remove_tree(sub);
     }
+    give_back_folders(classes_root);
     remove_archive_verbs(classes_root);
     unregister_app(classes_root);
     Ok(())
@@ -229,6 +315,24 @@ fn note_in(log: &std::path::Path, arg: &str, now: u128) {
 
 #[cfg(test)]
 mod tests {
+    /// Issue (Discord, 2026-11-29): another file manager's `Directory\shell\open` is seen, taken over with a backup, and given back.
+    #[test]
+    fn another_programs_folder_handler_is_seen_taken_over_and_given_back() {
+        let root = format!(r"Software\rustyfiles-test-handler-{}\Classes", std::process::id());
+        let base = CURRENT_USER.create(&root).unwrap();
+        assert_eq!(other_folder_handler(&root), None, "nothing there");
+        base.create(r"Directory\shell").unwrap().set_string("", "open").unwrap();
+        base.create(r"Directory\shell\open\command").unwrap().set_string("", r#""E:\apps\fpilot\FPilot.exe" "%1""#).unwrap();
+        let h = other_folder_handler(&root).unwrap();
+        assert_eq!(h.program, Some(std::path::PathBuf::from(r"E:\apps\fpilot\FPilot.exe")));
+        take_over_folders(r"C:\x\rustyfiles.exe", &root).unwrap();
+        assert_eq!(other_folder_handler(&root), None, "ours now");
+        take_over_folders(r"C:\x\rustyfiles.exe", &root).unwrap();
+        disable(&root).unwrap();
+        assert_eq!(other_folder_handler(&root).map(|h| h.command), Some(r#""E:\apps\fpilot\FPilot.exe" "%1""#.to_string()), "the first program's own command back");
+        let _ = CURRENT_USER.remove_tree(root.trim_end_matches(r"\Classes"));
+    }
+
     use super::*;
 
     #[test]
