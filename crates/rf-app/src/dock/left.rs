@@ -333,6 +333,16 @@ fn pointer_probe(me: Entity<LeftIsland>, bounds: Bounds<Pixels>, window: &mut Wi
     });
 }
 
+/// What a click on the Start button does on `mon`'s dock: our Start panel opens or closes, or (ours switched off) Windows' Start,
+/// by the Windows key. The screen's bottom-left corner does the same (`corners.rs`).
+pub(super) fn press_start(mon: MonId, cx: &mut App) {
+    if own_start(cx) {
+        super::panel::toggle_start_on(mon, cx);
+    } else {
+        rf_win::dock::triggers::start_menu();
+    }
+}
+
 /// Whether the logo and the search field open our own Start panel (the setting "rustyfiles Başlat menüsünü kullan"; on by default).
 fn own_start(cx: &App) -> bool {
     cx.try_global::<crate::settings::Settings>().is_none_or(|s| s.dock_own_start)
@@ -412,13 +422,7 @@ impl Render for LeftIsland {
             .on_mouse_up(MouseButton::Left, cx.listener(|me, _, _, cx| me.logo_release(true, cx)))
             .on_mouse_up_out(MouseButton::Left, cx.listener(|me, _, _, cx| me.logo_release(false, cx)))
             // the user's click is the only thing that ever sends the Windows key (and only when our own Start is switched off)
-            .on_click(move |_, _, cx| {
-                if own_start(cx) {
-                    super::panel::toggle_start_on(mon, cx);
-                } else {
-                    rf_win::dock::triggers::start_menu();
-                }
-            });
+            .on_click(move |_, _, cx| press_start(mon, cx));
 
         // on a narrow secondary monitor the field is a button: the search picture alone; the setting can make it a button anywhere, or
         // hide it (`plan::shown_search`)

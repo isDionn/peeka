@@ -775,7 +775,11 @@ fn watch_once(serial: u64, cx: &mut App) -> bool {
     let fg = rf_win::dock::foreground_root();
     let front = fg == hwnd;
     let down = geo::any_button_down();
-    let outside = geo::cursor().is_some_and(|c| geo::outside_click(was_down, down, c, rect, keep));
+    // (the Start corner of its monitor is the open left panel's own button too: closing on its press would open it again on the
+    // release, issue 313)
+    let at = geo::cursor();
+    let on_start_corner = kind == Kind::Left && at.is_some_and(|(x, y)| rf_win::dock::corners::hit(host::active(cx).0, rf_win::dock::corners::Corner::Start, x, y));
+    let outside = !on_start_corner && at.is_some_and(|c| geo::outside_click(was_down, down, c, rect, keep));
     {
         let p = cx.global_mut::<PanelHost>();
         p.been_front |= front;
