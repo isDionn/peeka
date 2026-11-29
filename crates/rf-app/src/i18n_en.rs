@@ -1996,6 +1996,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Yine de rustyfiles kullansın", "Use rustyfiles anyway"),
     ("Etiketi kaldır", "Remove tag"),
     ("Seç", "Select"),
+    ("Ctrl+tekerlek düzeni değiştirsin", "Ctrl+wheel changes the layout"),
+    ("Açıkken Ctrl+tekerlek düzenler arasında gezer (Ayrıntılar, Liste, Kartlar, Izgara, Sütunlar), Ctrl+Shift+tekerlek o düzenin boyutunu değiştirir. Kapalıyken Explorer'daki gibi yakınlaştırır.", "When on, Ctrl+wheel steps through the layouts (Details, List, Cards, Grid, Columns) and Ctrl+Shift+wheel through the sizes of the one shown. When off, it zooms as in Explorer."),
     ("Sürükleyip bırakınca", "Dragging and dropping"),
     ("Ctrl'siz ve Shift'siz bir sürükleme ne yapsın. Ctrl her zaman kopyalar, Shift her zaman taşır.", "What a drag without Ctrl or Shift does. Ctrl always copies, Shift always moves."),
     ("Windows gibi: aynı sürücüde taşı, başka sürücüye kopyala", "As Windows does: move on the same drive, copy to another"),

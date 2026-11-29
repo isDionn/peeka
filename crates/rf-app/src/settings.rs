@@ -816,6 +816,9 @@ pub struct Settings {
     pub tabs_fit_names: bool,
     /// The List layout fills each column from top to bottom and scrolls sideways, as Explorer's List does (issue 170).
     pub list_columns_first: bool,
+    /// Ctrl+wheel steps through the layouts (Details, List, Cards, Grid, Columns) and Ctrl+Shift+wheel through the sizes of the one
+    /// shown (issue 333). Off: Ctrl+wheel zooms as in Explorer, from the details list into the grid and through its sizes.
+    pub ctrl_wheel_layouts: bool,
     /// A folder's tab shows its whole path (smaller, cut at the end) instead of its name (issue 162).
     pub tab_shows_path: bool,
     /// Explorer windows that other programs open are closed and their place opened here (issue 37). Off by default.
@@ -1246,6 +1249,7 @@ impl Default for Settings {
             select_on_hover: false,
             tabs_fit_names: false,
             list_columns_first: false,
+            ctrl_wheel_layouts: false,
             tab_shows_path: false,
             catch_explorer_windows: false,
             theme_folder: String::new(),

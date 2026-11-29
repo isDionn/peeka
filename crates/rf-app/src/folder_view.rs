@@ -3225,6 +3225,39 @@ impl FolderView {
         }
     }
 
+    /// The layouts Ctrl+wheel steps through with Settings › "Ctrl+wheel changes the layout" (issue 333), in this order.
+    const WHEEL_LAYOUTS: [(ViewMode, GridStyle); 5] = [
+        (ViewMode::Details, GridStyle::Tiles),
+        (ViewMode::Grid, GridStyle::List),
+        (ViewMode::Grid, GridStyle::Cards),
+        (ViewMode::Grid, GridStyle::Tiles),
+        (ViewMode::Columns, GridStyle::Tiles),
+    ];
+
+    /// The next (`delta` > 0) or the previous layout of [`Self::WHEEL_LAYOUTS`]; it stops at both ends.
+    fn step_layout(&mut self, delta: i32, cx: &mut Context<Self>) {
+        let now = match self.view_mode {
+            ViewMode::Details => 0,
+            ViewMode::Columns => 4,
+            ViewMode::Grid => Self::WHEEL_LAYOUTS.iter().position(|(m, s)| *m == ViewMode::Grid && *s == self.grid_style).unwrap_or(3),
+        };
+        let next = (now as i32 + delta).clamp(0, Self::WHEEL_LAYOUTS.len() as i32 - 1) as usize;
+        if next != now {
+            let (mode, style) = Self::WHEEL_LAYOUTS[next];
+            self.set_layout(mode, style, cx);
+        }
+    }
+
+    /// One size of the layout shown bigger (`delta` > 0) or smaller, where it has sizes.
+    fn step_size(&mut self, delta: i32, cx: &mut Context<Self>) {
+        let Some(now) = self.layout_size() else { return };
+        let max = if self.view_mode == ViewMode::Details { ROW_SIZES.len() } else { GRID_SIZES.len() } as i32 - 1;
+        let next = (now as i32 + delta).clamp(0, max) as u8;
+        if next != now {
+            self.set_layout_size(next, cx);
+        }
+    }
+
     pub fn set_layout_size(&mut self, n: u8, cx: &mut Context<Self>) {
         match (self.view_mode, self.grid_style) {
             (ViewMode::Details, _) => self.row_size = n.min(ROW_SIZES.len() as u8 - 1),
@@ -6058,19 +6091,23 @@ impl FolderView {
                                     if phase != DispatchPhase::Capture || !ev.modifiers.control || !bounds.contains(&ev.position) {
                                         return;
                                     }
+                                    // (with Shift held the wheel arrives as a sideways scroll)
                                     let dy = match ev.delta {
-                                        ScrollDelta::Lines(p) => p.y * ZOOM_STEP,
-                                        ScrollDelta::Pixels(p) => f32::from(p.y),
+                                        ScrollDelta::Lines(p) => (if p.y != 0. { p.y } else { p.x }) * ZOOM_STEP,
+                                        ScrollDelta::Pixels(p) => f32::from(if p.y != px(0.) { p.y } else { p.x }),
                                     };
+                                    let shift = ev.modifiers.shift;
                                     let _ = me.update(cx, |v, cx| {
+                                        let layouts = cx.global::<crate::settings::Settings>().ctrl_wheel_layouts;
                                         v.zoom_acc += dy;
-                                        while v.zoom_acc >= ZOOM_STEP {
-                                            v.zoom_acc -= ZOOM_STEP;
-                                            v.zoom(1, cx);
-                                        }
-                                        while v.zoom_acc <= -ZOOM_STEP {
-                                            v.zoom_acc += ZOOM_STEP;
-                                            v.zoom(-1, cx);
+                                        while v.zoom_acc >= ZOOM_STEP || v.zoom_acc <= -ZOOM_STEP {
+                                            let step = if v.zoom_acc > 0. { 1 } else { -1 };
+                                            v.zoom_acc -= step as f32 * ZOOM_STEP;
+                                            match (layouts, shift) {
+                                                (true, false) => v.step_layout(step, cx),
+                                                (true, true) => v.step_size(step, cx),
+                                                (false, _) => v.zoom(step, cx),
+                                            }
                                         }
                                     });
                                     cx.stop_propagation();
