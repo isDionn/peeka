@@ -1911,7 +1911,9 @@ impl Workspace {
         } else {
             Vec::new()
         };
-        let pal = cx.new(|cx| CommandPalette::new(mode, folders, tabs, window, cx));
+        // (the terminal commands are offered only where a terminal can start)
+        let terminal = self.active_tab().read(cx).location().path().is_some_and(crate::ctx_menu::can_open_terminal);
+        let pal = cx.new(|cx| CommandPalette::new(mode, folders, tabs, terminal, window, cx));
         self._palette_sub = Some(cx.subscribe_in(&pal, window, |this, _, ev: &PaletteEvent, window, cx| {
             this.palette = None;
             this._palette_sub = None;
@@ -2956,15 +2958,27 @@ impl Workspace {
     fn sidebar_menu_at(&mut self, path: PathBuf, classic: bool, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         use crate::fluent_menu::{Item, Menu, MenuIcon, Sub};
         if classic {
-            // the classic Explorer menu, extended verbs included
+            // the classic Explorer menu, extended verbs included, with our terminal rows as in the file list's Shift menu; none
+            // where no terminal can start. (Made here, on the interface's thread, as `show_native_menu` makes its rows.)
+            const TERMINAL: u32 = 1;
+            const TERMINAL_ADMIN: u32 = 2;
+            let row = |id: u32, label: &str| rf_win::ctxmenu::ExtraItem { id, label: label.to_string(), enabled: true };
+            let extra = if crate::ctx_menu::can_open_terminal(&path) {
+                vec![row(TERMINAL, crate::t!("Terminalde aç")), row(TERMINAL_ADMIN, crate::t!("Terminalde yönetici olarak aç"))]
+            } else {
+                Vec::new()
+            };
             let p2 = path.clone();
             rf_win::sta::run(move |owner| {
                 let mut pt = windows::Win32::Foundation::POINT::default();
                 unsafe {
                     let _ = windows::Win32::UI::WindowsAndMessaging::GetCursorPos(&mut pt);
                 }
-                if let Err(e) = rf_win::ctxmenu::show_for_one(owner, &p2, (pt.x, pt.y), true, &[]) {
-                    log::warn!("sidebar menu: {e:#}");
+                match rf_win::ctxmenu::show_for_one(owner, &p2, (pt.x, pt.y), true, &extra) {
+                    Ok(rf_win::ctxmenu::MenuOutcome::Custom(TERMINAL)) => crate::ctx_menu::open_terminal(p2.clone()),
+                    Ok(rf_win::ctxmenu::MenuOutcome::Custom(TERMINAL_ADMIN)) => crate::ctx_menu::open_terminal_admin(p2.clone()),
+                    Ok(_) => {}
+                    Err(e) => log::warn!("sidebar menu: {e:#}"),
                 }
             });
             return;
@@ -3014,11 +3028,15 @@ impl Workspace {
             Item::action(t!("Yolu kopyala"), MenuIcon::Lucide(L::ClipboardCopy), with(|_, p, _, cx| {
                 cx.write_to_clipboard(ClipboardItem::new_string(p.display().to_string()))
             })),
-            Item::action(t!("Terminalde aç"), MenuIcon::Lucide(L::SquareTerminal), with(|_, p, _, _| {
-                std::thread::spawn(move || {
-                    let _ = rf_win::shell::open_terminal(&p);
-                });
-            })),
+        ]);
+        // (a folder pinned from inside an archive, a pinned FTP folder: no terminal can start there)
+        if crate::ctx_menu::can_open_terminal(&path) {
+            items.extend([
+                Item::action(t!("Terminalde aç"), MenuIcon::Lucide(L::SquareTerminal), with(|_, p, _, _| crate::ctx_menu::open_terminal(p))),
+                Item::action(t!("Terminalde yönetici olarak aç"), MenuIcon::Lucide(L::ShieldCheck), with(|_, p, _, _| crate::ctx_menu::open_terminal_admin(p))),
+            ]);
+        }
+        items.extend([
             // our Properties window (a drive gets its own page there)
             Item::action(t!("Özellikler"), MenuIcon::Lucide(L::Wrench), with(|ws, p, _, cx| {
                 crate::properties_view::open(vec![p], ws.images.clone(), cx);
@@ -6158,11 +6176,7 @@ impl Render for Workspace {
             .on_action(cx.listener(|this, _: &CloseActivePane, window, cx| this.close_active_pane(window, cx)))
             .on_action(cx.listener(|this, _: &OpenTerminalAdmin, _, cx| {
                 if let Some(dir) = this.active_tab().read(cx).location().path().map(Path::to_path_buf) {
-                    std::thread::spawn(move || {
-                        if let Err(e) = rf_win::shell::open_terminal_admin(&dir) {
-                            log::warn!("terminal (admin): {e:#}");
-                        }
-                    });
+                    crate::ctx_menu::open_terminal_admin(dir);
                 }
             }))
             .on_action(cx.listener(|_, _: &ToggleTheme, window, cx| {
@@ -6240,9 +6254,7 @@ impl Render for Workspace {
             }))
             .on_action(cx.listener(|this, _: &OpenTerminal, _, cx| {
                 if let Some(dir) = this.active_tab().read(cx).location().path().map(Path::to_path_buf) {
-                    std::thread::spawn(move || {
-                        let _ = rf_win::shell::open_terminal(&dir);
-                    });
+                    crate::ctx_menu::open_terminal(dir);
                 }
             }))
             .relative()

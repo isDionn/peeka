@@ -37,6 +37,7 @@ const MENU_OTHER_COPY: u32 = 19;
 const MENU_OTHER_MOVE: u32 = 20;
 const MENU_EXTRACT_SMART: u32 = 21;
 const MENU_EXTRACT_PICK: u32 = 22;
+const MENU_TERMINAL_ADMIN: u32 = 23;
 
 /// "photos.tar.gz" → "photos" (pure string work; the unique folder is chosen at extract time).
 pub(crate) fn archive_stem(p: &std::path::Path) -> String {
@@ -1009,6 +1010,7 @@ impl FolderView {
                 item(MENU_NEW_TEXT, t!("Yeni metin belgesi")),
                 ExtraItem { id: MENU_PASTE, label: t!("Yapıştır\tCtrl+V").into(), enabled: rf_win::clipboard::can_paste() },
                 item(MENU_TERMINAL, t!("Terminalde aç")),
+                item(MENU_TERMINAL_ADMIN, t!("Terminalde yönetici olarak aç")),
                 item(MENU_COPY_PATH, t!("Yolu kopyala")),
             ]
         } else {
@@ -1020,6 +1022,7 @@ impl FolderView {
                 v.push(item(MENU_NEW_TAB, t!("Yeni sekmede aç")));
                 v.push(item(MENU_PIN, t!("Kenar çubuğuna sabitle")));
                 v.push(item(MENU_TERMINAL, t!("Terminalde aç")));
+                v.push(item(MENU_TERMINAL_ADMIN, t!("Terminalde yönetici olarak aç")));
             }
             v.push(item(MENU_COPY_PATH, t!("Yolu kopyala\tCtrl+Shift+C")));
             if items.len() > 1 && !self.is_search() {
@@ -1049,6 +1052,11 @@ impl FolderView {
             v
         };
         let target_dir = if single_dir { items[0].clone() } else { dir.clone() };
+        // (no terminal rows where no terminal can start, as in the right-click menu)
+        let mut extra = extra;
+        if !crate::ctx_menu::can_open_terminal(&target_dir) {
+            extra.retain(|i| i.id != MENU_TERMINAL && i.id != MENU_TERMINAL_ADMIN);
+        }
         let tag_items = items.clone();
         let paste_dir_ui = dir.clone();
         let (tx, rx) = oneshot::channel::<(MenuOutcome, Option<(Vec<PathBuf>, Transfer)>)>();
@@ -1100,12 +1108,8 @@ impl FolderView {
                 MenuOutcome::Custom(MENU_NEW_FOLDER) => v.create_new(true, cx),
                 MenuOutcome::Custom(MENU_NEW_TEXT) => v.create_new(false, cx),
                 MenuOutcome::Custom(MENU_COPY_PATH) => v.copy_path(cx),
-                MenuOutcome::Custom(MENU_TERMINAL) => {
-                    let d = target_dir.clone();
-                    std::thread::spawn(move || {
-                        let _ = rf_win::shell::open_terminal(&d);
-                    });
-                }
+                MenuOutcome::Custom(MENU_TERMINAL) => crate::ctx_menu::open_terminal(target_dir.clone()),
+                MenuOutcome::Custom(MENU_TERMINAL_ADMIN) => crate::ctx_menu::open_terminal_admin(target_dir.clone()),
                 MenuOutcome::Custom(MENU_NEW_TAB) => {
                     cx.emit(crate::folder_view::FolderEvent::OpenInNewTab(rf_core::Location::Path(target_dir.clone())))
                 }
