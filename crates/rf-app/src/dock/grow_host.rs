@@ -131,10 +131,10 @@ fn stays_for(id: PanelId, kind: Kind, grow: bool, own_start: bool) -> Option<Sta
     }
     match kind {
         Kind::Left => (id == PanelId::START && own_start).then_some(Stays::RowAndField),
-        // The panel of hidden tray icons does NOT grow out of the island (the user, 2026-11-16: "tray açılınca dock büyümesin
-        // bence"). It is a handful of icons, opened for a moment and often only for a right click, and the island swelling up to hold
-        // them moved the whole row for that. It opens the ordinary way: a pop-up above the island, as with the setting off.
-        Kind::Right => (id != super::panel::OVERFLOW).then_some(Stays::Row),
+        // Every panel of the right island grows out of it, the panel of hidden tray icons too. (From 2026-11-16 to 2026-11-29 that
+        // panel was a pop-up: a request that the DOCK should not grow when the tray opens was read as this island; it meant the
+        // middle island.)
+        Kind::Right => Some(Stays::Row),
         Kind::Middle => None,
     }
 }
@@ -926,13 +926,12 @@ mod tests {
     // (not `super::*`: that would bring in gpui's own `test` attribute, which shadows the standard one)
     use super::{Cfg, Corner, Grow, IslandGlass, Instant, Kind, PanelId, Phase, Rc, RefCell, Rect, Run, Settings, Spec, Stays, cfg_corner, hit, panel_size, screen_rect};
 
-    /// Which panels grow: Start out of the left island, the right island's panels out of theirs, and NOT the panel of hidden tray
-    /// icons, which is a pop-up above the island whatever the setting says.
+    /// Which panels grow: Start out of the left island, every panel of the right island out of it (the hidden tray icons' too).
     #[test]
-    fn the_tray_panel_never_grows_out_of_the_island() {
+    fn the_right_islands_panels_grow_out_of_it_the_tray_panel_too() {
         use super::stays_for;
         let overflow = super::super::panel::OVERFLOW;
-        assert_eq!(stays_for(overflow, Kind::Right, true, true), None);
+        assert_eq!(stays_for(overflow, Kind::Right, true, true), Some(Stays::Row));
         assert_eq!(stays_for(PanelId("control-centre"), Kind::Right, true, true), Some(Stays::Row));
         assert_eq!(stays_for(PanelId::START, Kind::Left, true, true), Some(Stays::RowAndField));
         assert_eq!(stays_for(PanelId::START, Kind::Left, true, false), None, "Windows' own Start does not grow");
