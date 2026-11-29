@@ -2606,6 +2606,24 @@ fn files(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         ));
     }
     {
+        use crate::settings::PlainDrag as D;
+        v.push(card(
+            p,
+            L::Move,
+            t!("Sürükleyip bırakınca"),
+            Some(t!("Ctrl'siz ve Shift'siz bir sürükleme ne yapsın. Ctrl her zaman kopyalar, Shift her zaman taşır.")),
+            dropdown(
+                "plain-drag",
+                p,
+                s.plain_drag,
+                vec![
+                    (D::Auto, t!("Windows gibi: aynı sürücüde taşı, başka sürücüye kopyala").to_string()),
+                    (D::Move, t!("Her zaman taşı").to_string()),
+                    (D::Copy, t!("Her zaman kopyala").to_string()),
+                ],
+                |s, v| s.plain_drag = v,
+            ),
+        ));
         use crate::settings::QuickExtract as X;
         let options = vec![
             (X::Menu, t!("Yalnızca menüyü aç").to_string()),

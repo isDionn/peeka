@@ -332,6 +332,17 @@ pub enum ArchiveOpen {
     NewWindow,
 }
 
+/// What a drag without Ctrl or Shift does to files (issue 466).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum PlainDrag {
+    /// As Windows does: a move on the same drive, a copy to another.
+    #[default]
+    Auto,
+    Move,
+    Copy,
+}
+
 /// What a click on "Çıkar" itself does (Discord, 2026-11-29, after hearing that a click on Compress compresses at once: "It'd also be
 /// cool to do the same with the Extract option").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
@@ -865,6 +876,8 @@ pub struct Settings {
     pub quick_compress: QuickCompress,
     /// What a click on "Çıkar" in the right-click menu does: extract at once, or (`Menu`) only open its submenu.
     pub quick_extract: QuickExtract,
+    /// What a drag without Ctrl or Shift does (issue 466).
+    pub plain_drag: PlainDrag,
     /// After extracting an archive into a new folder, that folder opens in a tab.
     pub open_after_extract: bool,
     /// Search through the Windows Search index (contents, AQS) where the folder is indexed.
@@ -1258,6 +1271,7 @@ impl Default for Settings {
             browse_archives: true,
             quick_compress: QuickCompress::Zip,
             quick_extract: QuickExtract::Named,
+            plain_drag: PlainDrag::Auto,
             archives_open_in: ArchiveOpen::Here,
             open_after_extract: false,
             search_index: true,
@@ -1708,6 +1722,11 @@ impl Settings {
         COMPACT_WINDOW.store(self.compact_window, Ordering::Relaxed);
         COMPACT_ITEMS.store(self.compact_items, Ordering::Relaxed);
         TILE_NAME_LINES.store(self.tile_name_lines.clamp(2, 4), Ordering::Relaxed);
+        rf_win::dnd::set_plain_drag(match self.plain_drag {
+            PlainDrag::Auto => 0,
+            PlainDrag::Move => 1,
+            PlainDrag::Copy => 2,
+        });
         // (Windows' own menus shown by this process: the classic context menu, issue 211)
         rf_win::menu_theme::set_wanted(match self.theme {
             ThemePref::System => None,

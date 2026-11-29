@@ -187,7 +187,21 @@ pub fn hide_drag_images() -> usize {
 
 /// Explorer's default for a plain drag: same volume → move, otherwise copy.
 /// Ctrl forces copy, Shift forces move.
+/// What a drag without Ctrl or Shift does (Settings › Files and folders; issue 466: "Choose if a mouse file drag does a move or a copy").
+/// 0: as Windows does (a move on the same drive, else a copy), 1: always a move, 2: always a copy. Ctrl and Shift still decide.
+static PLAIN_DRAG: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+
+/// Sets [`PLAIN_DRAG`] (from the settings).
+pub fn set_plain_drag(kind: u8) {
+    PLAIN_DRAG.store(kind.min(2), std::sync::atomic::Ordering::Relaxed);
+}
+
 pub fn default_transfer(sources: &[PathBuf], dest_dir: &Path, ctrl: bool, shift: bool) -> Transfer {
+    transfer_with(sources, dest_dir, ctrl, shift, PLAIN_DRAG.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+/// [`default_transfer`] with the plain-drag setting given (`plain`, see [`PLAIN_DRAG`]).
+fn transfer_with(sources: &[PathBuf], dest_dir: &Path, ctrl: bool, shift: bool, plain: u8) -> Transfer {
     // (a drag that was started copy-only, the Start panel's recommended files, is copied by our own windows as well: not even Shift moves it)
     if copy_only_at(sources, Instant::now()) {
         return Transfer::Copy;
@@ -197,6 +211,11 @@ pub fn default_transfer(sources: &[PathBuf], dest_dir: &Path, ctrl: bool, shift:
     }
     if shift {
         return Transfer::Move;
+    }
+    match plain {
+        1 => return Transfer::Move,
+        2 => return Transfer::Copy,
+        _ => {}
     }
     let vol = |p: &Path| p.components().next().map(|c| c.as_os_str().to_string_lossy().to_lowercase());
     match sources.first() {
@@ -228,6 +247,12 @@ mod tests {
         assert_eq!(default_transfer(&src, Path::new(r"D:\b"), false, false), Transfer::Copy);
         assert_eq!(default_transfer(&src, Path::new(r"D:\b"), false, true), Transfer::Move);
         assert_eq!(default_transfer(&src, Path::new(r"C:\b"), true, false), Transfer::Copy);
+        // the setting for a plain drag (issue 466); Ctrl and Shift still win
+        assert_eq!(transfer_with(&src, Path::new(r"C:"), false, false, 2), Transfer::Copy);
+        assert_eq!(transfer_with(&src, Path::new(r"C:"), false, true, 2), Transfer::Move);
+        assert_eq!(transfer_with(&src, Path::new(r"D:"), false, false, 1), Transfer::Move);
+        assert_eq!(transfer_with(&src, Path::new(r"D:"), true, false, 1), Transfer::Copy);
+        assert_eq!(transfer_with(&src, Path::new(r"D:"), false, false, 0), Transfer::Copy);
         assert!(is_invalid_drop(&src, Path::new(r"C:\a")));
         assert!(is_invalid_drop(&[PathBuf::from(r"C:\a")], Path::new(r"C:\a\sub")));
         assert!(!is_invalid_drop(&src, Path::new(r"C:\b")));
