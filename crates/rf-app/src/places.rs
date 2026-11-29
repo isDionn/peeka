@@ -64,10 +64,16 @@ const RECENT_SHOWN: usize = 30;
 /// PC (issue 421: "show also files you've recently downloaded or copied to the PC, like many Android file managers do"), newest first.
 fn load_recent(limit: usize) -> Vec<Recent> {
     let mut all = windows_recent(limit);
-    all.extend(recent_downloads(limit));
-    all.extend(arrivals());
+    if RECENT_ARRIVALS.load(std::sync::atomic::Ordering::Relaxed) {
+        all.extend(recent_downloads(limit));
+        all.extend(arrivals());
+    }
     merge_recent(all, limit)
 }
+
+/// Settings › "Downloaded and copied files in Recent" (issue 563: a folder of pictures copied lately filled the list although none
+/// was opened). Off: the list is Windows' own recent items only. Set from the settings (`apply_side_effects`).
+pub static RECENT_ARRIVALS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
 
 /// Newest first, each place once (the newest of its times), at most `limit`. Pure.
 fn merge_recent(mut all: Vec<Recent>, limit: usize) -> Vec<Recent> {

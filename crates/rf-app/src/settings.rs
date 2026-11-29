@@ -819,6 +819,9 @@ pub struct Settings {
     /// Ctrl+wheel steps through the layouts (Details, List, Cards, Grid, Columns) and Ctrl+Shift+wheel through the sizes of the one
     /// shown (issue 333). Off: Ctrl+wheel zooms as in Explorer, from the details list into the grid and through its sizes.
     pub ctrl_wheel_layouts: bool,
+    /// Home's recent list also shows the files that arrived lately: new in Downloads, or copied onto this PC (issue 421); off, only
+    /// what was opened (issue 563).
+    pub recent_arrivals: bool,
     /// A folder's tab shows its whole path (smaller, cut at the end) instead of its name (issue 162).
     pub tab_shows_path: bool,
     /// Explorer windows that other programs open are closed and their place opened here (issue 37). Off by default.
@@ -1250,6 +1253,7 @@ impl Default for Settings {
             tabs_fit_names: false,
             list_columns_first: false,
             ctrl_wheel_layouts: false,
+            recent_arrivals: true,
             tab_shows_path: false,
             catch_explorer_windows: false,
             theme_folder: String::new(),
@@ -1730,6 +1734,7 @@ impl Settings {
         COMPACT_WINDOW.store(self.compact_window, Ordering::Relaxed);
         COMPACT_ITEMS.store(self.compact_items, Ordering::Relaxed);
         TILE_NAME_LINES.store(self.tile_name_lines.clamp(2, 4), Ordering::Relaxed);
+        crate::places::RECENT_ARRIVALS.store(self.recent_arrivals, Ordering::Relaxed);
         rf_win::dnd::set_plain_drag(match self.plain_drag {
             PlainDrag::Auto => 0,
             PlainDrag::Move => 1,

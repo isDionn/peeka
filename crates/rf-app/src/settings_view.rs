@@ -2277,6 +2277,7 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         ));
     }
     let home_hidden = s.home_hidden.clone();
+    let recent_arrivals = s.recent_arrivals;
     v.push(expander(
         "home-sections",
         p,
@@ -2293,13 +2294,21 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
                 ("tags", "hm-tags", "Etiketler"),
                 ("recent", "hm-recent", "Son kullanılanlar"),
             ];
-            SECTIONS
+            let mut rows: Vec<AnyElement> = SECTIONS
                 .iter()
                 .map(|&(key, id, label)| {
                     let on = !home_hidden.iter().any(|h| h == key);
                     sub(&pp, crate::i18n::t(label), None, switch(id, &pp, on, move |_, cx| settings::update(cx, |s| show_home_section(s, key, !on))))
                 })
-                .collect()
+                .collect();
+            // (issue 563)
+            rows.push(sub(
+                &pp,
+                t!("Son kullanılanlarda indirilen ve kopyalanan dosyalar"),
+                Some(t!("İndirilenler'e yeni gelen ve bu bilgisayara kopyalanan dosyalar, açılmasalar da listede görünür. Kapalıyken yalnızca açtığınız öğeler.")),
+                switch("hm-recent-arrivals", &pp, recent_arrivals, move |_, cx| settings::update(cx, |s| s.recent_arrivals = !recent_arrivals)),
+            ));
+            rows
         },
         cx,
     ));

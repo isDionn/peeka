@@ -1996,6 +1996,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Yine de rustyfiles kullansın", "Use rustyfiles anyway"),
     ("Etiketi kaldır", "Remove tag"),
     ("Seç", "Select"),
+    ("Son kullanılanlarda indirilen ve kopyalanan dosyalar", "Downloaded and copied files in Recent"),
+    ("İndirilenler'e yeni gelen ve bu bilgisayara kopyalanan dosyalar, açılmasalar da listede görünür. Kapalıyken yalnızca açtığınız öğeler.", "Files new in Downloads and files copied onto this PC show in the list even if never opened. When off, only what you opened."),
     ("Ctrl+tekerlek düzeni değiştirsin", "Ctrl+wheel changes the layout"),
     ("Açıkken Ctrl+tekerlek düzenler arasında gezer (Ayrıntılar, Liste, Kartlar, Izgara, Sütunlar), Ctrl+Shift+tekerlek o düzenin boyutunu değiştirir. Kapalıyken Explorer'daki gibi yakınlaştırır.", "When on, Ctrl+wheel steps through the layouts (Details, List, Cards, Grid, Columns) and Ctrl+Shift+wheel through the sizes of the one shown. When off, it zooms as in Explorer."),
     ("Sürükleyip bırakınca", "Dragging and dropping"),
