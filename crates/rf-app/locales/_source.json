@@ -12514,12 +12514,6 @@
   "en": "Hide this place"
  },
  {
-  "id": "45a79fa6",
-  "key": "Gizlenen bulut ve Linux konumları",
-  "tr": "Gizlenen bulut ve Linux konumları",
-  "en": "Hidden cloud and Linux places"
- },
- {
   "id": "8834e343",
   "key": "Kenar çubuğunda tek tek gizlediğiniz konumlar. Birine tıklayınca yeniden görünür.",
   "tr": "Kenar çubuğunda tek tek gizlediğiniz konumlar. Birine tıklayınca yeniden görünür.",
@@ -14022,5 +14016,98 @@
   "key": "Her zaman kopyala",
   "tr": "Her zaman kopyala",
   "en": "Always copy"
+ },
+ {
+  "id": "de1da14b",
+  "key": "Sekmelerde kapatma düğmesi",
+  "tr": "Sekmelerde kapatma düğmesi",
+  "en": "Close buttons on tabs",
+  "note": "a switch: whether each tab shows its small X (close) button"
+ },
+ {
+  "id": "f7c91cd1",
+  "key": "Yalnızca kenar çubuğunda gizle",
+  "tr": "Yalnızca kenar çubuğunda gizle",
+  "en": "Hide from the sidebar only"
+ },
+ {
+  "id": "796ff4fc",
+  "key": "Kenar çubuğunda gizlenen konumlar",
+  "tr": "Kenar çubuğunda gizlenen konumlar",
+  "en": "Places hidden from the sidebar"
+ },
+ {
+  "id": "d3e880a6",
+  "key": "Ağ sürücülerinde de hesapla",
+  "tr": "Ağ sürücülerinde de hesapla",
+  "en": "On network drives too",
+  "note": "a switch under 'Calculate folder sizes': whether folder sizes are calculated on network drives as well"
+ },
+ {
+  "id": "a5a78dab",
+  "key": "Kapalıyken klasör boyutları yalnızca bu bilgisayarın sürücülerinde hesaplanır; ağ paylaşımları yorulmaz",
+  "tr": "Kapalıyken klasör boyutları yalnızca bu bilgisayarın sürücülerinde hesaplanır; ağ paylaşımları yorulmaz",
+  "en": "Off, folder sizes are calculated on this PC's drives only, and network shares are left alone"
+ },
+ {
+  "id": "c2055349",
+  "key": "Kapalıyken yer sekmenin adına kalır; sekme orta tıkla ya da Ctrl+W ile kapanır",
+  "tr": "Kapalıyken yer sekmenin adına kalır; sekme orta tıkla ya da Ctrl+W ile kapanır",
+  "en": "Off, the room goes to the tab's name; a tab closes with a middle click or Ctrl+W"
+ },
+ {
+  "id": "35eaf82b",
+  "key": "Aç / Kaydet penceresinde de HyperGlass",
+  "tr": "Aç / Kaydet penceresinde de HyperGlass",
+  "en": "HyperGlass in the Open / Save window too"
+ },
+ {
+  "id": "6bf96e13",
+  "key": "Kapalıyken pencere mattır: arkasındaki program görünmez, yazılar okunaklı kalır. Açıkken ana pencerenin malzemesi kullanılır.",
+  "tr": "Kapalıyken pencere mattır: arkasındaki program görünmez, yazılar okunaklı kalır. Açıkken ana pencerenin malzemesi kullanılır.",
+  "en": "Off, the window is matte: the program behind it does not show through and the text stays easy to read. On, it uses the main window's material."
+ },
+ {
+  "id": "9ff8af44",
+  "key": "F2 birden çok öğeyi yerinde yeniden adlandırır",
+  "tr": "F2 birden çok öğeyi yerinde yeniden adlandırır",
+  "en": "F2 renames several items in place"
+ },
+ {
+  "id": "a4d5e985",
+  "key": "Seçili öğelerin adları birlikte düzenlenir: kutuda yazılan ya da silinen hepsinde olur, sağ tık sıra numarası ve tarih ekler. Kapalıyken toplu yeniden adlandırma penceresi açılır.",
+  "tr": "Seçili öğelerin adları birlikte düzenlenir: kutuda yazılan ya da silinen hepsinde olur, sağ tık sıra numarası ve tarih ekler. Kapalıyken toplu yeniden adlandırma penceresi açılır.",
+  "en": "The selected items' names are edited together: what you type or delete in the box happens in all of them, and a right click inserts a number or a date. Off, the bulk rename window opens."
+ },
+ {
+  "id": "bedbc72f",
+  "key": "Sıra numarası ekle",
+  "tr": "Sıra numarası ekle",
+  "en": "Insert a number",
+  "note": "a menu item while several files are renamed at once: inserts a sequence number (01, 02, 03...) into the names"
+ },
+ {
+  "id": "6e097f84",
+  "key": "Bugünün tarihini ekle",
+  "tr": "Bugünün tarihini ekle",
+  "en": "Insert today's date"
+ },
+ {
+  "id": "70399209",
+  "key": "Oluşturma tarihini ekle",
+  "tr": "Oluşturma tarihini ekle",
+  "en": "Insert the date created"
+ },
+ {
+  "id": "044a082c",
+  "key": "Değiştirme tarihini ekle",
+  "tr": "Değiştirme tarihini ekle",
+  "en": "Insert the date modified"
+ },
+ {
+  "id": "febdf9f1",
+  "key": "Hiçbir öğe yeniden adlandırılmadı.",
+  "tr": "Hiçbir öğe yeniden adlandırılmadı.",
+  "en": "No item was renamed."
  }
 ]
