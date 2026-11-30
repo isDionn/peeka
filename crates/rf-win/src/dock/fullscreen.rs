@@ -85,16 +85,15 @@ pub fn is_borderless_popup(style: u32) -> bool {
     (style & WS_POPUP) != 0 && (style & WS_THICKFRAME) == 0
 }
 
-/// Reads the window in front. `None` when there is none or it cannot be measured.
-pub fn foreground() -> Option<Foreground> {
+/// Reads window information for any given HWND. `None` when there is none or it cannot be measured.
+fn window_info(h: windows::Win32::Foundation::HWND) -> Option<Foreground> {
     use windows::Win32::Foundation::RECT;
     use windows::Win32::System::Threading::GetCurrentProcessId;
-    use windows::Win32::UI::WindowsAndMessaging::{GWL_STYLE, GetClassNameW, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId};
+    use windows::Win32::UI::WindowsAndMessaging::{GWL_STYLE, GetClassNameW, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId};
+    if h.0.is_null() {
+        return None;
+    }
     unsafe {
-        let h = GetForegroundWindow();
-        if h.0.is_null() {
-            return None;
-        }
         let mut r = RECT::default();
         GetWindowRect(h, &mut r).ok()?;
         let mut pid = 0u32;
@@ -119,11 +118,137 @@ pub fn foreground() -> Option<Foreground> {
     }
 }
 
+/// Reads the window in front. `None` when there is none or it cannot be measured.
+pub fn foreground() -> Option<Foreground> {
+    unsafe {
+        let h = windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow();
+        window_info(h)
+    }
+}
+
+/// Whether a full-screen application is in front on `monitor` right now.
+///
+/// Designed for minimal CPU overhead (0ms, no full window enumeration):
+/// 1. Fast-path: checks active `GetForegroundWindow()`.
+/// 2. Spatial O(1) probe: samples `WindowFromPoint` at monitor center.
+/// 3. Bounded Z-order walk: if needed, walks at most 15 top windows using `GetTopWindow`.
+pub fn on_monitor(monitor: Rect) -> bool {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, WindowFromPoint};
+
+    if monitor.width() <= 0 || monitor.height() <= 0 {
+        return false;
+    }
+
+    // 1. Fast path: if the active foreground window covers this monitor and is full screen
+    let fg = foreground();
+    if let Some(ref fg) = fg {
+        if fg.rect.covers(&monitor) {
+            return is_fullscreen(Some(fg), monitor);
+        }
+    }
+
+    // If the active foreground window is on this monitor and NOT full screen (and not our dock or desktop),
+    // then an ordinary window has active focus on this monitor, so it is not full screen.
+    if let Some(ref fg) = fg {
+        if !fg.shell && !fg.own && crate::dock::covered::meets(fg.rect, monitor) {
+            let overlap_w = fg.rect.right.min(monitor.right) - fg.rect.left.max(monitor.left);
+            let overlap_h = fg.rect.bottom.min(monitor.bottom) - fg.rect.top.max(monitor.top);
+            if overlap_w > 16 && overlap_h > 16 {
+                return false;
+            }
+        }
+    }
+
+    // 2. Spatial O(1) point query: a fullscreen video/game covers the center of the monitor
+    let cx = monitor.left + monitor.width() / 2;
+    let cy = monitor.top + monitor.height() / 2;
+    let child = unsafe { WindowFromPoint(POINT { x: cx, y: cy }) };
+    if !child.0.is_null() {
+        let root = unsafe { GetAncestor(child, GA_ROOT) };
+        if !root.0.is_null() {
+            if let Some(w) = window_info(root) {
+                if !w.shell && !w.own && w.rect.covers(&monitor) {
+                    return is_fullscreen(Some(&w), monitor);
+                }
+            }
+        }
+    }
+
+    // 3. Bounded Z-order walk (at most 15 windows, early exit on first match on this monitor)
+    topmost_on_monitor(monitor)
+}
+
+fn topmost_on_monitor(monitor: Rect) -> bool {
+    use windows::Win32::Foundation::{HWND, RECT};
+    use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
+    use windows::Win32::System::Threading::GetCurrentProcessId;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GW_HWNDNEXT, GW_OWNER, GWL_EXSTYLE, GetTopWindow, GetWindow, GetWindowLongPtrW, GetWindowRect,
+        GetWindowThreadProcessId, IsIconic, IsWindowVisible, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
+    };
+
+    let own_pid = unsafe { GetCurrentProcessId() };
+
+    unsafe {
+        let mut h = match GetTopWindow(None) {
+            Ok(h) if !h.0.is_null() => h,
+            _ => return false,
+        };
+
+        // At most 15 windows in Z-order: the top window on any monitor is always within the first few.
+        for _ in 0..15 {
+            if IsWindowVisible(h).as_bool() && !IsIconic(h).as_bool() {
+                let mut r = RECT::default();
+                if GetWindowRect(h, &mut r).is_ok() {
+                    let w_rect = Rect::new(r.left, r.top, r.right, r.bottom);
+                    // Fast integer check: does window overlap with this monitor?
+                    let overlap_w = w_rect.right.min(monitor.right) - w_rect.left.max(monitor.left);
+                    let overlap_h = w_rect.bottom.min(monitor.bottom) - w_rect.top.max(monitor.top);
+
+                    if overlap_w > 16 && overlap_h > 16 {
+                        // Check if it's a tool/popup window or owned
+                        let ex = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32;
+                        let tool = ex & (WS_EX_TOOLWINDOW.0 | WS_EX_NOACTIVATE.0) != 0;
+                        let owned = GetWindow(h, GW_OWNER).is_ok_and(|o| !o.is_invalid() && !o.0.is_null());
+
+                        let mut pid = 0u32;
+                        GetWindowThreadProcessId(h, Some(&mut pid));
+
+                        let mut cloaked = 0u32;
+                        let _ = DwmGetWindowAttribute(h, DWMWA_CLOAKED, &mut cloaked as *mut _ as *mut _, 4);
+
+                        if !tool && !owned && pid != own_pid && cloaked == 0 {
+                            if let Some(fg) = window_info(h) {
+                                if fg.shell {
+                                    if fg.rect.covers(&monitor) {
+                                        return false; // Desktop wallpaper covers monitor
+                                    }
+                                } else {
+                                    // Topmost application window on this monitor found!
+                                    return is_fullscreen(Some(&fg), monitor);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            match GetWindow(HWND(h.0), GW_HWNDNEXT) {
+                Ok(next) if !next.0.is_null() => h = next,
+                _ => break,
+            }
+        }
+    }
+
+    false
+}
+
 /// Whether a full-screen application is in front on the primary monitor right now. Cheap (a few window calls): fine to call every
 /// half second or on every foreground change.
 pub fn on_primary() -> bool {
     let Some(m) = super::system::primary_monitor() else { return false };
-    is_fullscreen(foreground().as_ref(), m.rect)
+    on_monitor(m.rect)
 }
 
 #[cfg(test)]
@@ -243,5 +368,7 @@ mod tests {
             assert!(f.rect.right >= f.rect.left && f.rect.bottom >= f.rect.top, "{f:?}");
         }
         on_primary(); // must not panic or hang
+        on_monitor(MON);
+        on_monitor(Rect::new(1920, 0, 3840, 1080));
     }
 }
