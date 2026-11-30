@@ -125,6 +125,11 @@ static DRAGS: AtomicU32 = AtomicU32::new(0);
 /// A drag of ours is running now (its picture belongs on the screen).
 static DRAGGING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
+/// Whether a drag of ours is running now (a drop on our own window then comes from us).
+pub fn our_drag_running() -> bool {
+    DRAGGING.load(Ordering::SeqCst)
+}
+
 /// Hides a drag picture left on the screen when no drag of ours runs: the app calls it on a click in its windows and when one comes to
 /// the front. Issue 80: switching windows with Alt+Tab in the middle of a drag (into a browser) could leave the picture after every
 /// clean-up at the drag's end, until rustyfiles was restarted; now the next click or the next time rustyfiles is in front puts it away.

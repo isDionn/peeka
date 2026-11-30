@@ -433,6 +433,80 @@ pub fn drag_paths_under(data: &IDataObject, fetch: bool, root: &Path) -> Option<
     }
 }
 
+// WHY (issue 590): Nitro PDF drags pages as PDF files it makes in %TEMP% and takes away again once the drag is over (one page
+// was kept, two or more were not). The copy of dropped files runs after the drop has returned, and then they were gone: "The system
+// cannot find the file specified". At the drop (the GPUI fork's `dnd_hint::set_drop_keeper`, while the source still waits) such
+// files get a second name of ours, a hard link in the drops' folder on the same volume: instant whatever their size, no copy of the
+// data, and the data stays when the source removes its own name. Only drags from other programs (one of ours may be a move inside
+// %TEMP%, which a link would turn into a copy) and only items in the temporary folder (where programs make such files).
+
+/// At most this many files and folders are linked for one dropped folder; a bigger one is dropped as it is.
+const KEEP_MAX_ENTRIES: u32 = 20_000;
+
+/// The paths a drop goes on with: an item of another program's in the temporary folder is given a hard-linked copy of its own in the
+/// drops' folder, which the source cannot take away. Anything else, and anything that cannot be linked, is left as it was.
+pub fn keep_dropped(paths: Vec<PathBuf>) -> Vec<PathBuf> {
+    if crate::dnd::our_drag_running() {
+        return paths;
+    }
+    keep_under(paths, &std::env::temp_dir(), &drops_root())
+}
+
+fn keep_under(paths: Vec<PathBuf>, temp: &Path, root: &Path) -> Vec<PathBuf> {
+    let lower = |p: &Path| p.to_string_lossy().trim_end_matches('\\').to_lowercase();
+    let (temp_l, root_l) = (format!("{}\\", lower(temp)), format!("{}\\", lower(root)));
+    let inside = |p: &Path| {
+        let l = lower(p);
+        l.starts_with(&temp_l) && !l.starts_with(&root_l) && l != root_l.trim_end_matches('\\')
+    };
+    if !paths.iter().any(|p| inside(p)) {
+        return paths;
+    }
+    let dir = new_drop_dir(root);
+    if std::fs::create_dir_all(&dir).is_err() {
+        return paths;
+    }
+    sweep_old_drops(root, DROP_KEEP);
+    let kept: Vec<PathBuf> = paths
+        .into_iter()
+        .map(|p| {
+            let Some(name) = p.file_name().filter(|_| inside(&p)) else { return p };
+            let to = dir.join(name);
+            let mut budget = KEEP_MAX_ENTRIES;
+            match link_tree(&p, &to, &mut budget) {
+                Ok(()) => to,
+                Err(e) => {
+                    log::info!("drop: {} is dropped as it is ({e})", p.display());
+                    let _ = std::fs::remove_dir_all(&to);
+                    let _ = std::fs::remove_file(&to);
+                    p
+                }
+            }
+        })
+        .collect();
+    let _ = std::fs::remove_dir(&dir);
+    kept
+}
+
+/// `to` made as a copy of `from` whose files are hard links to `from`'s (folders are made, their content linked one by one).
+fn link_tree(from: &Path, to: &Path, budget: &mut u32) -> std::io::Result<()> {
+    *budget = budget.checked_sub(1).ok_or_else(|| std::io::Error::other("too many items"))?;
+    let meta = std::fs::symlink_metadata(from)?;
+    if meta.file_type().is_symlink() {
+        return Err(std::io::Error::other("a link"));
+    }
+    if meta.is_dir() {
+        std::fs::create_dir(to)?;
+        for e in std::fs::read_dir(from)? {
+            let e = e?;
+            link_tree(&e.path(), &to.join(e.file_name()), budget)?;
+        }
+        Ok(())
+    } else {
+        std::fs::hard_link(from, to)
+    }
+}
+
 /// [`drag_paths_under`] the drops' folder, for the GPUI fork's drop target: `data` is the drag's `IDataObject`, borrowed.
 pub fn drag_paths(data: *mut c_void, fetch: bool) -> Option<Vec<PathBuf>> {
     use windows::core::Interface;
@@ -444,6 +518,39 @@ pub fn drag_paths(data: *mut c_void, fetch: bool) -> Option<Vec<PathBuf>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Issue 590: a dropped file in the temporary folder is kept under a name of ours, and stays when the source takes it away.
+    #[test]
+    fn a_dropped_temp_file_is_kept_when_its_source_removes_it() {
+        let base = std::env::temp_dir().join(format!("rf-keep-{}", std::process::id()));
+        let (temp, root, elsewhere) = (base.join("temp"), base.join("temp").join("rustyfiles-drop"), base.join("elsewhere"));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(temp.join("pages")).unwrap();
+        std::fs::create_dir_all(&elsewhere).unwrap();
+        std::fs::write(temp.join("page 2.pdf"), b"two").unwrap();
+        std::fs::write(temp.join("pages").join("page 4.pdf"), b"four").unwrap();
+        std::fs::write(elsewhere.join("mine.txt"), b"mine").unwrap();
+        let ours = root.join("old").join("x.txt");
+        std::fs::create_dir_all(ours.parent().unwrap()).unwrap();
+        std::fs::write(&ours, b"x").unwrap();
+
+        let given = vec![temp.join("page 2.pdf"), temp.join("pages"), elsewhere.join("mine.txt"), ours.clone()];
+        let kept = keep_under(given.clone(), &temp, &root);
+        // the temporary ones have new paths in the drops' folder, the others are as they were
+        assert!(kept[0].starts_with(&root) && kept[0].file_name() == given[0].file_name(), "{:?}", kept[0]);
+        assert!(kept[1].starts_with(&root) && kept[1].is_dir());
+        assert_eq!(kept[2], given[2]);
+        assert_eq!(kept[3], ours, "already ours");
+        // the source takes its files away: ours are still there, with the same content
+        std::fs::remove_file(&given[0]).unwrap();
+        std::fs::remove_dir_all(&given[1]).unwrap();
+        assert_eq!(std::fs::read(&kept[0]).unwrap(), b"two");
+        assert_eq!(std::fs::read(kept[1].join("page 4.pdf")).unwrap(), b"four");
+        // nothing in the temporary folder: the very same list back, no folder made
+        let same = vec![elsewhere.join("mine.txt")];
+        assert_eq!(keep_under(same.clone(), &temp, &root), same);
+        let _ = std::fs::remove_dir_all(&base);
+    }
     use std::mem::ManuallyDrop;
     use windows::Win32::Foundation::{DV_E_FORMATETC, DV_E_LINDEX, E_NOTIMPL, E_OUTOFMEMORY, OLE_E_ADVISENOTSUPPORTED, S_OK};
     use windows::Win32::System::Com::{IAdviseSink, IDataObject_Impl, IEnumFORMATETC, IEnumSTATDATA, STGMEDIUM_0, STREAM_SEEK_END};
