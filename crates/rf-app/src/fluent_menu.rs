@@ -1210,6 +1210,11 @@ fn expand_sides(items: Vec<Item>) -> Vec<Item> {
                 out.push(Item::Action { label, icon, hint, enabled, checked, run, side: None });
                 out.push(Item::Action { label: s.tip, icon: MenuIcon::Lucide(s.icon), hint: None, enabled, checked: false, run: s.run, side: None });
             }
+            // (a pair row's halves are rows of their own too: the right one first, as they stood before)
+            Item::Pair { left, right } => {
+                out.push(Item::Action { label: right.label, icon: MenuIcon::Lucide(right.icon), hint: None, enabled: true, checked: false, run: right.run, side: None });
+                out.push(Item::Action { label: left.label, icon: MenuIcon::Lucide(left.icon), hint: None, enabled: true, checked: false, run: left.run, side: None });
+            }
             Item::Sub { hint, label, icon, items: Sub::Items(inner), click } => {
                 out.push(Item::Sub { hint, label, icon, items: Sub::Items(Rc::new(expand_sides((*inner).clone()))), click })
             }
