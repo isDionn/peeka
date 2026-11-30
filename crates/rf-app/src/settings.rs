@@ -936,6 +936,8 @@ pub struct Settings {
     /// The program "Edit" (F4) opens files with: empty is Notepad (Discord, 2026-11-23: "select an alternative editor (e.g. Sublime
     /// Text, Notepad++, VS Code)").
     pub text_editor_path: String,
+    /// The program every Git command runs (another Git, or `wslgit.exe`); empty: `git` from the PATH.
+    pub git_path: String,
 
     // ---- Advanced
     pub show_flatten: bool,
@@ -1335,6 +1337,7 @@ impl Default for Settings {
             ide_path: String::new(),
             terminal_path: String::new(),
             text_editor_path: String::new(),
+            git_path: String::new(),
             show_flatten: false,
             space_quicklook: false,
             directlook_enabled: true,
@@ -1744,6 +1747,7 @@ impl Settings {
         crate::aliases::set(self.folder_aliases.clone());
         rf_win::openrules::set(self.open_rules.clone());
         rf_win::shell::set_terminal(&self.terminal_path);
+        rf_win::git_program::set(&self.git_path);
         rf_win::drives::set_hidden(rf_win::drives::mask_of_letters(&self.hidden_drives));
         // (a text that is no colour is no colour: Windows' accent)
         rf_win::accent::set_override(rf_win::accent::parse_hex(&self.accent_color));

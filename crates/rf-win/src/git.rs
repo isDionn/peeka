@@ -6,9 +6,11 @@
 use std::collections::HashMap;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Output, Stdio};
 
 use anyhow::{Result, bail};
+
+use crate::git_program;
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
@@ -128,8 +130,9 @@ fn neutralize_repo_programs(c: &mut Command, root: &Path) {
     }
 }
 
+/// A Git command (the program is the one chosen in Settings). Run it with [`output`] or [`spawn`].
 fn git_cmd(root: &Path) -> Command {
-    let mut c = Command::new("git");
+    let mut c = git_program::command();
     neutralize_repo_programs(&mut c, root);
     c.arg("--no-optional-locks")
         .current_dir(root)
@@ -140,19 +143,20 @@ fn git_cmd(root: &Path) -> Command {
     c
 }
 
+fn output(c: &mut Command) -> std::io::Result<Output> {
+    git_program::check(c)?;
+    c.output()
+}
+
+fn spawn(c: &mut Command) -> std::io::Result<Child> {
+    git_program::check(c)?;
+    c.spawn()
+}
+
 /// Runs `git status` for the repository at `repo_root` (use [`repo_root`] to find it).
 /// Errors when git is not installed or the command fails.
 pub fn status(repo_root: &Path) -> Result<GitStatus> {
-    let out = git_cmd(repo_root)
-        .args(["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=normal", "--ignored=traditional"])
-        .output()
-        .map_err(|e| {
-            if e.kind() == std::io::ErrorKind::NotFound {
-                anyhow::anyhow!("Git bulunamadı (kurulu değil ya da PATH'te yok)")
-            } else {
-                anyhow::Error::new(e).context("git çalıştırılamadı")
-            }
-        })?;
+    let out = run_git(repo_root, &["status", "--porcelain=v2", "--branch", "-z", "--untracked-files=normal", "--ignored=traditional"])?;
     if !out.status.success() {
         bail!("git status başarısız: {}", String::from_utf8_lossy(&out.stderr).trim());
     }
@@ -370,7 +374,9 @@ mod states_in_tests {
 // ---------------------------------------------------------------------------------------------
 
 fn spawn_err(e: std::io::Error) -> anyhow::Error {
-    if e.kind() == std::io::ErrorKind::NotFound {
+    if e.kind() == std::io::ErrorKind::NotFound && git_program::is_chosen() {
+        anyhow::anyhow!("Ayarlarda seçilen Git programı bulunamadı")
+    } else if e.kind() == std::io::ErrorKind::NotFound {
         anyhow::anyhow!("Git bulunamadı (kurulu değil ya da PATH'te yok)")
     } else {
         anyhow::Error::new(e).context("git çalıştırılamadı")
@@ -378,13 +384,17 @@ fn spawn_err(e: std::io::Error) -> anyhow::Error {
 }
 
 /// Runs git and returns the raw output (even on a non-zero exit).
-fn run_git(root: &Path, args: &[&str]) -> Result<std::process::Output> {
-    git_cmd(root).args(args).output().map_err(spawn_err)
+fn run_git(root: &Path, args: &[&str]) -> Result<Output> {
+    output(git_cmd(root).args(args)).map_err(spawn_err)
 }
 
 /// Runs git and returns stdout; on failure bails with `what: <stderr>`.
 fn git_text(root: &Path, args: &[&str], what: &str) -> Result<String> {
-    let out = run_git(root, args)?;
+    text_of(run_git(root, args)?, what)
+}
+
+/// What git printed; on failure bails with `what: <stderr>`.
+fn text_of(out: Output, what: &str) -> Result<String> {
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
         let err = if err.trim().is_empty() { String::from_utf8_lossy(&out.stdout) } else { err };
@@ -626,7 +636,7 @@ fn is_progress_line(line: &str) -> bool {
 fn run_streaming(mut cmd: Command, what: &str, on_progress: &mut dyn FnMut(&str)) -> Result<()> {
     use std::io::Read;
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut child = cmd.spawn().map_err(spawn_err)?;
+    let mut child = spawn(&mut cmd).map_err(spawn_err)?;
     let mut stdout = child.stdout.take().expect("stdout piped");
     let out_thread = std::thread::spawn(move || {
         let mut v = Vec::new();
@@ -676,8 +686,21 @@ fn run_streaming(mut cmd: Command, what: &str, on_progress: &mut dyn FnMut(&str)
 }
 
 fn remotes(root: &Path) -> Result<Vec<String>> {
-    let t = git_text(root, &["remote"], "Uzak depolar okunamadı")?;
+    const FAILED: &str = "Uzak depolar okunamadı";
+    // (wslgit puts what `git remote` prints, which is the repository's own text, through a shell: see `git_program`)
+    if git_program::may_use_shell() {
+        let keys = git_text(root, &["config", "-z", "--name-only", "--list"], FAILED)?;
+        return Ok(remotes_in_config(&keys));
+    }
+    let t = git_text(root, &["remote"], FAILED)?;
     Ok(t.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect())
+}
+
+/// The remotes that have an address, by name, out of `git config -z --name-only --list`.
+fn remotes_in_config(keys: &str) -> Vec<String> {
+    let names = keys.split('\0').filter_map(|k| k.strip_prefix("remote.")?.strip_suffix(".url")).filter(|n| !n.is_empty());
+    let names: std::collections::BTreeSet<String> = names.map(String::from).collect();
+    names.into_iter().collect()
 }
 
 fn require_remote(root: &Path) -> Result<Vec<String>> {
@@ -757,7 +780,12 @@ pub fn sync(root: &Path, on_progress: &mut dyn FnMut(&str)) -> Result<()> {
 pub fn remote_url(root: &Path) -> Option<String> {
     let r = remotes(root).ok()?;
     let name = r.iter().find(|n| *n == "origin").or_else(|| r.first())?;
-    let out = run_git(root, &["remote", "get-url", name]).ok()?;
+    let out = if git_program::may_use_shell() {
+        run_git(root, &["config", "--get", &format!("remote.{name}.url")])
+    } else {
+        run_git(root, &["remote", "get-url", name])
+    };
+    let out = out.ok()?;
     let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
     (out.status.success() && !s.is_empty()).then_some(s)
 }
@@ -787,7 +815,21 @@ pub fn commit_all(root: &Path, message: &str) -> Result<()> {
         bail!("Kaydedilecek değişiklik yok");
     }
     git_text(root, &["add", "-A"], "Değişiklikler eklenemedi")?;
-    git_text(root, &["commit", "-q", "-m", message], "Kaydedilemedi").map(|_| ())
+    const FAILED: &str = "Kaydedilemedi";
+    if !git_program::is_chosen() {
+        return git_text(root, &["commit", "-q", "-m", message], FAILED).map(|_| ());
+    }
+    // A chosen program is handed the message on its input: as an argument it may meet a shell (see `git_program`).
+    let mut c = git_cmd(root);
+    c.args(["commit", "-q", "-F", "-"]).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped());
+    let mut child = spawn(&mut c).map_err(spawn_err)?;
+    let mut stdin = child.stdin.take().expect("stdin piped");
+    let text = message.to_string();
+    // (on a thread: what git and its hooks print is read meanwhile)
+    std::thread::spawn(move || {
+        let _ = std::io::Write::write_all(&mut stdin, text.as_bytes());
+    });
+    text_of(child.wait_with_output().map_err(spawn_err)?, FAILED).map(|_| ())
 }
 
 /// `git init` in `dir` (created when missing).
@@ -808,7 +850,9 @@ pub fn clone(url: &str, dest_parent: &Path, on_progress: &mut dyn FnMut(&str)) -
     let name = if name.is_empty() { "repo" } else { name };
     std::fs::create_dir_all(dest_parent).map_err(|e| anyhow::Error::new(e).context("Hedef klasör oluşturulamadı"))?;
     let mut c = git_cmd(dest_parent);
-    c.args(["clone", "--progress", "--", url, name]);
+    // (a repository named "remote" is one wslgit would take for a command, see `git_program`; "./remote" is not)
+    let dest = if git_program::may_use_shell() { format!("./{name}") } else { name.to_string() };
+    c.args(["clone", "--progress", "--", url, &dest]);
     run_streaming(c, "git clone", on_progress)?;
     Ok(dest_parent.join(name))
 }
@@ -832,7 +876,7 @@ pub fn last_commit(root: &Path, path: Option<&Path>) -> Option<Commit> {
     if let Some(p) = path {
         c.arg("--").arg(p);
     }
-    let out = c.output().ok()?;
+    let out = output(&mut c).ok()?;
     if !out.status.success() {
         return None;
     }
@@ -865,7 +909,7 @@ pub fn last_commits_of_children(root: &Path, dir: &Path, names: &[String], max_c
         .stderr(Stdio::null())
         // a long history is background work: below-normal priority, no console window
         .creation_flags(CREATE_NO_WINDOW | 0x0000_4000);
-    let Ok(mut child) = c.spawn() else { return out };
+    let Ok(mut child) = spawn(&mut c) else { return out };
     let Some(stdout) = child.stdout.take() else { return out };
     let mut current: Option<Commit> = None;
     let mut commits = 0usize;
@@ -980,6 +1024,13 @@ u UU N... 100644 100644 100644 100644 a b c conflict.txt\0\
         assert_eq!(state_for_child(&st, root, "target"), Some(FileState::Ignored));
         assert_eq!(state_for_child(&st, root, "README.md"), None);
         assert_eq!(state_for_child(&st, Path::new(r"D:\other"), "src"), None);
+    }
+
+    #[test]
+    fn remotes_out_of_the_configuration() {
+        let keys = "core.bare\0remote.upstream.url\0remote.origin.url\0remote.origin.fetch\0remote.origin.url\0remote.my.fork.url\0remote.pushdefault\0";
+        assert_eq!(remotes_in_config(keys), ["my.fork", "origin", "upstream"]);
+        assert!(remotes_in_config("core.bare\0branch.main.remote\0").is_empty());
     }
 
     #[test]

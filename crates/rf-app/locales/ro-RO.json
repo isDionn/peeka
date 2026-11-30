@@ -2340,5 +2340,9 @@
  "a64c6129": "Întotdeauna toate comenzile în meniul contextual",
  "9519dc7d": "Dezactivat, comenzile folosite mai rar (Dublează, Programe care le folosesc, Ștergere definitivă, Creați o comandă rapidă, alias, utilizarea discului…) apar ținând apăsat Shift: Shift+clic dreapta sau Shift+F10.",
  "e9d341f7": "În meniul contextual, executarea ca administrator, deschiderea în filă nouă, rotirea la stânga și mutarea în celălalt panou sunt butoane mici în stânga rândului comenzii principale. Dezactivat, fiecare are rândul său.",
- "9b538f36": "Deschideți în filă nouă în fundal"
+ "9b538f36": "Deschideți în filă nouă în fundal",
+ "05e28ade": "Alegeți programul Git",
+ "36a2fa33": "Git nu a fost găsit",
+ "af85cf5f": "Programul Git ales în setări nu a fost găsit",
+ "e110f36e": "acest text nu poate fi transmis în siguranță programului Git ales"
 }

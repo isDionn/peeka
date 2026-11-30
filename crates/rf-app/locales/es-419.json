@@ -2340,5 +2340,9 @@
  "a64c6129": "Siempre todos los comandos en el menú contextual",
  "9519dc7d": "Desactivado, los comandos que se necesitan menos (Duplicar, Programas que lo usan, Eliminar permanentemente, Crear acceso directo, alias, uso del disco…) aparecen manteniendo Mayús: Mayús+clic derecho o Mayús+F10.",
  "e9d341f7": "En el menú contextual, ejecutar como administrador, abrir en una nueva pestaña, girar a la izquierda y mover al otro panel son botones pequeños a la izquierda de la fila de su comando principal. Desactivado, cada uno es una fila propia.",
- "9b538f36": "Abrir en una nueva pestaña en segundo plano"
+ "9b538f36": "Abrir en una nueva pestaña en segundo plano",
+ "05e28ade": "Elegir programa Git",
+ "36a2fa33": "Git no encontrado",
+ "af85cf5f": "No se encontró el programa Git elegido en Ajustes",
+ "e110f36e": "este texto no se puede pasar de forma segura al programa Git elegido"
 }

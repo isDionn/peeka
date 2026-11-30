@@ -44,6 +44,7 @@ pub mod overlays;
 pub mod press_activate;
 pub mod syncroots;
 pub mod git;
+pub mod git_program;
 pub mod glass;
 pub mod hotkey;
 pub mod hash;

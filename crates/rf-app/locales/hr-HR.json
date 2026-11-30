@@ -2340,5 +2340,9 @@
  "a64c6129": "Uvijek sve naredbe u kontekstnom izborniku",
  "9519dc7d": "Isključeno, rjeđe potrebne naredbe (Udvostruči, Programi koji ga koriste, Izbriši trajno, Stvori prečac, alias, korištenje diska…) pojavljuju se uz držanje tipke Shift: Shift+desni klik ili Shift+F10.",
  "e9d341f7": "U kontekstnom izborniku pokretanje kao administrator, otvaranje u novoj kartici, rotiranje ulijevo i premještanje u drugo okno mali su gumbi lijevo u retku glavne naredbe. Isključeno, svaka je zaseban redak.",
- "9b538f36": "Otvori u novoj kartici u pozadini"
+ "9b538f36": "Otvori u novoj kartici u pozadini",
+ "05e28ade": "Odaberite program Git",
+ "36a2fa33": "Git nije pronađen",
+ "af85cf5f": "Program Git odabran u postavkama nije pronađen",
+ "e110f36e": "ovaj se tekst ne može sigurno proslijediti odabranom programu Git"
 }

@@ -2340,5 +2340,9 @@
  "a64c6129": "Mindig minden parancs a helyi menüben",
  "9519dc7d": "Kikapcsolva a ritkábban szükséges parancsok (Kettőzés, Ezt használó programok, Törlés véglegesen, Parancsikon létrehozása, alias, lemezhasználat…) a Shift lenyomásával jelennek meg: Shift+jobb kattintás vagy Shift+F10.",
  "e9d341f7": "A helyi menüben a futtatás rendszergazdaként, a megnyitás új lapon, a balra forgatás és az áthelyezés a másik panelre kis gombok a fő parancs sorának bal szélén. Kikapcsolva mindegyik külön sor.",
- "9b538f36": "Megnyitás új lapon a háttérben"
+ "9b538f36": "Megnyitás új lapon a háttérben",
+ "05e28ade": "Git program kiválasztása",
+ "36a2fa33": "A Git nem található",
+ "af85cf5f": "A beállításokban kiválasztott Git program nem található",
+ "e110f36e": "ez a szöveg nem adható át biztonságosan a kiválasztott Git programnak"
 }

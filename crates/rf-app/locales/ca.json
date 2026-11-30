@@ -2340,5 +2340,9 @@
  "a64c6129": "Sempre totes les ordres al menú contextual",
  "9519dc7d": "Desactivat, les ordres que calen menys sovint (Duplica, Programes que l'utilitzen, Suprimeix permanentment, Crea una drecera, àlies, ús del disc…) apareixen mantenint Maj: Maj+clic dret o Maj+F10.",
  "e9d341f7": "Al menú contextual, executar com a administrador, obrir en una pestanya nova, girar cap a l'esquerra i moure a l'altre panell són botons petits a l'esquerra de la fila de l'ordre principal. Desactivat, cadascun és una fila pròpia.",
- "9b538f36": "Obre en una pestanya nova en segon pla"
+ "9b538f36": "Obre en una pestanya nova en segon pla",
+ "05e28ade": "Trieu un programa Git",
+ "36a2fa33": "No s'ha trobat Git",
+ "af85cf5f": "No s'ha trobat el programa Git triat a la configuració",
+ "e110f36e": "aquest text no es pot passar de manera segura al programa Git triat"
 }

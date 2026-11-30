@@ -2340,5 +2340,9 @@
  "a64c6129": "Zawsze wszystkie polecenia w menu kontekstowym",
  "9519dc7d": "Wyłączone: rzadziej potrzebne polecenia (Duplikuj, Programy korzystające z tego, Usuń na stałe, Utwórz skrót, alias, użycie dysku…) pojawiają się z wciśniętym Shift: Shift+prawy przycisk lub Shift+F10.",
  "e9d341f7": "W menu kontekstowym uruchamianie jako administrator, otwieranie w nowej karcie, obracanie w lewo i przenoszenie do drugiego panelu to małe przyciski z lewej strony wiersza głównego polecenia. Wyłączone: każde ma własny wiersz.",
- "9b538f36": "Otwórz w nowej karcie w tle"
+ "9b538f36": "Otwórz w nowej karcie w tle",
+ "05e28ade": "Wybierz program Git",
+ "36a2fa33": "Nie znaleziono Git",
+ "af85cf5f": "Nie znaleziono programu Git wybranego w ustawieniach",
+ "e110f36e": "tego tekstu nie można bezpiecznie przekazać wybranemu programowi Git"
 }

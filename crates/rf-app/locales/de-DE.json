@@ -2340,5 +2340,9 @@
  "a64c6129": "Immer alle Befehle im Kontextmenü",
  "9519dc7d": "Aus: Die seltener gebrauchten Befehle (Duplizieren, Programme, die es verwenden, Unwiderruflich löschen, Verknüpfung erstellen, Alias, Speicherbelegung…) erscheinen mit gedrückter Umschalttaste: Umschalt+Rechtsklick oder Umschalt+F10.",
  "e9d341f7": "Im Kontextmenü sind Als Administrator ausführen, In neuem Tab öffnen, Drehen und In den anderen Bereich verschieben kleine Schaltflächen links in der Zeile ihres Hauptbefehls. Aus: jede ist eine eigene Zeile.",
- "9b538f36": "In neuem Tab im Hintergrund öffnen"
+ "9b538f36": "In neuem Tab im Hintergrund öffnen",
+ "05e28ade": "Git-Programm auswählen",
+ "36a2fa33": "Git nicht gefunden",
+ "af85cf5f": "Das in den Einstellungen ausgewählte Git-Programm wurde nicht gefunden",
+ "e110f36e": "dieser Text kann nicht sicher an das ausgewählte Git-Programm übergeben werden"
 }

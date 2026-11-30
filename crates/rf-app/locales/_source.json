@@ -14139,5 +14139,29 @@
   "key": "Yeni sekmede arka planda aç",
   "tr": "Yeni sekmede arka planda aç",
   "en": "Open in new tab in background"
+ },
+ {
+  "id": "05e28ade",
+  "key": "Git programı seç",
+  "tr": "Git programı seç",
+  "en": "Choose Git program"
+ },
+ {
+  "id": "36a2fa33",
+  "key": "Git bulunamadı",
+  "tr": "Git bulunamadı",
+  "en": "Git not found"
+ },
+ {
+  "id": "af85cf5f",
+  "key": "Ayarlarda seçilen Git programı bulunamadı",
+  "tr": "Ayarlarda seçilen Git programı bulunamadı",
+  "en": "The Git program chosen in Settings was not found"
+ },
+ {
+  "id": "e110f36e",
+  "key": "bu metin seçilen Git programına güvenle verilemez",
+  "tr": "bu metin seçilen Git programına güvenle verilemez",
+  "en": "this text can't be passed safely to the chosen Git program"
  }
 ]

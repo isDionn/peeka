@@ -2340,5 +2340,9 @@
  "a64c6129": "Alltid alle kommandoer i høyreklikkmenyen",
  "9519dc7d": "Av: kommandoene som trengs sjeldnere (Dupliser, Programmer som bruker den, Slett permanent, Opprett snarvei, alias, diskbruk…) kommer med Shift holdt nede: Shift+høyreklikk eller Shift+F10.",
  "e9d341f7": "I høyreklikkmenyen er kjør som administrator, åpne i ny fane, roter mot venstre og flytt til den andre ruten små knapper til venstre i raden til hovedkommandoen. Av: hver er en egen rad.",
- "9b538f36": "Åpne i ny fane i bakgrunnen"
+ "9b538f36": "Åpne i ny fane i bakgrunnen",
+ "05e28ade": "Velg Git-program",
+ "36a2fa33": "Git ble ikke funnet",
+ "af85cf5f": "Git-programmet som er valgt i innstillingene, ble ikke funnet",
+ "e110f36e": "denne teksten kan ikke gis trygt videre til det valgte Git-programmet"
 }

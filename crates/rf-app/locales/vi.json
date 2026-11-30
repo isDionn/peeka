@@ -2340,5 +2340,9 @@
  "a64c6129": "Luôn hiện mọi lệnh trong menu chuột phải",
  "9519dc7d": "Khi tắt, các lệnh ít dùng hơn (Nhân bản, Chương trình đang dùng, Xóa vĩnh viễn, Tạo lối tắt, bí danh, dung lượng đĩa…) xuất hiện khi giữ Shift: Shift+chuột phải hoặc Shift+F10.",
  "e9d341f7": "Trong menu chuột phải, chạy với quyền quản trị viên, mở trong thẻ mới, xoay trái và chuyển sang ngăn kia là các nút nhỏ ở bên trái hàng của lệnh chính. Khi tắt, mỗi mục là một hàng riêng.",
- "9b538f36": "Mở trong thẻ mới ở chế độ nền"
+ "9b538f36": "Mở trong thẻ mới ở chế độ nền",
+ "05e28ade": "Chọn chương trình Git",
+ "36a2fa33": "Không tìm thấy Git",
+ "af85cf5f": "Không tìm thấy chương trình Git đã chọn trong Cài đặt",
+ "e110f36e": "không thể truyền văn bản này một cách an toàn cho chương trình Git đã chọn"
 }

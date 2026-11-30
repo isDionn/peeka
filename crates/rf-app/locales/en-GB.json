@@ -2340,5 +2340,9 @@
  "a64c6129": "Always every command in the right-click menu",
  "9519dc7d": "Off, the commands needed less often (Duplicate, Programs using it, Delete permanently, Create shortcut, alias, disk usage…) come with Shift held: Shift+right click or Shift+F10.",
  "e9d341f7": "In the right-click menu, running as administrator, opening in a new tab, turning left and moving to the other pane are small buttons at the left of their main command's row. Off, each is a row of its own.",
- "9b538f36": "Open in new tab in background"
+ "9b538f36": "Open in new tab in background",
+ "05e28ade": "Choose Git program",
+ "36a2fa33": "Git not found",
+ "af85cf5f": "The Git program chosen in Settings was not found",
+ "e110f36e": "this text can't be passed safely to the chosen Git program"
 }

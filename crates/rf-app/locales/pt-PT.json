@@ -2340,5 +2340,9 @@
  "a64c6129": "Sempre todos os comandos no menu de contexto",
  "9519dc7d": "Desativado, os comandos usados com menos frequência (Duplicar, Programas que o utilizam, Eliminar permanentemente, Criar atalho, alias, utilização do disco…) aparecem mantendo Shift premido: Shift+clique direito ou Shift+F10.",
  "e9d341f7": "No menu de contexto, executar como administrador, abrir num novo separador, rodar para a esquerda e mover para o outro painel são pequenos botões à esquerda da linha do comando principal. Desativado, cada um tem a sua própria linha.",
- "9b538f36": "Abrir num novo separador em segundo plano"
+ "9b538f36": "Abrir num novo separador em segundo plano",
+ "05e28ade": "Escolher programa Git",
+ "36a2fa33": "Git não encontrado",
+ "af85cf5f": "O programa Git escolhido nas definições não foi encontrado",
+ "e110f36e": "este texto não pode ser passado em segurança ao programa Git escolhido"
 }

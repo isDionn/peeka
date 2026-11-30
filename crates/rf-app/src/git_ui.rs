@@ -19,8 +19,22 @@ fn refresh(view: &View, cx: &mut App) {
     let _ = view.update(cx, |v, cx| v.refresh(cx));
 }
 
-/// Pull / Push / Sync / Fetch menu.
+/// Pull / Push / Sync / Fetch menu. The remote is asked for first, off the interface's thread (through WSL that takes a while).
 pub fn sync_menu(view: View, root: PathBuf, ahead: u32, behind: u32, pos: Point<Pixels>, window: &mut Window, cx: &mut App) {
+    let handle = window.window_handle();
+    let task = cx.background_executor().spawn({
+        let root = root.clone();
+        async move { git::remote_url(&root) }
+    });
+    cx.spawn(async move |cx| {
+        let remote = task.await;
+        let _ = cx.update_window(handle, |_, window, cx| show_sync_menu(view, root, remote, ahead, behind, pos, window, cx));
+    })
+    .detach();
+}
+
+#[allow(clippy::too_many_arguments)]
+fn show_sync_menu(view: View, root: PathBuf, remote: Option<String>, ahead: u32, behind: u32, pos: Point<Pixels>, window: &mut Window, cx: &mut App) {
     type Op = fn(&Path, &mut dyn FnMut(&str)) -> anyhow::Result<()>;
     let item = |label: &str, icon: L, hint: Option<String>, title: &'static str, op: Op| {
         let (view, root) = (view.clone(), root.clone());
@@ -30,7 +44,6 @@ pub fn sync_menu(view: View, root: PathBuf, ahead: u32, behind: u32, pos: Point<
         }
         it
     };
-    let remote = git::remote_url(&root);
     let mut items = Vec::new();
     if remote.is_some() {
         items.extend([
