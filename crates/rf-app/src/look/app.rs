@@ -63,6 +63,41 @@ fn tray_wanted(own_setting: bool, app_has_icon: bool) -> bool {
 /// The word that the icon is to be looked at again reaches the app through this (the wait below runs on a thread of its own).
 static AGAIN: std::sync::OnceLock<futures::channel::mpsc::UnboundedSender<Msg>> = std::sync::OnceLock::new();
 
+#[derive(Default)]
+struct PngSaves {
+    pending: usize,
+    quit_requested: bool,
+}
+
+impl Global for PngSaves {}
+
+impl PngSaves {
+    fn request_quit(&mut self) -> bool {
+        self.quit_requested = self.pending != 0;
+        !self.quit_requested
+    }
+
+    fn finish(&mut self) -> bool {
+        self.pending -= 1;
+        self.pending == 0 && std::mem::take(&mut self.quit_requested)
+    }
+}
+
+pub(super) fn png_save_started(cx: &mut App) {
+    cx.default_global::<PngSaves>().pending += 1;
+}
+
+pub(super) fn png_save_finished(cx: &mut App) {
+    if cx.default_global::<PngSaves>().finish() {
+        quit(cx);
+    }
+}
+
+fn quit(cx: &mut App) {
+    rf_win::tray::hide();
+    cx.quit();
+}
+
 fn sync_tray(cx: &App) {
     let sign = crate::background::tray_sign();
     let app_has_icon = rf_win::single_instance::is_announced(&sign);
@@ -118,8 +153,12 @@ fn handle(msg: Msg, cx: &mut App) {
             sync_tray(cx);
         }
         Msg::Quit => {
-            rf_win::tray::hide();
-            cx.quit();
+            // A standalone rustyfiles picker can send Quit as it hands back the save path.
+            if cx.default_global::<PngSaves>().request_quit() {
+                quit(cx);
+            } else {
+                log::debug!("look: waiting for pending PNG saves before quitting");
+            }
         }
         Msg::Wake => {}
         Msg::TrayAgain => sync_tray(cx),
@@ -224,9 +263,18 @@ pub fn main() {
 mod tests {
     use std::path::PathBuf;
 
-    use super::parse_args;
+    use super::{PngSaves, parse_args};
     use crate::look::ShowOpts;
     use crate::look::ipc::Msg;
+
+    #[test]
+    fn a_picker_quit_waits_for_every_pending_png_save() {
+        let mut saves = PngSaves { pending: 2, ..PngSaves::default() };
+        assert!(!saves.request_quit());
+        assert!(!saves.finish());
+        assert!(saves.finish());
+        assert!(saves.request_quit());
+    }
 
     #[test]
     fn one_icon_in_the_notification_area_and_never_none() {
