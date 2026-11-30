@@ -69,6 +69,8 @@ pub enum Item {
         side: Option<Side>,
     },
     Sub {
+        /// Shown at the row's end, where an action shows its shortcut ("Shift" on "Show more options" in a short menu).
+        hint: Option<SharedString>,
         label: SharedString,
         icon: MenuIcon,
         items: Sub,
@@ -111,11 +113,11 @@ impl Item {
         self
     }
     pub fn sub(label: impl Into<SharedString>, icon: MenuIcon, items: Vec<Item>) -> Self {
-        Item::Sub { label: label.into(), icon, items: Sub::Items(Rc::new(items)), click: None }
+        Item::Sub { hint: None, label: label.into(), icon, items: Sub::Items(Rc::new(items)), click: None }
     }
     /// A submenu whose row does `run` when it is clicked.
     pub fn sub_click(label: impl Into<SharedString>, icon: MenuIcon, items: Vec<Item>, run: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        Item::Sub { label: label.into(), icon, items: Sub::Items(Rc::new(items)), click: Some(Rc::new(run)) }
+        Item::Sub { hint: None, label: label.into(), icon, items: Sub::Items(Rc::new(items)), click: Some(Rc::new(run)) }
     }
     pub fn hint(mut self, h: impl Into<SharedString>) -> Self {
         if let Item::Action { hint, .. } = &mut self {
@@ -1149,7 +1151,7 @@ impl MenuView {
                     .child(r)
                     .into_any_element()
             }
-            Item::Sub { label, icon, .. } => div()
+            Item::Sub { label, icon, hint, .. } => div()
                 .id(("mr", level * 1000 + ix))
                 .h(px(m.row_h))
                 .flex_shrink_0()
@@ -1163,7 +1165,7 @@ impl MenuView {
                 .child(row_content(
                     label.clone(),
                     icon.clone(),
-                    None,
+                    hint.clone(),
                     true,
                     true,
                     liquid::tick_slot(column, false),
@@ -1208,8 +1210,8 @@ fn expand_sides(items: Vec<Item>) -> Vec<Item> {
                 out.push(Item::Action { label, icon, hint, enabled, checked, run, side: None });
                 out.push(Item::Action { label: s.tip, icon: MenuIcon::Lucide(s.icon), hint: None, enabled, checked: false, run: s.run, side: None });
             }
-            Item::Sub { label, icon, items: Sub::Items(inner), click } => {
-                out.push(Item::Sub { label, icon, items: Sub::Items(Rc::new(expand_sides((*inner).clone()))), click })
+            Item::Sub { hint, label, icon, items: Sub::Items(inner), click } => {
+                out.push(Item::Sub { hint, label, icon, items: Sub::Items(Rc::new(expand_sides((*inner).clone()))), click })
             }
             other => out.push(other),
         }
