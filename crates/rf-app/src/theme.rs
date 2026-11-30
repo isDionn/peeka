@@ -160,6 +160,17 @@ impl Palette {
         }
     }
 
+    /// The shade of every other row with Settings → "Alternating row colors": a faint wash of the text color, so it shows on any
+    /// theme, light, dark or the user's own.
+    pub fn stripe(&self) -> Hsla {
+        Hsla { a: if self.dark { 0.035 } else { 0.03 }, ..self.text }
+    }
+
+    /// `hover` over a striped row: the same step darker (or lighter) than the stripe as `hover` is over a plain row.
+    pub fn stripe_hover(&self) -> Hsla {
+        Hsla { a: self.hover.a + self.stripe().a, ..self.hover }
+    }
+
     pub fn for_window(window: &Window) -> Self {
         let mut p = match crate::settings::theme_override() {
             crate::settings::ThemePref::Light => Self::light(),

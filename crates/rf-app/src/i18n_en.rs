@@ -68,6 +68,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Kopyala", "Copy"),
     ("Sıkışık öğeler", "Compact items"),
     ("Explorer'ın sıkışık görünümü gibi: ayrıntılar görünümünde satırlar incelir, ızgarada öğeler birbirine ve adlar simgelerine yaklaşır. Her klasörde geçerlidir.", "Like Explorer's compact view: rows in Details are thinner, and in the grid the items sit closer together and names closer to their pictures. Applies to every folder."),
+    ("Dönüşümlü satır renkleri", "Alternating row colors"),
+    ("Ayrıntılar, Liste ve Sütunlar görünümlerinde satırların biri açık biri koyu olur, yan yana satırlar daha kolay ayırt edilir.", "In Details, List and Columns, every other row is lightly shaded, so that rows next to each other are easier to tell apart."),
     ("İkili, IEC adlarıyla (1 KiB = 1024 bayt)", "Binary, IEC names (1 KiB = 1024 bytes)"),
     ("Kes", "Cut"),
     ("Yapıştır", "Paste"),

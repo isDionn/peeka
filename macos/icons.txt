@@ -119,6 +119,7 @@ files
 archive-restore
 layout-list
 rows-3
+rows-2
 columns-3
 git-branch
 git-branch-plus

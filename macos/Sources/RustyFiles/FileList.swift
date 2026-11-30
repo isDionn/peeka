@@ -346,6 +346,8 @@ final class FileRowView: NSTableRowView, NSViewToolTipOwner {
     var onLens = false { didSet { if onLens != oldValue { needsDisplay = true } } }
     var hovered = false { didSet { if hovered != oldValue { needsDisplay = true } } }
     var isCursor = false
+    /// Appearance › Alternating row colors: one of the shaded rows.
+    var striped = false { didSet { if striped != oldValue { needsDisplay = true } } }
     /// The first row of a group (Settings › Layout › Group by) carries the group's header
     /// above itself, in its top `GroupMetrics.header` points.
     var groupTitle: String? { didSet { needsDisplay = true } }
@@ -378,7 +380,9 @@ final class FileRowView: NSTableRowView, NSViewToolTipOwner {
             // a group's header row starts a new block: its pill does not join the row above
             Draw.selectionPill(in: box, accent: p.accent, above: isPreviousRowSelected && groupTitle == nil, below: isNextRowSelected)
         } else if hovered {
-            Draw.roundedRect(box, radius: Metrics.radiusSmall, fill: p.hover)
+            Draw.roundedRect(box, radius: Metrics.radiusSmall, fill: AppSettings.alternatingRows ? p.stripeHover : p.hover)
+        } else if striped {
+            Draw.roundedRect(box, radius: Metrics.radiusSmall, fill: p.stripe)
         }
     }
 }

@@ -104,6 +104,11 @@ final class TileView: HoverView, NSViewToolTipOwner {
         }
     }
     var isSelected = false { didSet { needsDisplay = true } }
+    /// Appearance › Alternating row colors, in List: whether the tile stands on a shaded line.
+    /// Asked when the tile draws, since the line a tile is on changes with the layout.
+    var onStripedLine: (() -> Bool)?
+    /// (a tile moved by the layout may now be on the other kind of line)
+    override var frame: NSRect { didSet { if style == .list && frame.origin != oldValue.origin { needsDisplay = true } } }
     var isThumbnail = false { didSet { picture.layer?.cornerRadius = isThumbnail ? 4 : 0 } }
 
     override init(frame: NSRect) {
@@ -193,7 +198,10 @@ final class TileView: HoverView, NSViewToolTipOwner {
             path.lineWidth = 1
             path.stroke()
         } else if hovered {
-            p.hover.setFill()
+            (style == .list && AppSettings.alternatingRows ? p.stripeHover : p.hover).setFill()
+            path.fill()
+        } else if onStripedLine?() == true {
+            p.stripe.setFill()
             path.fill()
         }
     }
