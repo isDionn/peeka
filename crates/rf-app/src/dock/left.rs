@@ -313,8 +313,6 @@ fn picture_icon(p: WeatherPicture) -> L {
     }
 }
 
-/// The Start button's plate corner radius, logical px.
-const LOGO_RADIUS: f32 = 8.0;
 
 /// Follows the pointer over the logo's `bounds` for the frame being painted: every mouse move says whether it is inside, and the
 /// pointer leaving the window says it is not. Mouse capture while a button is down keeps the moves coming from outside the window.
@@ -366,7 +364,7 @@ impl Render for LeftIsland {
 
         // the Start button: the plate, the logo's size and whether more frames are needed all come from its states at this moment
         let now = self.now_ms();
-        let frame = self.button.frame(now);
+        let frames = self.button.frames(now);
         if self.button.moving(now) {
             window.request_animation_frame();
         }
@@ -402,8 +400,7 @@ impl Render for LeftIsland {
             .items_center()
             .justify_center()
             .cursor_pointer()
-            .children(start_button::plate(frame.plate, pal.hover_fill(), pal.mix, LOGO_RADIUS * k))
-            .child(start_button::logo(frame.scale * k, scale_factor))
+            .child(start_button::logo(frames, k, scale_factor, pal.mix))
             .child(canvas(|_, _, _| (), move |bounds, _, window, _| pointer_probe(me, bounds, window)).absolute().size_full())
             .on_mouse_down(MouseButton::Left, cx.listener(|me, _, _, cx| me.logo_press(cx)))
             // a right click: the button's own menu of system tools, in the Start panel (as Windows' Start button has one; ours only
