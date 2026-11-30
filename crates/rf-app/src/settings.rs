@@ -716,6 +716,8 @@ pub struct Settings {
     pub new_tab_folder: String,
     /// What closing the window's only tab does (issue 456: a browser's "keep the window, open the new tab page").
     pub last_tab_close: LastTabClose,
+    /// The x on the tabs (a discussion of 2026-11-30: off, the room goes to the title; a middle click or Ctrl+W still closes a tab).
+    pub tab_close_buttons: bool,
     /// A new tab (Ctrl+T, the + button) puts the keyboard in the address bar, ready for a typed or pasted path (issue 240).
     pub new_tab_address: bool,
     /// Settings and the Recycle Bin open in a tab of their own instead of the tab in front, so its folder is not left (issue 386). Off.
@@ -849,6 +851,9 @@ pub struct Settings {
     /// With binary sizes: KiB, MiB, GiB instead of Explorer's KB, MB, GB (a request on Discord, 2026-11-23).
     pub binary_prefixes: bool,
     pub calculate_folder_sizes: bool,
+    /// Folder sizes also on network drives and shares (a discussion of 2026-11-30: off keeps the network quiet while local folders
+    /// are measured). Only counts while `calculate_folder_sizes` is on.
+    pub folder_sizes_on_network: bool,
     /// Folders show their size on disk (files rounded up to whole clusters) instead of the sum
     /// of their file sizes.
     pub folder_size_on_disk: bool,
@@ -1206,6 +1211,7 @@ impl Default for Settings {
             new_tab_opens: NewTabOpens::Home,
             new_tab_folder: String::new(),
             last_tab_close: LastTabClose::Window,
+            tab_close_buttons: true,
             new_tab_address: false,
             pages_in_new_tab: false,
             item_hover_details: true,
@@ -1278,6 +1284,7 @@ impl Default for Settings {
             decimal_sizes: false,
             binary_prefixes: false,
             calculate_folder_sizes: false,
+            folder_sizes_on_network: true,
             folder_size_on_disk: false,
             fast_file_ops: true,
             fast_recycle: true,

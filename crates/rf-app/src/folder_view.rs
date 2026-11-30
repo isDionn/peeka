@@ -873,6 +873,8 @@ pub struct FolderView {
     pub renaming: Option<(u32, Entity<gpui_kit::component::input::InputState>)>,
     /// Several items renamed in place at once (`multi_rename.rs`); `renaming` is then the leading item's box.
     pub(crate) multi: Option<crate::multi_rename::Multi>,
+    /// The last place asked about by `folder_sizes_here`, and whether it is on the network.
+    net_place: std::cell::RefCell<Option<(PathBuf, bool)>>,
     recycle: Option<Entity<crate::recycle_view::RecycleView>>,
     /// The disk usage page of this tab (kept while the tab stays on that folder).
     disk_usage: Option<Entity<crate::disk_usage::DiskUsageView>>,
@@ -1102,6 +1104,7 @@ impl FolderView {
             _watch_task: None,
             renaming: None,
             multi: None,
+            net_place: Default::default(),
             _rename_sub: None,
             drag_origin: None,
             native_menu: false,
@@ -3579,8 +3582,8 @@ impl FolderView {
         .then(|| self.path_of(ei))
         .flatten()
         .and_then(|path| {
-            let s = cx.global::<crate::settings::Settings>();
-            let (calc, on_disk) = (s.calculate_folder_sizes, s.folder_size_on_disk);
+            let calc = self.folder_sizes_here(cx);
+            let on_disk = cx.global::<crate::settings::Settings>().folder_size_on_disk;
             if calc { Some(self.folder_size(path, cx).text(on_disk)) } else { self.folder_sizes.get(&path).map(|z| z.text(on_disk)) }
         });
         let e = &self.entries[ei as usize];
@@ -4567,7 +4570,7 @@ impl FolderView {
     /// Sorted by Size with folder sizes on: every folder of the listing is measured, not only those on the screen, so the biggest
     /// one comes to the top without scrolling down to it first (issue 283: "Largest folder is somewhere on the list, but not on top").
     fn measure_all_for_size_sort(&mut self, cx: &mut Context<Self>) {
-        if self.sort.key != SortKey::Size || !cx.global::<crate::settings::Settings>().calculate_folder_sizes {
+        if self.sort.key != SortKey::Size || !self.folder_sizes_here(cx) {
             return;
         }
         if self.location().path().is_some_and(crate::archive_view::is_browsable_path) {
@@ -4576,6 +4579,28 @@ impl FolderView {
         let dirs: Vec<PathBuf> = (0..self.entries.len()).filter(|&i| self.entries[i].is_dir()).filter_map(|i| self.path_of(i as u32)).collect();
         for d in dirs {
             self.folder_size(d, cx);
+        }
+    }
+
+    /// Whether folder sizes are measured in this listing: the setting, and on a network drive the setting for those too. Whether the
+    /// place is on the network is asked once per place (`net_place`).
+    pub(crate) fn folder_sizes_here(&self, cx: &App) -> bool {
+        let s = cx.global::<crate::settings::Settings>();
+        if !s.calculate_folder_sizes {
+            return false;
+        }
+        if s.folder_sizes_on_network {
+            return true;
+        }
+        let Some(dir) = self.location().path() else { return true };
+        let mut memo = self.net_place.borrow_mut();
+        match &*memo {
+            Some((d, net)) if d.as_path() == dir => !*net,
+            _ => {
+                let net = rf_win::drives::is_network_path(dir);
+                *memo = Some((dir.to_path_buf(), net));
+                !net
+            }
         }
     }
 
@@ -5456,7 +5481,7 @@ impl FolderView {
         let hover_select = prefs.select_on_hover;
         // folders inside an archive have no size of their own to measure
         let measurable = !self.location().path().is_some_and(crate::archive_view::is_browsable_path);
-        let folder_sizes = prefs.calculate_folder_sizes;
+        let folder_sizes = self.folder_sizes_here(cx);
         let on_disk = prefs.folder_size_on_disk;
         let vis = self.visible_cols(cx);
         let show_date = vis.modified;

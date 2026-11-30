@@ -155,6 +155,20 @@ fn kind_of(letter: char) -> DriveKind {
     }
 }
 
+/// Whether `p` is on the network: a `\\server\share` path or a mapped network drive. One system call; nothing is read from the share.
+pub fn is_network_path(p: &std::path::Path) -> bool {
+    let s = p.to_string_lossy();
+    let s = match s.strip_prefix(r"\\?\UNC\") {
+        Some(rest) => format!(r"\\{rest}"),
+        None => s.strip_prefix(r"\\?\").unwrap_or(&s).to_string(),
+    };
+    if s.starts_with(r"\\") {
+        return true;
+    }
+    let mut c = s.chars();
+    matches!((c.next(), c.next()), (Some(l), Some(':')) if l.is_ascii_alphabetic() && kind_of(l) == DriveKind::Network)
+}
+
 /// A drive with its name, file system and sizes (none for an empty DVD tray or a volume that cannot be read).
 fn volume_of(letter: char, kind: DriveKind) -> Drive {
     let root = format!("{letter}:\\");
@@ -308,6 +322,22 @@ pub fn seek_penalty(path: &std::path::Path) -> Option<bool> {
         let _ = CloseHandle(h);
         ok.map_err(|e| log::debug!("seek_penalty ioctl: {e}")).ok()?;
         Some(d.IncursSeekPenalty)
+    }
+}
+
+#[cfg(test)]
+mod network_tests {
+    use super::is_network_path;
+    use std::path::Path;
+
+    #[test]
+    fn shares_are_on_the_network_and_the_system_drive_is_not() {
+        assert!(is_network_path(Path::new(r"\\server\share\folder")));
+        assert!(is_network_path(Path::new(r"\\?\UNC\server\share")));
+        let sys = std::env::var("SystemDrive").unwrap_or_else(|_| "C:".into());
+        assert!(!is_network_path(Path::new(&format!(r"{sys}\Windows"))));
+        assert!(!is_network_path(Path::new(&format!(r"\\?\{sys}\Windows"))));
+        assert!(!is_network_path(Path::new("relative")));
     }
 }
 

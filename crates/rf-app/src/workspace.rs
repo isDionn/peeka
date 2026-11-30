@@ -2545,6 +2545,7 @@ impl Workspace {
         let tab_path = cx.global::<crate::settings::Settings>().tab_shows_path;
         let (name_px, name_style) = (rems(0.875).to_pixels(window.rem_size()), window.text_style());
         let roomy = fit_names || tab_w >= 110.;
+        let close_buttons = cx.global::<crate::settings::Settings>().tab_close_buttons;
         let mut tab_claimed = false;
         let windows_theme = cx.global::<crate::settings::Settings>().windows_file_explorer_theme;
         // tabs of folders with the same name: each gets a folder above it that tells them apart (issue 243)
@@ -2681,7 +2682,7 @@ impl Workspace {
                                 })),
                         )
                     })
-                    .child(
+                    .when(close_buttons, |d| d.child(
                         div()
                             .id(("tab-close", i))
                             .size(px(22.))
@@ -2702,7 +2703,7 @@ impl Workspace {
                                 cx.stop_propagation();
                                 this.close_tab(i, window, cx);
                             })),
-                    )
+                    ))
                     .on_mouse_down(
                         MouseButton::Left,
                         cx.listener(move |this, _: &MouseDownEvent, window, cx| {
@@ -3096,6 +3097,19 @@ impl Workspace {
             items.insert(
                 at,
                 Item::action(t!("Bu sürücüyü gizle"), MenuIcon::Lucide(L::EyeOff), move |_, cx| crate::settings::update(cx, move |s| crate::settings_view::set_drive_hidden(s, letter, true))),
+            );
+            // only from the sidebar: Home and the folder lists keep it (it comes back from the same Settings card as the hidden places)
+            let key = path.to_string_lossy().into_owned();
+            items.insert(
+                at + 1,
+                Item::action(t!("Yalnızca kenar çubuğunda gizle"), MenuIcon::Lucide(L::PanelLeftClose), move |_, cx| {
+                    let key = key.clone();
+                    crate::settings::update(cx, move |s| {
+                        if !s.hidden_places.iter().any(|h| h.eq_ignore_ascii_case(&key)) {
+                            s.hidden_places.push(key);
+                        }
+                    })
+                }),
             );
         }
         // the row of quick buttons the file list's menu has (issue 53: "Can't do basic functions like copy, cut, delete, rename for
@@ -3742,6 +3756,13 @@ impl Workspace {
                 }),
                 "terminal" => extra("terminal").then(|| {
                     cmd("cb-terminal", L::SquareTerminal, "Terminalde aç  (Ctrl+Shift+`)", in_folder, look("terminal"), cx, |_, w, cx| w.dispatch_action(Box::new(OpenTerminal), cx)).into_any_element()
+                }),
+                // (off unless asked for: a discussion of 2026-11-30)
+                "terminaladmin" => extra("terminaladmin").then(|| {
+                    cmd("cb-terminaladmin", L::ShieldCheck, "Terminalde yönetici olarak aç", in_folder, look("terminaladmin"), cx, |_, w, cx| {
+                        w.dispatch_action(Box::new(OpenTerminalAdmin), cx)
+                    })
+                    .into_any_element()
                 }),
                 // the button shows whether hidden items are shown: an open eye on the selected fill while they are, a struck-out one
                 // while they are not (issue 277: it looked switched on either way)
@@ -4430,7 +4451,14 @@ impl Workspace {
         let cur = self.active_tab().read(cx).location().clone();
         let places = self.places.read(cx);
         let pinned = places.pinned.clone();
-        let drives = places.drives.clone();
+        // (a drive hidden from the sidebar only stays on Home: `hidden_places`, a discussion of 2026-11-30)
+        let side_hidden = &cx.global::<crate::settings::Settings>().hidden_places;
+        let drives: Vec<_> = places
+            .drives
+            .iter()
+            .filter(|d| !side_hidden.iter().any(|h| h.eq_ignore_ascii_case(&d.root.to_string_lossy())))
+            .cloned()
+            .collect();
         // (the pins and drives are read off the UI thread and are there a moment after the window: see the tags below)
         let places_loaded = places.loaded;
         let rail = self.sidebar_rail;
@@ -5163,6 +5191,7 @@ fn tooltip_text(id: &str) -> &'static str {
         "settings" => t!("Ayarlar"),
         "hidden" => t!("Gizli öğeleri göster/gizle  (Ctrl+H)"),
         "terminal" => t!("Terminalde aç"),
+        "terminaladmin" => t!("Terminalde yönetici olarak aç"),
         "sort" => t!("Sıralama ve gruplama"),
         "v-details" => t!("Detaylar  (Ctrl+Shift+1)"),
         "v-grid" => t!("Izgara  (Ctrl+Shift+2)"),

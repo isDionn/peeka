@@ -1007,6 +1007,13 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     v.push(card(p, L::SquarePlus, t!("Her zaman yeni açılan sekmeye geç"), None, sw("focus-tab", p, s.focus_new_tab, |s, v| s.focus_new_tab = v)));
     v.push(card(
         p,
+        L::X,
+        t!("Sekmelerde kapatma düğmesi"),
+        Some(t!("Kapalıyken yer sekmenin adına kalır; sekme orta tıkla ya da Ctrl+W ile kapanır")),
+        sw("tab-close-btn", p, s.tab_close_buttons, |s, v| s.tab_close_buttons = v),
+    ));
+    v.push(card(
+        p,
         L::TextCursorInput,
         t!("Yeni sekmede adres çubuğuna yaz"),
         Some(t!("Ctrl+T ve + düğmesi: bir yolu hemen yazabilir ya da yapıştırabilirsiniz")),
@@ -1236,7 +1243,7 @@ fn hidden_places_card(p: &Palette, s: &Settings) -> AnyElement {
     card(
         p,
         L::Cloud,
-        t!("Gizlenen bulut ve Linux konumları"),
+        t!("Kenar çubuğunda gizlenen konumlar"),
         Some(t!("Kenar çubuğunda tek tek gizlediğiniz konumlar. Birine tıklayınca yeniden görünür.")),
         row.into_any_element(),
     )
@@ -2088,7 +2095,7 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         move || {
             use crate::toolbar_layout::{Look, SEP};
             // (key, id, label, off unless asked for)
-            const BUTTONS: [(&str, &str, &str, bool); 27] = [
+            const BUTTONS: [(&str, &str, &str, bool); 28] = [
                 ("new", "tb-new", "Yeni", false),
                 ("newfolder", "tb-newfolder", "Yeni klasör", true),
                 ("cut", "tb-cut", "Kes", false),
@@ -2100,6 +2107,7 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
                 ("props", "tb-props", "Özellikler", false),
                 ("edit", "tb-edit", "Metin düzenleyicide düzenle", true),
                 ("terminal", "tb-terminal", "Terminalde aç", true),
+                ("terminaladmin", "tb-terminaladmin", "Terminalde yönetici olarak aç", true),
                 ("hidden", "tb-hidden", "Gizli öğeleri göster/gizle", true),
                 ("extensions", "tb-extensions", "Dosya uzantıları", true),
                 ("dual", "tb-dual", "Çift panel", true),
@@ -2769,6 +2777,13 @@ fn files(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         cx,
     ));
 
+    v.push(card(
+        p,
+        L::Network,
+        t!("Ağ sürücülerinde de hesapla"),
+        Some(t!("Kapalıyken klasör boyutları yalnızca bu bilgisayarın sürücülerinde hesaplanır; ağ paylaşımları yorulmaz")),
+        sw("calc-sizes-net", p, s.folder_sizes_on_network, |s, v| s.folder_sizes_on_network = v),
+    ));
     v.push(card(
         p,
         L::HardDrive,

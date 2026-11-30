@@ -179,6 +179,9 @@ pub fn bind(cx: &mut App) {
         KeyBinding::new("ctrl-x", CutItems, f),
         KeyBinding::new("ctrl-v", PasteItems, f),
         KeyBinding::new("ctrl-shift-v", PasteIntoSelected, f),
+        // the old Windows chords, as in Explorer, Total Commander and FAR (a discussion of 2026-11-30)
+        KeyBinding::new("ctrl-insert", CopyItems, f),
+        KeyBinding::new("shift-insert", PasteItems, f),
         KeyBinding::new("delete", DeleteItems, f),
         KeyBinding::new("ctrl-d", DeleteItems, f),
         // (Ctrl+D deletes, as in Explorer; a copy beside the item has its own chord, issue 161)
