@@ -305,7 +305,7 @@ fn running_app_with(group: &str, tasks: &[Task], foreground: isize, has_icon: im
 /// that are not pinned in the order of `groups` (the order the windows first appeared in), then a separator, then the Recycle Bin
 /// and the Downloads folder. A group is taken by the first pin that matches it and by no other.
 pub fn merge(pins: &[PinnedApp], groups: Vec<(String, Vec<Task>)>, foreground: isize) -> Vec<DockItem> {
-    merge_with(pins, groups, foreground, super::iconload::has_own_icon)
+    merge_with(pins, groups, foreground, super::iconload::has_own_icon_cached)
 }
 
 /// `merge` with the choice of which program files have an icon of their own injected (issue 436: a pin can name a launcher stub
