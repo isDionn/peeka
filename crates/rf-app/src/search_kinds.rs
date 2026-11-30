@@ -9,7 +9,7 @@
 use crate::icons::{Category, KNOWN_EXTS, category_for_ext};
 
 /// "kind" in the languages we know it in (lower case, as `fold` leaves them).
-const KEYS: [&str; 13] = ["kind", "type", "tür", "tur", "art", "typ", "tipo", "clase", "genre", "soort", "rodzaj", "вид", "тип"];
+const KEYS: [&str; 14] = ["kind", "type", "tür", "tur", "art", "typ", "tipo", "clase", "genre", "soort", "rodzaj", "вид", "тип", "نوع"];
 
 /// The kinds a word names. "document" is what Explorer means by it: texts, sheets and PDFs too.
 fn kinds_of(word: &str) -> &'static [Category] {
@@ -17,17 +17,19 @@ fn kinds_of(word: &str) -> &'static [Category] {
     match word {
         "picture" | "pictures" | "image" | "images" | "photo" | "photos" | "pic" | "pics" | "resim" | "resimler" | "fotoğraf" | "fotograf"
         | "görüntü" | "görsel" | "bild" | "bilder" | "foto" | "fotos" | "imagen" | "imagem" | "immagine" | "afbeelding" | "obraz"
-        | "изображение" | "фото" => &[Image],
-        "video" | "videos" | "movie" | "movies" | "film" | "filme" | "vídeo" | "видео" | "wideo" => &[Video],
+        | "изображение" | "фото" | "صورة" | "صور" => &[Image],
+        "video" | "videos" | "movie" | "movies" | "film" | "filme" | "vídeo" | "видео" | "wideo" | "فيديو" | "أفلام" | "افلام" => &[Video],
         "music" | "audio" | "song" | "songs" | "sound" | "müzik" | "muzik" | "ses" | "şarkı" | "musik" | "música" | "musica" | "musique"
-        | "muziek" | "muzyka" | "музыка" => &[Audio],
+        | "muziek" | "muzyka" | "музыка" | "صوت" | "صوتيات" | "موسيقى" => &[Audio],
         "document" | "documents" | "doc" | "docs" | "belge" | "belgeler" | "doküman" | "dokument" | "dokumente" | "documento"
-        | "documentos" | "документ" => &[Document, Spreadsheet, Pdf, Text],
-        "archive" | "archives" | "zip" | "compressed" | "arşiv" | "arsiv" | "archiv" | "archivo" | "arquivo" | "архив" => &[Archive],
-        "program" | "programs" | "app" | "apps" | "exe" | "uygulama" | "programm" | "programme" | "programa" | "программа" => &[Executable],
-        "code" | "kod" | "código" | "codigo" | "код" => &[Code],
-        "text" | "txt" | "metin" | "texto" | "texte" | "текст" => &[Text],
-        "spreadsheet" | "spreadsheets" | "sheet" | "table" | "tablo" | "tabelle" => &[Spreadsheet],
+        | "documentos" | "документ" | "مستند" | "مستندات" | "وثيقة" | "وثائق" => &[Document, Spreadsheet, Pdf, Text],
+        "archive" | "archives" | "zip" | "compressed" | "arşiv" | "arsiv" | "archiv" | "archivo" | "arquivo" | "архив"
+        | "أرشيف" | "ارشيف" | "مضغوط" => &[Archive],
+        "program" | "programs" | "app" | "apps" | "exe" | "uygulama" | "programm" | "programme" | "programa" | "программа"
+        | "تطبيق" | "تطبيقات" | "برنامج" | "برامج" => &[Executable],
+        "code" | "kod" | "código" | "codigo" | "код" | "كود" | "برمجة" | "شفرة" => &[Code],
+        "text" | "txt" | "metin" | "texto" | "texte" | "текст" | "نص" | "نصوص" => &[Text],
+        "spreadsheet" | "spreadsheets" | "sheet" | "table" | "tablo" | "tabelle" | "جدول" | "جداول" => &[Spreadsheet],
         "pdf" => &[Pdf],
         _ => &[],
     }

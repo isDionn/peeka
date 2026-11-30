@@ -12,7 +12,19 @@ import glob, json, os, re, sys
 
 # interpolations that are Int (everything else is formatted as %@)
 INTS = {'n', 'count', 'rows.count', 'urls.count', 'urls.count - dirs', 'dirs', 't.files', 't.dirs',
-        'names.count', 'o.names.count - 1', 'Int(o.fileCount)'}
+        'names.count', 'o.names.count - 1', 'Int(o.fileCount)',
+        'NamedSessions.all.count + 1', 'changes', 'inputs.count', 'conflicts', 'Int(status)',
+        'p.in_place', 'p.steps.count', 'p.steps.count - 500', 'count - 1'}
+
+SPEC_RE = re.compile(r'%(?:(\d+)\$)?(lld|ld|d|@)')
+
+
+def spec_map(text):
+    out = {}
+    for idx, (pos, typ) in enumerate(SPEC_RE.findall(text), 1):
+        p = int(pos) if pos else idx
+        out[p] = 'int' if typ in ('lld', 'ld', 'd') else 'obj'
+    return out
 
 
 def keys(src):
@@ -59,6 +71,10 @@ def main(src, loc, res):
         missing = [k for k in wanted if k not in table]
         for k in missing:
             print(f'l10n: {lang}: no translation for {k!r} ({wanted[k]})', file=sys.stderr)
+        for k in wanted:
+            if k in table and spec_map(k) != spec_map(table[k]):
+                print(f'l10n: {lang}: format specifier mismatch for {k!r} -> {table[k]!r} ({wanted[k]})', file=sys.stderr)
+                sys.exit(1)
         d = os.path.join(res, f'{lang}.lproj')
         os.makedirs(d, exist_ok=True)
         with open(os.path.join(d, 'Localizable.strings'), 'w', encoding='utf-8') as f:

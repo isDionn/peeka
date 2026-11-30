@@ -1867,6 +1867,7 @@ dependencies = [
  "serde_json",
  "smallvec",
  "thiserror",
+ "unicode-normalization",
 ]
 
 [[package]]
