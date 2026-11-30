@@ -43,7 +43,7 @@ mod com {
 
     use windows::Win32::Foundation::{CLASS_E_CLASSNOTAVAILABLE, CLASS_E_NOAGGREGATION, E_FAIL, E_NOINTERFACE, E_POINTER, ERROR_CANCELLED, HWND, S_FALSE, S_OK};
     use windows::Win32::System::Com::{CoTaskMemAlloc, CoTaskMemFree, IClassFactory, IClassFactory_Impl};
-    use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
+    use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryW};
     use windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow;
     use windows::Win32::UI::Shell::Common::{COMDLG_FILTERSPEC, ITEMIDLIST};
     use windows::Win32::UI::Shell::PropertiesSystem::{IPropertyDescriptionList, IPropertyStore};
@@ -61,13 +61,19 @@ mod com {
 
     type DllGetClassObjectFn = unsafe extern "system" fn(*const GUID, *const GUID, *mut *mut c_void) -> HRESULT;
 
-    /// Windows' own dialog class, from comdlg32.dll directly (our HKCU registration would
-    /// otherwise point CoCreateInstance back at us).
-    fn real_dialog(clsid: &GUID) -> Result<IFileDialog> {
+    /// comdlg32.dll's own `DllGetClassObject` (our HKCU registration would otherwise point CoCreateInstance back at us).
+    fn comdlg32_class_object() -> Result<DllGetClassObjectFn> {
         unsafe {
             let lib = LoadLibraryW(w!("comdlg32.dll"))?;
             let f = GetProcAddress(lib, windows::core::s!("DllGetClassObject")).ok_or_else(|| windows::core::Error::from(E_FAIL))?;
-            let f: DllGetClassObjectFn = std::mem::transmute(f);
+            Ok(std::mem::transmute::<unsafe extern "system" fn() -> isize, DllGetClassObjectFn>(f))
+        }
+    }
+
+    /// Windows' own dialog class, from comdlg32.dll directly.
+    fn real_dialog(clsid: &GUID) -> Result<IFileDialog> {
+        unsafe {
+            let f = comdlg32_class_object()?;
             let mut factory: *mut c_void = std::ptr::null_mut();
             f(clsid, &IClassFactory::IID, &mut factory).ok()?;
             let factory = IClassFactory::from_raw(factory);
@@ -827,6 +833,42 @@ mod com {
         use super::*;
         use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx};
 
+        /// Issue 625: with a DLP agent's hook module in the app, the app gets Windows' class factory itself.
+        #[test]
+        fn a_process_with_a_hook_module_gets_windows_own_class() {
+            use std::os::windows::ffi::OsStrExt;
+            assert_eq!(hooked_by(), None);
+            let dir = std::env::temp_dir().join(format!("rf-dialog-hook-{}", std::process::id()));
+            std::fs::create_dir_all(&dir).unwrap();
+            let fake = dir.join("SecurityEv.dll");
+            // (any DLL a test has no other use for, under the agent's name)
+            std::fs::copy(r"C:\Windows\System32\mscms.dll", &fake).unwrap();
+            let wide: Vec<u16> = fake.as_os_str().encode_wide().chain([0]).collect();
+            let lib = unsafe { LoadLibraryW(PCWSTR(wide.as_ptr())) }.expect("the copy loads");
+            assert_eq!(hooked_by().as_deref(), Some("SecurityEv.dll"));
+            let mut out: *mut c_void = std::ptr::null_mut();
+            let hr = unsafe { DllGetClassObject(&FileOpenDialog, &IClassFactory::IID, &mut out) };
+            assert_eq!(hr, S_OK);
+            let factory = unsafe { IClassFactory::from_raw(out) };
+            // comdlg32's own factory: its code is in comdlg32.dll, not in this module
+            let vtable = unsafe { *(out as *const *const c_void) };
+            let mut module = windows::Win32::Foundation::HMODULE::default();
+            unsafe {
+                windows::Win32::System::LibraryLoader::GetModuleHandleExW(
+                    windows::Win32::System::LibraryLoader::GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS
+                        | windows::Win32::System::LibraryLoader::GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                    PCWSTR(vtable as *const u16),
+                    &mut module,
+                )
+                .unwrap();
+                assert_eq!(module, GetModuleHandleW(w!("comdlg32.dll")).unwrap(), "Windows' factory");
+            }
+            drop(factory);
+            unsafe { windows::Win32::Foundation::FreeLibrary(lib).unwrap() };
+            assert_eq!(hooked_by(), None);
+            let _ = std::fs::remove_dir_all(&dir);
+        }
+
         thread_local! {
             /// What "rustyfiles" answers the next Show with.
             pub static CANNED: RefCell<Option<crate::proto::Response>> = const { RefCell::new(None) };
@@ -971,6 +1013,17 @@ mod com {
     ///   its own controls) (issue 163: "Corrupts the ability of my CAD software from being able to save a drawing as a pdf").
     const UNTOUCHED: [&str; 2] = ["PickerHost.exe", "SLDWORKS.exe"];
 
+    /// Modules other programs put into every app that hook Windows' dialog object: where one is loaded, the app gets Windows' own
+    /// class straight from comdlg32.dll (not even our factory), so the object it hooks is the one it expects.
+    /// * SecurityEv_x64.dll / SecurityEv.dll: Sangfor's DLP agent (EAIO). Word crashed in it on start whenever our dialog was
+    ///   registered, and started normally without (issue 625).
+    const HOOKED_BY: [PCWSTR; 2] = [w!("SecurityEv_x64.dll"), w!("SecurityEv.dll")];
+
+    /// The first of [`HOOKED_BY`] loaded in this process.
+    fn hooked_by() -> Option<String> {
+        HOOKED_BY.iter().find(|m| unsafe { GetModuleHandleW(**m) }.is_ok()).map(|m| wstr(m))
+    }
+
     #[implement(IClassFactory)]
     struct Factory {
         save: bool,
@@ -1018,6 +1071,13 @@ mod com {
             c if c == FileSaveDialog => true,
             _ => return CLASS_E_CLASSNOTAVAILABLE,
         };
+        if let Some(m) = hooked_by() {
+            crate::log(&format!("create: {m} is loaded, Windows' dialog class"));
+            return match comdlg32_class_object() {
+                Ok(f) => unsafe { f(clsid, iid, out) },
+                Err(e) => e.code(),
+            };
+        }
         let f: IClassFactory = Factory { save }.into();
         unsafe { f.query(iid, out) }
     }
