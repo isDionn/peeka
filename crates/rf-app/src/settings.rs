@@ -756,6 +756,9 @@ pub struct Settings {
     // ---- Appearance
     /// A scrollbar over the Details and Grid lists.
     pub show_scrollbar: bool,
+    /// That scrollbar is shown all the time, not only while scrolling (issue 628: without a mouse wheel there was nothing to
+    /// grab). Windows' own "Always show scrollbars" does the same for every program.
+    pub scrollbar_always: bool,
     /// Generic file icons. `Windows` uses the shell, as before.
     pub icon_theme: IconThemePref,
     /// Folder name of a freedesktop pack under `%APPDATA%\rustyfiles\icon-themes` (empty = none).
@@ -1246,6 +1249,7 @@ impl Default for Settings {
             menu: MenuPrefs::default(),
             smooth_scroll: true,
             show_scrollbar: true,
+            scrollbar_always: false,
             icon_theme: IconThemePref::Windows,
             icon_theme_pack: String::new(),
             animations: AnimPref::System,
@@ -1435,6 +1439,9 @@ static SOLID: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new
 static MAIN_ONLY: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 static ANIM: AtomicU8 = AtomicU8::new(0);
+
+/// [`Settings::scrollbar_always`], for the scrollbars' mode (`folder_view::scrollbar_mode`).
+pub static SCROLLBAR_ALWAYS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
 /// Whether UI animations play (Settings → Appearance → Animations; "System" follows Windows'
 /// Animation effects, read each time: it's one cheap call and may change while we run).
@@ -1770,6 +1777,7 @@ impl Settings {
         // (the Dock's performance mode: no motion in the Dock's process, whatever the app's own setting)
         let dock_still = self.dock_performance && crate::background::DOCK_PROCESS.load(Ordering::Relaxed);
         ANIM.store(if dock_still { AnimPref::Off as u8 } else { self.animations as u8 }, Ordering::Relaxed);
+        SCROLLBAR_ALWAYS.store(self.scrollbar_always, Ordering::Relaxed);
         // HyperGlass: the engine redraws every glass window once when the look changes, and does nothing for the same look again
         HG_SURFACE.store(self.hg_surface.min(100), Ordering::Relaxed);
         rf_win::glass::set_look(self.hyperglass_look());

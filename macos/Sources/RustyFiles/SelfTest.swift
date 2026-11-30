@@ -27,6 +27,12 @@ enum SelfTest {
         try? "hello".write(to: a.appendingPathComponent("folder/inner/note.txt"), atomically: true, encoding: .utf8)
         let um = FileUndo.shared.manager
 
+        let tileItem = TileItem()
+        tileItem.tile.hoverPoint = NSPoint(x: 10, y: 10)
+        tileItem.tile.hovered = true
+        tileItem.prepareForReuse()
+        check(!tileItem.tile.hovered && tileItem.tile.hoverPoint == nil, "a reused grid tile forgets the old item's hover")
+
         // 0. the Git look-up ends at the disk's root and finds a repository from inside it (issue 429)
         check(GitRepo.repoRoot(URL(fileURLWithPath: "/")) == nil, "no repository above the root")
         check(GitRepo.repoRoot(URL(string: "file:///../")!) == nil, "a URL above the root ends too")

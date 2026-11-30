@@ -211,6 +211,12 @@ final class TileItem: NSCollectionViewItem {
         imageView = tile.picture
     }
 
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        tile.hoverPoint = nil
+        tile.hovered = false
+    }
+
     override var isSelected: Bool { didSet { tile.isSelected = isSelected } }
 }
 

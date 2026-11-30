@@ -1400,7 +1400,12 @@ pub fn delete_ex(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, 
     let marker = mark.clone();
     let listed = paths.clone();
     let (reread, noted) = reread_after();
-    let on_done: OnDone = Box::new(move |_, cx: &mut App| reread(cx));
+    let on_done: OnDone = Box::new(move |_, cx: &mut App| {
+        reread(cx);
+        if !permanent {
+            crate::workspace::reload_bins(cx);
+        }
+    });
     let id = start_with_id(cx, title, move |t| {
         noted.note_delete(&paths);
         // permanent: our parallel delete (the shell takes what it can't); recycle bin: the shell

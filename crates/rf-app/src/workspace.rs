@@ -403,6 +403,18 @@ pub fn release_drive(letter: char, cx: &mut App) {
     }
 }
 
+/// Something was recycled: every pane showing the Recycle Bin (any tab, any window) reads it again (issue 609).
+pub(crate) fn reload_bins(cx: &mut App) {
+    let list = cx.try_global::<OpenWorkspaces>().map(|g| g.0.clone()).unwrap_or_default();
+    for (_, ws) in list {
+        let Some(ws) = ws.upgrade() else { continue };
+        let views: Vec<Entity<FolderView>> = ws.read(cx).tabs.iter().flat_map(|t| std::iter::once(t.left.clone()).chain(t.right.clone())).collect();
+        for v in views {
+            v.update(cx, |v, cx| v.reload_bin(cx));
+        }
+    }
+}
+
 /// A transfer or a deletion is over: every pane (of any tab, of any window) that shows a folder it changed reads it again where the system's change
 /// notices can't be relied on, and so does the folder tree.
 pub(crate) fn reread_touched(touched: &rf_core::touched::Touched, cx: &mut App) {
@@ -1561,7 +1573,12 @@ impl Workspace {
         if ix >= self.tabs.len() {
             return;
         }
+        let other = ix != self.active;
         self.active = ix;
+        if other {
+            // a bin shown in the tab that comes to the front is read again (issue 609)
+            self.active_tab().update(cx, |v, cx| v.reload_bin(cx));
+        }
         let q = self.active_tab().read(cx).filter.query.clone();
         self.search.update(cx, |s, cx| s.set_value(q, window, cx));
         self.editing_address = false;
@@ -4189,6 +4206,10 @@ impl Workspace {
     pub(crate) fn eject_drive(&mut self, letter: char, window: &mut Window, cx: &mut Context<Self>) {
         let places = self.places.clone();
         cx.spawn_in(window, async move |_, cx| {
+            // every window lets go of the drive first (panes on it go Home, their watchers stop), as when Windows asks: the shell's
+            // own question to us comes back from the eject's thread, and a drive that had just opened in a tab was still held
+            // (issue 622: "Rusty Files reports that the drive is in use", while Explorer's eject worked)
+            let _ = cx.update(|_, cx| release_drive(letter, cx));
             let done = cx
                 .background_executor()
                 .spawn(async move {
@@ -5964,6 +5985,9 @@ impl Render for Workspace {
                 .border_color(p.border)
                 .rounded_r(theme::RADIUS)
                 .shadow_lg()
+                // the content under it gets no hover, drag or press while it is out (Discord, 2026-11-30: a folder's details card,
+                // the splitter's cursor and a marquee showed through it)
+                .occlude()
                 .on_hover(cx.listener(|this, h: &bool, _, cx| {
                     this.rail_peek[1] = *h;
                     cx.notify();

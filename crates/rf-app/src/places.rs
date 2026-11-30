@@ -247,7 +247,9 @@ fn windows_recent(limit: usize) -> Vec<Recent> {
         }
         let Ok(meta) = std::fs::metadata(&info.target) else { continue };
         out.push(Recent {
-            name: info.target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
+            // a drive's root has no file name (a terminal or a program opened on "D:\" puts it here): it is shown by its path, not
+            // as an empty row (issue 623)
+            name: info.target.file_name().map_or_else(|| info.target.display().to_string(), |n| n.to_string_lossy().into_owned()),
             target: info.target,
             used_ms: t.duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0),
             is_dir: meta.is_dir(),

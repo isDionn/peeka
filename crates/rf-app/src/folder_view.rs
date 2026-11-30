@@ -1567,6 +1567,14 @@ impl FolderView {
         }
     }
 
+    /// The Recycle Bin page reads the bin again; nothing anywhere else (issue 609: a tab showing the bin did not see what another
+    /// tab had just recycled; the bin sends no change notice we watch).
+    pub(crate) fn reload_bin(&mut self, cx: &mut Context<Self>) {
+        if let (Location::RecycleBin, Some(rv)) = (self.location(), self.recycle.clone()) {
+            rv.update(cx, |r, cx| r.reload(cx));
+        }
+    }
+
     pub fn refresh(&mut self, cx: &mut Context<Self>) {
         // (a customised folder's icon may have changed without its time or attributes: ask for those again)
         crate::image_cache::refresh_folder_icons();
@@ -7695,9 +7703,10 @@ enum Release {
 /// `C:\MSI`), or, on the empty area with "double-click an empty area to go up" on, the drive was left again. Windows counts clicks by
 /// time and place alone; what was under them is ours to know.
 /// The list's and the Settings page's scrollbars: shown while scrolling, or all the time when Windows is set to always show
-/// scrollbars (Windows 10's "Automatically hide scroll bars" off).
+/// scrollbars (Windows 10's "Automatically hide scroll bars" off) or Settings says so.
 pub(crate) fn scrollbar_mode() -> ScrollbarMode {
-    if rf_win::scrollbars::always_shown() { ScrollbarMode::Always } else { ScrollbarMode::Scrolling }
+    let always = crate::settings::SCROLLBAR_ALWAYS.load(std::sync::atomic::Ordering::Relaxed) || rf_win::scrollbars::always_shown();
+    if always { ScrollbarMode::Always } else { ScrollbarMode::Scrolling }
 }
 
 /// The grid's name of a right-to-left name in at most two lines (issue 115): GPUI wraps such a run after every letter, so the name is

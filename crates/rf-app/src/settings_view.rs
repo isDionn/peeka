@@ -1885,6 +1885,16 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             sw("scrollbar", p, s.show_scrollbar, |s, v| s.show_scrollbar = v),
         ),
     ];
+    if s.show_scrollbar {
+        // (right under the scrollbar's own card)
+        v.push(card(
+            p,
+            L::PanelRight,
+            t!("Kaydırma çubuğu hep görünsün"),
+            Some(t!("Kapalıyken yalnızca kaydırırken görünür (Windows'ta kaydırma çubuklarını her zaman göster açıksa yine hep görünür).")),
+            sw("scrollbar-always", p, s.scrollbar_always, |s, v| s.scrollbar_always = v),
+        ));
+    }
     // HyperGlass look, right under the backdrop card (index 3) while Glass is the material
     if s.backdrop_in_use() == BackdropPref::Glass || crate::glass::forced() {
         v.insert(3, hyperglass_card(p, s, cx));

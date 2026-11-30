@@ -127,6 +127,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Dosya konumunu aç", "Open file location"),
     ("Yeni sekmede aç", "Open in new tab"),
     ("Yeni sekmede arka planda aç", "Open in new tab in background"),
+    ("Kaydırma çubuğu hep görünsün", "Always show the scrollbar"),
+    ("Kapalıyken yalnızca kaydırırken görünür (Windows'ta kaydırma çubuklarını her zaman göster açıksa yine hep görünür).", "When off, it shows only while scrolling (or always, when Windows is set to always show scrollbars)."),
     ("Sürücüler bölümüne ekle", "Add to the Drives section"),
     ("Sürücüler bölümünden kaldır", "Remove from the Drives section"),
     ("Kenar çubuğuna sabitle", "Pin to sidebar"),
