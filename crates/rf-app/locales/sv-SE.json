@@ -2339,5 +2339,6 @@
  "e09c5fc4": "Varianter som knappar bredvid sitt kommando",
  "a64c6129": "Alltid alla kommandon i högerklicksmenyn",
  "9519dc7d": "Av: kommandona som behövs mer sällan (Duplicera, Program som använder den, Radera permanent, Skapa genväg, alias, diskanvändning…) visas med Skift nedtryckt: Skift+högerklick eller Skift+F10.",
- "e9d341f7": "I högerklicksmenyn är kör som administratör, öppna i ny flik, rotera åt vänster och flytta till den andra rutan små knappar till vänster i huvudkommandots rad. Av: var och en är en egen rad."
+ "e9d341f7": "I högerklicksmenyn är kör som administratör, öppna i ny flik, rotera åt vänster och flytta till den andra rutan små knappar till vänster i huvudkommandots rad. Av: var och en är en egen rad.",
+ "9b538f36": "Öppna i ny flik i bakgrunden"
 }

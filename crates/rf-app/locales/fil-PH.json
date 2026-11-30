@@ -2339,5 +2339,6 @@
  "e09c5fc4": "Mga variant bilang button sa tabi ng kanilang command",
  "a64c6129": "Laging lahat ng command sa right-click menu",
  "9519dc7d": "Kapag naka-off, ang mga command na mas bihirang kailangan (I-duplicate, Mga program na gumagamit nito, Permanenteng burahin, Gumawa ng shortcut, alias, paggamit ng disk…) ay lumalabas kapag pinindot ang Shift: Shift+right click o Shift+F10.",
- "e9d341f7": "Sa right-click menu, ang pagpapatakbo bilang tagapangasiwa, pagbukas sa bagong tab, pag-ikot sa kaliwa at paglipat sa kabilang pane ay maliliit na button sa kaliwa ng row ng pangunahing command. Kapag naka-off, may sariling row ang bawat isa."
+ "e9d341f7": "Sa right-click menu, ang pagpapatakbo bilang tagapangasiwa, pagbukas sa bagong tab, pag-ikot sa kaliwa at paglipat sa kabilang pane ay maliliit na button sa kaliwa ng row ng pangunahing command. Kapag naka-off, may sariling row ang bawat isa.",
+ "9b538f36": "Buksan sa bagong tab sa background"
 }

@@ -2339,5 +2339,6 @@
  "e09c5fc4": "Varianti come pulsanti accanto al comando",
  "a64c6129": "Sempre tutti i comandi nel menu contestuale",
  "9519dc7d": "Disattivato, i comandi usati meno spesso (Duplica, Programmi che lo usano, Elimina permanentemente, Crea collegamento, alias, utilizzo del disco…) compaiono tenendo premuto Maiusc: Maiusc+clic destro o Maiusc+F10.",
- "e9d341f7": "Nel menu contestuale, esegui come amministratore, apri in una nuova scheda, ruota a sinistra e sposta nell'altro riquadro sono piccoli pulsanti a sinistra della riga del comando principale. Disattivato, ognuno ha una riga propria."
+ "e9d341f7": "Nel menu contestuale, esegui come amministratore, apri in una nuova scheda, ruota a sinistra e sposta nell'altro riquadro sono piccoli pulsanti a sinistra della riga del comando principale. Disattivato, ognuno ha una riga propria.",
+ "9b538f36": "Apri in una nuova scheda in background"
 }

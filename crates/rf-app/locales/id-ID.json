@@ -2339,5 +2339,6 @@
  "e09c5fc4": "Varian sebagai tombol di samping perintahnya",
  "a64c6129": "Selalu semua perintah di menu klik kanan",
  "9519dc7d": "Jika nonaktif, perintah yang jarang diperlukan (Duplikat, Program yang menggunakannya, Hapus permanen, Buat pintasan, alias, penggunaan disk…) muncul sambil menahan Shift: Shift+klik kanan atau Shift+F10.",
- "e9d341f7": "Di menu klik kanan, menjalankan sebagai administrator, membuka di tab baru, memutar ke kiri, dan memindahkan ke panel lain adalah tombol kecil di kiri baris perintah utamanya. Jika nonaktif, masing-masing menjadi baris sendiri."
+ "e9d341f7": "Di menu klik kanan, menjalankan sebagai administrator, membuka di tab baru, memutar ke kiri, dan memindahkan ke panel lain adalah tombol kecil di kiri baris perintah utamanya. Jika nonaktif, masing-masing menjadi baris sendiri.",
+ "9b538f36": "Buka di tab baru di latar belakang"
 }

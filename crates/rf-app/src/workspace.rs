@@ -1326,6 +1326,12 @@ impl Workspace {
                     this.activate(keep, window, cx);
                 }
             }
+            FolderEvent::OpenInBackgroundTab(loc) => {
+                // The user asked for the background by name: the tab in front stays, whatever the setting says.
+                let keep = this.active;
+                this.open_tab(loc.clone(), window, cx);
+                this.activate(keep, window, cx);
+            }
             FolderEvent::OpenInNewWindow(loc) => {
                 let loc = loc.clone();
                 let mut b = window.bounds();

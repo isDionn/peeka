@@ -330,6 +330,8 @@ struct Marquee {
 
 pub enum FolderEvent {
     OpenInNewTab(Location),
+    /// Open a folder in a new tab without switching to it, whatever the "switch to new tabs" setting says.
+    OpenInBackgroundTab(Location),
     /// Open the workspace's sidebar context menu for a Home drive card.
     SidebarMenu(PathBuf),
     BulkRename(Vec<PathBuf>),
