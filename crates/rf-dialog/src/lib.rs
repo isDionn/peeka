@@ -211,13 +211,27 @@ mod com {
             } else {
                 Mode::Open
             };
+            let (file_dir, clean_file_name) = {
+                let p = std::path::Path::new(&st.file_name);
+                if p.is_absolute() {
+                    (p.parent().map(|d| d.to_string_lossy().into_owned()), p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| st.file_name.clone()))
+                } else {
+                    (None, st.file_name.clone())
+                }
+            };
+            let folder = st
+                .folder
+                .clone()
+                .or_else(|| st.default_folder.clone())
+                .or(file_dir)
+                .or_else(|| unsafe { self.real.GetFolder() }.ok().and_then(|item| item_path(&item)));
             Request {
                 mode,
                 multi: st.options.0 & FOS_ALLOWMULTISELECT.0 != 0,
                 title: st.title.clone(),
                 ok_label: st.ok_label.clone(),
-                folder: st.folder.clone().or_else(|| st.default_folder.clone()),
-                file_name: st.file_name.clone(),
+                folder,
+                file_name: clean_file_name,
                 filters: st.filters.clone(),
                 filter_index: st.type_index.max(1),
                 default_ext: st.default_ext.trim_start_matches('.').to_string(),
@@ -933,6 +947,19 @@ mod com {
             assert_eq!(path, picked, "the app gets the path picked in rustyfiles, not its own default name");
             // outside Show, Windows' dialog answers (it has no window: an error, not a stale owner)
             let _ = unsafe { dialog.cast::<IOleWindow>().unwrap().GetWindow() };
+        }
+
+        #[test]
+        fn request_extracts_folder_from_absolute_file_name() {
+            unsafe {
+                let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+            }
+            let d = Dialog::new(true).unwrap();
+            let full_file = std::path::PathBuf::from(r"C:\Projects\AE\project.aep");
+            d.st.borrow_mut().file_name = full_file.to_string_lossy().into_owned();
+            let req = d.request(HWND::default());
+            assert_eq!(req.folder, Some(r"C:\Projects\AE".to_string()));
+            assert_eq!(req.file_name, "project.aep");
         }
     }
 
