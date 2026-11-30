@@ -218,8 +218,27 @@ fn recycle_one(p: &Path, original: &str, size: u64, deleted: u64, bin: &Path, se
     None
 }
 
-/// Tells the Recycle Bin's views and its icon (desktop, sidebar: now full) that items came in.
-fn notify_bin() {
+/// `SHUpdateRecycleBinIcon`: Windows looks at the bins again and sets the bin's full / empty state, which the desktop's icon and
+/// the bin's "Empty Recycle Bin" command read. The shell's own recycle calls it. shell32.dll exports it by name, but neither the
+/// `windows` crate nor the SDK's shell32.lib has it, so it is looked up at run time.
+fn update_bin_icon() {
+    use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryW};
+    use windows::core::{s, w};
+    unsafe {
+        let module = GetModuleHandleW(w!("shell32.dll")).or_else(|_| LoadLibraryW(w!("shell32.dll")));
+        let Ok(module) = module else { return };
+        if let Some(f) = GetProcAddress(module, s!("SHUpdateRecycleBinIcon")) {
+            let f: unsafe extern "system" fn() = std::mem::transmute(f);
+            f();
+        }
+    }
+}
+
+/// Tells the Recycle Bin's views and its icon (desktop, sidebar) that items came in or went out. Without the icon update File
+/// Explorer kept showing an empty bin, with "Empty Recycle Bin" greyed out, after items had come in our way while it was empty
+/// (Reddit, 2026-11-30: the change notifications alone did not do it).
+pub(crate) fn notify_bin() {
+    update_bin_icon();
     use windows::Win32::UI::Shell::{FOLDERID_RecycleBinFolder, KF_FLAG_DEFAULT, SHCNE_UPDATEDIR, SHCNE_UPDATEITEM, SHCNF_IDLIST, SHChangeNotify, SHGetKnownFolderIDList};
     if let Ok(pidl) = unsafe { SHGetKnownFolderIDList(&FOLDERID_RecycleBinFolder, KF_FLAG_DEFAULT.0 as u32, None) } {
         unsafe {
@@ -239,6 +258,21 @@ fn notify_gone(p: &Path, is_dir: bool) {
 
 #[cfg(test)]
 mod tests {
+    /// Reddit, 2026-11-30: after the icon update the bin's state in the registry (which the desktop icon and "Empty Recycle Bin"
+    /// follow) is what Windows' own count says: full when it holds something, empty when not.
+    #[test]
+    fn the_bins_icon_state_follows_its_content_after_an_update() {
+        use windows::Win32::UI::Shell::{SHQUERYRBINFO, SHQueryRecycleBinW};
+        super::update_bin_icon();
+        let mut q = SHQUERYRBINFO { cbSize: std::mem::size_of::<SHQUERYRBINFO>() as u32, ..Default::default() };
+        unsafe { SHQueryRecycleBinW(windows::core::PCWSTR::null(), &mut q) }.unwrap();
+        let key = windows_registry::CURRENT_USER
+            .open(r"Software\Microsoft\Windows\CurrentVersion\Explorer\CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon")
+            .unwrap();
+        let (now, full, empty) = (key.get_string("").unwrap(), key.get_string("full").unwrap(), key.get_string("empty").unwrap());
+        assert_eq!(now.to_lowercase(), if q.i64NumItems > 0 { full } else { empty }.to_lowercase(), "{} items", q.i64NumItems);
+    }
+
     /// a private security report: only a bin owned by its user (or the system) is used directly.
     #[test]
     fn only_a_bin_of_the_user_or_the_system_is_used() {

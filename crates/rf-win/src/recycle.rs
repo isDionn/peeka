@@ -241,6 +241,10 @@ pub fn restore_moved(pairs: &[(std::path::PathBuf, std::path::PathBuf)], cancel:
             }
         }
     }
+    if out.done > 0 {
+        // (the bin may be empty now: its icon and views are told, as after a fast recycle)
+        crate::fastrecycle::notify_bin();
+    }
     out
 }
 
