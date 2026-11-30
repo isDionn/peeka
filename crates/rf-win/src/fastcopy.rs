@@ -486,8 +486,20 @@ unsafe extern "system" fn on_chunk(msg: *const COPYFILE2_MESSAGE, ctx: *const co
     if ctx.run.cancelled() { COPYFILE2_PROGRESS_CANCEL } else { COPYFILE2_PROGRESS_CONTINUE }
 }
 
+/// A handle on `src` held while it is copied, that lets it be read and written but not deleted, moved or renamed: issue 608, a
+/// source deleted mid-copy (CopyFile2 lets it go) was copied on to the end and only then reported missing. Now deleting it says it is
+/// in use, as Explorer does while it copies a file. It has read access, never used: a handle with attributes access alone keeps no
+/// sharing, so it would hold nothing. `None` when it can't be had, and the copy goes on without it.
+fn hold_source(src: &Path) -> Option<std::fs::File> {
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_SHARE_READ_WRITE: u32 = 1 | 2;
+    std::fs::OpenOptions::new().read(true).share_mode(FILE_SHARE_READ_WRITE).open(src).ok()
+}
+
 /// `restart`: carry on a restartable copy into an existing partial `dst`.
 fn copy_file(src: &Path, dst: &Path, size: u64, run: &Run, restart: bool) -> windows::core::Result<()> {
+    // (let go when this returns: a move deletes the source after it)
+    let _held = hold_source(src);
     let (s, d) = (long_path(src), long_path(dst));
     // Buffered, like Explorer: unbuffered writes of big files measured twice as slow
     // (1 GB: 755 ms against Windows' 348 ms; buffered 285 against 265).
@@ -1292,6 +1304,25 @@ fn local_fs(p: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
+
+    /// Issue 608: while a file is copied it can't be deleted or renamed away, and can still be read and copied.
+    #[test]
+    fn a_file_being_copied_cannot_be_deleted() {
+        let dir = std::env::temp_dir().join(format!("rf-hold-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let src = dir.join("a.bin");
+        std::fs::write(&src, vec![7u8; 4096]).unwrap();
+        let held = hold_source(&src).expect("held");
+        assert_eq!(std::fs::remove_file(&src).unwrap_err().raw_os_error(), Some(32), "in use");
+        assert!(std::fs::rename(&src, dir.join("b.bin")).is_err());
+        assert_eq!(std::fs::read(&src).unwrap().len(), 4096);
+        let (s, d) = (long_path(&src), long_path(&dir.join("c.bin")));
+        unsafe { CopyFile2(PCWSTR(s.as_ptr()), PCWSTR(d.as_ptr()), None) }.unwrap();
+        drop(held);
+        std::fs::remove_file(&src).unwrap();
+        let _ = std::fs::remove_dir_all(&dir);
+    }
     #[test]
     fn volume_keys_group_by_drive_and_share() {
         use super::volume_key;

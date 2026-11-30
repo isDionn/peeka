@@ -6287,9 +6287,13 @@ impl FolderView {
                                     if phase != DispatchPhase::Capture || !ev.modifiers.control || !bounds.contains(&ev.position) {
                                         return;
                                     }
-                                    // (with Shift held the wheel arrives as a sideways scroll)
+                                    // (with Shift held the wheel arrives as a sideways scroll; a mouse's notch comes as the lines Windows
+                                    // scrolls for one, 3 out of the box, and is one step, as in Explorer: issue 333, a notch skipped two
+                                    // layouts)
                                     let dy = match ev.delta {
-                                        ScrollDelta::Lines(p) => (if p.y != 0. { p.y } else { p.x }) * ZOOM_STEP,
+                                        ScrollDelta::Lines(p) => {
+                                            rf_win::appvolume::notches_of_lines(if p.y != 0. { p.y } else { p.x }, rf_win::appvolume::wheel_lines()) * ZOOM_STEP
+                                        }
                                         ScrollDelta::Pixels(p) => f32::from(if p.y != px(0.) { p.y } else { p.x }),
                                     };
                                     let shift = ev.modifiers.shift;
