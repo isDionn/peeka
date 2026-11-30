@@ -1035,6 +1035,22 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     ));
     v.push(card(
         p,
+        L::Keyboard,
+        t!("Ctrl+1–9 ile sekmeler arasında geç"),
+        Some(t!("Ctrl+1–8 ilgili sekmeye geçer; Ctrl+9 son ya da 9. sekmeye geçer.")),
+        sw("ctrl-number-tabs", p, s.ctrl_number_tabs, |s, v| s.ctrl_number_tabs = v),
+    ));
+    if s.ctrl_number_tabs {
+        v.push(card(
+            p,
+            L::ArrowRight,
+            t!("Ctrl+9 son sekmeye geçsin"),
+            Some(t!("Kapalıyken Ctrl+9, 9. sekmeye geçer.")),
+            sw("ctrl-9-last-tab", p, s.ctrl_9_last_tab, |s, v| s.ctrl_9_last_tab = v),
+        ));
+    }
+    v.push(card(
+        p,
         L::Settings,
         t!("Ayarlar ve Geri Dönüşüm Kutusu yeni sekmede açılsın"),
         Some(t!("Açık klasör yerinde kalır. Giriş sayfasından ya da bu iki sayfadan birinden açılınca aynı sekmede açılırlar.")),

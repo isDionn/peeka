@@ -725,6 +725,10 @@ pub struct Settings {
     pub menu_show_all: bool,
     /// A new tab (Ctrl+T, the + button) puts the keyboard in the address bar, ready for a typed or pasted path (issue 240).
     pub new_tab_address: bool,
+    /// Switch to tabs 1–9 with Ctrl+1..9 (like Firefox). On by default.
+    pub ctrl_number_tabs: bool,
+    /// When `ctrl_number_tabs` is on, Ctrl+9 jumps to the last tab (like Firefox); off: jumps to the 9th tab.
+    pub ctrl_9_last_tab: bool,
     /// Settings and the Recycle Bin open in a tab of their own instead of the tab in front, so its folder is not left (issue 386). Off.
     pub pages_in_new_tab: bool,
     /// The details shown when the pointer rests on an item (size, dates, a picture's size). Issue 264: some find them in the way.
@@ -1224,6 +1228,8 @@ impl Default for Settings {
             menu_side_buttons: true,
             menu_show_all: false,
             new_tab_address: false,
+            ctrl_number_tabs: true,
+            ctrl_9_last_tab: true,
             pages_in_new_tab: false,
             item_hover_details: true,
             launch_in_new_window: false,
@@ -2399,5 +2405,22 @@ dock_own_notifications = 3
         assert!(!s.dock_enabled);
         assert!(!s.dock_reserve);
         assert!(s.show_hidden);
+    }
+
+    #[test]
+    fn ctrl_number_tab_settings_default_on_and_round_trip() {
+        let d = Settings::default();
+        assert!(d.ctrl_number_tabs);
+        assert!(d.ctrl_9_last_tab);
+
+        let older = Settings::parse_lenient("theme = \"dark\"\n").unwrap();
+        assert!(older.ctrl_number_tabs);
+        assert!(older.ctrl_9_last_tab);
+
+        let custom = Settings { ctrl_number_tabs: false, ctrl_9_last_tab: false, ..Default::default() };
+        let text = toml::to_string_pretty(&custom).unwrap();
+        let parsed = Settings::parse_lenient(&text).unwrap();
+        assert!(!parsed.ctrl_number_tabs);
+        assert!(!parsed.ctrl_9_last_tab);
     }
 }

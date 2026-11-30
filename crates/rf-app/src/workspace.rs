@@ -1542,6 +1542,17 @@ impl Workspace {
         cx.notify();
     }
 
+    fn select_tab_number(&mut self, num: usize, window: &mut Window, cx: &mut Context<Self>) {
+        let s = cx.global::<crate::settings::Settings>();
+        if !s.ctrl_number_tabs {
+            cx.propagate();
+            return;
+        }
+        if let Some(ix) = tab_index_for_number(num, self.tabs.len(), s.ctrl_number_tabs, s.ctrl_9_last_tab) {
+            self.activate(ix, window, cx);
+        }
+    }
+
     fn close_tab(&mut self, ix: usize, window: &mut Window, cx: &mut Context<Self>) {
         // the active index may stay the same while the tab under it changes: re-scroll
         self.tab_scrolled_to = None;
@@ -6291,6 +6302,15 @@ impl Render for Workspace {
                 let n = this.tabs.len();
                 this.activate((this.active + n - 1) % n, window, cx)
             }))
+            .on_action(cx.listener(|this, _: &SelectTab1, window, cx| this.select_tab_number(1, window, cx)))
+            .on_action(cx.listener(|this, _: &SelectTab2, window, cx| this.select_tab_number(2, window, cx)))
+            .on_action(cx.listener(|this, _: &SelectTab3, window, cx| this.select_tab_number(3, window, cx)))
+            .on_action(cx.listener(|this, _: &SelectTab4, window, cx| this.select_tab_number(4, window, cx)))
+            .on_action(cx.listener(|this, _: &SelectTab5, window, cx| this.select_tab_number(5, window, cx)))
+            .on_action(cx.listener(|this, _: &SelectTab6, window, cx| this.select_tab_number(6, window, cx)))
+            .on_action(cx.listener(|this, _: &SelectTab7, window, cx| this.select_tab_number(7, window, cx)))
+            .on_action(cx.listener(|this, _: &SelectTab8, window, cx| this.select_tab_number(8, window, cx)))
+            .on_action(cx.listener(|this, _: &SelectTab9, window, cx| this.select_tab_number(9, window, cx)))
             .on_action(cx.listener(|this, _: &ReopenClosedTab, window, cx| {
                 if let Some(loc) = this.closed.pop() {
                     this.open_tab(loc, window, cx);
@@ -6757,5 +6777,58 @@ mod hidden_places_tests {
         let paths: Vec<_> = shown.iter().map(|p| p.path.to_string_lossy().into_owned()).collect();
         assert_eq!(paths, [r"C:\Users\u\Proton Drive", r"\wsl.localhost\Ubuntu"], "the case of a path does not matter");
         assert_eq!(visible_places(all, &[]).len(), 3);
+    }
+}
+
+/// Target tab index for Ctrl+1..9 (`num` in 1..=9), or `None` when disabled or out of range.
+pub(crate) fn tab_index_for_number(num: usize, tab_count: usize, enabled: bool, ctrl_9_last_tab: bool) -> Option<usize> {
+    if !enabled || tab_count == 0 || !(1..=9).contains(&num) {
+        return None;
+    }
+    if num == 9 && ctrl_9_last_tab {
+        Some(tab_count - 1)
+    } else {
+        let ix = num - 1;
+        (ix < tab_count).then_some(ix)
+    }
+}
+
+#[cfg(test)]
+mod ctrl_number_tab_tests {
+    use super::tab_index_for_number;
+
+    #[test]
+    fn disabled_returns_none_for_all_numbers() {
+        for num in 1..=9 {
+            assert_eq!(tab_index_for_number(num, 12, false, true), None);
+            assert_eq!(tab_index_for_number(num, 12, false, false), None);
+        }
+    }
+
+    #[test]
+    fn numbers_one_to_eight_jump_to_matching_tab_when_in_range() {
+        for num in 1..=8 {
+            assert_eq!(tab_index_for_number(num, 8, true, true), Some(num - 1));
+            assert_eq!(tab_index_for_number(num, 8, true, false), Some(num - 1));
+        }
+        assert_eq!(tab_index_for_number(4, 3, true, true), None);
+        assert_eq!(tab_index_for_number(8, 5, true, false), None);
+    }
+
+    #[test]
+    fn ctrl_9_respects_last_tab_option() {
+        assert_eq!(tab_index_for_number(9, 3, true, true), Some(2));
+        assert_eq!(tab_index_for_number(9, 12, true, true), Some(11));
+        assert_eq!(tab_index_for_number(9, 5, true, false), None);
+        assert_eq!(tab_index_for_number(9, 8, true, false), None);
+        assert_eq!(tab_index_for_number(9, 9, true, false), Some(8));
+        assert_eq!(tab_index_for_number(9, 12, true, false), Some(8));
+    }
+
+    #[test]
+    fn edge_cases_return_none() {
+        assert_eq!(tab_index_for_number(1, 0, true, true), None);
+        assert_eq!(tab_index_for_number(0, 5, true, true), None);
+        assert_eq!(tab_index_for_number(10, 12, true, true), None);
     }
 }
