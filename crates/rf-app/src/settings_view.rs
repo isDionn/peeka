@@ -1007,6 +1007,13 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     v.push(card(p, L::SquarePlus, t!("Her zaman yeni açılan sekmeye geç"), None, sw("focus-tab", p, s.focus_new_tab, |s, v| s.focus_new_tab = v)));
     v.push(card(
         p,
+        L::PanelLeftOpen,
+        t!("Benzer komutlar satırın yanında düğme olarak"),
+        Some(t!("Sağ tık menüsünde yönetici olarak çalıştırma, yeni sekmede açma, sola döndürme ve diğer panele taşıma, ana komutun satırının solunda küçük bir düğmedir. Kapalıyken her biri ayrı bir satırdır.")),
+        sw("menu-side", p, s.menu_side_buttons, |s, v| s.menu_side_buttons = v),
+    ));
+    v.push(card(
+        p,
         L::X,
         t!("Sekmelerde kapatma düğmesi"),
         Some(t!("Kapalıyken yer sekmenin adına kalır; sekme orta tıkla ya da Ctrl+W ile kapanır")),

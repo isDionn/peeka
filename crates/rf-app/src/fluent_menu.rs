@@ -47,8 +47,8 @@ pub enum Sub {
 }
 
 /// A small button at the leading edge of a row: a second way to do the row's thing (the user, 2026-11-30: "Open in Terminal as
-/// administrator" as a button beside "Open in Terminal" instead of a row of its own). Its tooltip says what it does; `magic` gives it a
-/// soft breathing glow and a twinkle, still when animations are off.
+/// administrator" as a button beside "Open in Terminal" instead of a row of its own). Its tooltip says what it does; `magic` sends a
+/// light through the icon's lines now and then (none while animations are off).
 #[derive(Clone)]
 pub struct Side {
     pub icon: L,
@@ -307,6 +307,9 @@ fn show_ex(
     });
     if let Some(key) = hold {
         view.update(cx, |m, _| m.hold_back(key));
+    }
+    if !cx.global::<crate::settings::Settings>().menu_side_buttons {
+        view.update(cx, |m, _| m.root = Rc::new(expand_sides((*m.root).clone())));
     }
 
     // Acrylic popups (Windows 11); RF_INWINDOW_MENU=1 or a failure falls back to drawing the
@@ -1118,6 +1121,25 @@ fn placeholder(text: &str) -> Item {
     Item::Action { label: text.to_string().into(), icon: MenuIcon::None, hint: None, enabled: false, checked: false, run: Rc::new(|_, _| {}), side: None }
 }
 
+/// Every side button as a row of its own, right under its row (Settings › General › "Variants as buttons beside their command" off), in
+/// submenus too.
+fn expand_sides(items: Vec<Item>) -> Vec<Item> {
+    let mut out = Vec::with_capacity(items.len() + 2);
+    for item in items {
+        match item {
+            Item::Action { label, icon, hint, enabled, checked, run, side: Some(s) } => {
+                out.push(Item::Action { label, icon, hint, enabled, checked, run, side: None });
+                out.push(Item::Action { label: s.tip, icon: MenuIcon::Lucide(s.icon), hint: None, enabled, checked: false, run: s.run, side: None });
+            }
+            Item::Sub { label, icon, items: Sub::Items(inner), click } => {
+                out.push(Item::Sub { label, icon, items: Sub::Items(Rc::new(expand_sides((*inner).clone()))), click })
+            }
+            other => out.push(other),
+        }
+    }
+    out
+}
+
 /// A row's [`Side`] button: run on its own click (the row's click is not), and the menu closes as after any choice.
 fn side_button(level: usize, ix: usize, s: &Side, p: &Palette, cx: &mut Context<MenuView>) -> AnyElement {
     let run = s.run.clone();
@@ -1125,27 +1147,37 @@ fn side_button(level: usize, ix: usize, s: &Side, p: &Palette, cx: &mut Context<
     let accent = p.accent;
     let moving = s.magic && crate::settings::animations();
     let id = level * 1000 + ix;
-    // the glow: the accent, breathing (or still, half lit)
-    let glow = div().absolute().top(px(0.)).left(px(0.)).size(px(22.)).rounded_full().bg(accent.opacity(0.22));
-    let glow: AnyElement = if moving {
-        glow.with_animation(("side-glow", id), Animation::new(Duration::from_millis(2600)).repeat(), |d, t| {
-            d.opacity(0.35 + 0.65 * (0.5 - 0.5 * (t * std::f32::consts::TAU).cos()))
-        })
-        .into_any_element()
-    } else {
-        glow.opacity(0.6).into_any_element()
-    };
-    // the twinkle: a tiny star at the top right, lighting up once a cycle
-    let star = div().absolute().top(px(-3.)).right(px(-3.)).child(Icon::new(L::Sparkle).size(px(9.)).text_color(accent));
-    let star: AnyElement = if moving {
-        star.with_animation(("side-star", id), Animation::new(Duration::from_millis(2600)).repeat(), |d, t| {
-            let k = ((t - 0.15) * 4.0).clamp(0.0, 1.0);
-            d.opacity((k * std::f32::consts::PI).sin())
-        })
-        .into_any_element()
-    } else {
-        star.opacity(0.8).into_any_element()
-    };
+    // the shimmer (the user: "the gradient should move inside the icon"): a light copy of the icon seen through narrow windows that
+    // slide across it, so the light runs inside the icon's own lines; three windows of falling strength make the band a gradient
+    let light = gpui_kit::Hsla { l: (accent.l + 0.28).min(0.95), s: (accent.s * 0.7).min(1.0), ..accent };
+    let cycle = Duration::from_millis(2400);
+    let shimmer: Option<AnyElement> = moving.then(|| {
+        let mut layer = div().absolute().top_0().left_0().size(px(16.)).overflow_hidden();
+        for (k, (offset, width, strength)) in [(0.0f32, 4.0f32, 1.0f32), (-4.0, 4.0, 0.55), (4.0, 4.0, 0.55), (-8.0, 4.0, 0.25), (8.0, 4.0, 0.25)].into_iter().enumerate() {
+            // the window's place along its sweep, from just left of the icon to just right of it, then a rest
+            let at = move |t: f32| -> f32 {
+                let run = (t / 0.6).min(1.0);
+                -14.0 + run * 32.0 + offset
+            };
+            let window = div()
+                .absolute()
+                .top_0()
+                .h(px(16.))
+                .w(px(width))
+                .overflow_hidden()
+                .opacity(strength)
+                .with_animation(("side-shine", id * 10 + k), Animation::new(cycle).repeat(), move |d, t| d.left(px(at(t))));
+            // the light icon, held still under the moving window
+            let icon = div()
+                .absolute()
+                .top_0()
+                .size(px(16.))
+                .child(Icon::new(s.icon).size(px(16.)).text_color(light))
+                .with_animation(("side-shine-icon", id * 10 + k), Animation::new(cycle).repeat(), move |d, t| d.left(px(-at(t))));
+            layer = layer.child(window.child(icon));
+        }
+        layer.into_any_element()
+    });
     div()
         .id(("menu-side", id))
         .relative()
@@ -1156,8 +1188,7 @@ fn side_button(level: usize, ix: usize, s: &Side, p: &Palette, cx: &mut Context<
         .justify_center()
         .cursor_pointer()
         .hover(|d| d.bg(p.pressed))
-        .when(s.magic, |d| d.child(glow).child(star))
-        .child(Icon::new(s.icon).size(px(16.)).text_color(accent))
+        .child(div().relative().size(px(16.)).child(Icon::new(s.icon).size(px(16.)).text_color(accent)).children(shimmer))
         .tooltip(move |window, cx| gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx))
         // (the row under it must not take the press as its own)
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())

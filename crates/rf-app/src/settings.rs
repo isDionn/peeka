@@ -718,6 +718,9 @@ pub struct Settings {
     pub last_tab_close: LastTabClose,
     /// The x on the tabs (a discussion of 2026-11-30: off, the room goes to the title; a middle click or Ctrl+W still closes a tab).
     pub tab_close_buttons: bool,
+    /// A variant of a menu command (as administrator, in a new tab, to the left, move instead of copy) is a small button at the side
+    /// of its row (on, the user's choice of 2026-11-30); off, it is a row of its own as before.
+    pub menu_side_buttons: bool,
     /// A new tab (Ctrl+T, the + button) puts the keyboard in the address bar, ready for a typed or pasted path (issue 240).
     pub new_tab_address: bool,
     /// Settings and the Recycle Bin open in a tab of their own instead of the tab in front, so its folder is not left (issue 386). Off.
@@ -1212,6 +1215,7 @@ impl Default for Settings {
             new_tab_folder: String::new(),
             last_tab_close: LastTabClose::Window,
             tab_close_buttons: true,
+            menu_side_buttons: true,
             new_tab_address: false,
             pages_in_new_tab: false,
             item_hover_details: true,

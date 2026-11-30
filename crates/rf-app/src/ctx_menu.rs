@@ -238,7 +238,10 @@ impl FolderView {
         } else {
             icon(L::SquareArrowOutUpRight)
         };
+        // (the row of Open, which a variant of it can sit beside: in a new tab for a folder, as administrator for a program)
+        let mut open_row = None;
         if mp.open {
+            open_row = Some(v.len());
             v.push(Item::action(t!("Aç"), open_icon, act(me, |v, _, cx| v.open_selected(cx))).hint("Enter"));
         }
         // the commands of the file's own type go here, right below Open (see `raise`)
@@ -247,9 +250,11 @@ impl FolderView {
             let opened = if single_archive { items[0].clone() } else { target_dir.clone() };
             let (a, b) = (opened.clone(), opened);
             if mp.open_in_new_tab {
-                v.push(Item::action(t!("Yeni sekmede aç"), icon(L::SquarePlus), act(me, move |_, _, cx| {
-                    cx.emit(FolderEvent::OpenInNewTab(Location::Path(a.clone())))
-                })));
+                let run = act(me, move |_, _, cx| cx.emit(FolderEvent::OpenInNewTab(Location::Path(a.clone()))));
+                match open_row {
+                    Some(ix) => v[ix] = v[ix].clone().side(L::SquarePlus, t!("Yeni sekmede aç"), false, run),
+                    None => v.push(Item::action(t!("Yeni sekmede aç"), icon(L::SquarePlus), run)),
+                }
             }
             if mp.open_in_new_window {
                 v.push(Item::action(t!("Yeni pencerede aç"), icon(L::AppWindow), act(me, move |_, _, cx| {
@@ -365,8 +370,10 @@ impl FolderView {
         // type-specific actions (Files: rotate, set as background, install font, run as administrator)
         let type_from = v.len();
         if !items.is_empty() && items.iter().all(|p| rf_win::rotate::can_rotate(p) && crate::archive_view::split(p).is_none()) {
-            v.push(Item::action(t!("Sağa döndür"), icon(L::RotateCw), act(me, |v, w, cx| v.rotate_selection(true, w, cx))));
-            v.push(Item::action(t!("Sola döndür"), icon(L::RotateCcw), act(me, |v, w, cx| v.rotate_selection(false, w, cx))));
+            v.push(
+                Item::action(t!("Sağa döndür"), icon(L::RotateCw), act(me, |v, w, cx| v.rotate_selection(true, w, cx)))
+                    .side(L::RotateCcw, t!("Sola döndür"), false, act(me, |v, w, cx| v.rotate_selection(false, w, cx))),
+            );
         }
         if items.len() == 1 {
             let p = items[0].clone();
@@ -412,14 +419,18 @@ impl FolderView {
                     });
                 }));
             } else if rf_win::fileactions::is_runnable(&p) && !in_archive {
-                v.push(Item::action(t!("Yönetici olarak çalıştır"), icon(L::ShieldCheck), move |_, _| {
+                let run = move |_: &mut Window, _: &mut App| {
                     let p = p.clone();
                     rf_win::sta::run(move |owner| {
                         if let Err(e) = rf_win::ctxmenu::invoke_verb(owner, &ShellTarget::One(p), "runas", cursor()) {
                             log::warn!("runas: {e:#}");
                         }
                     });
-                }));
+                };
+                match open_row {
+                    Some(ix) => v[ix] = v[ix].clone().side(L::ShieldCheck, t!("Yönetici olarak çalıştır"), true, run),
+                    None => v.push(Item::action(t!("Yönetici olarak çalıştır"), icon(L::ShieldCheck), run)),
+                }
             }
         }
         if !items.is_empty() && items.iter().all(|p| rf_win::fileactions::is_font(p)) {
@@ -552,8 +563,11 @@ impl FolderView {
         }
         if self.dual && !in_archive {
             let (c, m) = (items.to_vec(), items.to_vec());
-            v.push(Item::action(t!("Diğer panele kopyala"), icon(L::CopyPlus), act(me, move |_, _, cx| cx.emit(FolderEvent::ToOtherPane(Transfer::Copy, c.clone())))).hint("Shift+F5"));
-            v.push(Item::action(t!("Diğer panele taşı"), icon(L::MoveRight), act(me, move |_, _, cx| cx.emit(FolderEvent::ToOtherPane(Transfer::Move, m.clone())))).hint("Shift+F6"));
+            v.push(
+                Item::action(t!("Diğer panele kopyala"), icon(L::CopyPlus), act(me, move |_, _, cx| cx.emit(FolderEvent::ToOtherPane(Transfer::Copy, c.clone()))))
+                    .hint("Shift+F5")
+                    .side(L::MoveRight, t!("Diğer panele taşı"), false, act(me, move |_, _, cx| cx.emit(FolderEvent::ToOtherPane(Transfer::Move, m.clone())))),
+            );
         }
         if single_dir && mp.terminal && can_open_terminal(&target_dir) {
             v.push(Item::Separator);

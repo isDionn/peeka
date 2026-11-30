@@ -1997,6 +1997,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Seç", "Select"),
     ("Seçtiğim klasör", "A folder of my choice"),
     ("Sekmelerde kapatma düğmesi", "Close buttons on tabs"),
+    ("Benzer komutlar satırın yanında düğme olarak", "Variants as buttons beside their command"),
+    ("Sağ tık menüsünde yönetici olarak çalıştırma, yeni sekmede açma, sola döndürme ve diğer panele taşıma, ana komutun satırının solunda küçük bir düğmedir. Kapalıyken her biri ayrı bir satırdır.", "In the right-click menu, running as administrator, opening in a new tab, turning left and moving to the other pane are small buttons at the left of their main command's row. Off, each is a row of its own."),
     ("Yalnızca kenar çubuğunda gizle", "Hide from the sidebar only"),
     ("Kenar çubuğunda gizlenen konumlar", "Places hidden from the sidebar"),
     ("Ağ sürücülerinde de hesapla", "On network drives too"),
