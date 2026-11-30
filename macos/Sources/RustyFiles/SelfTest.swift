@@ -36,6 +36,34 @@ enum SelfTest {
         check(GitRepo.repoRoot(repo.appendingPathComponent("src/deep"))?.standardizedFileURL.path == repo.standardizedFileURL.path,
               "a folder in a repository finds its root")
 
+        // 0b. a two-finger swipe as macOS 26 sends it: a .began with no movement, movement on
+        // .changed, the end as .cancelled (issue 430); and a vertical scroll that is not one
+        func scroll(_ v: SwipeScrollView, _ phase: Int64, dx: Int32, dy: Int32 = 0) {
+            guard let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: dy, wheel2: dx, wheel3: 0) else { return }
+            cg.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+            cg.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+            if let e = NSEvent(cgEvent: cg) { v.scrollWheel(with: e) }
+        }
+        let sv = SwipeScrollView(frame: NSRect(x: 0, y: 0, width: 400, height: 300))
+        sv.documentView = FlippedView(frame: NSRect(x: 0, y: 0, width: 400, height: 2000))
+        var swiped: [Bool] = []
+        sv.onSwipe = { swiped.append($0) }
+        sv.canSwipe = { _ in true }
+        let began: Int64 = 1, changed: Int64 = 2, ended: Int64 = 4, cancelled: Int64 = 8
+        scroll(sv, began, dx: 0)
+        for _ in 0..<5 { scroll(sv, changed, dx: 30) }
+        scroll(sv, cancelled, dx: 0)
+        check(swiped.count == 1, "a swipe that starts still and ends cancelled counts (\(swiped))")
+        swiped = []
+        scroll(sv, began, dx: 0)
+        for _ in 0..<5 { scroll(sv, changed, dx: 4, dy: -40) }
+        scroll(sv, ended, dx: 0)
+        check(swiped.isEmpty, "a vertical scroll is not a swipe")
+        scroll(sv, began, dx: 0)
+        for _ in 0..<2 { scroll(sv, changed, dx: 20) }
+        scroll(sv, ended, dx: 0)
+        check(swiped.isEmpty, "a short sideways nudge is not a swipe")
+
         // 1. copy a file and a folder: both arrive whole
         Transfer(.copy, [a.appendingPathComponent("big.bin"), a.appendingPathComponent("folder")], into: b).start(window: nil) { made in
             check(made.count == 2, "copy reports two new items")
