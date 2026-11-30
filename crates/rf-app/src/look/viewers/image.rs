@@ -565,13 +565,15 @@ impl ImageView {
         let Some(png) = self.png_bytes() else { return };
         let dir = self.path.parent().map(Path::to_path_buf).unwrap_or_default();
         let stem = self.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "resim".into());
+        crate::look::app::png_save_started(cx);
         let rx = cx.prompt_for_new_path(&dir, Some(&format!("{stem}.png")));
-        cx.spawn(async move |_, _| {
+        cx.spawn(async move |_, cx| {
             if let Ok(Ok(Some(target))) = rx.await {
-                if let Err(e) = std::fs::write(&target, png) {
+                if let Err(e) = cx.background_spawn(async move { std::fs::write(target, png) }).await {
                     log::warn!("look save png: {e}");
                 }
             }
+            cx.update(crate::look::app::png_save_finished);
         })
         .detach();
     }
