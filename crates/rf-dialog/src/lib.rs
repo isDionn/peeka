@@ -252,7 +252,7 @@ mod com {
                 None => {
                     let mut t = Vec::with_capacity(len + 1);
                     t.push(table);
-                    t.push(query_without_inspectable as usize);
+                    t.push(query_without_inspectable as *const () as usize);
                     t.extend((1..len).map(|i| unsafe { *(table as *const usize).add(i) }));
                     let copy = unsafe { Box::leak(t.into_boxed_slice()).as_ptr().add(1) } as usize;
                     copies.push((table, copy));
