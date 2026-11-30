@@ -1,9 +1,9 @@
 //! What the middle island shows and what a click on it does. Pure: the pinned apps, the running windows and the foreground window
 //! are arguments, so the merge, its order and the click decisions are tested without a window.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-use crate::tasklist::Task;
+use crate::tasklist::{Relaunch, Task};
 
 /// How to start an app.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -264,7 +264,15 @@ fn shown_by_explorer(group: &str, first: &Task) -> bool {
     explorer && first.app_id.is_some() && group != "microsoft.windows.explorer"
 }
 
-fn running_app(group: &str, tasks: &[Task], foreground: isize) -> DockApp {
+/// The icon of a running app whose window names a program to start again: that program, unless its file has no icon of its own -
+/// the shell then draws its generic document picture, so the window's own program is used instead (issue 436).
+fn relaunch_icon(r: &Relaunch, exe: Option<&PathBuf>, has_icon: impl FnOnce(&Path) -> bool) -> IconSource {
+    let path = if has_icon(&r.program) || exe.is_none() { &r.program } else { exe.unwrap() };
+    IconSource::File(path.clone())
+}
+
+/// The app for a running group, with the reading of a program's resource directory given, so the icon choice is tested without the disk.
+fn running_app_with(group: &str, tasks: &[Task], foreground: isize, has_icon: impl Fn(&Path) -> bool) -> DockApp {
     let first = &tasks[0];
     let windows: Vec<isize> = tasks.iter().map(|t| t.hwnd).collect();
     if shown_by_explorer(group, first) {
@@ -286,7 +294,7 @@ fn running_app(group: &str, tasks: &[Task], foreground: isize) -> DockApp {
     };
     let icon = match (packaged, again, &first.exe) {
         (Some(id), _, _) => IconSource::Packaged(id.to_string()),
-        (None, Some(r), _) => IconSource::File(r.program.clone()),
+        (None, Some(r), _) => relaunch_icon(r, first.exe.as_ref(), has_icon),
         (None, None, Some(exe)) => IconSource::File(exe.clone()),
         (None, None, None) => IconSource::Window(first.hwnd),
     };
@@ -297,29 +305,42 @@ fn running_app(group: &str, tasks: &[Task], foreground: isize) -> DockApp {
 /// that are not pinned in the order of `groups` (the order the windows first appeared in), then a separator, then the Recycle Bin
 /// and the Downloads folder. A group is taken by the first pin that matches it and by no other.
 pub fn merge(pins: &[PinnedApp], groups: Vec<(String, Vec<Task>)>, foreground: isize) -> Vec<DockItem> {
+    merge_with(pins, groups, foreground, super::iconload::has_own_icon_cached)
+}
+
+/// `merge` with the choice of which program files have an icon of their own injected (issue 436: a pin can name a launcher stub
+/// whose shell picture is the generic document icon while its running window knows the real program).
+fn merge_with(pins: &[PinnedApp], groups: Vec<(String, Vec<Task>)>, foreground: isize, has_icon: impl Fn(&Path) -> bool) -> Vec<DockItem> {
     let mut groups: Vec<Option<(String, Vec<Task>)>> = groups.into_iter().filter(|(_, t)| !t.is_empty()).map(Some).collect();
     let mut items = Vec::new();
     for pin in pins {
         let hit = groups.iter().position(|g| g.as_ref().is_some_and(|(k, t)| pin_matches(pin, k, t)));
-        let (key, windows) = match hit {
+        let (key, windows, running_icon) = match hit {
             Some(i) => {
                 let (k, t) = groups[i].take().unwrap_or_default();
-                (k, t.iter().map(|t| t.hwnd).collect::<Vec<_>>())
+                let running_icon = if t.is_empty() { None } else { Some(running_app_with(&k, &t, foreground, &has_icon).icon) };
+                (k, t.iter().map(|t| t.hwnd).collect::<Vec<_>>(), running_icon)
             }
-            None => (pin.aumid.clone().or_else(|| pin.exe.clone()).unwrap_or_else(|| pin.name.to_lowercase()), Vec::new()),
+            None => (pin.aumid.clone().or_else(|| pin.exe.clone()).unwrap_or_else(|| pin.name.to_lowercase()), Vec::new(), None),
+        };
+        // A pin's own icon still wins when it is a real icon (a shortcut's icon location, a program with resources). Only a file
+        // without any icon of its own - the shell then hands out its generic document picture - yields to the running app's icon.
+        let icon = match (&pin.icon, running_icon) {
+            (IconSource::File(p), Some(better)) if !has_icon(p) => better,
+            _ => pin.icon.clone(),
         };
         items.push(DockItem::App(DockApp {
             key,
             name: pin.name.clone(),
             pinned: true,
             launch: Some(pin.launch.clone()),
-            icon: pin.icon.clone(),
+            icon,
             active: windows.contains(&foreground),
             windows,
         }));
     }
     for (k, t) in groups.into_iter().flatten() {
-        items.push(DockItem::App(running_app(&k, &t, foreground)));
+        items.push(DockItem::App(running_app_with(&k, &t, foreground, &has_icon)));
     }
     items.push(DockItem::Separator);
     items.push(DockItem::Place(Place::RecycleBin));
@@ -512,6 +533,31 @@ mod tests {
     }
 
     #[test]
+    fn a_launcher_without_an_icon_does_not_hide_the_window_programs_icon() {
+        let r = Relaunch { program: PathBuf::from(r"C:\apps\argus-launcher.exe"), args: String::new(), name: None };
+        let exe = PathBuf::from(r"C:\apps\argus-admin.exe");
+        assert_eq!(relaunch_icon(&r, Some(&exe), |p| p == exe.as_path()), IconSource::File(exe.clone()), "a stub yields to the window's program");
+        assert_eq!(relaunch_icon(&r, Some(&exe), |_| true), IconSource::File(r.program.clone()), "a launcher with its own icon still wins");
+        assert_eq!(relaunch_icon(&r, None, |_| false), IconSource::File(r.program.clone()), "with no window program there is nothing better");
+    }
+
+    #[test]
+    fn a_pin_to_an_iconless_launcher_uses_the_running_programs_icon() {
+        let stub = r"C:\apps\argus-launcher.exe";
+        let real = r"C:\apps\argus-admin.exe";
+        let window = || {
+            let mut t = task(7, real, Some("dev.argus.taskmanager"));
+            t.relaunch = Some(Relaunch { program: PathBuf::from(stub), args: String::new(), name: None });
+            t
+        };
+        let pins = vec![pin("Argus", Some(stub), None)];
+        let items = merge_with(&pins, vec![group(vec![window()])], 0, |p| !p.to_string_lossy().contains("launcher"));
+        assert_eq!(apps(&items)[0].icon, IconSource::File(PathBuf::from(real)), "a pinned stub yields to the window's program");
+        let items = merge_with(&pins, vec![group(vec![window()])], 0, |_| true);
+        assert_eq!(apps(&items)[0].icon, IconSource::File(PathBuf::from(stub)), "a launcher with its own icon keeps the pin's");
+    }
+
+    #[test]
     fn a_jump_list_is_looked_up_by_the_packaged_id_and_the_program_whichever_the_app_has() {
         let exe = PathBuf::from(r"C:\a\Code.exe");
         // a classic program started from its file
@@ -600,7 +646,9 @@ mod tests {
         let DockItem::App(a) = &items[0] else { panic!("an app") };
         assert_eq!(a.launch, Some(Launch::Exe { path: PathBuf::from("C:/Steam/steam.exe"), args: "-foreground".into() }));
         assert_eq!(a.name, "Steam", "named after what is started, not after the helper");
-        assert!(matches!(&a.icon, IconSource::File(p) if p.ends_with("steam.exe")));
+        let chosen = |has_icon: fn(&Path) -> bool| running_app_with("valve.steam.client", &[w.clone()], 0, has_icon).icon;
+        assert_eq!(chosen(|_| true), IconSource::File(PathBuf::from("C:/Steam/steam.exe")), "a launcher with an icon still supplies it");
+        assert_eq!(chosen(|_| false), IconSource::File(PathBuf::from("C:/Steam/bin/cef/steamwebhelper.exe")), "a stub without one does not");
         // a pin of steam.exe (Steam's own shortcut) takes that window: not a pin and a second, running Steam
         let steam = pin("Steam", Some("c:/steam/steam.exe"), None);
         assert!(pin_matches(&steam, "valve.steam.client", &[w.clone()]));

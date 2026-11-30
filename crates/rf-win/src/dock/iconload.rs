@@ -14,7 +14,10 @@
 //!
 //! Blocking (the disk, the shell): a worker thread only.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+use std::time::SystemTime;
 
 use windows::Win32::Foundation::{FreeLibrary, HMODULE};
 use windows::Win32::System::LibraryLoader::{EnumResourceNamesW, FindResourceW, LOAD_LIBRARY_AS_DATAFILE, LoadLibraryExW, LoadResource, LockResource, SizeofResource};
@@ -264,6 +267,49 @@ pub fn program_frames(p: &Path, index: i32) -> Option<Vec<FrameInfo>> {
     })
 }
 
+/// Whether a program's file carries an icon of its own. A small launcher may have none: the shell then quietly answers with its
+/// generic document picture instead of failing, so the caller has to choose a better source itself.
+pub fn has_own_icon(p: &Path) -> bool {
+    program_frames(p, 0).is_some_and(|f| !f.is_empty())
+}
+
+/// What the remembered answer belongs to: the file and the time it was last changed, so an updated launcher is probed again.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+struct OwnIconKey {
+    path: PathBuf,
+    modified: Option<SystemTime>,
+}
+
+fn own_icon_cache() -> &'static Mutex<HashMap<OwnIconKey, bool>> {
+    static CACHE: OnceLock<Mutex<HashMap<OwnIconKey, bool>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// `has_own_icon` with the answer kept by path and modified time. `merge` runs on the UI thread at every task-list change, so it must
+/// not load and walk a file's resources again for every pin on every such change. A miss loads the file outside the lock.
+fn remembered_own_icon(p: &Path, probe: impl FnOnce(&Path) -> bool) -> bool {
+    let key = OwnIconKey {
+        path: p.to_path_buf(),
+        modified: std::fs::metadata(p).and_then(|m| m.modified()).ok(),
+    };
+    let cache = own_icon_cache();
+    if let Some(answer) = cache.lock().unwrap_or_else(|e| e.into_inner()).get(&key) {
+        return *answer;
+    }
+    let answer = probe(p);
+    let mut cache = cache.lock().unwrap_or_else(|e| e.into_inner());
+    if cache.len() >= 256 {
+        cache.clear();
+    }
+    cache.insert(key, answer);
+    answer
+}
+
+/// The remembered form of [`has_own_icon`], for callers on the UI thread.
+pub fn has_own_icon_cached(p: &Path) -> bool {
+    remembered_own_icon(p, has_own_icon)
+}
+
 fn with_module<T>(p: &Path, f: impl FnOnce(HMODULE) -> Option<T>) -> Option<T> {
     let w = crate::wide::wide(p);
     let module = unsafe { LoadLibraryExW(PCWSTR(w.as_ptr()), None, LOAD_LIBRARY_AS_DATAFILE) }.ok()?;
@@ -480,6 +526,32 @@ mod tests {
         assert!(!frames.is_empty() && frames.iter().all(|f| f.side() >= 16));
         assert!(program_frames(Path::new(r"C:\no\such\file.exe"), 0).is_none());
         assert!(program_frames(Path::new(r"C:\Windows\explorer.exe"), 9999).is_none());
+    }
+
+    #[test]
+    fn a_program_without_an_icon_group_is_known_without_the_shell() {
+        assert!(has_own_icon(Path::new(r"C:\Windows\explorer.exe")));
+        assert!(!has_own_icon(Path::new(r"C:\no\such\launcher.exe")));
+    }
+
+    #[test]
+    fn an_icon_answer_is_remembered_until_the_file_changes() {
+        use std::cell::Cell;
+        let p = std::env::temp_dir().join(format!("rustyfiles-own-icon-{}.exe", std::process::id()));
+        let _ = std::fs::remove_file(&p);
+        let calls = Cell::new(0);
+        let probe = |_: &Path| {
+            calls.set(calls.get() + 1);
+            false
+        };
+        assert!(!remembered_own_icon(&p, probe));
+        assert!(!remembered_own_icon(&p, probe));
+        assert_eq!(calls.get(), 1, "the same file is loaded only once");
+
+        std::fs::write(&p, b"an updated launcher").unwrap();
+        assert!(!remembered_own_icon(&p, probe));
+        assert_eq!(calls.get(), 2, "an updated file is probed again");
+        let _ = std::fs::remove_file(&p);
     }
 
     #[test]
