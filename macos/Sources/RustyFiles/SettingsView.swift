@@ -1121,7 +1121,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
             if let list = item.1 as? SettingsListCard { return max(acc, list.minWidth) }
             return acc
         }
-        let width = min(max(avail - 48, minWidth), 980)
+        let width = max(min(avail - 48, 980), minWidth)
         var y: CGFloat = 20 + titleHeight + 8
         for (_, v) in rows {
             let h: CGFloat
