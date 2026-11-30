@@ -193,6 +193,64 @@ pub fn restore(items: &[RecycleItem]) -> anyhow::Result<()> {
     invoke_on(items, s!("undelete"))
 }
 
+/// What [`restore_moved`] did.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Restored {
+    /// Put back where they were deleted from.
+    pub done: usize,
+    /// No longer in the bin (emptied, restored, or deleted for good meanwhile).
+    pub gone: usize,
+    /// Their old place is taken: left in the bin for the shell's restore, which asks what to do (original, item in the bin).
+    pub taken: Vec<(PathBuf, PathBuf)>,
+}
+
+/// Puts items the app itself deleted back where they were, by moving each one's `$R` entry back to its old path and removing the
+/// `$I` record beside it: what the bin's "undelete" does, without the shell's engine. `pairs` are (original path, path in the bin), as
+/// the delete recorded them. Checked between items, `cancel` stops it.
+///
+/// Issue 571: the undo of a delete ran the shell's verb, which never came back when the items were no longer in the bin (it waited on
+/// something nobody saw), and Cancel could not reach into it; the Status Center showed the restore running for ever.
+pub fn restore_moved(pairs: &[(PathBuf, PathBuf)], cancel: &dyn Fn() -> bool) -> Restored {
+    let mut out = Restored::default();
+    for (orig, bin) in pairs {
+        if cancel() {
+            break;
+        }
+        if std::fs::symlink_metadata(bin).is_err() {
+            out.gone += 1;
+            continue;
+        }
+        if std::fs::symlink_metadata(orig).is_ok() {
+            out.taken.push((orig.clone(), bin.clone()));
+            continue;
+        }
+        if let Some(dir) = orig.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        match std::fs::rename(bin, orig) {
+            Ok(()) => {
+                out.done += 1;
+                if let Some(info) = info_record_of(bin) {
+                    let _ = std::fs::remove_file(info);
+                }
+            }
+            // (another volume, a lock: the shell's restore may still manage it)
+            Err(e) => {
+                log::warn!("restore {}: {e}", orig.display());
+                out.taken.push((orig.clone(), bin.clone()));
+            }
+        }
+    }
+    out
+}
+
+/// The `$I` record of a bin entry `$R…` (same folder, same rest of the name).
+fn info_record_of(bin: &std::path::Path) -> Option<PathBuf> {
+    let name = bin.file_name()?.to_string_lossy().into_owned();
+    let rest = name.strip_prefix("$R")?;
+    Some(bin.with_file_name(format!("$I{rest}")))
+}
+
 /// Cuts `items` to the clipboard with the bin's own "cut" verb, as Explorer's Ctrl+X in the bin does: a paste then restores them into
 /// the folder pasted into, under their own names, and the bin forgets them (a Discord request, 2026-11-29: "use Ctrl + X on a file or
 /// folder directly in the Recycle Bin, rather than having to restore it, locate it in its original folder, and then move it"). The
@@ -386,6 +444,39 @@ mod tests {
         assert!(landed.exists(), "pasted under its own name");
         assert_eq!(std::fs::read(&landed).unwrap(), b"cut me");
         assert!(!list().unwrap().iter().any(|i| i.name == name), "gone from the bin");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn items_are_put_back_without_the_shell_and_missing_ones_are_counted() {
+        let root = std::env::temp_dir().join(format!("rf-restore-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let bin = root.join("bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        // one in the bin with its record, one gone, one whose old place is taken, one into a folder that is gone too
+        std::fs::write(bin.join("$RA1.txt"), b"a").unwrap();
+        std::fs::write(bin.join("$IA1.txt"), b"info").unwrap();
+        std::fs::write(bin.join("$RC3.txt"), b"c").unwrap();
+        std::fs::create_dir_all(root.join("here")).unwrap();
+        std::fs::write(root.join("here").join("c.txt"), b"new c").unwrap();
+        std::fs::write(bin.join("$RD4.txt"), b"d").unwrap();
+        let pairs = vec![
+            (root.join("here").join("a.txt"), bin.join("$RA1.txt")),
+            (root.join("here").join("b.txt"), bin.join("$RB2.txt")),
+            (root.join("here").join("c.txt"), bin.join("$RC3.txt")),
+            (root.join("gone").join("d.txt"), bin.join("$RD4.txt")),
+        ];
+        let r = restore_moved(&pairs, &|| false);
+        assert_eq!((r.done, r.gone), (2, 1));
+        assert_eq!(r.taken, vec![(root.join("here").join("c.txt"), bin.join("$RC3.txt"))]);
+        assert_eq!(std::fs::read(root.join("here").join("a.txt")).unwrap(), b"a");
+        assert!(!bin.join("$IA1.txt").exists(), "the record goes with it");
+        assert_eq!(std::fs::read(root.join("gone").join("d.txt")).unwrap(), b"d", "its folder is made again");
+        assert_eq!(std::fs::read(root.join("here").join("c.txt")).unwrap(), b"new c", "a taken place is left alone");
+        // cancelled before the first item: nothing moves
+        std::fs::write(bin.join("$RE5.txt"), b"e").unwrap();
+        let r = restore_moved(&[(root.join("here").join("e.txt"), bin.join("$RE5.txt"))], &|| true);
+        assert_eq!(r, Restored::default());
         let _ = std::fs::remove_dir_all(&root);
     }
 

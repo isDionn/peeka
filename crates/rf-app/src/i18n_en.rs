@@ -1997,6 +1997,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Etiketi kaldır", "Remove tag"),
     ("Seç", "Select"),
     ("Seçtiğim klasör", "A folder of my choice"),
+    ("Aç / Kaydet penceresinde de HyperGlass", "HyperGlass in the Open / Save window too"),
+    ("Kapalıyken pencere mattır: arkasındaki program görünmez, yazılar okunaklı kalır. Açıkken ana pencerenin malzemesi kullanılır.", "Off, the window is matte: the program behind it does not show through and the text stays easy to read. On, it uses the main window's material."),
     ("F2 birden çok öğeyi yerinde yeniden adlandırır", "F2 renames several items in place"),
     ("Seçili öğelerin adları birlikte düzenlenir: kutuda yazılan ya da silinen hepsinde olur, sağ tık sıra numarası ve tarih ekler. Kapalıyken toplu yeniden adlandırma penceresi açılır.", "The selected items' names are edited together: what you type or delete in the box happens in all of them, and a right click inserts a number or a date. Off, the bulk rename window opens."),
     ("Sıra numarası ekle", "Insert a number"),

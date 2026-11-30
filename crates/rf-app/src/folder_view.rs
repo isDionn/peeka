@@ -4666,7 +4666,19 @@ impl FolderView {
             // only items that are real files have a path; a phone's items have none
             return self.shell_items.get(ei as usize)?.fs_path.clone();
         }
-        Some(self.parent_of(ei)?.join(&*self.entries.get(ei as usize)?.name))
+        let name = &*self.entries.get(ei as usize)?.name;
+        let dir = self.parent_of(ei)?;
+        // a rename that has landed on the disk but not yet in the listing: the item is already under its new name (issues 580 and
+        // 581: Enter pressed again at once opened the old name, "the folder does not exist")
+        if let Some((old, new)) = &self.renamed
+            && **old == *name
+        {
+            let renamed = dir.join(&**new);
+            if renamed.exists() {
+                return Some(renamed);
+            }
+        }
+        Some(dir.join(name))
     }
 
     pub(crate) fn places_pinned_paths(&self, cx: &App) -> Vec<PathBuf> {

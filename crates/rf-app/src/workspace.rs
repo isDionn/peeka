@@ -5671,7 +5671,9 @@ impl Render for Workspace {
         let p = Palette::for_window(window);
         // (the Open / Save window is matte, see `Palette::matte`, unless the material is Mica: Mica shows the wallpaper's colour, never
         // the program the window opens over, and a user missed it there, issue 226)
+        // (or when the user wants the window's own material there too, HyperGlass included: Settings › Advanced)
         let picker_matte = self.picker.is_some()
+            && !cx.global::<crate::settings::Settings>().picker_see_through
             && !matches!(cx.global::<crate::settings::Settings>().backdrop_in_use(), crate::settings::BackdropPref::Mica | crate::settings::BackdropPref::MicaAlt);
         let p = if picker_matte { p.matte() } else { p };
         // Mica / frame follow the app's theme, not only the system one (re-applied when either

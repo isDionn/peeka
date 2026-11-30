@@ -3672,6 +3672,13 @@ fn advanced(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             window.refresh();
         }),
     ));
+    out.push(card(
+        p,
+        L::Sparkles,
+        t!("Aç / Kaydet penceresinde de HyperGlass"),
+        Some(t!("Kapalıyken pencere mattır: arkasındaki program görünmez, yazılar okunaklı kalır. Açıkken ana pencerenin malzemesi kullanılır.")),
+        sw("picker-glass", p, s.picker_see_through, |s, v| s.picker_see_through = v),
+    ));
     // the folders some apps' Open / Save windows always start in (set with the pin button of the dialog)
     for (i, (app, dir)) in s.dialog_folders.iter().enumerate() {
         let key = app.clone();
