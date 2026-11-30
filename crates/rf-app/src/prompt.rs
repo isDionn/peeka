@@ -132,6 +132,25 @@ pub fn ask(title: impl Into<SharedString>, message: String, window: &mut Window,
     rx
 }
 
+/// "Retry" or "Cancel", for an item another program holds (the shell's "File In Use" window, as ours). `true` for Retry; Escape or a
+/// dialog put away some other way is Cancel.
+pub fn retry(title: impl Into<SharedString>, message: String, window: &mut Window, cx: &mut App) -> futures::channel::oneshot::Receiver<bool> {
+    let (tx, rx) = futures::channel::oneshot::channel::<bool>();
+    let tx = Rc::new(std::cell::Cell::new(Some(tx)));
+    let answer = |again: bool| {
+        let tx = tx.clone();
+        move |_: Option<String>, _: &mut Window, _: &mut App| {
+            if let Some(tx) = tx.take() {
+                let _ = tx.send(again);
+            }
+            Ok(())
+        }
+    };
+    let buttons = vec![Button::new(crate::t!("Yeniden dene"), Kind::Primary, answer(true)), Button::new(crate::t!("İptal"), Kind::Normal, answer(false))];
+    show(title, Some(message), None, buttons, window, cx);
+    rx
+}
+
 /// A dialog whose text box hides what is typed (passwords).
 pub fn show_secret(title: impl Into<SharedString>, message: Option<String>, placeholder: String, buttons: Vec<Button>, window: &mut Window, cx: &mut App) {
     show_inner(title, message, Some((String::new(), placeholder)), true, Vec::new(), Vec::new(), buttons, window, cx)

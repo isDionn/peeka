@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
 use windows::Win32::UI::Shell::{
-    FILEOPERATION_FLAGS, FOF_ALLOWUNDO, FOF_NOCONFIRMMKDIR, FOF_RENAMEONCOLLISION, FOFX_ADDUNDORECORD,
+    FILEOPERATION_FLAGS, FOF_ALLOWUNDO, FOF_NOCONFIRMMKDIR, FOF_NOERRORUI, FOF_RENAMEONCOLLISION, FOFX_ADDUNDORECORD,
     FOFX_RECYCLEONDELETE, FileOperation, IFileOperation, IShellItem, SHCreateItemFromParsingName,
 };
 use windows::core::PCWSTR;
@@ -174,13 +174,54 @@ pub fn rename(path: &Path, new_name: &str) -> anyhow::Result<bool> {
         rename_no_replace(path, &to)?;
         return Ok(true);
     }
-    let (path, new_name) = (path.to_path_buf(), new_name.to_string());
-    engine(Op::Rename, move |life| {
-        let op = new_op(FOF_ALLOWUNDO.0 as u32 | FOFX_ADDUNDORECORD.0)?;
-        let w = wide(&new_name);
-        unsafe { op.RenameItem(&item(&path)?, PCWSTR(w.as_ptr()), None)? };
-        perform_tracked(&op, quiet_tracker(), life)
-    })
+    // First with the shell's error windows off: an item another program holds comes back as `InUse`, and the app says so in its own
+    // window, naming the programs (the user, 2026-12-01: Windows' "Folder In Use" came up instead of ours). Any other failure (a folder
+    // that needs administrator rights) goes through the shell's own windows again, as before.
+    let tracker = quiet_tracker();
+    let quiet = {
+        let (path, new_name, tracker) = (path.to_path_buf(), new_name.to_string(), tracker.clone());
+        engine(Op::Rename, move |life| rename_op(&path, &new_name, FOF_NOERRORUI.0 as u32, tracker, life))
+    };
+    let failures = tracker.failures.lock().unwrap().clone();
+    log::debug!("rename: quiet try {quiet:?}, failures {failures:?}");
+    match quiet {
+        Ok(true) if failures.is_empty() => Ok(true),
+        Err(e) if failures.iter().any(|h| in_use(*h)) || e.downcast_ref::<windows::core::Error>().is_some_and(|w| in_use(w.code())) => Err(InUse.into()),
+        _ if failures.iter().any(|h| in_use(*h)) => Err(InUse.into()),
+        Ok(false) if failures.is_empty() => Ok(false),
+        _ => {
+            let (path, new_name) = (path.to_path_buf(), new_name.to_string());
+            engine(Op::Rename, move |life| rename_op(&path, &new_name, 0, quiet_tracker(), life))
+        }
+    }
+}
+
+fn rename_op(path: &Path, new_name: &str, extra: u32, tracker: Arc<Tracker>, life: Arc<Life>) -> anyhow::Result<bool> {
+    let op = new_op(FOF_ALLOWUNDO.0 as u32 | FOFX_ADDUNDORECORD.0 | extra)?;
+    let w = wide(new_name);
+    unsafe { op.RenameItem(&item(path)?, PCWSTR(w.as_ptr()), None)? };
+    perform_tracked(&op, tracker, life)
+}
+
+/// An item is open in another program (or held by one), so it can't be renamed, moved or deleted now: where the shell's engine
+/// would have shown its "File In Use" / "Folder In Use" window, the app shows its own (`rf_win::lockers` names the programs).
+#[derive(Debug)]
+pub struct InUse;
+
+impl std::fmt::Display for InUse {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("the item is open in another program")
+    }
+}
+
+impl std::error::Error for InUse {}
+
+/// The engine's and Windows' codes for an item another program holds.
+pub fn in_use(hr: HRESULT) -> bool {
+    use windows::Win32::UI::Shell::{COPYENGINE_E_SHARING_VIOLATION_DEST, COPYENGINE_E_SHARING_VIOLATION_SRC};
+    const SHARING_VIOLATION: HRESULT = HRESULT(0x80070020_u32 as i32);
+    const LOCK_VIOLATION: HRESULT = HRESULT(0x80070021_u32 as i32);
+    [SHARING_VIOLATION, LOCK_VIOLATION, COPYENGINE_E_SHARING_VIOLATION_SRC, COPYENGINE_E_SHARING_VIOLATION_DEST].contains(&hr)
 }
 
 /// Plain rename that fails instead of silently replacing an existing target
@@ -300,6 +341,8 @@ pub struct Tracker {
     /// destination; `None` cancels the operation. Without it, both are kept.
     #[allow(clippy::type_complexity)]
     pub ask: Option<Box<dyn Fn(&[crate::fastcopy::Conflict]) -> Option<Vec<crate::fastcopy::Resolve>> + Send + Sync>>,
+    /// What the shell's engine said for each item it could not do (with `FOF_NOERRORUI` it says nothing on the screen).
+    pub failures: std::sync::Mutex<Vec<HRESULT>>,
 }
 
 impl Tracker {
@@ -325,6 +368,7 @@ impl Tracker {
             limit: Default::default(),
             verify: Default::default(),
             ask: None,
+            failures: Default::default(),
         }
     }
 }
@@ -360,6 +404,9 @@ impl Sink {
         if self.tracker.cancel.load(Ordering::Relaxed) { Err(E_ABORT.into()) } else { Ok(()) }
     }
     fn record(&self, hr: HRESULT, src: Ref<IShellItem>, created: Ref<IShellItem>) {
+        if hr.is_err() {
+            self.tracker.failures.lock().unwrap().push(hr);
+        }
         if hr.is_ok() {
             if let (Some(a), Some(b)) = (fs_path(src), fs_path(created)) {
                 self.tracker.results.lock().unwrap().push((a, b));
@@ -383,7 +430,12 @@ impl IFileOperationProgressSink_Impl for Sink_Impl {
     fn StartOperations(&self) -> windows_core::Result<()> { self.life.signal(); Ok(()) }
     fn FinishOperations(&self, _hr: HRESULT) -> windows_core::Result<()> { Ok(()) }
     fn PreRenameItem(&self, _f: u32, item: Ref<IShellItem>, _n: &PCWSTR) -> windows_core::Result<()> { self.item(item); self.check() }
-    fn PostRenameItem(&self, _f: u32, _i: Ref<IShellItem>, _n: &PCWSTR, _hr: HRESULT, _c: Ref<IShellItem>) -> windows_core::Result<()> { self.check() }
+    fn PostRenameItem(&self, _f: u32, _i: Ref<IShellItem>, _n: &PCWSTR, hr: HRESULT, _c: Ref<IShellItem>) -> windows_core::Result<()> {
+        if hr.is_err() {
+            self.tracker.failures.lock().unwrap().push(hr);
+        }
+        self.check()
+    }
     fn PreMoveItem(&self, _f: u32, item: Ref<IShellItem>, _d: Ref<IShellItem>, _n: &PCWSTR) -> windows_core::Result<()> { self.item(item); self.check() }
     fn PostMoveItem(&self, _f: u32, i: Ref<IShellItem>, _d: Ref<IShellItem>, _n: &PCWSTR, hr: HRESULT, c: Ref<IShellItem>) -> windows_core::Result<()> { self.record(hr, i, c); self.check() }
     fn PreCopyItem(&self, _f: u32, item: Ref<IShellItem>, _d: Ref<IShellItem>, _n: &PCWSTR) -> windows_core::Result<()> { self.item(item); self.check() }

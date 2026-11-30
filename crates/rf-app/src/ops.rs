@@ -56,6 +56,22 @@ pub(crate) fn classic_extra_shown(id: u32, background: bool, mp: &crate::setting
     }
 }
 
+/// What our "in use" window says about `name`: why it can't be done (`why`), and the programs that hold it when Windows names them
+/// (`rf_win::lockers`; a folder that is a program's working folder is not among them), else how to go on.
+pub(crate) fn in_use_message(name: &str, why: &str, lockers: &[rf_win::lockers::Locker]) -> String {
+    let mut msg = format!("“{name}”\n{why}\n\n");
+    if lockers.is_empty() {
+        msg.push_str(t!("Onu kullanan programı ya da pencereyi kapatıp yeniden deneyin."));
+    } else {
+        msg.push_str(t!("Kullanan programlar:"));
+        for l in lockers {
+            msg.push('\n');
+            msg.push_str(&if l.name.is_empty() { format!("PID {}", l.pid) } else { format!("{}  (PID {})", l.name, l.pid) });
+        }
+    }
+    msg
+}
+
 /// "photos.tar.gz" → "photos" (pure string work; the unique folder is chosen at extract time).
 pub(crate) fn archive_stem(p: &std::path::Path) -> String {
     let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -999,15 +1015,33 @@ impl FolderView {
                         let _ = this.update(cx, |v, cx| v.rename_failed(cx));
                         return;
                     }
-                    let (tx, rx) = oneshot::channel::<anyhow::Result<bool>>();
                     let ftp = rf_win::ftp::is_ftp(&f2);
-                    bg("rename", move || {
-                        // (an FTP server's item: the server renames it, issue 223)
-                        let r = if ftp { rf_win::ftp::rename(&f2.to_string_lossy(), &n2).map(|()| true).map_err(Into::into) } else { fileops::rename(&f2, &n2) };
-                        let _ = tx.send(r);
-                        Ok(true)
-                    });
-                    match rx.await {
+                    let result = loop {
+                        let (tx, rx) = oneshot::channel::<anyhow::Result<bool>>();
+                        let (f3, n3) = (f2.clone(), n2.clone());
+                        bg("rename", move || {
+                            // (an FTP server's item: the server renames it, issue 223)
+                            let r = if ftp { rf_win::ftp::rename(&f3.to_string_lossy(), &n3).map(|()| true).map_err(Into::into) } else { fileops::rename(&f3, &n3) };
+                            let _ = tx.send(r);
+                            Ok(true)
+                        });
+                        let r = rx.await;
+                        // another program holds it: our own "in use" window, naming the programs, with Retry (it was Windows' own)
+                        if matches!(&r, Ok(Err(e)) if e.is::<fileops::InUse>()) {
+                            let held = f2.clone();
+                            let lockers = cx.background_spawn(async move { rf_win::lockers::who_holds(&[held]) }).await.unwrap_or_default();
+                            let name = f2.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                            let msg = in_use_message(&name, crate::t!("Başka bir programda açık olduğu için yeniden adlandırılamıyor."), &lockers);
+                            let again = handle.update(cx, |_, window, cx| crate::prompt::retry(crate::t!("Kullanımda"), msg, window, cx));
+                            if let Ok(again) = again {
+                                if again.await.unwrap_or(false) {
+                                    continue;
+                                }
+                            }
+                        }
+                        break r;
+                    };
+                    match result {
                         Ok(Ok(true)) if ftp => {
                             // nothing watches a server: the list is read again
                             let _ = this.update(cx, |v, cx| v.refresh(cx));
