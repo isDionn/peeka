@@ -46,6 +46,17 @@ pub enum Sub {
     Pending { key: &'static str, fallback: Option<Rc<Vec<Item>>> },
 }
 
+/// A small button at the leading edge of a row: a second way to do the row's thing (the user, 2026-11-30: "Open in Terminal as
+/// administrator" as a button beside "Open in Terminal" instead of a row of its own). Its tooltip says what it does; `magic` gives it a
+/// soft breathing glow and a twinkle, still when animations are off.
+#[derive(Clone)]
+pub struct Side {
+    pub icon: L,
+    pub tip: SharedString,
+    pub magic: bool,
+    pub run: Run,
+}
+
 #[derive(Clone)]
 pub enum Item {
     Action {
@@ -55,6 +66,7 @@ pub enum Item {
         enabled: bool,
         checked: bool,
         run: Run,
+        side: Option<Side>,
     },
     Sub {
         label: SharedString,
@@ -69,7 +81,14 @@ pub enum Item {
 
 impl Item {
     pub fn action(label: impl Into<SharedString>, icon: MenuIcon, run: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        Item::Action { label: label.into(), icon, hint: None, enabled: true, checked: false, run: Rc::new(run) }
+        Item::Action { label: label.into(), icon, hint: None, enabled: true, checked: false, run: Rc::new(run), side: None }
+    }
+    /// The row gets a small button at its leading edge (see [`Side`]); the level makes room for it in every row.
+    pub fn side(mut self, icon: L, tip: impl Into<SharedString>, magic: bool, run: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        if let Item::Action { side, .. } = &mut self {
+            *side = Some(Side { icon, tip: tip.into(), magic, run: Rc::new(run) });
+        }
+        self
     }
     pub fn sub(label: impl Into<SharedString>, icon: MenuIcon, items: Vec<Item>) -> Self {
         Item::Sub { label: label.into(), icon, items: Sub::Items(Rc::new(items)), click: None }
@@ -991,7 +1010,7 @@ impl MenuView {
     }
 
     /// `column`: the level reserves the leading tick column (liquid look, some row ticked).
-    fn render_row(&self, level: usize, ix: usize, item: &Item, column: bool, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
+    fn render_row(&self, level: usize, ix: usize, item: &Item, column: bool, side_col: bool, p: &Palette, cx: &mut Context<Self>) -> AnyElement {
         let highlighted = self.hl == Some((level, ix)) || self.open.get(level) == Some(&ix);
         let m = liquid::metrics(self.liquid);
         match item {
@@ -1004,8 +1023,9 @@ impl MenuView {
                 .items_center()
                 .child(div().h(px(1.)).flex_1().mx(px(m.sep_inset)).bg(p.divider))
                 .into_any_element(),
-            Item::Action { label, icon, hint, enabled, checked, .. } => {
+            Item::Action { label, icon, hint, enabled, checked, side, .. } => {
                 let enabled = *enabled;
+                let side = side_col.then(|| side.as_ref().filter(|_| enabled).map(|s| side_button(level, ix, s, p, cx)));
                 let content = if self.liquid {
                     // the tick is in the leading column and the icon keeps its place after it
                     row_content(
@@ -1015,6 +1035,7 @@ impl MenuView {
                         false,
                         enabled,
                         liquid::tick_slot(column, *checked),
+                        side,
                         p,
                         self.windows_icons,
                         self.original_icons,
@@ -1027,6 +1048,7 @@ impl MenuView {
                         false,
                         enabled,
                         liquid::TickSlot::None,
+                        side,
                         p,
                         self.windows_icons,
                         self.original_icons,
@@ -1065,6 +1087,7 @@ impl MenuView {
                     true,
                     true,
                     liquid::tick_slot(column, false),
+                    side_col.then_some(None),
                     p,
                     self.windows_icons,
                     self.original_icons,
@@ -1092,9 +1115,61 @@ fn explorer_icon_color(icon: L, dark: bool) -> Option<Hsla> {
 }
 
 fn placeholder(text: &str) -> Item {
-    Item::Action { label: text.to_string().into(), icon: MenuIcon::None, hint: None, enabled: false, checked: false, run: Rc::new(|_, _| {}) }
+    Item::Action { label: text.to_string().into(), icon: MenuIcon::None, hint: None, enabled: false, checked: false, run: Rc::new(|_, _| {}), side: None }
 }
 
+/// A row's [`Side`] button: run on its own click (the row's click is not), and the menu closes as after any choice.
+fn side_button(level: usize, ix: usize, s: &Side, p: &Palette, cx: &mut Context<MenuView>) -> AnyElement {
+    let run = s.run.clone();
+    let tip = s.tip.clone();
+    let accent = p.accent;
+    let moving = s.magic && crate::settings::animations();
+    let id = level * 1000 + ix;
+    // the glow: the accent, breathing (or still, half lit)
+    let glow = div().absolute().top(px(0.)).left(px(0.)).size(px(22.)).rounded_full().bg(accent.opacity(0.22));
+    let glow: AnyElement = if moving {
+        glow.with_animation(("side-glow", id), Animation::new(Duration::from_millis(2600)).repeat(), |d, t| {
+            d.opacity(0.35 + 0.65 * (0.5 - 0.5 * (t * std::f32::consts::TAU).cos()))
+        })
+        .into_any_element()
+    } else {
+        glow.opacity(0.6).into_any_element()
+    };
+    // the twinkle: a tiny star at the top right, lighting up once a cycle
+    let star = div().absolute().top(px(-3.)).right(px(-3.)).child(Icon::new(L::Sparkle).size(px(9.)).text_color(accent));
+    let star: AnyElement = if moving {
+        star.with_animation(("side-star", id), Animation::new(Duration::from_millis(2600)).repeat(), |d, t| {
+            let k = ((t - 0.15) * 4.0).clamp(0.0, 1.0);
+            d.opacity((k * std::f32::consts::PI).sin())
+        })
+        .into_any_element()
+    } else {
+        star.opacity(0.8).into_any_element()
+    };
+    div()
+        .id(("menu-side", id))
+        .relative()
+        .size(px(22.))
+        .rounded(px(6.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .cursor_pointer()
+        .hover(|d| d.bg(p.pressed))
+        .when(s.magic, |d| d.child(glow).child(star))
+        .child(Icon::new(s.icon).size(px(16.)).text_color(accent))
+        .tooltip(move |window, cx| gpui_kit::component::tooltip::Tooltip::new(tip.clone()).build(window, cx))
+        // (the row under it must not take the press as its own)
+        .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+        .on_click(cx.listener(move |_, _, window, cx| {
+            cx.stop_propagation();
+            run_in_main(run.clone(), window, cx);
+        }))
+        .into_any_element()
+}
+
+/// `side`: `None` when the level has no side column, `Some(None)` for a row of such a level without a button of its own.
+#[allow(clippy::too_many_arguments)]
 fn row_content(
     label: SharedString,
     icon: MenuIcon,
@@ -1102,6 +1177,7 @@ fn row_content(
     sub: bool,
     enabled: bool,
     tick: liquid::TickSlot,
+    side: Option<Option<AnyElement>>,
     p: &Palette,
     explorer_context: bool,
     original_icons: bool,
@@ -1126,6 +1202,8 @@ fn row_content(
         .items_center()
         .text_sm()
         .text_color(if enabled { p.text } else { p.text_tertiary })
+        // (the side column first, at the leading edge, then the tick column)
+        .when_some(side, |d, side| d.child(div().w(px(liquid::TICK_COL)).ml(px(-6.)).flex_shrink_0().flex().items_center().justify_center().children(side)))
         .children(liquid::tick_cell(tick, if enabled { p.text } else { p.text_tertiary }))
         .child(div().w(px(16.)).flex_shrink_0().flex().items_center().justify_center().child(icon_el))
         .child(div().flex_1().min_w_0().overflow_hidden().text_ellipsis().whitespace_nowrap().child(label))
@@ -1228,6 +1306,8 @@ impl MenuView {
             v_flex().id(("menu-list", lv)).relative().when(scroll, |d| d.max_h(px(list_max)).overflow_y_scroll().track_scroll(&handle));
         // the leading tick column: only in the liquid look, only when some row of this level is ticked
         let column = liquid::has_tick_column(self.liquid, items.iter().any(|i| matches!(i, Item::Action { checked: true, .. })));
+        // the leading side column: when some row of this level has a side button
+        let side_col = items.iter().any(|i| matches!(i, Item::Action { side: Some(_), enabled: true, .. }));
         if self.liquid {
             // one capsule behind the rows (the list's first child), gliding from row to row
             if let Some(top) = self.capsule_top(lv, items, &m) {
@@ -1235,7 +1315,7 @@ impl MenuView {
             }
         }
         for (ix, item) in items.iter().enumerate() {
-            list = list.child(self.render_row(lv, ix, item, column, p, cx));
+            list = list.child(self.render_row(lv, ix, item, column, side_col, p, cx));
         }
         // a level taller than the screen scrolls, and shows that it does (issue 175: "the context menu often gets cut off")
         let body: AnyElement = if scroll {

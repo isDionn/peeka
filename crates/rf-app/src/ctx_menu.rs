@@ -558,9 +558,13 @@ impl FolderView {
         if single_dir && mp.terminal && can_open_terminal(&target_dir) {
             v.push(Item::Separator);
             let d = target_dir.clone();
-            v.push(Item::action(t!("Terminalde aç"), icon(L::SquareTerminal), move |_, _| open_terminal(d.clone())).hint("Ctrl+Shift+`"));
-            let d = target_dir.clone();
-            v.push(Item::action(t!("Terminalde yönetici olarak aç"), icon(L::ShieldCheck), move |_, _| open_terminal_admin(d.clone())));
+            // "as administrator" is the row's side button, not a row of its own (the user, 2026-11-30)
+            let da = d.clone();
+            v.push(
+                Item::action(t!("Terminalde aç"), icon(L::SquareTerminal), move |_, _| open_terminal(d.clone()))
+                    .hint("Ctrl+Shift+`")
+                    .side(L::ShieldCheck, t!("Terminalde yönetici olarak aç"), true, move |_, _| open_terminal_admin(da.clone())),
+            );
         }
         v.push(Item::Separator);
         v.push(Item::Sub {
@@ -636,9 +640,13 @@ impl FolderView {
         v.push(Item::Separator);
         if can_open_terminal(dir) {
             let d = dir.to_path_buf();
-            v.push(Item::action(t!("Terminalde aç"), icon(L::SquareTerminal), move |_, _| open_terminal(d.clone())).hint("Ctrl+Shift+`"));
-            let d = dir.to_path_buf();
-            v.push(Item::action(t!("Terminalde yönetici olarak aç"), icon(L::ShieldCheck), move |_, _| open_terminal_admin(d.clone())));
+            // "as administrator" is the row's side button, not a row of its own (the user, 2026-11-30)
+            let da = d.clone();
+            v.push(
+                Item::action(t!("Terminalde aç"), icon(L::SquareTerminal), move |_, _| open_terminal(d.clone()))
+                    .hint("Ctrl+Shift+`")
+                    .side(L::ShieldCheck, t!("Terminalde yönetici olarak aç"), true, move |_, _| open_terminal_admin(da.clone())),
+            );
         }
         // the folder organizer: only where the folder has rules
         if !self.is_search() && crate::organizer::has_rules_for(dir, cx) {
