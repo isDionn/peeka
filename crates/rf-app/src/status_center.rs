@@ -890,11 +890,18 @@ fn transfer_inner(
     if rf_win::ftp::is_ftp(&dest) {
         let url = dest.to_string_lossy().replace('\\', "/");
         let title = format!("{}: {} → {}", t!("Kopyalanıyor"), named(&sources), short(&dest));
-        let on_done: Option<OnDone> = after.map(|f| -> OnDone { Box::new(move |_, cx: &mut App| f(Vec::new(), cx)) });
+        let (reread, noted) = reread_after();
+        let on_done: OnDone = Box::new(move |_, cx: &mut App| {
+            if let Some(f) = after {
+                f(Vec::new(), cx);
+            }
+            reread(cx);
+        });
         start_with(
             cx,
             title,
             move |_| {
+                noted.note(kind, &sources, &dest);
                 for s in &sources {
                     rf_win::ftp::upload_tree(s, &url)?;
                 }
@@ -903,7 +910,7 @@ fn transfer_inner(
                 }
                 Ok(true)
             },
-            on_done,
+            Some(on_done),
         );
         return;
     }
@@ -918,7 +925,13 @@ fn transfer_inner(
     let arrived = Arc::new(std::sync::Mutex::new(Vec::<std::path::PathBuf>::new()));
     let landed = arrived.clone();
     let top = dest.clone();
-    let on_done: Option<OnDone> = after.map(|f| -> OnDone { Box::new(move |_, cx: &mut App| f(std::mem::take(&mut *arrived.lock().unwrap()), cx)) });
+    let (reread, noted) = reread_after();
+    let on_done: OnDone = Box::new(move |_, cx: &mut App| {
+        if let Some(f) = after {
+            f(std::mem::take(&mut *arrived.lock().unwrap()), cx);
+        }
+        reread(cx);
+    });
     // the strip's sentence, what the finished card opens, and the mark that tells its "Geri al" which undo record is its own
     let words = match kind {
         Transfer::Copy => t!("{items} kopyalanıyor: {dest}"),
@@ -932,6 +945,7 @@ fn transfer_inner(
     let listed = sources.clone();
     let id = start_with_id(cx, title, move |t| {
         let _arriving = Arriving::begin(&dest);
+        noted.note(kind, &sources, &dest);
         t.set_verify(verify);
         t.limit.store(limit, Ordering::Relaxed);
         // our engine (conflicts asked in one list); Windows' engine when it is turned off
@@ -962,9 +976,40 @@ fn transfer_inner(
             crate::undo::push(crate::undo::UndoOp::Transferred { kind, pairs });
         }
         r
-    }, on_done);
+    }, Some(on_done));
     set_extras(cx, id, Some(words), Some(open_dest), record.then_some(mark));
     set_names(cx, id, &listed);
+}
+
+/// What an operation's worker found the operation may change, for the panes to be read again when it is over (see [`reread_after`]).
+struct Noted(Arc<std::sync::Mutex<rf_core::touched::Touched>>);
+impl Noted {
+    /// Called on the worker, before it begins (it asks the system what kind of drives these are, which the UI thread must not wait for).
+    fn note(&self, kind: Transfer, sources: &[std::path::PathBuf], dest: &Path) {
+        *self.0.lock().unwrap() = rf_core::touched::Touched::by_transfer(kind == Transfer::Move, sources, dest, mapped_drives(), rf_win::localized::is_network);
+    }
+
+    /// [`Self::note`] for a deletion.
+    fn note_delete(&self, paths: &[std::path::PathBuf]) {
+        *self.0.lock().unwrap() = rf_core::touched::Touched::by_delete(paths, mapped_drives(), rf_win::localized::is_network);
+    }
+}
+
+fn mapped_drives() -> rf_core::touched::Mapped {
+    rf_core::touched::Mapped::new(rf_win::drives::mapped_drives())
+}
+
+/// A WSL distribution's folder and many network drives send no change notices: after Cut and Paste the moved files stayed in the pane
+/// they were cut from (and in any other tab or window showing that folder), and so did deleted ones (Discord, 2026-11-23: "After
+/// deleting files from a WSL drive, they remain visible"). Gives what reads those panes again once the operation is over, however it ended (a cancelled move has moved some of its files), and what the worker tells the folders to.
+fn reread_after() -> (impl FnOnce(&mut App) + 'static, Noted) {
+    let touched = Arc::new(std::sync::Mutex::new(rf_core::touched::Touched::default()));
+    let noted = Noted(touched.clone());
+    let reread = move |cx: &mut App| {
+        let touched = std::mem::take(&mut *touched.lock().unwrap());
+        crate::workspace::reread_touched(&touched, cx);
+    };
+    (reread, noted)
 }
 
 /// Whether a copy or a move brings things from another drive, a phone or a share onto `dest` (not just from one folder of the same
@@ -1089,10 +1134,13 @@ pub fn resume_job(cx: &mut App, job: rf_win::fastcopy::Interrupted) {
     };
     let title = format!("{verb}: {} → {}", named(&job.sources), short(&job.dest));
     let limit = u64::from(cx.global::<crate::settings::Settings>().copy_speed_limit) << 20;
-    start(cx, title, move |t| {
+    let (reread, noted) = reread_after();
+    let on_done: OnDone = Box::new(move |_, cx: &mut App| reread(cx));
+    start_with(cx, title, move |t| {
+        noted.note(job.kind, &job.sources, &job.dest);
         t.limit.store(limit, Ordering::Relaxed);
         rf_win::fastcopy::resume(&job.journal, t)
-    });
+    }, Some(on_done));
 }
 
 pub fn archive_progress_pub(t: &Tracker) -> impl FnMut(rf_archive::Progress) + '_ {
@@ -1337,15 +1385,6 @@ fn short_name(name: &str, most: usize) -> String {
 }
 
 pub fn delete_ex(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, record: bool) {
-    delete_inner(cx, paths, permanent, record, None);
-}
-
-/// [`delete`], then `after` once the deletion is over (a folder nothing watches is read again: a WSL distribution's).
-pub fn delete_then(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, after: impl FnOnce(&mut App) + 'static) {
-    delete_inner(cx, paths, permanent, true, Some(Box::new(move |_, cx: &mut App| after(cx))));
-}
-
-fn delete_inner(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, record: bool, on_done: Option<OnDone>) {
     // a pinned folder that is deleted leaves the sidebar (its question was answered before this)
     for p in &paths {
         crate::places::pins_follow(cx, p, None);
@@ -1360,7 +1399,10 @@ fn delete_inner(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, r
     let mark = Arc::new(std::sync::Mutex::new(None::<std::path::PathBuf>));
     let marker = mark.clone();
     let listed = paths.clone();
+    let (reread, noted) = reread_after();
+    let on_done: OnDone = Box::new(move |_, cx: &mut App| reread(cx));
     let id = start_with_id(cx, title, move |t| {
+        noted.note_delete(&paths);
         // permanent: our parallel delete (the shell takes what it can't); recycle bin: the shell
         let r = if permanent && fast {
             rf_win::fastdelete::delete_permanent(&paths, t.clone(), rf_win::fastdelete::threads_for(&paths))
@@ -1378,7 +1420,7 @@ fn delete_inner(cx: &mut App, paths: Vec<std::path::PathBuf>, permanent: bool, r
             crate::undo::push(crate::undo::UndoOp::Recycled { pairs });
         }
         r
-    }, on_done);
+    }, Some(on_done));
     if record && !permanent {
         set_extras(cx, id, None, None, Some(mark));
     }

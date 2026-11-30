@@ -155,6 +155,24 @@ fn kind_of(letter: char) -> DriveKind {
     }
 }
 
+/// The letters connected to a share now, each with the share's path (`Z`, `\\nas\media`; a WSL distribution on a letter too). The
+/// system keeps these itself, nothing is read from the shares; still for a worker thread, as a provider of another program may answer.
+pub fn mapped_drives() -> Vec<(char, String)> {
+    use windows::Win32::NetworkManagement::WNet::WNetGetConnectionW;
+    let letters = letters_of_mask(unsafe { GetLogicalDrives() });
+    letters
+        .into_iter()
+        .filter(|&l| kind_of(l) == DriveKind::Network)
+        .filter_map(|l| {
+            let local = wide(&format!("{l}:"));
+            let mut buf = vec![0u16; 1024];
+            let mut len = buf.len() as u32;
+            let r = unsafe { WNetGetConnectionW(PCWSTR(local.as_ptr()), Some(windows::core::PWSTR(buf.as_mut_ptr())), &mut len) };
+            (r.0 == 0).then(|| (l, from_wide(&buf)))
+        })
+        .collect()
+}
+
 /// Whether `p` is on the network: a `\\server\share` path or a mapped network drive. One system call; nothing is read from the share.
 pub fn is_network_path(p: &std::path::Path) -> bool {
     let s = p.to_string_lossy();
