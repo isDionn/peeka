@@ -24,7 +24,8 @@
 //!   glass does not have) comes in with the growth ([`ViewFrame::wash_alpha`]), so there is no step in the tone at either end. The island's window is never activated and its region stays its own rectangle: a click on the logo
 //!   reaches the logo, whatever the panel's region is.
 //! * THE ISLAND'S ROW STAYS (`Stays::RowAndField`, the Start panel): the logo and the search field in its place, as the bottom row of
-//!   the grown glass. The field WIDENS with the glass, up to the row's right padding (the user asked for it), and the weather, whose
+//!   the grown glass. The field WIDENS with the glass, up to the row's right padding (the user asked for it) or to the pinned apps
+//!   when the island holds them (they keep their place and take clicks; `grow_head.rs` has `pins_room`), and the weather, whose
 //!   room it takes, fades out at the start of the growth and comes back at the end of the way home (`grow_head.rs`). The
 //!   island's window is never activated, so it cannot take keys: the island does not draw its field meanwhile ([`island_fade`]) and
 //!   the PANEL draws its own search field, the one with the keyboard, in the same place at the same size ([`ViewFrame::layout`]
@@ -370,7 +371,10 @@ pub fn prepare(p: Prep, cx: &mut App) -> Option<Rect> {
     let extra = grown.bottom - p.panel.bottom;
     // (the Start panel is as wide as its glass; a narrow panel of the right island is lined up with the island's right edge in a glass as wide as the island)
     let content = grow_panels::content_rect_in(grown, p.panel, Corner::from(p.side), p.id != super::panel::OVERFLOW);
-    let head = (p.cfg.stays == Stays::RowAndField).then(|| grow_head::layout(p.island_glass, p.panel, grown, unit, p.scale));
+    let mon = host::active(cx);
+    // (the pinned apps that are not running stand at the left island's right end: the field stops before them, so they stay usable)
+    let pins_room = host::left_island_on(mon, cx).map_or(0.0, |l| super::left::pins_extra(l.read(cx).pins()));
+    let head = (p.cfg.stays == Stays::RowAndField).then(|| grow_head::layout(p.island_glass, p.panel, grown, unit, p.scale, pins_room));
     let animate = crate::settings::animations();
     let now = backdrop::now_ms();
     if let Some(g) = grow_mut(cx)
@@ -422,7 +426,6 @@ pub fn prepare(p: Prep, cx: &mut App) -> Option<Rect> {
     }
     // (a growth of another panel that was left behind gives the island its glass back first)
     release(cx);
-    let mon = host::active(cx);
     cx.set_global(GrowGlobal(Some(Grow {
         id: p.id,
         mon,

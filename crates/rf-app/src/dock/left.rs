@@ -55,7 +55,7 @@ const PIN_GAP: f32 = 4.0;
 const PIN_START_GAP: f32 = plan::WEATHER_GAP;
 
 /// What `n` launchers add to the island's width.
-fn pins_extra(n: usize) -> f32 {
+pub(super) fn pins_extra(n: usize) -> f32 {
     if n == 0 { 0.0 } else { PIN_START_GAP + n as f32 * PIN + (n - 1) as f32 * PIN_GAP }
 }
 
@@ -85,6 +85,11 @@ impl LeftIsland {
             return plan::left_width_secondary(self.search);
         }
         self.base_width() + pins_extra(self.pins_n)
+    }
+
+    /// How many launchers stand at the island's right end (the pinned apps that are not running, with `dock_pins_left`).
+    pub(super) fn pins(&self) -> usize {
+        self.pins_n
     }
 
     /// The width without the launchers: the padding, the logo, the search, the weather, the padding.
@@ -495,9 +500,9 @@ impl Render for LeftIsland {
             .filter(|p| !p.is_empty())
             .map(|pins| {
                 let hover = pal.hover_fill().hsla();
-                // (the Start panel's widened field covers them as it covers the weather: they fade with it and take no clicks meanwhile,
-                // issue 159: the field was drawn over them)
-                let mut row = h_flex().ml(px(PIN_START_GAP * k)).gap(px(PIN_GAP * k)).items_center().opacity(weather_alpha);
+                // (the Start panel's field stops before the launchers, so they keep their place and take clicks while it is open:
+                // only the weather fades into the room the field takes)
+                let mut row = h_flex().ml(px(PIN_START_GAP * k)).gap(px(PIN_GAP * k)).items_center();
                 for (i, (app, picture)) in pins.into_iter().enumerate() {
                     let glass = self.glass.clone();
                     let (for_click, for_menu, menu_pic) = (app.clone(), app.clone(), picture.clone());
@@ -505,17 +510,6 @@ impl Render for LeftIsland {
                         Some(im) => gpui_kit::img(im).size(px(24. * k)).into_any_element(),
                         None => text_14(div(), k).child(plan::initial(&app.name)).into_any_element(),
                     };
-                    if field_hidden {
-                        // (under the widened field: a press is a press on that field)
-                        row = row.child(
-                            div()
-                                .id(("dock-left-pin", i))
-                                .size(px(PIN * k))
-                                .cursor_text()
-                                .on_mouse_down(MouseButton::Left, |_, _, cx| super::panel::focus_start_field(cx)),
-                        );
-                        continue;
-                    }
                     row = row.child(
                         div()
                             .id(("dock-left-pin", i))
