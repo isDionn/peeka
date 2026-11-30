@@ -787,6 +787,7 @@ final class SettingsCardView: FlippedView {
 
     private var controlSize: NSSize { control.map { $0.intrinsicContentSize.width > 0 ? $0.intrinsicContentSize : $0.frame.size } ?? .zero }
     private var textX: CGFloat { 16 + (icon != nil ? 18 + 16 : 0) }
+    var minWidth: CGFloat { textX + 120 + 16 + (controlSize.width > 0 ? controlSize.width + 16 : 0) }
     private func textWidth(_ width: CGFloat) -> CGFloat { max(width - textX - 16 - (controlSize.width > 0 ? controlSize.width + 16 : 0), 120) }
 
     private func detailHeight(_ width: CGFloat) -> CGFloat {
@@ -916,6 +917,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
         scroll.documentView = content
         scroll.drawsBackground = false
         scroll.hasVerticalScroller = true
+        scroll.hasHorizontalScroller = true
         scroll.scrollerStyle = .overlay
         [nav, scroll].forEach(addSubview)
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged(_:)), name: .rfSettingsChanged, object: nil)
@@ -1114,7 +1116,12 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
 
     private func layoutContent() {
         let avail = scroll.contentSize.width
-        let width = min(avail - 48, 980)
+        let minWidth = rows.reduce(CGFloat(0)) { acc, item in
+            if let card = item.1 as? SettingsCardView { return max(acc, card.minWidth) }
+            if let list = item.1 as? SettingsListCard { return max(acc, list.minWidth) }
+            return acc
+        }
+        let width = max(min(avail - 48, 980), minWidth)
         var y: CGFloat = 20 + titleHeight + 8
         for (_, v) in rows {
             let h: CGFloat
@@ -1128,7 +1135,7 @@ final class SettingsView: FlippedView, NSTextFieldDelegate {
             v.frame = NSRect(x: 24, y: y, width: width, height: h)
             y += h + 8
         }
-        content.frame = NSRect(x: 0, y: 0, width: avail, height: max(y + 24, scroll.contentSize.height))
+        content.frame = NSRect(x: 0, y: 0, width: max(avail, width + 48), height: max(y + 24, scroll.contentSize.height))
         content.needsDisplay = true
         pageTitle.stringValue = query.isEmpty ? page.title : String(localized: "Search results")
         if pageTitle.superview == nil { content.addSubview(pageTitle) }
@@ -1420,6 +1427,14 @@ final class SettingsListCard: FlippedView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    var minWidth: CGFloat {
+        let rowMin = rowViews.reduce(CGFloat(0)) { acc, row in
+            let bw = row.2?.intrinsicContentSize.width ?? 0
+            return max(acc, 52 + 120 + 16 + (bw > 0 ? bw + 16 : 0))
+        }
+        return max(head.minWidth, rowMin)
+    }
 
     func height(for width: CGFloat) -> CGFloat { head.height(for: width) + CGFloat(rowViews.count) * Self.rowH + 6 }
 
