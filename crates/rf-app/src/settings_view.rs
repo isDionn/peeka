@@ -1014,6 +1014,13 @@ fn general(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
     ));
     v.push(card(
         p,
+        L::ListPlus,
+        t!("Sağ tık menüsünde her zaman tüm komutlar"),
+        Some(t!("Kapalıyken seyrek kullanılan komutlar (Çoğalt, Kullanan programlar, Kalıcı olarak sil, Kısayol oluştur, takma ad, disk kullanımı…) Shift basılıyken gelir: Shift+sağ tık ya da Shift+F10.")),
+        sw("menu-all", p, s.menu_show_all, |s, v| s.menu_show_all = v),
+    ));
+    v.push(card(
+        p,
         L::X,
         t!("Sekmelerde kapatma düğmesi"),
         Some(t!("Kapalıyken yer sekmenin adına kalır; sekme orta tıkla ya da Ctrl+W ile kapanır")),

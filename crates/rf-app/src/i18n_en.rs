@@ -1998,6 +1998,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Seçtiğim klasör", "A folder of my choice"),
     ("Sekmelerde kapatma düğmesi", "Close buttons on tabs"),
     ("Benzer komutlar satırın yanında düğme olarak", "Variants as buttons beside their command"),
+    ("Sağ tık menüsünde her zaman tüm komutlar", "Always every command in the right-click menu"),
+    ("Kapalıyken seyrek kullanılan komutlar (Çoğalt, Kullanan programlar, Kalıcı olarak sil, Kısayol oluştur, takma ad, disk kullanımı…) Shift basılıyken gelir: Shift+sağ tık ya da Shift+F10.", "Off, the commands needed less often (Duplicate, Programs using it, Delete permanently, Create shortcut, alias, disk usage…) come with Shift held: Shift+right click or Shift+F10."),
     ("Sağ tık menüsünde yönetici olarak çalıştırma, yeni sekmede açma, sola döndürme ve diğer panele taşıma, ana komutun satırının solunda küçük bir düğmedir. Kapalıyken her biri ayrı bir satırdır.", "In the right-click menu, running as administrator, opening in a new tab, turning left and moving to the other pane are small buttons at the left of their main command's row. Off, each is a row of its own."),
     ("Yalnızca kenar çubuğunda gizle", "Hide from the sidebar only"),
     ("Kenar çubuğunda gizlenen konumlar", "Places hidden from the sidebar"),
