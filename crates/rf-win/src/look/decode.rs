@@ -266,7 +266,7 @@ fn read_at(file: &mut std::fs::File, offset: u64, bytes: &mut [u8]) -> std::io::
 }
 
 /// Read only the TIFF directories that can describe a standalone preview JPEG.
-fn tiff_previews(file: &mut std::fs::File, header: &[u8; 16]) -> Option<(Vec<(u32, u32)>, u8)> {
+fn tiff_previews(file: &mut std::fs::File, header: &[u8; 16]) -> Option<(Vec<(u32, u32)>, Option<u8>)> {
     let little = match &header[..4] {
         b"II\x2a\0" | b"II\x55\0" => true,
         b"MM\0\x2a" => false,
@@ -281,7 +281,7 @@ fn tiff_previews(file: &mut std::fs::File, header: &[u8; 16]) -> Option<(Vec<(u3
     };
     let mut directories = vec![long(&header[4..])];
     let mut previews = Vec::new();
-    let mut orientation = 1;
+    let mut orientation = None;
     for index in 0..16 {
         let Some(&offset) = directories.get(index) else {
             break;
@@ -323,7 +323,7 @@ fn tiff_previews(file: &mut std::fs::File, header: &[u8; 16]) -> Option<(Vec<(u3
                     259 => compression = value,
                     262 => photometric = value,
                     273 => strip = value,
-                    274 if index == 0 && (1..=8).contains(&value) => orientation = value as u8,
+                    274 if index == 0 && (1..=8).contains(&value) => orientation = Some(value as u8),
                     279 => strip_len = value,
                     330 => directories.push(value),
                     513 => jpeg = value,
@@ -354,7 +354,7 @@ pub fn decode_raw_preview(path: &Path, max_side: u32) -> Option<Decoded> {
     let (ranges, raw_orientation) = if &header == b"FUJIFILMCCD-RAW " {
         let mut range = [0; 8];
         read_at(&mut file, 84, &mut range).ok()?;
-        (vec![(u32::from_be_bytes(range[..4].try_into().ok()?), u32::from_be_bytes(range[4..].try_into().ok()?))], 1)
+        (vec![(u32::from_be_bytes(range[..4].try_into().ok()?), u32::from_be_bytes(range[4..].try_into().ok()?))], None)
     } else {
         tiff_previews(&mut file, &header)?
     };
@@ -382,7 +382,7 @@ pub fn decode_raw_preview(path: &Path, max_side: u32) -> Option<Decoded> {
     for (_, offset, len) in candidates {
         let mut bytes = vec![0; len as usize];
         if read_at(&mut file, u64::from(offset), &mut bytes).is_ok() {
-            if let Ok(mut decoded) = with_image_crate_oriented(&bytes, max_side, raw_orientation, shrink_raw_preview) {
+            if let Ok(mut decoded) = with_image_crate_oriented(&bytes, max_side, raw_orientation.unwrap_or(1), shrink_raw_preview) {
                 decoded.source = DecodedSource::EmbeddedJpeg;
                 return Some(decoded);
             }
@@ -463,18 +463,56 @@ pub fn dimensions(path: &Path) -> Option<(u32, u32)> {
 
 /// Resmi tam çözünürlükte (en uzun kenar en çok `max_side`) çözer; sırayla dener.
 pub fn decode_full(path: &Path, max_side: u32) -> anyhow::Result<Decoded> {
-    decode_full_with_orientation(path, max_side, 1, Some(crate::thumbs::Kind::Thumbnail))
+    decode_full_with_orientation(path, max_side, None, Some(crate::thumbs::Kind::Thumbnail))
 }
 
 pub fn decode_picture(path: &Path, max_side: u32) -> anyhow::Result<Decoded> {
-    decode_full_with_orientation(path, max_side, 1, Some(crate::thumbs::Kind::ThumbnailOnly))
+    decode_full_with_orientation(path, max_side, None, Some(crate::thumbs::Kind::ThumbnailOnly))
 }
 
-pub fn decode_raw_detail(path: &Path, max_side: u32, preview_orientation: u8) -> anyhow::Result<Decoded> {
-    decode_full_with_orientation(path, max_side, preview_orientation, None)
+pub fn decode_raw_detail(path: &Path, max_side: u32, preview_orientation: u8, preview_size: (u32, u32)) -> anyhow::Result<Decoded> {
+    decode_full_with_orientation(path, max_side, Some((preview_orientation, preview_size)), None)
 }
 
-fn decode_full_with_orientation(path: &Path, max_side: u32, raw_orientation: u8, shell_fallback: Option<crate::thumbs::Kind>) -> anyhow::Result<Decoded> {
+// Allow for the rounding and border pixels of camera-generated previews.
+pub fn same_raw_aspect((w, h): (u32, u32), (nw, nh): (u32, u32)) -> bool {
+    let a = u64::from(nw) * u64::from(h);
+    let b = u64::from(w) * u64::from(nh);
+    a != 0 && b != 0 && a.abs_diff(b) <= a.max(b) / 100
+}
+
+fn raw_container_orientation(path: &Path) -> Option<u8> {
+    let mut file = std::fs::File::open(path).ok()?;
+    let mut header = [0; 16];
+    file.read_exact(&mut header).ok()?;
+    tiff_previews(&mut file, &header)?.1
+}
+
+fn orient_raw_wic(mut decoded: Decoded, orientation: u8, preview_size: Option<(u32, u32)>) -> anyhow::Result<Decoded> {
+    let swaps_axes = (5..=8).contains(&orientation);
+    if orientation == 1
+        || (swaps_axes && preview_size.is_some_and(|size| same_raw_aspect(size, (decoded.width, decoded.height))))
+    {
+        return Ok(decoded);
+    }
+    let (pixels, delay) = decoded.frames.pop().context("missing WIC frame")?;
+    let image = RgbaImage::from_raw(pixels.width, pixels.height, pixels.data).context("invalid WIC frame")?;
+    let image = orient(DynamicImage::ImageRgba8(image), orientation).into_rgba8();
+    let (width, height) = image.dimensions();
+    decoded.frames.push((Bgra { width, height, data: image.into_raw() }, delay));
+    if swaps_axes {
+        std::mem::swap(&mut decoded.width, &mut decoded.height);
+    }
+    decoded.orientation = orientation;
+    Ok(decoded)
+}
+
+fn decode_full_with_orientation(
+    path: &Path,
+    max_side: u32,
+    raw_preview: Option<(u8, (u32, u32))>,
+    shell_fallback: Option<crate::thumbs::Kind>,
+) -> anyhow::Result<Decoded> {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     // (before reading the file: a CorelDRAW file is tens of MB, its picture one small entry)
     if crate::design::is_design_ext(&ext) {
@@ -483,19 +521,13 @@ fn decode_full_with_orientation(path: &Path, max_side: u32, raw_orientation: u8,
         }
     }
     let raw = is_raw(&ext);
+    let mut raw_orientation = 1;
     if raw {
-        if let Ok(mut decoded) = wic(path, max_side) {
-            if raw_orientation != 1 {
-                let (pixels, _) = decoded.frames.pop().context("missing WIC frame")?;
-                let image = RgbaImage::from_raw(pixels.width, pixels.height, pixels.data).context("invalid WIC frame")?;
-                let image = orient(DynamicImage::ImageRgba8(image), raw_orientation).into_rgba8();
-                let (width, height) = image.dimensions();
-                decoded.frames.push((Bgra { width, height, data: image.into_raw() }, 0));
-                if (5..=8).contains(&raw_orientation) {
-                    std::mem::swap(&mut decoded.width, &mut decoded.height);
-                }
-                decoded.orientation = raw_orientation;
-            }
+        raw_orientation = raw_container_orientation(path).or(raw_preview.map(|(orientation, _)| orientation)).unwrap_or(1);
+        let preview_size = raw_preview.map(|(_, size)| size);
+        if let Ok(decoded) = wic(path, max_side).and_then(|decoded| orient_raw_wic(decoded, raw_orientation, preview_size))
+            && preview_size.is_none_or(|size| same_raw_aspect(size, (decoded.width, decoded.height)))
+        {
             return Ok(decoded);
         }
     }
@@ -587,11 +619,32 @@ mod tests {
         }
         drop(file);
         let decoded = decode_raw_preview(&path, 1024);
+        assert_eq!(raw_container_orientation(&path), Some(6));
         std::fs::remove_file(path).unwrap();
         let decoded = decoded.unwrap();
         assert_eq!(decoded.source, DecodedSource::EmbeddedJpeg);
         assert_eq!((decoded.width, decoded.height, decoded.orientation), (800, 1200, 6));
         assert_eq!((decoded.frames[0].0.width, decoded.frames[0].0.height), (683, 1024));
+    }
+
+    #[test]
+    fn raw_detail_rotates_landscape_codec_pixels_once_for_a_portrait_preview() {
+        let pixel = |value| [value, value, value, 255];
+        let landscape = Decoded {
+            source: DecodedSource::WindowsCodec,
+            frames: vec![(Bgra { width: 3, height: 2, data: (0..6).flat_map(pixel).collect() }, 0)],
+            orientation: 1,
+            exif: Vec::new(),
+            width: 3,
+            height: 2,
+        };
+        let portrait = orient_raw_wic(landscape, 8, Some((20, 30))).unwrap();
+        assert_eq!((portrait.width, portrait.height), (2, 3));
+        let expected: Vec<_> = [2, 5, 1, 4, 0, 3].into_iter().flat_map(pixel).collect();
+        assert_eq!(portrait.frames[0].0.data, expected);
+        let already_oriented = orient_raw_wic(portrait, 8, Some((20, 30))).unwrap();
+        assert_eq!((already_oriented.width, already_oriented.height), (2, 3));
+        assert_eq!(already_oriented.frames[0].0.data, expected);
     }
 
     #[test]
@@ -610,7 +663,7 @@ mod tests {
             std::fs::write(&path, bytes).unwrap();
             let preview = decode_raw_preview(&path, 2560);
             let picture = decode_picture(&path, 8192);
-            let detail = decode_raw_detail(&path, 8192, 1);
+            let detail = decode_raw_detail(&path, 8192, 1, (1, 1));
             std::fs::remove_file(&path).unwrap();
             assert!(preview.is_none());
             assert!(picture.is_err());

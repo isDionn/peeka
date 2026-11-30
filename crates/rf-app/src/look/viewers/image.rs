@@ -147,13 +147,7 @@ impl PendingActions {
 fn detail_improves(current: (u32, u32), candidate: (u32, u32)) -> bool {
     let (w, h) = current;
     let (nw, nh) = candidate;
-    if candidate == current || nw < w || nh < h || w == 0 || h == 0 {
-        return false;
-    }
-    // Small JPEG previews round to whole pixels. Allow that without swapping to a different crop.
-    let a = u64::from(nw) * u64::from(h);
-    let b = u64::from(w) * u64::from(nh);
-    a.abs_diff(b) <= a.max(b) / 100
+    candidate != current && nw >= w && nh >= h && rf_win::look::decode::same_raw_aspect(current, candidate)
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -172,6 +166,7 @@ impl FileStamp {
 
 struct RawPreview {
     orientation: u8,
+    size: (u32, u32),
     stamp: Option<FileStamp>,
 }
 
@@ -199,7 +194,6 @@ pub struct ImageView {
     invert_task: Option<Task<()>>,
     invert_generation: u64,
     show_exif: bool,
-    raw_preview: Option<RawPreview>,
     raw_detail: Option<Task<()>>,
     pending_actions: PendingActions,
     _tasks: Vec<Task<()>>,
@@ -308,7 +302,6 @@ impl ImageView {
             invert_task: None,
             invert_generation: 0,
             show_exif: false,
-            raw_preview: None,
             raw_detail: None,
             pending_actions: PendingActions::default(),
             _tasks: Vec::new(),
@@ -327,7 +320,7 @@ impl ImageView {
                 if stamp != FileStamp::read(&path) {
                     return None;
                 }
-                let raw_preview = RawPreview { orientation: preview.orientation, stamp };
+                let raw_preview = RawPreview { orientation: preview.orientation, size: (preview.width, preview.height), stamp };
                 Some((ready(preview), raw_preview))
             });
             v._tasks.push(cx.spawn(async move |this, cx| {
@@ -338,8 +331,7 @@ impl ImageView {
                     }
                     match preview {
                         Some((image, preview)) => {
-                            v.raw_preview = Some(preview);
-                            v.loaded(Ok(image), cx);
+                            v.loaded(Ok(image), Some(preview), cx);
                         }
                         None => v.load_with_thumbnail(true, cx),
                     }
@@ -375,24 +367,25 @@ impl ImageView {
         let full = cx.background_spawn(async move { decode(&path, MAX_SIDE).map(ready) });
         self._tasks.push(cx.spawn(async move |this, cx| {
             let r = full.await;
-            let _ = this.update(cx, |v, cx| v.loaded(r, cx));
+            let _ = this.update(cx, |v, cx| v.loaded(r, None, cx));
         }));
     }
 
-    fn loaded(&mut self, r: anyhow::Result<Ready>, cx: &mut Context<Self>) {
+    fn loaded(&mut self, r: anyhow::Result<Ready>, preview: Option<RawPreview>, cx: &mut Context<Self>) {
         if !self.active.get() {
             return;
         }
         match r {
             Ok(d) => {
                 log::debug!("look image {} ready via {:?}", self.path.display(), d.source);
+                log::debug!("look image display size: {}x{}", d.width, d.height);
                 match d.source {
                     DecodedSource::WindowsCodec => crate::look::trace::mark("windows codec image"),
                     DecodedSource::EmbeddedJpeg => crate::look::trace::mark("embedded JPEG image"),
                     DecodedSource::ShellThumbnail => crate::look::trace::mark("shell photo thumbnail"),
                     _ => {}
                 }
-                crate::look::trace::mark(if self.raw_preview.is_some() { "raw embedded preview" } else { "tam resim" });
+                crate::look::trace::mark(if preview.is_some() { "raw embedded preview" } else { "tam resim" });
                 self.dims = Some((d.width as f32, d.height as f32));
                 self.exif = d.exif;
                 self.has_alpha = d.has_alpha;
@@ -415,30 +408,33 @@ impl ImageView {
                 self.state = State::Failed(e.to_string());
             }
         }
-        if self.raw_detail.is_none() {
+        if let Some(preview) = preview {
+            self.load_raw_detail(preview, cx);
+        } else if self.raw_detail.is_none() {
             self.run_pending_actions(cx);
         }
         cx.notify();
     }
 
-    fn load_raw_detail(&mut self, cx: &mut Context<Self>) {
-        let Some(preview) = self.raw_preview.take() else {
-            return;
-        };
+    fn load_raw_detail(&mut self, preview: RawPreview, cx: &mut Context<Self>) {
         let path = self.path.clone();
-        let load = cx.background_spawn(async move {
-            let before = FileStamp::read(&path);
-            if preview.stamp.is_some() && preview.stamp != before {
-                anyhow::bail!("RAW file changed after the preview was loaded");
-            }
-            let decoded = rf_win::look::decode::decode_raw_detail(&path, MAX_SIDE, preview.orientation)?;
-            if before != FileStamp::read(&path) {
-                anyhow::bail!("RAW file changed while loading detail");
-            }
-            Ok(ready(decoded))
-        });
         self.raw_detail = Some(cx.spawn(async move |this, cx| {
-            let result = load.await;
+            // Let the first image paint and avoid starting a full decode when stepping past this file.
+            cx.background_executor().timer(Duration::from_millis(60)).await;
+            if !this.read_with(cx, |v, _| v.active.get()).unwrap_or(false) {
+                return;
+            }
+            let result = cx.background_spawn(async move {
+                let before = FileStamp::read(&path);
+                if preview.stamp.is_some() && preview.stamp != before {
+                    anyhow::bail!("RAW file changed after the preview was loaded");
+                }
+                let decoded = rf_win::look::decode::decode_raw_detail(&path, MAX_SIDE, preview.orientation, preview.size)?;
+                if before != FileStamp::read(&path) {
+                    anyhow::bail!("RAW file changed while loading detail");
+                }
+                Ok(ready(decoded))
+            }).await;
             let _ = this.update(cx, |v, cx| {
                 if !v.active.get() {
                     return;
@@ -458,7 +454,7 @@ impl ImageView {
                             if detail.exif.is_empty() {
                                 detail.exif = std::mem::take(&mut v.exif);
                             }
-                            v.loaded(Ok(detail), cx);
+                            v.loaded(Ok(detail), None, cx);
                         }
                     }
                     Err(e) => log::warn!("look RAW detail {}: {e:#}", v.path.display()),
@@ -478,20 +474,15 @@ impl ImageView {
         }
     }
 
-    fn wait_for_image(&mut self, action: ImageAction, cx: &mut Context<Self>) -> bool {
+    fn wait_for_image(&mut self, action: ImageAction) -> bool {
         if !self.active.get() {
             return true;
         }
-        if matches!(self.state, State::Loading) {
+        if matches!(self.state, State::Loading) || self.raw_detail.is_some() {
             self.pending_actions.push(action);
             return true;
         }
-        if self.raw_preview.is_none() && self.raw_detail.is_none() {
-            return false;
-        }
-        self.pending_actions.push(action);
-        self.load_raw_detail(cx);
-        true
+        false
     }
 
     fn animate(&mut self, cx: &mut Context<Self>) {
@@ -559,7 +550,7 @@ impl ImageView {
     }
 
     fn copy(&mut self, cx: &mut Context<Self>) {
-        if self.wait_for_image(ImageAction::Copy, cx) {
+        if self.wait_for_image(ImageAction::Copy) {
             return;
         }
         if let Some(png) = self.png_bytes() {
@@ -568,7 +559,7 @@ impl ImageView {
     }
 
     fn save_png(&mut self, cx: &mut Context<Self>) {
-        if self.wait_for_image(ImageAction::SavePng, cx) {
+        if self.wait_for_image(ImageAction::SavePng) {
             return;
         }
         let Some(png) = self.png_bytes() else { return };
@@ -642,15 +633,6 @@ impl Render for ImageView {
                 let cursor = (f32::from(ev.position.x), f32::from(ev.position.y));
                 v.offset = zoom::zoom_offset(v.offset, cursor, z, nz);
                 v.zoom = if (nz - fit).abs() < 1e-6 { None } else { Some(nz) };
-                if v.raw_preview.is_some() && nz > z {
-                    if let (Some((w, h)), Some(frame)) = (v.dims, v.frames.first()) {
-                        let size = frame.size(0);
-                        let scale = nz * window.scale_factor();
-                        if w * scale > size.width.0 as f32 || h * scale > size.height.0 as f32 {
-                            v.load_raw_detail(cx);
-                        }
-                    }
-                }
                 v.show_label(cx);
                 cx.notify();
             }))
