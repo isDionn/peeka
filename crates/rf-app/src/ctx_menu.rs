@@ -370,10 +370,11 @@ impl FolderView {
         // type-specific actions (Files: rotate, set as background, install font, run as administrator)
         let type_from = v.len();
         if !items.is_empty() && items.iter().all(|p| rf_win::rotate::can_rotate(p) && crate::archive_view::split(p).is_none()) {
-            v.push(
-                Item::action(t!("Sağa döndür"), icon(L::RotateCw), act(me, |v, w, cx| v.rotate_selection(true, w, cx)))
-                    .side(L::RotateCcw, t!("Sola döndür"), false, act(me, |v, w, cx| v.rotate_selection(false, w, cx))),
-            );
+            // one row, two halves: left and right (the user, 2026-11-30)
+            v.push(Item::Pair {
+                left: crate::fluent_menu::Half::new(t!("Sola döndür"), L::RotateCcw, act(me, |v, w, cx| v.rotate_selection(false, w, cx))),
+                right: crate::fluent_menu::Half::new(t!("Sağa döndür"), L::RotateCw, act(me, |v, w, cx| v.rotate_selection(true, w, cx))),
+            });
         }
         if items.len() == 1 {
             let p = items[0].clone();
@@ -1381,6 +1382,7 @@ fn with_packaged(packaged: Vec<Packaged>, rest: Pending, prefer_classic: bool) -
 fn item_title(it: &Item) -> Option<String> {
     match it {
         Item::Action { label, .. } | Item::Sub { label, .. } => Some(label.to_string()),
+        Item::Pair { right, .. } => Some(right.label.to_string()),
         Item::Separator => None,
     }
 }

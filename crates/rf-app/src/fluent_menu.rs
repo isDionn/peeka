@@ -77,6 +77,26 @@ pub enum Item {
         click: Option<Run>,
     },
     Separator,
+    /// One row with two commands side by side, each its own half (the user, 2026-11-30: rotate left and right "in one row, two
+    /// columns"). The keyboard takes the row as one: Enter does the right half.
+    Pair {
+        left: Half,
+        right: Half,
+    },
+}
+
+/// One half of an [`Item::Pair`].
+#[derive(Clone)]
+pub struct Half {
+    pub label: SharedString,
+    pub icon: L,
+    pub run: Run,
+}
+
+impl Half {
+    pub fn new(label: impl Into<SharedString>, icon: L, run: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        Half { label: label.into(), icon, run: Rc::new(run) }
+    }
 }
 
 impl Item {
@@ -126,6 +146,7 @@ impl Item {
             Item::Separator => false,
             Item::Action { enabled, .. } => *enabled,
             Item::Sub { .. } => true,
+            Item::Pair { .. } => true,
         }
     }
 }
@@ -691,7 +712,7 @@ enum Capsule {
 /// whose submenu is open (`open[lv]`).
 fn capsule_target(hl: Option<(usize, usize)>, open: &[usize], lv: usize, items: &[Item]) -> Capsule {
     let on_level = hl.filter(|&(l, ix)| l == lv && ix < items.len());
-    if let Some((_, ix)) = on_level.filter(|&(_, ix)| items[ix].selectable()) {
+    if let Some((_, ix)) = on_level.filter(|&(_, ix)| items[ix].selectable() && !matches!(items[ix], Item::Pair { .. })) {
         return Capsule::Row(ix);
     }
     if let Some(ix) = open.get(lv).copied().filter(|&ix| ix < items.len()) {
@@ -830,6 +851,7 @@ impl MenuView {
         let Some(item) = levels.get(level).and_then(|l| l.get(ix)).cloned() else { return };
         match item {
             Item::Action { enabled: true, run, .. } => run_in_main(run, window, cx),
+            Item::Pair { right, .. } => run_in_main(right.run, window, cx),
             Item::Sub { click: Some(run), .. } if !open_sub => run_in_main(run, window, cx),
             Item::Sub { .. } => {
                 self.open.truncate(level);
@@ -917,6 +939,20 @@ impl MenuView {
                     self.open.truncate(lv - 1);
                     self.hl = Some((lv - 1, parent));
                     cx.notify();
+                }
+            }
+            // Shift+Enter: the row's side button, or a pair row's left half (the keyboard's way to them: a mouse clicks them)
+            "enter" | "space" if ev.keystroke.modifiers.shift => {
+                if let Some((lv, ix)) = self.hl {
+                    let second = self.levels().get(lv).and_then(|l| l.get(ix)).and_then(|i| match i {
+                        Item::Action { enabled: true, side: Some(s), .. } => Some(s.run.clone()),
+                        Item::Pair { left, .. } => Some(left.run.clone()),
+                        _ => None,
+                    });
+                    match second {
+                        Some(run) => run_in_main(run, window, cx),
+                        None => self.activate(lv, ix, window, cx),
+                    }
                 }
             }
             "enter" | "space" => {
@@ -1072,6 +1108,47 @@ impl MenuView {
                     .child(content)
                     .into_any_element()
             }
+            Item::Pair { left, right } => {
+                let half = |k: usize, h: &Half, cx: &mut Context<Self>| {
+                    let run = h.run.clone();
+                    h_flex()
+                        .id(("mr-half", (level * 1000 + ix) * 2 + k))
+                        .flex_1()
+                        .min_w_0()
+                        .h(px(if m.hl_h > 0.0 { m.hl_h } else { m.row_h - 4.0 }))
+                        .px_2()
+                        .gap_2()
+                        .items_center()
+                        .rounded(px(if self.liquid { m.hl_h / 2.0 } else { 4.0 }))
+                        .hover(|d| d.bg(p.hover))
+                        .active(|d| d.bg(p.pressed))
+                        .text_sm()
+                        .text_color(p.text)
+                        .child(div().w(px(16.)).flex_shrink_0().flex().items_center().justify_center().child(lucide_menu_icon(h.icon, self.windows_icons, self.original_icons, None)))
+                        .child(div().flex_1().min_w_0().overflow_hidden().text_ellipsis().whitespace_nowrap().child(h.label.clone()))
+                        .on_click(cx.listener(move |_, _, window, cx| run_in_main(run.clone(), window, cx)))
+                };
+                let (l, r) = (half(0, left, cx), half(1, right, cx));
+                h_flex()
+                    .id(("mr", level * 1000 + ix))
+                    .h(px(m.row_h))
+                    .flex_shrink_0()
+                    .px_1()
+                    .gap_1()
+                    .items_center()
+                    .on_hover(cx.listener(move |m, on: &bool, _, cx| {
+                        if *on {
+                            m.hover_row(level, ix, false, cx)
+                        }
+                    }))
+                    // (lined up with the other rows: their leading columns, empty here)
+                    .when(side_col, |d| d.child(div().w(px(liquid::TICK_COL - 6.)).flex_shrink_0()))
+                    .when(column, |d| d.child(div().w(px(liquid::TICK_COL)).flex_shrink_0()))
+                    .child(l)
+                    .child(div().w(px(1.)).h(px(16.)).flex_shrink_0().bg(p.divider))
+                    .child(r)
+                    .into_any_element()
+            }
             Item::Sub { label, icon, .. } => div()
                 .id(("mr", level * 1000 + ix))
                 .h(px(m.row_h))
@@ -1143,7 +1220,7 @@ fn expand_sides(items: Vec<Item>) -> Vec<Item> {
 /// A row's [`Side`] button: run on its own click (the row's click is not), and the menu closes as after any choice.
 fn side_button(level: usize, ix: usize, s: &Side, p: &Palette, cx: &mut Context<MenuView>) -> AnyElement {
     let run = s.run.clone();
-    let tip = s.tip.clone();
+    let tip: SharedString = format!("{}  (Shift+Enter)", s.tip).into();
     let accent = p.accent;
     let moving = s.magic && crate::settings::animations();
     let id = level * 1000 + ix;
