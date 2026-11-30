@@ -2099,7 +2099,9 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         case .size:
             if item.isDir && archive != nil {
                 cell.text = ""
-            } else if item.isDir && !display.isPackage(item), let path = folder.childPath(row: UInt32(row)) {
+            } else if item.isDir, let path = folder.childPath(row: UInt32(row)) {
+                // App bundles are directories too: they must get a folder size rather than
+                // an empty cell just because isPackage() treats them as files elsewhere.
                 if let size = Self.rememberedSize(Self.sizeKey(path), path: path) {
                     cell.text = formatSize(bytes: size)
                 } else if Self.sizing.contains(Self.sizeKey(path)) {
