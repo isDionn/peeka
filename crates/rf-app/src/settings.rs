@@ -764,6 +764,10 @@ pub struct Settings {
     /// tiles closer, the name nearer its picture (a Discord request, 2026-11-23).
     #[serde(default)]
     pub compact_items: bool,
+    /// "Alternating row colors": every other row of Details and Columns, and every other line of the grid's List, is lightly shaded so that
+    /// rows next to each other are told apart.
+    #[serde(default)]
+    pub alternating_rows: bool,
     /// Lines of a name under a tile in the grid (2 to 4; issue 452: two cut long names short). The row grows by a line each.
     pub tile_name_lines: u8,
     /// A small play mark on a video's thumbnail in the grid, so that it is told from a picture (issue 452).
@@ -1241,6 +1245,7 @@ impl Default for Settings {
             menu_material: MenuMaterial::default(),
             compact_window: false,
             compact_items: false,
+            alternating_rows: false,
             tile_name_lines: 2,
             video_badge: true,
             props_size: None,

@@ -1837,6 +1837,13 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         ),
         card(
             p,
+            L::Rows2,
+            t!("Dönüşümlü satır renkleri"),
+            Some(t!("Ayrıntılar, Liste ve Sütunlar görünümlerinde satırların biri açık biri koyu olur, yan yana satırlar daha kolay ayırt edilir.")),
+            sw("alternating-rows", p, s.alternating_rows, |s, v| s.alternating_rows = v),
+        ),
+        card(
+            p,
             L::LayoutGrid,
             t!("Izgarada ad satırları"),
             Some(t!("Uzun adlar simgenin altında en çok bu kadar satıra yayılır")),

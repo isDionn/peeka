@@ -221,6 +221,25 @@ struct GridCellCtx {
     visual_px: Pixels,
     show_ext: bool,
     renamed: Option<(Arc<str>, Arc<str>)>,
+    /// The fill of a hovered tile: with Settings → "Alternating row colors" it depends on the tile's line (see `list_line`).
+    hover: Hsla,
+}
+
+/// The shaded box behind every other line of the List with Settings → "Alternating row colors", as high as the tiles of the line.
+fn list_stripe(p: &Palette, row_h: Pixels) -> Div {
+    div().absolute().h(row_h - px(4.)).rounded(theme::RADIUS_SM).bg(p.stripe())
+}
+
+/// For a line of the List (`striped`: it is one of the shaded lines): whether it gets the stripe and the fill of its hovered tiles.
+/// A hovered tile is as dark as a hovered tile of a shaded line, on either line: the plain hover was the stripe's own shade, and a
+/// hovered tile on a plain line looked like a shaded one.
+fn list_line(p: &Palette, alternating: bool, striped: bool) -> (bool, Hsla) {
+    match (alternating, striped) {
+        (false, _) => (false, p.hover),
+        // (the tile's `hover` over the line's stripe)
+        (true, true) => (true, p.hover),
+        (true, false) => (false, p.stripe_hover()),
+    }
 }
 
 /// One line of the GROUPED Grid (issue 130: "grouping is only drawn in the Details view"). The list draws lines of one height,
@@ -1342,6 +1361,7 @@ impl FolderView {
         let hover_select = cx.global::<crate::settings::Settings>().select_on_hover;
         let show_ext = cx.global::<crate::settings::Settings>().show_extensions;
         let on_disk = cx.global::<crate::settings::Settings>().folder_size_on_disk;
+        let alternating = cx.global::<crate::settings::Settings>().alternating_rows;
         let p = Palette::for_window(window);
         let mut out = Vec::with_capacity(range.len());
         for vi in range {
@@ -1418,7 +1438,9 @@ impl FolderView {
                     .text_sm()
                     .relative()
                     .when(selected, |d| d.bg(p.selection).child(theme::selection_pill(&p)))
-                    .when(!selected, |d| d.hover(|s| s.bg(p.hover)))
+                    // Settings → "Alternating row colors", as in Details
+                    .when(!selected && alternating && vi % 2 == 1, |d| d.bg(p.stripe()))
+                    .when(!selected, |d| d.hover(|s| s.bg(if alternating { p.stripe_hover() } else { p.hover })))
                     .child(div().flex_shrink_0().on_mouse_down(MouseButton::Left, cx.listener(|this, _: &MouseDownEvent, _, _| this.icon_hit = true)).child(download_marked(link_marked(
                         faded(match &shell_icon {
                             Some(im) => img(im.clone()).size(px(16.)).flex_shrink_0().into_any_element(),
@@ -3370,13 +3392,24 @@ impl FolderView {
             visual_px: px(20.),
             show_ext,
             renamed: self.renamed.clone(),
+            hover: Palette::for_window(window).hover,
         };
+        // Settings → "Alternating row colors": every other line across all the columns, under them, from the left padding to the
+        // last column's end or the view's right edge
+        let alternating = cx.global::<crate::settings::Settings>().alternating_rows;
+        let stripe_w = px(total.max(width) - 2. * LIST_PAD_LEFT);
+        let stripes: Vec<Div> = (1..rows.min(count))
+            .step_by(2)
+            .filter(|_| alternating)
+            .map(|line| list_stripe(&g.p, row_h).top(px(LIST_PAD_TOP) + row_h * line as f32).left(px(LIST_PAD_LEFT)).w(stripe_w))
+            .collect();
         let mut columns = Vec::with_capacity(last.saturating_sub(first));
         for c in first..last {
             let (cx0, cw) = self.list_cols[c];
             g.tile_w = px(cw);
             let mut col = v_flex().absolute().top(px(LIST_PAD_TOP)).left(px(cx0)).w(px(cw));
             for vi in c * rows..((c + 1) * rows).min(count) {
+                g.hover = list_line(&g.p, alternating, (vi % rows) % 2 == 1).1;
                 if let Some(cell) = self.grid_cell(vi, None, &g, window, cx) {
                     col = col.child(div().h(row_h).child(cell));
                 }
@@ -3403,7 +3436,7 @@ impl FolderView {
                 cx.stop_propagation();
                 cx.notify();
             }))
-            .child(div().relative().h_full().w(px(total)).children(columns))
+            .child(div().relative().h_full().w(px(total)).children(stripes).children(columns))
             .into_any_element()
     }
 
@@ -3494,6 +3527,7 @@ impl FolderView {
 
     fn render_grid_rows(&mut self, range: std::ops::Range<usize>, window: &mut Window, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let hover_select = cx.global::<crate::settings::Settings>().select_on_hover;
+        let alternating = cx.global::<crate::settings::Settings>().alternating_rows;
         let p = Palette::for_window(window);
         let cols = self.grid_cols.max(1);
         let (tile_w, row_h, thumb_px) = (self.grid_tile_w(), self.grid_row_h(), self.grid_thumb_px());
@@ -3511,7 +3545,7 @@ impl FolderView {
         let mut out = Vec::with_capacity(range.len());
         let units = self.grid_grouped().then(|| self.grid_units_now());
         let (_, slice_h) = self.grid_slices();
-        let g = GridCellCtx { hover_select, p, tile_w, row_h, thumb_px, style, visual_px, show_ext, renamed };
+        let mut g = GridCellCtx { hover_select, p, tile_w, row_h, thumb_px, style, visual_px, show_ext, renamed, hover: p.hover };
         // the row of tiles (by its first tile) that the lines above have drawn already
         let mut drawn = None;
         for row in range {
@@ -3558,7 +3592,17 @@ impl FolderView {
                 continue;
             }
             drawn = Some(start);
-            let mut r = h_flex().w_full().h(self.grid_row_h()).gap(GRID_GAP).items_start();
+            // Settings → "Alternating row colors", in the List look: every other line of tiles. `start / cols` is the line's number
+            // in the ungrouped grid and goes up by one per line inside a group, so the shading does not move when the list scrolls.
+            let (striped, hover) = list_line(&p, style == GridStyle::List && alternating, (start / cols) % 2 == 1);
+            g.hover = hover;
+            let mut r = h_flex()
+                .relative()
+                .w_full()
+                .h(self.grid_row_h())
+                .gap(GRID_GAP)
+                .items_start()
+                .when(striped, |d| d.child(list_stripe(&p, row_h).top_0().left_0().right_0()));
             for c in 0..len {
                 let Some(cell) = self.grid_cell(start + c, part, &g, window, cx) else { break };
                 r = r.child(cell);
@@ -3573,7 +3617,7 @@ impl FolderView {
 
     /// One tile of the grid, in any of its looks, for the visible index `vi` (`part`: the slice of its row in the grouped Grid).
     fn grid_cell(&mut self, vi: usize, part: Option<usize>, g: &GridCellCtx, window: &mut Window, cx: &mut Context<Self>) -> Option<Stateful<Div>> {
-        let GridCellCtx { hover_select, p, tile_w, row_h, thumb_px, style, visual_px, show_ext, .. } = *g;
+        let GridCellCtx { hover_select, p, tile_w, row_h, thumb_px, style, visual_px, show_ext, hover, .. } = *g;
         let renamed = &g.renamed;
         let &ei = self.visible.get(vi)?;
         // a folder's size on its card, as the Size column has it (issue 568): measured with Settings › "Calculate folder sizes",
@@ -3807,8 +3851,8 @@ impl FolderView {
             // tiles: quiet fill + a thin accent outline (a pill would read as a crop)
             .when(selected, |d| d.bg(p.selection).border_1().border_color(p.selection_border))
             .when(!selected, |d| d.border_1().border_color(transparent_black()))
-            .when(!selected && part.is_none(), |d| d.hover(|s| s.bg(p.hover)))
-            .when(!selected && part.is_some() && self.grid_hover.is_some_and(|(h, _)| h == vi), |d| d.bg(p.hover))
+            .when(!selected && part.is_none(), |d| d.hover(|s| s.bg(hover)))
+            .when(!selected && part.is_some() && self.grid_hover.is_some_and(|(h, _)| h == vi), |d| d.bg(hover))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, ev: &MouseDownEvent, window, cx| this.on_row_mouse_down(vi, ev, window, cx)),
@@ -5523,6 +5567,7 @@ impl FolderView {
         let renamed = self.renamed.clone();
         let checkboxes = prefs.show_checkboxes;
         let hover_select = prefs.select_on_hover;
+        let alternating = prefs.alternating_rows;
         // folders inside an archive have no size of their own to measure
         let measurable = !self.location().path().is_some_and(crate::archive_view::is_browsable_path);
         let folder_sizes = self.folder_sizes_here(cx);
@@ -5803,7 +5848,12 @@ impl FolderView {
                 .text_sm()
                 .relative()
                 .when(selected, |d| d.bg(p.selection).child(theme::selection_pill_joined(&p, sel_above, sel_below)))
-                .when(!selected, |d| d.hover(|s| s.bg(p.hover)))
+                // Settings → "Alternating row colors": by the visible index, which counts the rows as they are drawn (folded groups'
+                // rows are not in it), so the shading does not move when the list scrolls
+                // (any hovered row takes the stripe's hover: the plain hover was the stripe's own shade, a hovered plain row looked
+                // like a striped one)
+                .when(!selected && alternating && vi % 2 == 1, |d| d.bg(p.stripe()))
+                .when(!selected, |d| d.hover(|s| s.bg(if alternating { p.stripe_hover() } else { p.hover })))
                 // the focused one of several: an outline laid over the row, not a border of it, which moved the row's content and its
                 // pill a pixel (issue 276)
                 .when(is_cursor && selected && self.selected.len() > 1, |d| {
@@ -7066,6 +7116,10 @@ fn static_column(
                 // the same name and icon as the current column's rows: hidden extensions stay hidden (issue 242) and the icons are
                 // the ones the list uses, not the app's own beside the system's (issues 225, 265)
                 let show_ext = cx.global::<crate::settings::Settings>().show_extensions;
+                // Settings → "Alternating row colors", as in Details; the folder on the path is as dark as a hovered row, so that it
+                // still stands out from the shaded rows
+                let alternating = cx.global::<crate::settings::Settings>().alternating_rows;
+                let hover = if alternating { pal.stripe_hover() } else { pal.hover };
                 range
                     .map(|i| {
                         let e = &list[i];
@@ -7085,8 +7139,9 @@ fn static_column(
                             .items_center()
                             .rounded(theme::RADIUS_SM)
                             .text_sm()
-                            .when(on, |d| d.bg(pal.hover).font_weight(FontWeight::MEDIUM))
-                            .when(!on, |d| d.hover(|s| s.bg(pal.hover)).text_color(pal.text_secondary))
+                            .when(on, |d| d.bg(hover).font_weight(FontWeight::MEDIUM))
+                            .when(!on && alternating && i % 2 == 1, |d| d.bg(pal.stripe()))
+                            .when(!on, |d| d.hover(|s| s.bg(hover)).text_color(pal.text_secondary))
                             .child(match &shell_icon {
                                 Some(im) => img(im.clone()).size(px(16.)).flex_shrink_0().into_any_element(),
                                 None => Icon::new(icons::icon_for(cat)).size(px(16.)).text_color(theme::kind_color(cat, pal.dark)).into_any_element(),

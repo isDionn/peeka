@@ -126,6 +126,16 @@ struct Palette {
     }
 }
 
+extension Palette {
+    /// The shade of every other row with Appearance › Alternating row colors (theme.rs
+    /// `Palette::stripe`): a faint wash of the text colour.
+    var stripe: NSColor { text.withAlphaComponent(dark ? 0.035 : 0.03) }
+
+    /// A hovered row while rows alternate: a step darker than the stripe, as `hover` is over a
+    /// plain row; the plain hover was the stripe's own shade (theme.rs `Palette::stripe_hover`).
+    var stripeHover: NSColor { hover.withAlphaComponent(hover.alphaComponent + stripe.alphaComponent) }
+}
+
 /// The app's icons. Appearance › Icons picks the set: "macos" draws Apple's SF Symbols, as
 /// Finder does; "rustyfiles" draws the Lucide set the Windows app draws (gpui-kit-assets),
 /// bundled as SVG in Resources/icons. Both are template images, so they take the text colour.

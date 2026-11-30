@@ -129,11 +129,18 @@ final class MillerRows: HoverView {
         let first = max(Int((dirtyRect.minY - 4) / ColumnMetrics.rowH), 0)
         let last = min(Int((dirtyRect.maxY - 4) / ColumnMetrics.rowH) + 1, column.count)
         guard first < last else { return }
+        // Appearance › Alternating row colors, as in Details; the folder on the path is as dark as
+        // a hovered row, so that it still stands out from the shaded rows
+        let alternating = AppSettings.alternatingRows
         for i in first..<last {
             guard let item = column.item(i), let dir = column.dir else { continue }
             let r = NSRect(x: 4, y: 4 + CGFloat(i) * ColumnMetrics.rowH, width: bounds.width - 9, height: ColumnMetrics.rowH)
             let on = column.marked == item.name
-            if on || hot == i { Draw.roundedRect(r, radius: Metrics.radiusSmall, fill: p.hover) }
+            if on || hot == i {
+                Draw.roundedRect(r, radius: Metrics.radiusSmall, fill: alternating ? p.stripeHover : p.hover)
+            } else if alternating && i % 2 == 1 {
+                Draw.roundedRect(r, radius: Metrics.radiusSmall, fill: p.stripe)
+            }
             let path = dir.appendingPathComponent(item.name).path
             if let image = column.icon?(item, path) {
                 image.draw(in: NSRect(x: r.minX + 8, y: r.midY - 8, width: 16, height: 16), from: .zero, operation: .sourceOver, fraction: item.hidden || Clipboard.isCut(path) ? 0.5 : 1, respectFlipped: true, hints: nil)

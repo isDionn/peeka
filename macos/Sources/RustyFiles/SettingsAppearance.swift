@@ -96,6 +96,13 @@ extension AppSettings {
         }
     }
 
+    /// Settings › Appearance › Alternating row colors: every other row of Details and Columns, and every
+    /// other line of List, lightly shaded (settings.rs `alternating_rows`).
+    static var alternatingRows: Bool {
+        get { flag("alternatingRows", false) }
+        set { store(newValue, "alternatingRows") }
+    }
+
     static var showCommandBar: Bool {
         get { flag("showCommandBar", true) }
         set { store(newValue, "showCommandBar") }
@@ -261,6 +268,11 @@ extension SettingsContent {
                 detail: String(localized: "The tabs, the address bar and the command bar are thinner, and the content reaches the window's right and bottom edges. Icons and text keep their size."),
                 icon: "minimize-2",
                 control: .toggle(get: { AppSettings.compactWindow }, set: { AppSettings.compactWindow = $0 })),
+            .card(
+                title: String(localized: "Alternating row colors"),
+                detail: String(localized: "In Details, List and Columns, every other row is lightly shaded, so that rows next to each other are easier to tell apart."),
+                icon: "rows-2",
+                control: .toggle(get: { AppSettings.alternatingRows }, set: { AppSettings.alternatingRows = $0 })),
             .card(
                 title: String(localized: "Interface scale"),
                 detail: String(localized: "Everything in the window bigger or smaller: for a display set to a higher resolution than usual."),

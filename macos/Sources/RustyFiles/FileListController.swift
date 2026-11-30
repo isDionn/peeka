@@ -765,7 +765,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
             rearrange()
         case "showHidden":
             showHidden = AppSettings.showHidden
-        case "hoverDetails":
+        case "hoverDetails", "alternatingRows":
             if folder != nil { reloadItems() }
         case "showSystemFiles":
             setShowSystemFiles(show: AppSettings.showSystemFiles)
@@ -2046,6 +2046,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         v.groupTitle = groupTitles[row]
         v.groupCount = groupTitles[row].flatMap { groupCounts[$0] }
         v.groupFolded = foldedRows.contains(row)
+        v.striped = AppSettings.alternatingRows && row % 2 == 1
         v.detailTip = AppSettings.hoverDetails && !foldedRows.contains(row) ? { [weak self] in self?.hoverDetails(row: row) } : nil
         v.onLens = AppSettings.isGlass && tableView.selectedRowIndexes.count == 1 && tableView.selectedRowIndexes.first == row
         return v
@@ -2375,6 +2376,17 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         return NSSize(width: listColumnWidth(indexPath.item / listRowsPerColumn), height: size.height)
     }
 
+    /// Appearance › Alternating row colors, in List: whether a tile stands on a shaded line, every
+    /// other line of its group counted from the group's first (by the tile's place, so it holds
+    /// both when the List fills column by column and row by row).
+    func onStripedLine(_ item: NSCollectionViewItem) -> Bool {
+        guard viewMode == .list, AppSettings.alternatingRows, let at = tiles.indexPath(for: item),
+            let first = tiles.layoutAttributesForItem(at: IndexPath(item: 0, section: at.section))?.frame
+        else { return false }
+        let pitch = ViewMode.list.cellSize.height + TileMetrics.gap
+        return Int((abs(item.view.frame.minY - first.minY) / pitch).rounded()) % 2 == 1
+    }
+
     /// The details box for a row (Settings › Files › Show details on hover).
     func hoverDetails(row: Int) -> String? {
         guard let folder, archive == nil, let item = folder.item(row: UInt32(row)), let p = folder.childPath(row: UInt32(row)) else { return nil }
@@ -2422,6 +2434,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         tile.alphaValue = entry.hidden || Clipboard.isCut(path) ? 0.6 : 1
         tile.isSelected = item.isSelected
         tile.detailTip = AppSettings.hoverDetails ? { [weak self] in self?.hoverDetails(row: row) } : nil
+        tile.onStripedLine = { [weak self, weak item] in item.map { self?.onStripedLine($0) ?? false } ?? false }
         if AppSettings.showThumbnails, let thumb = ThumbnailCache.shared.cached(path) {
             tile.picture.image = thumb
             tile.isThumbnail = true
