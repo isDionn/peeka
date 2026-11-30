@@ -3812,7 +3812,11 @@ impl Workspace {
         }
         let left_group: Vec<AnyElement> = crate::toolbar_layout::tidy(slots).into_iter().map(|el| el.unwrap_or_else(|| sep().into_any_element())).collect();
         let menu_name = crate::i18n::tx("Özel komutlar", "Custom commands");
-        let bar_border = if !windows_theme || p.dark || self.glass_shown { p.divider } else { gpui_kit::rgb(0xDDE2E6).into() };
+        let bar_border = if !windows_theme || p.dark || self.glass_shown || theme::light_explorer_uses_material() {
+            p.divider
+        } else {
+            gpui_kit::rgb(0xDDE2E6).into()
+        };
 
         h_flex()
             .h(px(theme::command_bar_h(windows_theme)))
@@ -4431,7 +4435,11 @@ impl Workspace {
         let places_loaded = places.loaded;
         let rail = self.sidebar_rail;
         let explorer_look = cx.global::<crate::settings::Settings>().windows_file_explorer_theme;
-        let section_divider = if p.dark { p.divider } else { gpui_kit::rgb(0xD1D1D1).into() };
+        let section_divider = if p.dark || self.glass_shown || theme::light_explorer_uses_material() {
+            p.divider
+        } else {
+            gpui_kit::rgb(0xD1D1D1).into()
+        };
         // The Windows look's scrollbar, as washes over the sidebar instead of greys of their own: on the plain window they come out
         // as the greys they were (track 303030 / F0F0F0, thumb 606060 / B8B8B8, under the pointer A0A0A0 / 5E5E5E), and over a
         // background colour or picture they take its tone (issue 321: a grey strip stood on a green window).
