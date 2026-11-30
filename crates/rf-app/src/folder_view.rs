@@ -3107,12 +3107,14 @@ impl FolderView {
     // ---------- selection ----------
 
     /// Tab / Shift+Tab while an item is being renamed (the window's pane-walking keys come here then): the name is applied and the
-    /// next (previous) item's name is edited, as in Explorer (issue 395). Not past the last or the first item, and not on while a
-    /// question or a notice about the name is showing. False when nothing is being renamed.
+    /// next (previous) item's name is edited, as in Explorer (issue 395). The list goes round: Tab on the last item comes to the
+    /// first, Shift+Tab on the first to the last, as Windows Explorer's rename box does. With a single item there is nowhere to go and
+    /// the name is just applied. Not on while a question or a notice about the name is showing. False when nothing is being renamed.
     pub(crate) fn rename_step(&mut self, forward: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {
         let Some(ei) = self.renaming.as_ref().map(|(i, _)| *i) else { return false };
         let Some(vi) = self.visible.iter().position(|&i| i == ei) else { return false };
-        let next = if forward { Some(vi + 1).filter(|&n| n < self.visible.len()) } else { vi.checked_sub(1) };
+        let len = self.visible.len();
+        let next = (len > 1).then(|| if forward { (vi + 1) % len } else { (vi + len - 1) % len });
         let next_ei = next.map(|n| self.visible[n]);
         let quiet = self.commit_rename_quietly(window, cx);
         let Some(next_ei) = next_ei.filter(|_| quiet) else { return true };
