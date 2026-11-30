@@ -2335,4 +2335,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Dock'taki simgeler sürüklenince yer değiştirmez; yanlışlıkla bozulmaz.", "Dragging the dock's icons does not move them, so their order is not changed by accident."),
     ("Yeni sürüm var:", "New version available:"),
     ("Simgeler büyürken ve sürüklenip bırakılınca yerine kayarken hedefini biraz geçip geri gelir, yay gibi.", "As the icons grow, and as a dragged icon slides into its place, they go a little past where they are going and spring back."),
+    ("Ctrl+1–9 ile sekmeler arasında geç", "Switch tabs with Ctrl+1–9"),
+    ("Ctrl+1–8 ilgili sekmeye geçer; Ctrl+9 son ya da 9. sekmeye geçer.", "Ctrl+1–8 jumps to that tab; Ctrl+9 jumps to the last or 9th tab."),
+    ("Ctrl+9 son sekmeye geçsin", "Ctrl+9 switches to the last tab"),
+    ("Kapalıyken Ctrl+9, 9. sekmeye geçer.", "When off, Ctrl+9 switches to the 9th tab."),
 ];
