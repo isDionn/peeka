@@ -230,6 +230,8 @@ pub fn build(owner: HWND, target: &ShellTarget, extended: bool) -> anyhow::Resul
         let cm3: Option<IContextMenu3> = cm.cast().ok();
         let cm2: Option<IContextMenu2> = cm.cast().ok();
         let items = read_menu(&cm, cm3.as_ref(), cm2.as_ref(), hmenu, 0);
+        // the handlers are loaded now: keep them loaded (a handler unloaded under its own objects ends the process, issue 605)
+        crate::extpin::pin_loaded();
         let id = NEXT_SESSION.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         SESSION.with(|s| *s.borrow_mut() = Some(Session { id, cm, dir: working_dir(target), hmenu }));
         Ok((id, items))
@@ -245,6 +247,7 @@ pub fn invoke(owner: HWND, session: u64, id: u32, screen: (i32, i32)) -> anyhow:
     };
     let r = invoke_offset(owner, &s.cm, s.dir.as_deref(), id - 1, screen);
     drop(s);
+    crate::extpin::pin_loaded();
     r
 }
 
@@ -285,6 +288,7 @@ pub fn invoke_verb(owner: HWND, target: &ShellTarget, verb: &str, screen: (i32, 
         };
         let r = cm.InvokeCommand(&info as *const _ as *const CMINVOKECOMMANDINFO);
         let _ = DestroyMenu(hmenu);
+        crate::extpin::pin_loaded();
         r.map_err(Into::into)
     }
 }
@@ -516,6 +520,7 @@ fn run_menu(
             return Err(e.into());
         }
         insert_extras(hmenu, extra);
+        crate::extpin::pin_loaded();
 
         let cm2: Option<IContextMenu2> = cm.cast().ok();
         let cm3: Option<IContextMenu3> = cm.cast().ok();
@@ -555,6 +560,8 @@ fn run_menu(
             invoke_offset(owner, cm, dir, id - 1, (x, y))
         };
         let _ = DestroyMenu(hmenu);
+        // (submenus filled while it was open and the command itself may have loaded more)
+        crate::extpin::pin_loaded();
         result
     }
 }
