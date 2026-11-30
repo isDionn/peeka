@@ -923,6 +923,8 @@ pub struct FolderView {
     overlay_soon: Option<Task<()>>,
     /// When git status was last asked for, and a later ask waiting (changes coming in fast).
     git_last: Option<Instant>,
+    /// The Git program (`Settings::git_path`) the status was read with.
+    git_path: String,
     git_soon: Option<Task<()>>,
     /// Re-renders once a load has been running for a while (shows the "loading" placeholder).
     _slow_task: Option<Task<()>>,
@@ -987,6 +989,12 @@ impl FolderView {
             this.resort_for_sizes(cx);
             // turning a commit column on loads the commits
             if this.git.is_some() && this.git_commits.is_none() && Self::commit_cols_on(cx) {
+                this.refresh_git(cx);
+            }
+            // another Git program was chosen: what it says of this folder
+            let git_path = &cx.global::<crate::settings::Settings>().git_path;
+            if this.git_path != *git_path {
+                this.git_path = git_path.clone();
                 this.refresh_git(cx);
             }
             cx.notify();
@@ -1143,6 +1151,7 @@ impl FolderView {
             _overlay_task: None,
             overlay_soon: None,
             git_last: None,
+            git_path: prefs.git_path.clone(),
             git_soon: None,
             _slow_task: None,
         };

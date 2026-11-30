@@ -3159,7 +3159,50 @@ fn dev(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
         ),
         terminal_card(p, s),
         text_editor_card(p, s, &editors),
+        git_card(p, s, cx),
     ]
+}
+
+/// The program every Git command runs: `git` from the PATH, or any one through "Browse" (another Git, `wslgit.exe`), with the version
+/// it answers with. It is asked on another thread, and again now and then while the page is open, as the editors above are.
+fn git_card(p: &Palette, s: &Settings, cx: &mut App) -> AnyElement {
+    static LOOKING: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+    fn looking() -> std::sync::MutexGuard<'static, Vec<String>> {
+        LOOKING.lock().unwrap_or_else(|e| e.into_inner())
+    }
+    let (version, fresh) = rf_win::git_program::peek(&s.git_path);
+    if !fresh && !looking().contains(&s.git_path) {
+        looking().push(s.git_path.clone());
+        let program = s.git_path.clone();
+        cx.spawn(async move |cx| {
+            let asked = program.clone();
+            let changed = cx.background_executor().spawn(async move { rf_win::git_program::refresh(&asked) }).await;
+            looking().retain(|l| *l != program);
+            if changed {
+                let _ = cx.update(|cx| cx.refresh_windows());
+            }
+        })
+        .detach();
+    }
+    let found = match version {
+        Some(Some(version)) => format!("Git {version}"),
+        Some(None) => t!("Git bulunamadı").to_string(),
+        None => t!("Denetleniyor…").to_string(),
+    };
+    let label = if s.git_path.is_empty() { format!("{}: {found}", t!("Otomatik")) } else { format!("{found} · {}", s.git_path) };
+    card(
+        p,
+        L::GitBranch,
+        "Git",
+        Some(&label),
+        h_flex()
+            .gap_2()
+            .flex_wrap()
+            .justify_end()
+            .child(button("git-browse", p, t!("Gözat"), |window, cx| pick_into(window, cx, t!("Git programı seç"), PickTarget::Git)))
+            .child(button("git-reset", p, t!("Otomatik"), |_, cx| settings::update(cx, |s| s.git_path.clear())))
+            .into_any_element(),
+    )
 }
 
 /// The text editors a file can be edited in with F4 (or the toolbar's "Edit"): Notepad, the usual ones that are installed, the code
@@ -4045,6 +4088,7 @@ enum PickTarget {
     Import,
     Terminal,
     TextEditor,
+    Git,
 }
 
 /// Runs a Windows file dialog on the shell thread and applies the result.
@@ -4066,6 +4110,7 @@ fn pick_into(_window: &mut Window, cx: &mut App, title: &str, target: PickTarget
         PickTarget::Import => 3,
         PickTarget::Terminal => 4,
         PickTarget::TextEditor => 5,
+        PickTarget::Git => 6,
     };
     rf_win::sta::run(move |owner| {
         use rf_win::dialogs::{Pick, pick};
@@ -4074,7 +4119,7 @@ fn pick_into(_window: &mut Window, cx: &mut App, title: &str, target: PickTarget
         }
         let r = match kind {
             0 => pick(owner, &title, Pick::File { filters: &f(&images) }),
-            1 | 4 | 5 => pick(owner, &title, Pick::File { filters: &f(&exe) }),
+            1 | 4 | 5 | 6 => pick(owner, &title, Pick::File { filters: &f(&exe) }),
             2 => pick(owner, &title, Pick::Save { filters: &f(&toml), default_name: "rustyfiles-ayarlar.toml" }),
             _ => pick(owner, &title, Pick::File { filters: &f(&toml) }),
         };
@@ -4087,6 +4132,11 @@ fn pick_into(_window: &mut Window, cx: &mut App, title: &str, target: PickTarget
             1 => settings::update(cx, |s| s.ide_path = path.display().to_string()),
             4 => settings::update(cx, |s| s.terminal_path = path.display().to_string()),
             5 => settings::update(cx, |s| s.text_editor_path = path.display().to_string()),
+            6 => {
+                let program = path.display().to_string();
+                rf_win::git_program::forget(&program);
+                settings::update(cx, |s| s.git_path = program)
+            }
             2 => {
                 let s = cx.global::<Settings>().clone();
                 // (the Open / Save dialog choice is in the registry, and profile paths name this PC's folders: issue 432)
