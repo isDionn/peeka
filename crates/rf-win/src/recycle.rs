@@ -201,7 +201,7 @@ pub struct Restored {
     /// No longer in the bin (emptied, restored, or deleted for good meanwhile).
     pub gone: usize,
     /// Their old place is taken: left in the bin for the shell's restore, which asks what to do (original, item in the bin).
-    pub taken: Vec<(PathBuf, PathBuf)>,
+    pub taken: Vec<(std::path::PathBuf, std::path::PathBuf)>,
 }
 
 /// Puts items the app itself deleted back where they were, by moving each one's `$R` entry back to its old path and removing the
@@ -210,7 +210,7 @@ pub struct Restored {
 ///
 /// Issue 571: the undo of a delete ran the shell's verb, which never came back when the items were no longer in the bin (it waited on
 /// something nobody saw), and Cancel could not reach into it; the Status Center showed the restore running for ever.
-pub fn restore_moved(pairs: &[(PathBuf, PathBuf)], cancel: &dyn Fn() -> bool) -> Restored {
+pub fn restore_moved(pairs: &[(std::path::PathBuf, std::path::PathBuf)], cancel: &dyn Fn() -> bool) -> Restored {
     let mut out = Restored::default();
     for (orig, bin) in pairs {
         if cancel() {
@@ -245,7 +245,7 @@ pub fn restore_moved(pairs: &[(PathBuf, PathBuf)], cancel: &dyn Fn() -> bool) ->
 }
 
 /// The `$I` record of a bin entry `$R…` (same folder, same rest of the name).
-fn info_record_of(bin: &std::path::Path) -> Option<PathBuf> {
+fn info_record_of(bin: &std::path::Path) -> Option<std::path::PathBuf> {
     let name = bin.file_name()?.to_string_lossy().into_owned();
     let rest = name.strip_prefix("$R")?;
     Some(bin.with_file_name(format!("$I{rest}")))
