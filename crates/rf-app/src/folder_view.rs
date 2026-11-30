@@ -349,6 +349,8 @@ pub enum FolderEvent {
     Picked(Vec<PathBuf>),
     /// Settings → "Typing filters this folder": a letter typed in the list opens the filter bar with it (issue 106).
     StartFilter(String),
+    /// Typing in the list with "Typing in a folder" set to the search box: the first letters, for the box.
+    StartSearch(String),
 }
 
 /// Details columns shown right now (see `FolderView::visible_cols`).
@@ -4449,9 +4451,14 @@ impl FolderView {
             }
         }
         let Some(ch) = ev.keystroke.key_char.as_ref().filter(|c| !c.chars().any(|c| c.is_control())) else { return };
-        // Settings → "Typing filters this folder" (OneCommander's way, issue 106): the letters go to the filter bar instead
-        if !ch.is_empty() && cx.global::<crate::settings::Settings>().type_to_filter && self.location().path().is_some() && !self.picking {
-            cx.emit(FolderEvent::StartFilter(ch.clone()));
+        // Settings → "Typing in a folder": the letters go to the search box (File Pilot's way, Discord 2026-11-30) or to the filter bar
+        // (OneCommander's way, issue 106) instead of selecting the item they begin
+        let (to_search, to_filter) = {
+            let s = cx.global::<crate::settings::Settings>();
+            (s.type_to_search, s.type_to_filter)
+        };
+        if !ch.is_empty() && (to_search || to_filter) && self.location().path().is_some() && !self.picking {
+            cx.emit(if to_search { FolderEvent::StartSearch(ch.clone()) } else { FolderEvent::StartFilter(ch.clone()) });
             cx.stop_propagation();
             return;
         }
@@ -4920,8 +4927,45 @@ impl FolderView {
         v.into_iter().filter_map(|i| self.shell_items.get(i as usize).cloned()).collect()
     }
 
+    /// The item's new path when it was just renamed and the rename has not landed on the disk yet.
+    fn pending_rename(&self, ei: u32) -> Option<PathBuf> {
+        let (old, new) = self.renamed.as_ref()?;
+        if **old != *self.entries.get(ei as usize)?.name {
+            return None;
+        }
+        let target = self.parent_of(ei)?.join(&**new);
+        (!target.exists()).then_some(target)
+    }
+
     fn open_entry(&mut self, ei: u32, cx: &mut Context<Self>) {
         if matches!(self.location(), Location::Shell { .. }) && self.open_shell_entry(ei, cx) {
+            return;
+        }
+        // Enter right after a rename (issues 580 and 581, again on 1.0.6: "quickly pressing Enter after renaming doesn't open it"): the
+        // row already shows the new name but the rename lands on the disk a moment later, and the old path opened meanwhile was gone
+        // by then. The open waits for the new name (3 s at the most; a rename that fails or is declined opens nothing).
+        if let Some(target) = self.pending_rename(ei) {
+            let old = self.entries[ei as usize].name.clone();
+            cx.spawn(async move |this, cx| {
+                for _ in 0..150 {
+                    if target.exists() {
+                        break;
+                    }
+                    cx.background_executor().timer(std::time::Duration::from_millis(20)).await;
+                }
+                if !target.exists() {
+                    return;
+                }
+                let new = target.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+                let _ = this.update(cx, |v, cx| {
+                    // (the listing may have the new name by now, or still the old one, which `path_of` maps to the new path)
+                    let at = v.entries.iter().position(|e| *e.name == *new).or_else(|| v.entries.iter().position(|e| *e.name == *old));
+                    if let Some(at) = at {
+                        v.open_entry(at as u32, cx);
+                    }
+                });
+            })
+            .detach();
             return;
         }
         let Some(path) = self.path_of(ei) else { return };
