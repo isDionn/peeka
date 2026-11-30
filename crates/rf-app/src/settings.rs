@@ -380,7 +380,7 @@ pub enum QuickCompress {
 pub struct MenuPrefs {
     pub open_in_new_tab: bool,
     /// Show "Open in new tab in background": a tab that opens without switching to it, whatever the
-    /// "always switch to a new tab" setting says.
+    /// "always switch to a new tab" setting says. Off by default: while it is shown, "Open in new tab" becomes a row of its own.
     pub open_in_background_tab: bool,
     pub open_in_new_window: bool,
     pub copy_path: bool,
@@ -418,7 +418,7 @@ impl Default for MenuPrefs {
     fn default() -> Self {
         Self {
             open_in_new_tab: true,
-            open_in_background_tab: true,
+            open_in_background_tab: false,
             open_in_new_window: true,
             copy_path: true,
             create_shortcut: true,
@@ -2051,7 +2051,7 @@ show_hidden = true").unwrap();
         assert!(prefs.properties, "Properties should be visible by default");
         assert!(prefs.refresh, "Refresh should be visible by default");
         assert!(prefs.show_hidden, "Show hidden items should be visible by default");
-        assert!(prefs.open_in_background_tab, "Open in new tab in background should be visible by default");
+        assert!(!prefs.open_in_background_tab, "Open in new tab in background is off by default: \"Open in new tab\" stays a side button");
     }
 }
 
