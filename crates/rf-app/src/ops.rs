@@ -680,22 +680,8 @@ impl FolderView {
             DeletePref::PermanentOnly => permanent,
             DeletePref::Never => false,
         };
-        // a WSL distribution's folder sends no change notices: the view is read again when the deletion is over (Discord, 2026-11-23:
-        // "After deleting files from a WSL drive, they remain visible")
-        let view = cx.entity().downgrade();
-        let unwatched = paths.first().is_some_and(|p| rf_win::fastcopy::on_wsl(p));
-        let run = move |cx: &mut App, paths: Vec<PathBuf>| {
-            if unwatched {
-                let view = view.clone();
-                crate::status_center::delete_then(cx, paths, permanent, move |cx| {
-                    let _ = view.update(cx, |v, cx| v.soft_reload(cx));
-                });
-            } else {
-                crate::status_center::delete(cx, paths, permanent);
-            }
-        };
         if !ask {
-            run(cx, paths);
+            crate::status_center::delete(cx, paths, permanent);
             return;
         }
         let what = if paths.len() == 1 {
@@ -714,7 +700,7 @@ impl FolderView {
             None,
             vec![
                 crate::prompt::Button::new(t!("Sil"), if permanent { crate::prompt::Kind::Danger } else { crate::prompt::Kind::Primary }, move |_, _, cx| {
-                    run(cx, paths.clone());
+                    crate::status_center::delete(cx, paths.clone(), permanent);
                     Ok(())
                 }),
                 crate::prompt::Button::cancel(),

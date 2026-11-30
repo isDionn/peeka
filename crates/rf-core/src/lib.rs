@@ -18,6 +18,7 @@ pub mod sort;
 pub mod sortkeys;
 pub mod thumbcache;
 pub mod tags;
+pub mod touched;
 pub mod transfer;
 pub mod treemap;
 

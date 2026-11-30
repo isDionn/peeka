@@ -230,6 +230,10 @@ impl Holder {
     pub(super) fn scroll_handle(&self) -> &ScrollHandle {
         &self.scroll
     }
+
+    pub(super) fn view(&self) -> Option<Entity<SidebarTree>> {
+        self.view.clone()
+    }
 }
 
 /// The folders of a folder, on a worker thread.
@@ -434,6 +438,14 @@ impl SidebarTree {
                 let reqs = self.model.rescan(&dir);
                 self.start_loads(reqs, cx);
             }
+        }
+    }
+
+    /// These folders changed and their watchers may not have said so: the ones the tree has listed are listed again.
+    pub(super) fn reread(&mut self, dirs: &[PathBuf], cx: &mut Context<Self>) {
+        for dir in dirs {
+            let reqs = self.model.rescan(dir);
+            self.start_loads(reqs, cx);
         }
     }
 

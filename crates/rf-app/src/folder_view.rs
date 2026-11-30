@@ -1771,6 +1771,45 @@ impl FolderView {
         self.load_inner(true, cx);
     }
 
+    /// A transfer or a deletion is over. Read again when it changed what is shown here and no notice of that can be relied on: the folder is on a
+    /// network drive or in a WSL distribution, or its watcher could not be started. (FTP is left out: what goes there reads the
+    /// server again itself.) The side columns of the columns layout have no watcher at all.
+    pub(crate) fn reread_touched(&mut self, touched: &rf_core::touched::Touched, cx: &mut Context<Self>) {
+        let columns = self.column_cache.len();
+        self.column_cache.retain(|dir, _| touched.changed(dir).is_none());
+        if self.column_cache.len() != columns {
+            cx.notify();
+        }
+        let Some(path) = self.location().path().filter(|p| !rf_win::ftp::is_ftp(p)) else { return };
+        let Some(remote) = touched.changed(path) else { return };
+        if !remote && self._watch.is_some() {
+            return;
+        }
+        if !self.loading {
+            self.soft_reload(cx);
+            return;
+        }
+        // It is being listed right now (a slow share, F5 during the move): that listing may have read the folder before the last item
+        // left it, so it is read once more afterwards. Another listing begun meanwhile began after the operation and needs nothing.
+        let serial = self.load_serial;
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor().timer(std::time::Duration::from_millis(200)).await;
+                let over = this.update(cx, |v, cx| {
+                    let over = v.load_serial != serial || !v.loading;
+                    if v.load_serial == serial && !v.loading {
+                        v.soft_reload(cx);
+                    }
+                    over
+                });
+                if over.unwrap_or(true) {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
     fn start_watch(&mut self, cx: &mut Context<Self>) {
         self._watch = None;
         self._watch_task = None;

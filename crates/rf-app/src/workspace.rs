@@ -403,6 +403,27 @@ pub fn release_drive(letter: char, cx: &mut App) {
     }
 }
 
+/// A transfer or a deletion is over: every pane (of any tab, of any window) that shows a folder it changed reads it again where the system's change
+/// notices can't be relied on, and so does the folder tree.
+pub(crate) fn reread_touched(touched: &rf_core::touched::Touched, cx: &mut App) {
+    let list = cx.try_global::<OpenWorkspaces>().map(|g| g.0.clone()).unwrap_or_default();
+    let dirs = touched.remote_dirs();
+    for (_, ws) in list {
+        let Some(ws) = ws.upgrade() else { continue };
+        let (views, tree) = {
+            let w = ws.read(cx);
+            let views: Vec<Entity<FolderView>> = w.tabs.iter().flat_map(|t| std::iter::once(t.left.clone()).chain(t.right.clone())).collect();
+            (views, w.side_tree.view())
+        };
+        for v in views {
+            v.update(cx, |v, cx| v.reread_touched(touched, cx));
+        }
+        if let Some(tree) = tree.filter(|_| !dirs.is_empty()) {
+            tree.update(cx, |t, cx| t.reread(&dirs, cx));
+        }
+    }
+}
+
 /// Whether any app window (not a menu / flyout popup) is still open.
 /// The open main windows (not Settings, DirectLook or popups).
 pub fn main_windows(cx: &App) -> Vec<AnyWindowHandle> {
