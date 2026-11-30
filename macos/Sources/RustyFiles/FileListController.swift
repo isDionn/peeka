@@ -688,7 +688,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         v.frame = card.bounds
         v.isHidden = false
         if let page { v.show(page) }
-        [commandBar, header, scroll, tileScroll, status, message].forEach { $0.isHidden = true }
+        [commandBar, header, scroll, tileScroll, status, message, privacyButton].forEach { $0.isHidden = true }
         hideSidePanes()
         selectionChanged()
     }
@@ -710,7 +710,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         }
         v.frame = card.bounds
         v.isHidden = false
-        [commandBar, header, scroll, tileScroll, status, message].forEach { $0.isHidden = true }
+        [commandBar, header, scroll, tileScroll, status, message, privacyButton].forEach { $0.isHidden = true }
         hideSidePanes()
         selectionChanged()
     }
@@ -734,7 +734,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         v.onRescan = onRescan
         v.frame = card.bounds
         v.isHidden = false
-        [commandBar, header, scroll, tileScroll, status, message].forEach { $0.isHidden = true }
+        [commandBar, header, scroll, tileScroll, status, message, privacyButton].forEach { $0.isHidden = true }
         hideSidePanes()
         selectionChanged()
         return v.show(root, scan: scan)
