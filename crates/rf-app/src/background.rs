@@ -16,6 +16,12 @@ static TRAY_ON: AtomicBool = AtomicBool::new(false);
 /// Operations shorter than this never notify.
 const NOTIFY_AFTER: Duration = Duration::from_secs(10);
 
+/// The argument of the start at sign-in (`rf_win::dialogs::set_start_with_windows`): the app starts with no window. What runs in the
+/// background starts as at any start (the Dock, DirectLook, the update check, the tray icon when the setting has it); the first window
+/// comes when the user opens rustyfiles, at once, since the process is already there. A start like this while rustyfiles already runs
+/// only greets it (`search_pipe::START_MSG`, which opens nothing).
+pub const START_ARG: &str = "--background";
+
 pub fn quitting() -> bool {
     QUITTING.load(Ordering::Relaxed)
 }

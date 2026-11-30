@@ -82,8 +82,10 @@ pub fn starts_with_windows_as(name: &str) -> bool {
     windows_registry::CURRENT_USER.open(RUN_KEY).and_then(|k| k.get_string(name)).is_ok()
 }
 
+/// The app's own entry starts it with `--background`: no window at sign-in, only what runs in the background (a user, 2026-11-30:
+/// "rustyfiles itself comes onto the screen as it starts; starting in the background would be enough").
 pub fn set_start_with_windows(exe: &Path, on: bool) -> windows::core::Result<()> {
-    set_start_with_windows_as(RUN_VALUE, exe, &[], on)
+    set_start_with_windows_as(RUN_VALUE, exe, &["--background"], on)
 }
 
 /// Run value `name` → `"exe" args…` (HKCU, no admin rights).

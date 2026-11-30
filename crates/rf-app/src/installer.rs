@@ -52,6 +52,10 @@ fn after_install_or_update() {
     if rf_win::default_fm::is_enabled(rf_win::default_fm::CLASSES) {
         let _ = rf_win::default_fm::enable(&me.display().to_string(), rf_win::default_fm::CLASSES);
     }
+    // the start at sign-in written by an older version opened a window: it starts in the background now
+    if rf_win::dialogs::starts_with_windows() {
+        let _ = rf_win::dialogs::set_start_with_windows(&me, true);
+    }
     if rf_win::dialogs::starts_with_windows_as("DirectLook") {
         let _ = rf_win::dialogs::set_start_with_windows_as("DirectLook", &me.with_file_name("directlook.exe"), &["--background"], true);
     }
