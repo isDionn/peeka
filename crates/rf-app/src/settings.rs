@@ -847,6 +847,10 @@ pub struct Settings {
     /// Typing in a folder's list filters it by name (the filter bar opens with the letters); off: typing selects the item whose
     /// name starts with them. Issue 106.
     pub type_to_filter: bool,
+    /// Typing in a folder's list goes into the search box instead (Discord, 2026-11-30: "like File Pilot, start typing and it
+    /// searches"): the folder is filtered live by the letters and Enter searches its subfolders too, as the search box always does.
+    /// Wins over `type_to_filter`; Settings shows the two as one three-way choice.
+    pub type_to_search: bool,
     pub double_click_up: bool,
     /// In the Details and Columns views a press on the empty space of a row starts a selection box, as in Explorer (issue 239). Off:
     /// the item is dragged from anywhere on its row, as before 0.9.9 (asked for on Discord, 2026-11-24: "It feels off").
@@ -1285,6 +1289,7 @@ impl Default for Settings {
             tab_terminal_button: true,
             preview_details: true,
             type_to_filter: false,
+            type_to_search: false,
             double_click_up: true,
             row_selection_box: true,
             select_previous_on_up: true,

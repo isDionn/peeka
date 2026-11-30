@@ -1351,6 +1351,18 @@ impl Workspace {
                 emitter.update(cx, |v, cx| v.set_query(q, cx));
                 cx.notify();
             }
+            FolderEvent::StartSearch(text) => {
+                // the first letter opens the search box with it; the next ones are typed into the box, which has the focus now (live
+                // filter of this folder; Enter searches the subfolders too)
+                let q = if this.search_mode { format!("{}{text}", this.search.read(cx).value()) } else { text.clone() };
+                this.enter_search(window, cx);
+                this.search.update(cx, |s, cx| {
+                    s.set_value(q.clone(), window, cx);
+                    s.focus(window, cx);
+                });
+                emitter.update(cx, |v, cx| v.set_query(q, cx));
+                cx.notify();
+            }
             FolderEvent::NeedPassword(archive, wrong) => {
                 let view = emitter.downgrade();
                 crate::archive_view::ask_password(archive.clone(), *wrong, window, cx, move |cx| {
