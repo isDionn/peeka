@@ -1144,8 +1144,7 @@ impl MenuView {
                         }
                     }))
                     // (lined up with the other rows: their leading columns, empty here)
-                    .when(side_col, |d| d.child(div().w(px(liquid::TICK_COL - 6.)).flex_shrink_0()))
-                    .when(column, |d| d.child(div().w(px(liquid::TICK_COL)).flex_shrink_0()))
+                    .when(side_col || column, |d| d.child(div().w(px(liquid::TICK_COL - 6.)).flex_shrink_0()))
                     .child(l)
                     .child(div().w(px(1.)).h(px(16.)).flex_shrink_0().bg(p.divider))
                     .child(r)
@@ -1310,6 +1309,7 @@ fn row_content(
             .into_any_element(),
         MenuIcon::Dot(c) => div().size(px(10.)).rounded_full().bg(c).into_any_element(),
     };
+    let lead = side.is_some() || tick != liquid::TickSlot::None;
     h_flex()
         .h_full()
         .px_3()
@@ -1317,9 +1317,13 @@ fn row_content(
         .items_center()
         .text_sm()
         .text_color(if enabled { p.text } else { p.text_tertiary })
-        // (the side column first, at the leading edge, then the tick column)
-        .when_some(side, |d, side| d.child(div().w(px(liquid::TICK_COL)).ml(px(-6.)).flex_shrink_0().flex().items_center().justify_center().children(side)))
-        .children(liquid::tick_cell(tick, if enabled { p.text } else { p.text_tertiary }))
+        // one leading column for both the side buttons and the ticks, at the leading edge (the user, 2026-12-01: a column for each took
+        // the room the side buttons were there to save); no row has both
+        .when(lead, |d| {
+            let ticked = (tick == liquid::TickSlot::Tick)
+                .then(|| Icon::new(L::Check).size(px(14.)).text_color(if enabled { p.text } else { p.text_tertiary }).into_any_element());
+            d.child(div().w(px(liquid::TICK_COL)).ml(px(-6.)).flex_shrink_0().flex().items_center().justify_center().children(side.flatten().or(ticked)))
+        })
         .child(div().w(px(16.)).flex_shrink_0().flex().items_center().justify_center().child(icon_el))
         .child(div().flex_1().min_w_0().overflow_hidden().text_ellipsis().whitespace_nowrap().child(label))
         .children(hint.map(|h| div().flex_shrink_0().text_xs().text_color(p.text_secondary).child(h)))
