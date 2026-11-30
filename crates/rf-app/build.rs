@@ -87,11 +87,14 @@ fn main() {
         let ver = std::env::var("CARGO_PKG_VERSION").unwrap();
         let nums: Vec<u32> = ver.split(['.', '-', '+']).take(3).map(|p| p.parse().unwrap_or(0)).collect();
         let commas = format!("{},{},{},0", nums.first().unwrap_or(&0), nums.get(1).unwrap_or(&0), nums.get(2).unwrap_or(&0));
+        let out_assets = out.join("assets");
+        let _ = std::fs::create_dir_all(&out_assets);
+        let _ = std::fs::copy(dir.join("assets/rustyfiles.ico"), out_assets.join("rustyfiles.ico"));
+        let _ = std::fs::copy(dir.join("assets/directlook.ico"), out_assets.join("directlook.ico"));
         for (rc, bin) in [("rustyfiles.rc", "rustyfiles"), ("directlook.rc", "directlook")] {
             let text = std::fs::read_to_string(dir.join(rc)).expect("read .rc")
                 .replace("0,1,0,0", &commas)
-                .replace("\"0.1.0\"", &format!("\"{ver}\""))
-                .replace("\"assets/", &format!("\"{}/assets/", dir.display().to_string().replace('\\', "/")));
+                .replace("\"0.1.0\"", &format!("\"{ver}\""));
             let copy = out.join(rc);
             std::fs::write(&copy, text).expect("write .rc");
             embed_resource::compile_for(&copy, [bin], embed_resource::NONE).manifest_optional().expect("embed resources");
