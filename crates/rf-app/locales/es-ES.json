@@ -2335,5 +2335,9 @@
  "6e097f84": "Insertar la fecha de hoy",
  "70399209": "Insertar la fecha de creación",
  "044a082c": "Insertar la fecha de modificación",
- "febdf9f1": "No se renombró ningún elemento."
+ "febdf9f1": "No se renombró ningún elemento.",
+ "e09c5fc4": "Variantes como botones junto a su comando",
+ "a64c6129": "Siempre todos los comandos en el menú contextual",
+ "9519dc7d": "Desactivado, los comandos que se necesitan menos (Duplicar, Programas que lo usan, Eliminar permanentemente, Crear acceso directo, alias, uso del disco…) aparecen manteniendo Mayús: Mayús+clic derecho o Mayús+F10.",
+ "e9d341f7": "En el menú contextual, ejecutar como administrador, abrir en una nueva pestaña, girar a la izquierda y mover al otro panel son botones pequeños a la izquierda de la fila de su comando principal. Desactivado, cada uno es una fila propia."
 }

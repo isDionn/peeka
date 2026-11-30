@@ -2335,5 +2335,9 @@
  "6e097f84": "Inserisci la data di oggi",
  "70399209": "Inserisci la data di creazione",
  "044a082c": "Inserisci la data di modifica",
- "febdf9f1": "Nessun elemento è stato rinominato."
+ "febdf9f1": "Nessun elemento è stato rinominato.",
+ "e09c5fc4": "Varianti come pulsanti accanto al comando",
+ "a64c6129": "Sempre tutti i comandi nel menu contestuale",
+ "9519dc7d": "Disattivato, i comandi usati meno spesso (Duplica, Programmi che lo usano, Elimina permanentemente, Crea collegamento, alias, utilizzo del disco…) compaiono tenendo premuto Maiusc: Maiusc+clic destro o Maiusc+F10.",
+ "e9d341f7": "Nel menu contestuale, esegui come amministratore, apri in una nuova scheda, ruota a sinistra e sposta nell'altro riquadro sono piccoli pulsanti a sinistra della riga del comando principale. Disattivato, ognuno ha una riga propria."
 }

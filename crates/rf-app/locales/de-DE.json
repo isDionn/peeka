@@ -2335,5 +2335,9 @@
  "6e097f84": "Heutiges Datum einfügen",
  "70399209": "Erstellungsdatum einfügen",
  "044a082c": "Änderungsdatum einfügen",
- "febdf9f1": "Kein Element wurde umbenannt."
+ "febdf9f1": "Kein Element wurde umbenannt.",
+ "e09c5fc4": "Varianten als Schaltflächen neben ihrem Befehl",
+ "a64c6129": "Immer alle Befehle im Kontextmenü",
+ "9519dc7d": "Aus: Die seltener gebrauchten Befehle (Duplizieren, Programme, die es verwenden, Unwiderruflich löschen, Verknüpfung erstellen, Alias, Speicherbelegung…) erscheinen mit gedrückter Umschalttaste: Umschalt+Rechtsklick oder Umschalt+F10.",
+ "e9d341f7": "Im Kontextmenü sind Als Administrator ausführen, In neuem Tab öffnen, Drehen und In den anderen Bereich verschieben kleine Schaltflächen links in der Zeile ihres Hauptbefehls. Aus: jede ist eine eigene Zeile."
 }

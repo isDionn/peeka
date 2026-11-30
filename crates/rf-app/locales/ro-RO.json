@@ -2335,5 +2335,9 @@
  "6e097f84": "Inserează data de azi",
  "70399209": "Inserează data creării",
  "044a082c": "Inserează data modificării",
- "febdf9f1": "Niciun element nu a fost redenumit."
+ "febdf9f1": "Niciun element nu a fost redenumit.",
+ "e09c5fc4": "Variante ca butoane lângă comanda lor",
+ "a64c6129": "Întotdeauna toate comenzile în meniul contextual",
+ "9519dc7d": "Dezactivat, comenzile folosite mai rar (Dublează, Programe care le folosesc, Ștergere definitivă, Creați o comandă rapidă, alias, utilizarea discului…) apar ținând apăsat Shift: Shift+clic dreapta sau Shift+F10.",
+ "e9d341f7": "În meniul contextual, executarea ca administrator, deschiderea în filă nouă, rotirea la stânga și mutarea în celălalt panou sunt butoane mici în stânga rândului comenzii principale. Dezactivat, fiecare are rândul său."
 }

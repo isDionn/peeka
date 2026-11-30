@@ -2335,5 +2335,9 @@
  "6e097f84": "Insereix la data d’avui",
  "70399209": "Insereix la data de creació",
  "044a082c": "Insereix la data de modificació",
- "febdf9f1": "No s’ha canviat el nom de cap element."
+ "febdf9f1": "No s’ha canviat el nom de cap element.",
+ "e09c5fc4": "Variants com a botons al costat de l'ordre",
+ "a64c6129": "Sempre totes les ordres al menú contextual",
+ "9519dc7d": "Desactivat, les ordres que calen menys sovint (Duplica, Programes que l'utilitzen, Suprimeix permanentment, Crea una drecera, àlies, ús del disc…) apareixen mantenint Maj: Maj+clic dret o Maj+F10.",
+ "e9d341f7": "Al menú contextual, executar com a administrador, obrir en una pestanya nova, girar cap a l'esquerra i moure a l'altre panell són botons petits a l'esquerra de la fila de l'ordre principal. Desactivat, cadascun és una fila pròpia."
 }

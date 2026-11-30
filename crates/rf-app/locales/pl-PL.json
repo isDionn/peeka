@@ -2335,5 +2335,9 @@
  "6e097f84": "Wstaw dzisiejszą datę",
  "70399209": "Wstaw datę utworzenia",
  "044a082c": "Wstaw datę modyfikacji",
- "febdf9f1": "Nie zmieniono nazwy żadnego elementu."
+ "febdf9f1": "Nie zmieniono nazwy żadnego elementu.",
+ "e09c5fc4": "Warianty jako przyciski obok polecenia",
+ "a64c6129": "Zawsze wszystkie polecenia w menu kontekstowym",
+ "9519dc7d": "Wyłączone: rzadziej potrzebne polecenia (Duplikuj, Programy korzystające z tego, Usuń na stałe, Utwórz skrót, alias, użycie dysku…) pojawiają się z wciśniętym Shift: Shift+prawy przycisk lub Shift+F10.",
+ "e9d341f7": "W menu kontekstowym uruchamianie jako administrator, otwieranie w nowej karcie, obracanie w lewo i przenoszenie do drugiego panelu to małe przyciski z lewej strony wiersza głównego polecenia. Wyłączone: każde ma własny wiersz."
 }

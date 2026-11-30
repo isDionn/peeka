@@ -2335,5 +2335,9 @@
  "6e097f84": "Sisipkan tanggal hari ini",
  "70399209": "Sisipkan tanggal dibuat",
  "044a082c": "Sisipkan tanggal diubah",
- "febdf9f1": "Tidak ada item yang diganti namanya."
+ "febdf9f1": "Tidak ada item yang diganti namanya.",
+ "e09c5fc4": "Varian sebagai tombol di samping perintahnya",
+ "a64c6129": "Selalu semua perintah di menu klik kanan",
+ "9519dc7d": "Jika nonaktif, perintah yang jarang diperlukan (Duplikat, Program yang menggunakannya, Hapus permanen, Buat pintasan, alias, penggunaan disk…) muncul sambil menahan Shift: Shift+klik kanan atau Shift+F10.",
+ "e9d341f7": "Di menu klik kanan, menjalankan sebagai administrator, membuka di tab baru, memutar ke kiri, dan memindahkan ke panel lain adalah tombol kecil di kiri baris perintah utamanya. Jika nonaktif, masing-masing menjadi baris sendiri."
 }

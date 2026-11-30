@@ -2335,5 +2335,9 @@
  "6e097f84": "Fut datën e sotme",
  "70399209": "Fut datën e krijimit",
  "044a082c": "Fut datën e ndryshimit",
- "febdf9f1": "Asnjë element nuk u riemërua."
+ "febdf9f1": "Asnjë element nuk u riemërua.",
+ "e09c5fc4": "Variantet si butona pranë komandës së tyre",
+ "a64c6129": "Gjithmonë të gjitha komandat në menynë e klikimit të djathtë",
+ "9519dc7d": "Kur është çaktivizuar, komandat që duhen më rrallë (Dyfisho, Programet që e përdorin, Fshije përgjithmonë, Krijo shkurtore, pseudonim, përdorimi i diskut…) shfaqen duke mbajtur Shift: Shift+klikim i djathtë ose Shift+F10.",
+ "e9d341f7": "Në menynë e klikimit të djathtë, ekzekutimi si administrator, hapja në një skedë të re, rrotullimi majtas dhe zhvendosja te paneli tjetër janë butona të vegjël në të majtë të rreshtit të komandës kryesore. Kur është çaktivizuar, secili ka rreshtin e vet."
 }

@@ -2335,5 +2335,9 @@
  "6e097f84": "Mai dátum beszúrása",
  "70399209": "Létrehozás dátumának beszúrása",
  "044a082c": "Módosítás dátumának beszúrása",
- "febdf9f1": "Egyetlen elem sem lett átnevezve."
+ "febdf9f1": "Egyetlen elem sem lett átnevezve.",
+ "e09c5fc4": "Változatok gombként a parancsuk mellett",
+ "a64c6129": "Mindig minden parancs a helyi menüben",
+ "9519dc7d": "Kikapcsolva a ritkábban szükséges parancsok (Kettőzés, Ezt használó programok, Törlés véglegesen, Parancsikon létrehozása, alias, lemezhasználat…) a Shift lenyomásával jelennek meg: Shift+jobb kattintás vagy Shift+F10.",
+ "e9d341f7": "A helyi menüben a futtatás rendszergazdaként, a megnyitás új lapon, a balra forgatás és az áthelyezés a másik panelre kis gombok a fő parancs sorának bal szélén. Kikapcsolva mindegyik külön sor."
 }

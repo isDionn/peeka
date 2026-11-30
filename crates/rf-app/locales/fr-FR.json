@@ -2335,5 +2335,9 @@
  "6e097f84": "Insérer la date du jour",
  "70399209": "Insérer la date de création",
  "044a082c": "Insérer la date de modification",
- "febdf9f1": "Aucun élément n'a été renommé."
+ "febdf9f1": "Aucun élément n'a été renommé.",
+ "e09c5fc4": "Variantes en boutons à côté de leur commande",
+ "a64c6129": "Toujours toutes les commandes dans le menu contextuel",
+ "9519dc7d": "Désactivé, les commandes moins utilisées (Dupliquer, Programmes qui l'utilisent, Supprimer définitivement, Créer un raccourci, alias, utilisation du disque…) apparaissent en maintenant Maj : Maj+clic droit ou Maj+F10.",
+ "e9d341f7": "Dans le menu contextuel, exécuter en tant qu'administrateur, ouvrir dans un nouvel onglet, tourner à gauche et déplacer vers l'autre volet sont de petits boutons à gauche de la ligne de leur commande principale. Désactivé, chacun a sa propre ligne."
 }

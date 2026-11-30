@@ -2335,5 +2335,9 @@
  "6e097f84": "Vložit dnešní datum",
  "70399209": "Vložit datum vytvoření",
  "044a082c": "Vložit datum změny",
- "febdf9f1": "Nebyla přejmenována žádná položka."
+ "febdf9f1": "Nebyla přejmenována žádná položka.",
+ "e09c5fc4": "Varianty jako tlačítka vedle příkazu",
+ "a64c6129": "Vždy všechny příkazy v místní nabídce",
+ "9519dc7d": "Vypnuto: méně často potřebné příkazy (Duplikovat, Programy, které ho používají, Trvale odstranit, Vytvořit zástupce, alias, využití disku…) se zobrazí s podrženým Shiftem: Shift+pravé tlačítko nebo Shift+F10.",
+ "e9d341f7": "V místní nabídce jsou spuštění jako správce, otevření na nové kartě, otočení doleva a přesun do druhého panelu malá tlačítka vlevo v řádku hlavního příkazu. Vypnuto: každá je samostatný řádek."
 }

@@ -2335,5 +2335,9 @@
  "6e097f84": "Chèn ngày hôm nay",
  "70399209": "Chèn ngày tạo",
  "044a082c": "Chèn ngày sửa đổi",
- "febdf9f1": "Không có mục nào được đổi tên."
+ "febdf9f1": "Không có mục nào được đổi tên.",
+ "e09c5fc4": "Biến thể thành nút bên cạnh lệnh của chúng",
+ "a64c6129": "Luôn hiện mọi lệnh trong menu chuột phải",
+ "9519dc7d": "Khi tắt, các lệnh ít dùng hơn (Nhân bản, Chương trình đang dùng, Xóa vĩnh viễn, Tạo lối tắt, bí danh, dung lượng đĩa…) xuất hiện khi giữ Shift: Shift+chuột phải hoặc Shift+F10.",
+ "e9d341f7": "Trong menu chuột phải, chạy với quyền quản trị viên, mở trong thẻ mới, xoay trái và chuyển sang ngăn kia là các nút nhỏ ở bên trái hàng của lệnh chính. Khi tắt, mỗi mục là một hàng riêng."
 }

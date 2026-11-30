@@ -2335,5 +2335,9 @@
  "6e097f84": "Sett inn dagens dato",
  "70399209": "Sett inn opprettelsesdato",
  "044a082c": "Sett inn endringsdato",
- "febdf9f1": "Ingen elementer fikk nytt navn."
+ "febdf9f1": "Ingen elementer fikk nytt navn.",
+ "e09c5fc4": "Varianter som knapper ved siden av kommandoen",
+ "a64c6129": "Alltid alle kommandoer i høyreklikkmenyen",
+ "9519dc7d": "Av: kommandoene som trengs sjeldnere (Dupliser, Programmer som bruker den, Slett permanent, Opprett snarvei, alias, diskbruk…) kommer med Shift holdt nede: Shift+høyreklikk eller Shift+F10.",
+ "e9d341f7": "I høyreklikkmenyen er kjør som administrator, åpne i ny fane, roter mot venstre og flytt til den andre ruten små knapper til venstre i raden til hovedkommandoen. Av: hver er en egen rad."
 }

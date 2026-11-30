@@ -2335,5 +2335,9 @@
  "6e097f84": "Umetni današnji datum",
  "70399209": "Umetni datum izrade",
  "044a082c": "Umetni datum izmjene",
- "febdf9f1": "Nijedna stavka nije preimenovana."
+ "febdf9f1": "Nijedna stavka nije preimenovana.",
+ "e09c5fc4": "Inačice kao gumbi pokraj svoje naredbe",
+ "a64c6129": "Uvijek sve naredbe u kontekstnom izborniku",
+ "9519dc7d": "Isključeno, rjeđe potrebne naredbe (Udvostruči, Programi koji ga koriste, Izbriši trajno, Stvori prečac, alias, korištenje diska…) pojavljuju se uz držanje tipke Shift: Shift+desni klik ili Shift+F10.",
+ "e9d341f7": "U kontekstnom izborniku pokretanje kao administrator, otvaranje u novoj kartici, rotiranje ulijevo i premještanje u drugo okno mali su gumbi lijevo u retku glavne naredbe. Isključeno, svaka je zaseban redak."
 }

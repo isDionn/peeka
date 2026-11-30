@@ -2335,5 +2335,9 @@
  "6e097f84": "Vložiť dnešný dátum",
  "70399209": "Vložiť dátum vytvorenia",
  "044a082c": "Vložiť dátum úpravy",
- "febdf9f1": "Nebola premenovaná žiadna položka."
+ "febdf9f1": "Nebola premenovaná žiadna položka.",
+ "e09c5fc4": "Varianty ako tlačidlá vedľa príkazu",
+ "a64c6129": "Vždy všetky príkazy v kontextovej ponuke",
+ "9519dc7d": "Vypnuté: menej často potrebné príkazy (Duplikovať, Programy, ktoré ho používajú, Odstrániť natrvalo, Vytvoriť odkaz, alias, využitie disku…) sa zobrazia s podržaným Shiftom: Shift+pravé tlačidlo alebo Shift+F10.",
+ "e9d341f7": "V kontextovej ponuke sú spustenie ako správca, otvorenie v novej karte, otočenie doľava a presun do druhého panela malé tlačidlá vľavo v riadku hlavného príkazu. Vypnuté: každá je samostatný riadok."
 }

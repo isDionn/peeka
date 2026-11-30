@@ -2335,5 +2335,9 @@
  "6e097f84": "Indsæt dagens dato",
  "70399209": "Indsæt oprettelsesdato",
  "044a082c": "Indsæt ændringsdato",
- "febdf9f1": "Ingen elementer blev omdøbt."
+ "febdf9f1": "Ingen elementer blev omdøbt.",
+ "e09c5fc4": "Varianter som knapper ved siden af kommandoen",
+ "a64c6129": "Altid alle kommandoer i højrekliksmenuen",
+ "9519dc7d": "Slået fra kommer de sjældnere brugte kommandoer (Dupliker, Programmer der bruger det, Slet permanent, Opret genvej, alias, diskforbrug…) frem med Shift holdt nede: Shift+højreklik eller Shift+F10.",
+ "e9d341f7": "I højrekliksmenuen er kør som administrator, åbn i ny fane, rotér venstre om og flyt til den anden rude små knapper til venstre i hovedkommandoens række. Slået fra er hver en række for sig."
 }
