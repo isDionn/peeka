@@ -39,6 +39,22 @@ const MENU_EXTRACT_SMART: u32 = 21;
 const MENU_EXTRACT_PICK: u32 = 22;
 const MENU_TERMINAL_ADMIN: u32 = 23;
 
+/// Whether one of our own rows in the classic menu ([`FolderView::show_native_menu`]) is shown under Settings › Context menu, by
+/// the same switches as in our right-click menu (`ctx_menu`): issue 620, with "Always the classic Windows menu" on the rows switched
+/// off there were still added. The background's copy-path and terminal rows have no switch in our menu either, so they stay.
+pub(crate) fn classic_extra_shown(id: u32, background: bool, mp: &crate::settings::MenuPrefs) -> bool {
+    match id {
+        MENU_NEW_TAB => mp.open_in_new_tab,
+        MENU_PIN => mp.pin,
+        MENU_COPY_PATH => background || mp.copy_path,
+        MENU_TERMINAL | MENU_TERMINAL_ADMIN => background || mp.terminal,
+        MENU_EXTRACT_HERE | MENU_EXTRACT_SMART | MENU_EXTRACT_TO | MENU_EXTRACT_PICK | MENU_ZIP | MENU_7Z => mp.compress,
+        MENU_TAGS => mp.tags,
+        MENU_SHELF => mp.shelf,
+        _ => true,
+    }
+}
+
 /// "photos.tar.gz" → "photos" (pure string work; the unique folder is chosen at extract time).
 pub(crate) fn archive_stem(p: &std::path::Path) -> String {
     let name = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
@@ -1095,8 +1111,11 @@ impl FolderView {
             v
         };
         let target_dir = if single_dir { items[0].clone() } else { dir.clone() };
-        // (no terminal rows where no terminal can start, as in the right-click menu)
         let mut extra = extra;
+        // the rows switched off in Settings › Context menu stay off here too (issue 620)
+        let mp = cx.global::<crate::settings::Settings>().menu.clone();
+        extra.retain(|i| classic_extra_shown(i.id, background, &mp));
+        // (no terminal rows where no terminal can start, as in the right-click menu)
         if !crate::ctx_menu::can_open_terminal(&target_dir) {
             extra.retain(|i| i.id != MENU_TERMINAL && i.id != MENU_TERMINAL_ADMIN);
         }
@@ -1448,8 +1467,91 @@ impl FolderView {
 mod tests {
     // not `super::*`: gpui's `test` macro would shadow the built-in one
     use super::{Flattened, fileops, flatten, reflatten, unflatten};
+    use super::{
+        MENU_7Z, MENU_BULK_RENAME, MENU_COPY_PATH, MENU_EXTRACT_HERE, MENU_EXTRACT_PICK, MENU_EXTRACT_SMART, MENU_EXTRACT_TO,
+        MENU_NEW_FOLDER, MENU_NEW_TAB, MENU_NEW_TEXT, MENU_OPEN_LOCATION, MENU_OTHER_COPY, MENU_OTHER_MOVE, MENU_OTHER_OPEN, MENU_PASTE,
+        MENU_PIN, MENU_SHELF, MENU_TAGS, MENU_TERMINAL, MENU_TERMINAL_ADMIN, MENU_ZIP, classic_extra_shown,
+    };
+    use crate::settings::MenuPrefs;
     use std::sync::Arc;
     use std::sync::atomic::AtomicBool;
+
+    const ITEMS: [u32; 18] = [
+        MENU_OPEN_LOCATION,
+        MENU_NEW_TAB,
+        MENU_PIN,
+        MENU_TERMINAL,
+        MENU_TERMINAL_ADMIN,
+        MENU_COPY_PATH,
+        MENU_BULK_RENAME,
+        MENU_EXTRACT_HERE,
+        MENU_EXTRACT_SMART,
+        MENU_EXTRACT_TO,
+        MENU_EXTRACT_PICK,
+        MENU_ZIP,
+        MENU_7Z,
+        MENU_TAGS,
+        MENU_SHELF,
+        MENU_OTHER_OPEN,
+        MENU_OTHER_COPY,
+        MENU_OTHER_MOVE,
+    ];
+    const BACKGROUND: [u32; 6] = [MENU_NEW_FOLDER, MENU_NEW_TEXT, MENU_PASTE, MENU_TERMINAL, MENU_TERMINAL_ADMIN, MENU_COPY_PATH];
+
+    fn shown(ids: &[u32], background: bool, mp: &MenuPrefs) -> Vec<u32> {
+        ids.iter().copied().filter(|&id| classic_extra_shown(id, background, mp)).collect()
+    }
+
+    fn all_off() -> MenuPrefs {
+        MenuPrefs {
+            open_in_new_tab: false,
+            open_in_new_window: false,
+            copy_path: false,
+            create_shortcut: false,
+            pin: false,
+            compress: false,
+            tags: false,
+            select: false,
+            shelf: false,
+            terminal: false,
+            ..MenuPrefs::default()
+        }
+    }
+
+    /// Issue 620: with "Always the classic Windows menu" on, the rows switched off in Settings › Context menu were still added.
+    #[test]
+    fn classic_menu_follows_menu_prefs() {
+        let on = MenuPrefs::default();
+        assert_eq!(shown(&ITEMS, false, &on), ITEMS.to_vec());
+        assert_eq!(shown(&BACKGROUND, true, &on), BACKGROUND.to_vec());
+
+        // everything off: only the rows that have no switch of their own stay (as in our right-click menu)
+        let off = all_off();
+        assert_eq!(shown(&ITEMS, false, &off), vec![MENU_OPEN_LOCATION, MENU_BULK_RENAME, MENU_OTHER_OPEN, MENU_OTHER_COPY, MENU_OTHER_MOVE]);
+        // the background's terminal and copy-path rows have no switch in our menu either
+        assert_eq!(shown(&BACKGROUND, true, &off), BACKGROUND.to_vec());
+
+        // one switch at a time takes away its own rows only
+        let one = |f: fn(&mut MenuPrefs)| {
+            let mut mp = MenuPrefs::default();
+            f(&mut mp);
+            ITEMS.iter().copied().filter(|&id| !classic_extra_shown(id, false, &mp)).collect::<Vec<_>>()
+        };
+        assert_eq!(one(|m| m.open_in_new_tab = false), vec![MENU_NEW_TAB]);
+        assert_eq!(one(|m| m.pin = false), vec![MENU_PIN]);
+        assert_eq!(one(|m| m.terminal = false), vec![MENU_TERMINAL, MENU_TERMINAL_ADMIN]);
+        assert_eq!(one(|m| m.copy_path = false), vec![MENU_COPY_PATH]);
+        assert_eq!(
+            one(|m| m.compress = false),
+            vec![MENU_EXTRACT_HERE, MENU_EXTRACT_SMART, MENU_EXTRACT_TO, MENU_EXTRACT_PICK, MENU_ZIP, MENU_7Z]
+        );
+        assert_eq!(one(|m| m.tags = false), vec![MENU_TAGS]);
+        assert_eq!(one(|m| m.shelf = false), vec![MENU_SHELF]);
+        // switches the classic menu has no row for change nothing
+        assert!(one(|m| m.open_in_new_window = false).is_empty());
+        assert!(one(|m| m.create_shortcut = false).is_empty());
+        assert!(one(|m| m.select = false).is_empty());
+    }
 
     fn tree(root: &std::path::Path) {
         std::fs::create_dir_all(root.join("Gün1/derin")).unwrap();
