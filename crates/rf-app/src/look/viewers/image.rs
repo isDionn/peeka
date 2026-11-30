@@ -3,6 +3,8 @@
 //! düzey göstergesi, saydamlıkta damalı zemin, animasyon, EXIF katmanı, kopyala, PNG kaydet,
 //! renkleri ters çevir, koyu/açık zemin.
 
+use std::cell::Cell;
+use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -11,6 +13,7 @@ use std::time::{Duration, Instant};
 use gpui_kit::component::{h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
+use rf_win::look::decode::DecodedSource;
 use rf_win::thumbs::Bgra;
 
 use super::zoom;
@@ -28,10 +31,12 @@ pub const EXTENSIONS: &[&str] = &[
 
 /// Tam görüntünün en uzun kenarı (GPU doku sınırının altında).
 const MAX_SIDE: u32 = 8192;
+const RAW_PREVIEW_SIDE: u32 = 2560;
 
 #[derive(Default)]
 pub struct ImageViewer {
     view: Option<Entity<ImageView>>,
+    active: Option<Rc<Cell<bool>>>,
 }
 
 impl Viewer for ImageViewer {
@@ -47,9 +52,13 @@ impl Viewer for ImageViewer {
     }
     fn prepare(&mut self, f: &Probe, cx: &mut App) -> Prepared {
         let name = super::file_name(&f.path);
-        let dims = rf_win::look::decode::dimensions(&f.path);
+        let raw = rf_win::look::decode::is_raw(&f.ext);
+        let dims = if raw { None } else { rf_win::look::decode::dimensions(&f.path) };
         let path = f.path.clone();
-        self.view = Some(cx.new(|cx| ImageView::new(path, dims, cx)));
+        self.cleanup();
+        let active = Rc::new(Cell::new(true));
+        self.active = Some(active.clone());
+        self.view = Some(cx.new(|cx| ImageView::new(path, dims, raw, active, cx)));
         let (w, h) = dims.map_or((800.0, 600.0), |(w, h)| (w as f32, h as f32));
         let title = match dims {
             // (a design file's picture is its preview, not the design's size)
@@ -95,7 +104,16 @@ impl Viewer for ImageViewer {
         ]
     }
     fn cleanup(&mut self) {
+        if let Some(active) = self.active.take() {
+            active.set(false);
+        }
         self.view = None;
+    }
+}
+
+impl Drop for ImageViewer {
+    fn drop(&mut self) {
+        self.cleanup();
     }
 }
 
@@ -105,8 +123,61 @@ enum State {
     Failed(String),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum ImageAction {
+    Copy,
+    SavePng,
+}
+
+#[derive(Default)]
+struct PendingActions(Vec<ImageAction>);
+
+impl PendingActions {
+    fn push(&mut self, action: ImageAction) {
+        if !self.0.contains(&action) {
+            self.0.push(action);
+        }
+    }
+
+    fn take(&mut self) -> Vec<ImageAction> {
+        std::mem::take(&mut self.0)
+    }
+}
+
+fn detail_improves(current: (u32, u32), candidate: (u32, u32)) -> bool {
+    let (w, h) = current;
+    let (nw, nh) = candidate;
+    if candidate == current || nw < w || nh < h || w == 0 || h == 0 {
+        return false;
+    }
+    // Small JPEG previews round to whole pixels. Allow that without swapping to a different crop.
+    let a = u64::from(nw) * u64::from(h);
+    let b = u64::from(w) * u64::from(nh);
+    a.abs_diff(b) <= a.max(b) / 100
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct FileStamp {
+    len: u64,
+    modified: Option<std::time::SystemTime>,
+    created: Option<std::time::SystemTime>,
+}
+
+impl FileStamp {
+    fn read(path: &Path) -> Option<Self> {
+        let metadata = fs::metadata(path).ok()?;
+        Some(Self { len: metadata.len(), modified: metadata.modified().ok(), created: metadata.created().ok() })
+    }
+}
+
+struct RawPreview {
+    orientation: u8,
+    stamp: Option<FileStamp>,
+}
+
 pub struct ImageView {
     path: PathBuf,
+    active: Rc<Cell<bool>>,
     /// Asıl boyut (döndürülmüş); yakınlaştırma buna göre.
     dims: Option<(f32, f32)>,
     thumb: Option<Arc<RenderImage>>,
@@ -122,8 +193,15 @@ pub struct ImageView {
     offset: (f32, f32),
     drag: Option<((f32, f32), (f32, f32))>,
     label_until: Option<Instant>,
+    label_task: Option<Task<()>>,
     inverted: bool,
+    frames_inverted: bool,
+    invert_task: Option<Task<()>>,
+    invert_generation: u64,
     show_exif: bool,
+    raw_preview: Option<RawPreview>,
+    raw_detail: Option<Task<()>>,
+    pending_actions: PendingActions,
     _tasks: Vec<Task<()>>,
 }
 
@@ -145,6 +223,7 @@ fn pixels_of(img: &RenderImage) -> Option<Bgra> {
 
 /// The decoded image as the view keeps it, made off the UI thread.
 struct Ready {
+    source: DecodedSource,
     width: u32,
     height: u32,
     exif: Vec<(String, String)>,
@@ -157,17 +236,29 @@ fn ready(d: rf_win::look::decode::Decoded) -> Ready {
     let has_alpha = d.frames.first().is_some_and(|(b, _)| b.data.chunks_exact(4).any(|p| p[3] < 255));
     let delays = d.frames.iter().map(|(_, ms)| *ms).collect();
     let frames = d.frames.into_iter().filter_map(|(b, _)| render_image_owned(b)).collect();
-    Ready { width: d.width, height: d.height, exif: d.exif, has_alpha, delays, frames }
+    Ready { source: d.source, width: d.width, height: d.height, exif: d.exif, has_alpha, delays, frames }
 }
 
-fn inverted(b: &Bgra) -> Bgra {
-    let mut data = b.data.clone();
+fn invert_pixels(data: &mut [u8]) {
     for px in data.chunks_exact_mut(4) {
         px[0] = 255 - px[0];
         px[1] = 255 - px[1];
         px[2] = 255 - px[2];
     }
-    Bgra { width: b.width, height: b.height, data }
+}
+
+fn encode_png(b: Bgra, invert: bool) -> Option<Vec<u8>> {
+    let mut rgba = b.data;
+    if invert {
+        invert_pixels(&mut rgba);
+    }
+    for px in rgba.chunks_exact_mut(4) {
+        px.swap(0, 2);
+    }
+    let img = image::RgbaImage::from_raw(b.width, b.height, rgba)?;
+    let mut out = std::io::Cursor::new(Vec::new());
+    img.write_to(&mut out, image::ImageFormat::Png).ok()?;
+    Some(out.into_inner())
 }
 
 /// Damalı zemin dokusu (bir kez üretilir; pencere iş parçacığında).
@@ -195,9 +286,10 @@ fn checker(dark: bool) -> Arc<RenderImage> {
 }
 
 impl ImageView {
-    fn new(path: PathBuf, dims: Option<(u32, u32)>, cx: &mut Context<Self>) -> Self {
+    fn new(path: PathBuf, dims: Option<(u32, u32)>, raw: bool, active: Rc<Cell<bool>>, cx: &mut Context<Self>) -> Self {
         let mut v = Self {
             path: path.clone(),
+            active,
             dims: dims.map(|(w, h)| (w as f32, h as f32)),
             thumb: None,
             delays: Vec::new(),
@@ -210,8 +302,15 @@ impl ImageView {
             offset: (0.0, 0.0),
             drag: None,
             label_until: None,
+            label_task: None,
             inverted: false,
+            frames_inverted: false,
+            invert_task: None,
+            invert_generation: 0,
             show_exif: false,
+            raw_preview: None,
+            raw_detail: None,
+            pending_actions: PendingActions::default(),
             _tasks: Vec::new(),
         };
         // pencere kapanınca ya da başka dosyaya geçilince GPU dokuları bırakılır
@@ -221,31 +320,79 @@ impl ImageView {
             }
         })
         .detach();
+        if raw {
+            let load = cx.background_spawn(async move {
+                let stamp = FileStamp::read(&path);
+                let preview = rf_win::look::decode::decode_raw_preview(&path, RAW_PREVIEW_SIDE)?;
+                if stamp != FileStamp::read(&path) {
+                    return None;
+                }
+                let raw_preview = RawPreview { orientation: preview.orientation, stamp };
+                Some((ready(preview), raw_preview))
+            });
+            v._tasks.push(cx.spawn(async move |this, cx| {
+                let preview = load.await;
+                let _ = this.update(cx, |v, cx| {
+                    if !v.active.get() {
+                        return;
+                    }
+                    match preview {
+                        Some((image, preview)) => {
+                            v.raw_preview = Some(preview);
+                            v.loaded(Ok(image), cx);
+                        }
+                        None => v.load_with_thumbnail(true, cx),
+                    }
+                });
+            }));
+        } else {
+            v.load_with_thumbnail(false, cx);
+        }
+        v
+    }
+
+    fn load_with_thumbnail(&mut self, raw: bool, cx: &mut Context<Self>) {
+        use rf_win::look::decode::{decode_full, decode_picture};
+        use rf_win::thumbs::Kind;
+
         // önce kabuk küçük resmi (çoğunlukla önbellekte, anında)
-        let p = path.clone();
-        let thumb = cx.background_spawn(async move { rf_win::thumbs::get_image(&p, 256, rf_win::thumbs::Kind::Thumbnail).ok() });
-        v._tasks.push(cx.spawn(async move |this, cx| {
+        let p = self.path.clone();
+        let kind = if raw { Kind::ThumbnailOnly } else { Kind::Thumbnail };
+        let thumb = cx.background_spawn(async move { rf_win::thumbs::get_image(&p, 256, kind).ok() });
+        self._tasks.push(cx.spawn(async move |this, cx| {
             if let Some(t) = thumb.await {
                 let _ = this.update(cx, |v, cx| {
-                    if v.frames.is_empty() {
+                    if v.active.get() && v.frames.is_empty() {
+                        v.dims.get_or_insert((t.width as f32, t.height as f32));
                         v.thumb = render_image(&t);
                         cx.notify();
                     }
                 });
             }
         }));
-        let full = cx.background_spawn(async move { rf_win::look::decode::decode_full(&path, MAX_SIDE).map(ready) });
-        v._tasks.push(cx.spawn(async move |this, cx| {
+        let path = self.path.clone();
+        let decode = if raw { decode_picture } else { decode_full };
+        let full = cx.background_spawn(async move { decode(&path, MAX_SIDE).map(ready) });
+        self._tasks.push(cx.spawn(async move |this, cx| {
             let r = full.await;
             let _ = this.update(cx, |v, cx| v.loaded(r, cx));
         }));
-        v
     }
 
     fn loaded(&mut self, r: anyhow::Result<Ready>, cx: &mut Context<Self>) {
-        crate::look::trace::mark("tam resim");
+        if !self.active.get() {
+            return;
+        }
         match r {
             Ok(d) => {
+                log::debug!("look image {} ready via {:?}", self.path.display(), d.source);
+                match d.source {
+                    DecodedSource::WindowsCodec => crate::look::trace::mark("windows codec image"),
+                    DecodedSource::EmbeddedJpeg => crate::look::trace::mark("embedded JPEG image"),
+                    DecodedSource::ShellThumbnail => crate::look::trace::mark("shell photo thumbnail"),
+                    _ => {}
+                }
+                crate::look::trace::mark(if self.raw_preview.is_some() { "raw embedded preview" } else { "tam resim" });
                 self.dims = Some((d.width as f32, d.height as f32));
                 self.exif = d.exif;
                 self.has_alpha = d.has_alpha;
@@ -253,11 +400,8 @@ impl ImageView {
                 for img in std::mem::replace(&mut self.frames, d.frames) {
                     cx.drop_image(img, None);
                 }
-                // (inverted before it arrived: turn it now)
-                if self.inverted {
-                    self.inverted = false;
-                    self.toggle_invert(cx);
-                }
+                self.frames_inverted = false;
+                self.refresh_inversion(cx);
                 if let Some(t) = self.thumb.take() {
                     cx.drop_image(t, None);
                 }
@@ -271,7 +415,83 @@ impl ImageView {
                 self.state = State::Failed(e.to_string());
             }
         }
+        if self.raw_detail.is_none() {
+            self.run_pending_actions(cx);
+        }
         cx.notify();
+    }
+
+    fn load_raw_detail(&mut self, cx: &mut Context<Self>) {
+        let Some(preview) = self.raw_preview.take() else {
+            return;
+        };
+        let path = self.path.clone();
+        let load = cx.background_spawn(async move {
+            let before = FileStamp::read(&path);
+            if preview.stamp.is_some() && preview.stamp != before {
+                anyhow::bail!("RAW file changed after the preview was loaded");
+            }
+            let decoded = rf_win::look::decode::decode_raw_detail(&path, MAX_SIDE, preview.orientation)?;
+            if before != FileStamp::read(&path) {
+                anyhow::bail!("RAW file changed while loading detail");
+            }
+            Ok(ready(decoded))
+        });
+        self.raw_detail = Some(cx.spawn(async move |this, cx| {
+            let result = load.await;
+            let _ = this.update(cx, |v, cx| {
+                if !v.active.get() {
+                    return;
+                }
+                match result {
+                    Ok(mut detail) => {
+                        let frame_size = |f: &Arc<RenderImage>| {
+                            let size = f.size(0);
+                            (size.width.0 as u32, size.height.0 as u32)
+                        };
+                        if v.frames.first().zip(detail.frames.first()).is_some_and(|(preview, image)| {
+                            detail_improves(frame_size(preview), frame_size(image))
+                        }) {
+                            if let (Some(zoom), Some((width, _))) = (v.zoom, v.dims) {
+                                v.zoom = Some(zoom * width / detail.width as f32);
+                            }
+                            if detail.exif.is_empty() {
+                                detail.exif = std::mem::take(&mut v.exif);
+                            }
+                            v.loaded(Ok(detail), cx);
+                        }
+                    }
+                    Err(e) => log::warn!("look RAW detail {}: {e:#}", v.path.display()),
+                }
+                v.raw_detail = None;
+                v.run_pending_actions(cx);
+            });
+        }));
+    }
+
+    fn run_pending_actions(&mut self, cx: &mut Context<Self>) {
+        for action in self.pending_actions.take() {
+            match action {
+                ImageAction::Copy => self.copy(cx),
+                ImageAction::SavePng => self.save_png(cx),
+            }
+        }
+    }
+
+    fn wait_for_image(&mut self, action: ImageAction, cx: &mut Context<Self>) -> bool {
+        if !self.active.get() {
+            return true;
+        }
+        if matches!(self.state, State::Loading) {
+            self.pending_actions.push(action);
+            return true;
+        }
+        if self.raw_preview.is_none() && self.raw_detail.is_none() {
+            return false;
+        }
+        self.pending_actions.push(action);
+        self.load_raw_detail(cx);
+        true
     }
 
     fn animate(&mut self, cx: &mut Context<Self>) {
@@ -296,49 +516,61 @@ impl ImageView {
 
     fn toggle_invert(&mut self, cx: &mut Context<Self>) {
         self.inverted = !self.inverted;
+        self.refresh_inversion(cx);
         cx.notify();
-        if self.frames.is_empty() {
-            return; // turned when the image arrives
+    }
+
+    fn refresh_inversion(&mut self, cx: &mut Context<Self>) {
+        self.invert_generation = self.invert_generation.wrapping_add(1);
+        self.invert_task = None;
+        if self.inverted == self.frames_inverted || self.frames.is_empty() {
+            return;
         }
-        // the frames turned on a helper thread (inverting twice gives the original back)
         let frames = self.frames.clone();
-        let want = self.inverted;
-        let work = cx.background_spawn(async move { frames.iter().filter_map(|f| pixels_of(f)).filter_map(|b| render_image_owned(inverted(&b))).collect::<Vec<_>>() });
-        self._tasks.push(cx.spawn(async move |this, cx| {
+        let generation = self.invert_generation;
+        let inverted = self.inverted;
+        let work = cx.background_spawn(async move {
+            frames.iter().map(|f| {
+                let mut b = pixels_of(f)?;
+                invert_pixels(&mut b.data);
+                render_image_owned(b)
+            }).collect::<Option<Vec<_>>>()
+        });
+        self.invert_task = Some(cx.spawn(async move |this, cx| {
             let turned = work.await;
             let _ = this.update(cx, |v, cx| {
-                if v.inverted != want {
-                    return; // toggled again meanwhile: that one wins
+                if v.active.get() && v.invert_generation == generation {
+                    v.invert_task = None;
+                    if let Some(turned) = turned {
+                        for img in std::mem::replace(&mut v.frames, turned) {
+                            cx.drop_image(img, None);
+                        }
+                        v.frames_inverted = inverted;
+                        cx.notify();
+                    }
                 }
-                for img in std::mem::replace(&mut v.frames, turned) {
-                    cx.drop_image(img, None);
-                }
-                cx.notify();
             });
         }));
     }
 
     fn png_bytes(&self) -> Option<Vec<u8>> {
         let f = self.frames.get(self.frame.min(self.frames.len().saturating_sub(1)))?;
-        // (the shown frame: already inverted when that is on)
-        let b = pixels_of(f)?;
-        let mut rgba = b.data;
-        for px in rgba.chunks_exact_mut(4) {
-            px.swap(0, 2);
-        }
-        let img = image::RgbaImage::from_raw(b.width, b.height, rgba)?;
-        let mut out = std::io::Cursor::new(Vec::new());
-        img.write_to(&mut out, image::ImageFormat::Png).ok()?;
-        Some(out.into_inner())
+        encode_png(pixels_of(f)?, self.inverted != self.frames_inverted)
     }
 
     fn copy(&mut self, cx: &mut Context<Self>) {
+        if self.wait_for_image(ImageAction::Copy, cx) {
+            return;
+        }
         if let Some(png) = self.png_bytes() {
             cx.write_to_clipboard(ClipboardItem::new_image(&Image::from_bytes(ImageFormat::Png, png)));
         }
     }
 
     fn save_png(&mut self, cx: &mut Context<Self>) {
+        if self.wait_for_image(ImageAction::SavePng, cx) {
+            return;
+        }
         let Some(png) = self.png_bytes() else { return };
         let dir = self.path.parent().map(Path::to_path_buf).unwrap_or_default();
         let stem = self.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "resim".into());
@@ -355,13 +587,10 @@ impl ImageView {
 
     fn show_label(&mut self, cx: &mut Context<Self>) {
         self.label_until = Some(Instant::now() + Duration::from_millis(900));
-        self._tasks.push(cx.spawn(async move |this, cx| {
+        self.label_task = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(Duration::from_millis(950)).await;
             let _ = this.update(cx, |_, cx| cx.notify());
         }));
-        if self._tasks.len() > 16 {
-            self._tasks.drain(2..self._tasks.len() - 4);
-        }
     }
 
     /// Şu anki ölçek, sığdırma ölçeği ve gösterilen boyut.
@@ -413,6 +642,15 @@ impl Render for ImageView {
                 let cursor = (f32::from(ev.position.x), f32::from(ev.position.y));
                 v.offset = zoom::zoom_offset(v.offset, cursor, z, nz);
                 v.zoom = if (nz - fit).abs() < 1e-6 { None } else { Some(nz) };
+                if v.raw_preview.is_some() && nz > z {
+                    if let (Some((w, h)), Some(frame)) = (v.dims, v.frames.first()) {
+                        let size = frame.size(0);
+                        let scale = nz * window.scale_factor();
+                        if w * scale > size.width.0 as f32 || h * scale > size.height.0 as f32 {
+                            v.load_raw_detail(cx);
+                        }
+                    }
+                }
                 v.show_label(cx);
                 cx.notify();
             }))
@@ -491,5 +729,68 @@ impl Render for ImageView {
         root.when(matches!(self.state, State::Loading) && self.thumb.is_none(), |d| {
             d.child(div().absolute().inset_0().flex().items_center().justify_center().text_color(fg).opacity(0.6).child(t!("Yükleniyor…")))
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use rf_win::thumbs::Bgra;
+
+    use super::{FileStamp, ImageAction, PendingActions, detail_improves, encode_png, invert_pixels};
+
+    #[test]
+    fn detail_must_add_pixels_without_changing_the_crop() {
+        let preview = (1616, 1080);
+        assert!(detail_improves(preview, (4608, 3072)));
+        assert!(!detail_improves(preview, preview));
+        assert!(!detail_improves(preview, (1024, 768)));
+        assert!(!detail_improves(preview, (4000, 3000)));
+        assert!(!detail_improves(preview, (1080, 1616)));
+        assert!(!detail_improves(preview, (4000, 960)));
+    }
+
+    #[test]
+    fn repeated_actions_during_decode_are_queued_once_in_order() {
+        let mut pending = PendingActions::default();
+        pending.push(ImageAction::SavePng);
+        pending.push(ImageAction::Copy);
+        pending.push(ImageAction::SavePng);
+        pending.push(ImageAction::Copy);
+        assert_eq!(pending.take(), vec![ImageAction::SavePng, ImageAction::Copy]);
+        assert!(pending.take().is_empty());
+        pending.push(ImageAction::Copy);
+        assert_eq!(pending.take(), vec![ImageAction::Copy]);
+    }
+
+    #[test]
+    fn inversion_preserves_alpha_and_is_reversible() {
+        let original = [0, 64, 255, 118, 255, 1, 42, 254];
+        let mut pixels = original;
+        invert_pixels(&mut pixels);
+        assert_eq!(pixels, [255, 191, 0, 118, 0, 254, 213, 254]);
+        invert_pixels(&mut pixels);
+        assert_eq!(pixels, original);
+    }
+
+    #[test]
+    fn png_export_applies_an_inversion_that_has_not_been_rendered_yet() {
+        let exported = encode_png(Bgra { width: 1, height: 1, data: vec![11, 37, 199, 127] }, true).unwrap();
+        let pixels = image::load_from_memory_with_format(&exported, image::ImageFormat::Png).unwrap().into_rgba8();
+        assert_eq!(pixels.as_raw(), &[56, 218, 244, 127]);
+    }
+
+    #[test]
+    fn file_stamp_detects_a_raw_replaced_at_the_same_path() {
+        let path = std::env::temp_dir().join(format!("rf-look-file-stamp-{}.arw", std::process::id()));
+        fs::write(&path, b"initial").unwrap();
+        let initial = FileStamp::read(&path);
+        fs::write(&path, b"replacement").unwrap();
+        let replacement = FileStamp::read(&path);
+        fs::remove_file(&path).unwrap();
+        assert!(initial.is_some() && replacement.is_some());
+        assert_ne!(initial, replacement);
+        assert!(FileStamp::read(&path).is_none());
     }
 }

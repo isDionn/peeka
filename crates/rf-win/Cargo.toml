@@ -7,6 +7,7 @@ publish.workspace = true
 
 [dependencies]
 image = { workspace = true, features = ["png", "jpeg", "gif", "webp", "bmp", "ico", "tiff", "tga", "qoi", "exr", "hdr", "dds", "pnm"] }
+fast_image_resize = { version = "6.2", features = ["only_u8x4"] }
 resvg = { version = "0.46", default-features = false, features = ["text", "system-fonts", "memmap-fonts", "raster-images"] }
 kamadak-exif = "0.6"
 psd = "0.3"
