@@ -2339,5 +2339,9 @@
  "e09c5fc4": "Variantes como botões ao lado do comando",
  "a64c6129": "Sempre todos os comandos no menu de contexto",
  "9519dc7d": "Desativado, os comandos usados com menos frequência (Duplicar, Programas que o estão usando, Excluir permanentemente, Criar atalho, alias, uso do disco…) aparecem segurando Shift: Shift+clique direito ou Shift+F10.",
- "e9d341f7": "No menu de contexto, executar como administrador, abrir em uma nova aba, girar para a esquerda e mover para o outro painel são botões pequenos à esquerda da linha do comando principal. Desativado, cada um tem sua própria linha."
+ "e9d341f7": "No menu de contexto, executar como administrador, abrir em uma nova aba, girar para a esquerda e mover para o outro painel são botões pequenos à esquerda da linha do comando principal. Desativado, cada um tem sua própria linha.",
+ "05e28ade": "Escolher programa Git",
+ "36a2fa33": "Git não encontrado",
+ "af85cf5f": "O programa Git escolhido nas configurações não foi encontrado",
+ "e110f36e": "este texto não pode ser passado com segurança ao programa Git escolhido"
 }

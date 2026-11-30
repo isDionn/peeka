@@ -2339,5 +2339,9 @@
  "e09c5fc4": "Varianter som knapper ved siden af kommandoen",
  "a64c6129": "Altid alle kommandoer i højrekliksmenuen",
  "9519dc7d": "Slået fra kommer de sjældnere brugte kommandoer (Dupliker, Programmer der bruger det, Slet permanent, Opret genvej, alias, diskforbrug…) frem med Shift holdt nede: Shift+højreklik eller Shift+F10.",
- "e9d341f7": "I højrekliksmenuen er kør som administrator, åbn i ny fane, rotér venstre om og flyt til den anden rude små knapper til venstre i hovedkommandoens række. Slået fra er hver en række for sig."
+ "e9d341f7": "I højrekliksmenuen er kør som administrator, åbn i ny fane, rotér venstre om og flyt til den anden rude små knapper til venstre i hovedkommandoens række. Slået fra er hver en række for sig.",
+ "05e28ade": "Vælg Git-program",
+ "36a2fa33": "Git blev ikke fundet",
+ "af85cf5f": "Det Git-program, der er valgt i indstillingerne, blev ikke fundet",
+ "e110f36e": "denne tekst kan ikke gives sikkert videre til det valgte Git-program"
 }

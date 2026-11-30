@@ -2339,5 +2339,9 @@
  "e09c5fc4": "Varianty ako tlačidlá vedľa príkazu",
  "a64c6129": "Vždy všetky príkazy v kontextovej ponuke",
  "9519dc7d": "Vypnuté: menej často potrebné príkazy (Duplikovať, Programy, ktoré ho používajú, Odstrániť natrvalo, Vytvoriť odkaz, alias, využitie disku…) sa zobrazia s podržaným Shiftom: Shift+pravé tlačidlo alebo Shift+F10.",
- "e9d341f7": "V kontextovej ponuke sú spustenie ako správca, otvorenie v novej karte, otočenie doľava a presun do druhého panela malé tlačidlá vľavo v riadku hlavného príkazu. Vypnuté: každá je samostatný riadok."
+ "e9d341f7": "V kontextovej ponuke sú spustenie ako správca, otvorenie v novej karte, otočenie doľava a presun do druhého panela malé tlačidlá vľavo v riadku hlavného príkazu. Vypnuté: každá je samostatný riadok.",
+ "05e28ade": "Vyberte program Git",
+ "36a2fa33": "Git sa nenašiel",
+ "af85cf5f": "Program Git vybraný v nastaveniach sa nenašiel",
+ "e110f36e": "tento text nie je možné bezpečne odovzdať vybranému programu Git"
 }

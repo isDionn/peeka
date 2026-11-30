@@ -14133,5 +14133,29 @@
   "key": "Sağ tık menüsünde yönetici olarak çalıştırma, yeni sekmede açma, sola döndürme ve diğer panele taşıma, ana komutun satırının solunda küçük bir düğmedir. Kapalıyken her biri ayrı bir satırdır.",
   "tr": "Sağ tık menüsünde yönetici olarak çalıştırma, yeni sekmede açma, sola döndürme ve diğer panele taşıma, ana komutun satırının solunda küçük bir düğmedir. Kapalıyken her biri ayrı bir satırdır.",
   "en": "In the right-click menu, running as administrator, opening in a new tab, turning left and moving to the other pane are small buttons at the left of their main command's row. Off, each is a row of its own."
+ },
+ {
+  "id": "05e28ade",
+  "key": "Git programı seç",
+  "tr": "Git programı seç",
+  "en": "Choose Git program"
+ },
+ {
+  "id": "36a2fa33",
+  "key": "Git bulunamadı",
+  "tr": "Git bulunamadı",
+  "en": "Git not found"
+ },
+ {
+  "id": "af85cf5f",
+  "key": "Ayarlarda seçilen Git programı bulunamadı",
+  "tr": "Ayarlarda seçilen Git programı bulunamadı",
+  "en": "The Git program chosen in Settings was not found"
+ },
+ {
+  "id": "e110f36e",
+  "key": "bu metin seçilen Git programına güvenle verilemez",
+  "tr": "bu metin seçilen Git programına güvenle verilemez",
+  "en": "this text can't be passed safely to the chosen Git program"
  }
 ]

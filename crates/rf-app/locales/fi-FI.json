@@ -2339,5 +2339,9 @@
  "e09c5fc4": "Vaihtoehdot painikkeina komennon vieressä",
  "a64c6129": "Aina kaikki komennot pikavalikossa",
  "9519dc7d": "Pois päältä harvemmin tarvittavat komennot (Monista, Tätä käyttävät ohjelmat, Poista pysyvästi, Luo pikakuvake, alias, levyn käyttö…) tulevat esiin Vaihto pohjassa: Vaihto+hiiren kakkospainike tai Vaihto+F10.",
- "e9d341f7": "Pikavalikossa suorittaminen järjestelmänvalvojana, avaaminen uudessa välilehdessä, kiertäminen vasemmalle ja siirtäminen toiseen ruutuun ovat pieniä painikkeita pääkomennon rivin vasemmassa reunassa. Pois päältä kukin on oma rivinsä."
+ "e9d341f7": "Pikavalikossa suorittaminen järjestelmänvalvojana, avaaminen uudessa välilehdessä, kiertäminen vasemmalle ja siirtäminen toiseen ruutuun ovat pieniä painikkeita pääkomennon rivin vasemmassa reunassa. Pois päältä kukin on oma rivinsä.",
+ "05e28ade": "Valitse Git-ohjelma",
+ "36a2fa33": "Gitiä ei löytynyt",
+ "af85cf5f": "Asetuksissa valittua Git-ohjelmaa ei löytynyt",
+ "e110f36e": "tätä tekstiä ei voi välittää turvallisesti valitulle Git-ohjelmalle"
 }

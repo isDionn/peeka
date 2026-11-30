@@ -2339,5 +2339,9 @@
  "e09c5fc4": "Varian sebagai tombol di samping perintahnya",
  "a64c6129": "Selalu semua perintah di menu klik kanan",
  "9519dc7d": "Jika nonaktif, perintah yang jarang diperlukan (Duplikat, Program yang menggunakannya, Hapus permanen, Buat pintasan, alias, penggunaan disk…) muncul sambil menahan Shift: Shift+klik kanan atau Shift+F10.",
- "e9d341f7": "Di menu klik kanan, menjalankan sebagai administrator, membuka di tab baru, memutar ke kiri, dan memindahkan ke panel lain adalah tombol kecil di kiri baris perintah utamanya. Jika nonaktif, masing-masing menjadi baris sendiri."
+ "e9d341f7": "Di menu klik kanan, menjalankan sebagai administrator, membuka di tab baru, memutar ke kiri, dan memindahkan ke panel lain adalah tombol kecil di kiri baris perintah utamanya. Jika nonaktif, masing-masing menjadi baris sendiri.",
+ "05e28ade": "Pilih program Git",
+ "36a2fa33": "Git tidak ditemukan",
+ "af85cf5f": "Program Git yang dipilih di Pengaturan tidak ditemukan",
+ "e110f36e": "teks ini tidak dapat diteruskan dengan aman ke program Git yang dipilih"
 }
