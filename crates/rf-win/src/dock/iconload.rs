@@ -264,6 +264,12 @@ pub fn program_frames(p: &Path, index: i32) -> Option<Vec<FrameInfo>> {
     })
 }
 
+/// Whether a program's file carries an icon of its own. A small launcher may have none: the shell then quietly answers with its
+/// generic document picture instead of failing, so the caller has to choose a better source itself.
+pub fn has_own_icon(p: &Path) -> bool {
+    program_frames(p, 0).is_some_and(|f| !f.is_empty())
+}
+
 fn with_module<T>(p: &Path, f: impl FnOnce(HMODULE) -> Option<T>) -> Option<T> {
     let w = crate::wide::wide(p);
     let module = unsafe { LoadLibraryExW(PCWSTR(w.as_ptr()), None, LOAD_LIBRARY_AS_DATAFILE) }.ok()?;
@@ -480,6 +486,12 @@ mod tests {
         assert!(!frames.is_empty() && frames.iter().all(|f| f.side() >= 16));
         assert!(program_frames(Path::new(r"C:\no\such\file.exe"), 0).is_none());
         assert!(program_frames(Path::new(r"C:\Windows\explorer.exe"), 9999).is_none());
+    }
+
+    #[test]
+    fn a_program_without_an_icon_group_is_known_without_the_shell() {
+        assert!(has_own_icon(Path::new(r"C:\Windows\explorer.exe")));
+        assert!(!has_own_icon(Path::new(r"C:\no\such\launcher.exe")));
     }
 
     #[test]
