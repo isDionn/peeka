@@ -248,13 +248,24 @@ impl FolderView {
         let mut type_at = v.len();
         if single_dir || single_archive {
             let opened = if single_archive { items[0].clone() } else { target_dir.clone() };
-            let (a, b) = (opened.clone(), opened);
+            let (a, bg, b) = (opened.clone(), opened.clone(), opened);
             if mp.open_in_new_tab {
                 let run = act(me, move |_, _, cx| cx.emit(FolderEvent::OpenInNewTab(Location::Path(a.clone()))));
+                // With "Open in new tab in background" also shown, both are rows, so the background one sits right below its sibling.
                 match open_row {
-                    Some(ix) => v[ix] = v[ix].clone().side(L::SquarePlus, t!("Yeni sekmede aç"), false, run),
-                    None => v.push(Item::action(t!("Yeni sekmede aç"), icon(L::SquarePlus), run)),
+                    Some(ix) if !mp.open_in_background_tab => {
+                        v[ix] = v[ix].clone().side(L::SquarePlus, t!("Yeni sekmede aç"), false, run)
+                    }
+                    _ => v.push(Item::action(t!("Yeni sekmede aç"), icon(L::SquarePlus), run)),
                 }
+            }
+            if mp.open_in_background_tab {
+                let run = act(me, move |_, _, cx| cx.emit(FolderEvent::OpenInBackgroundTab(Location::Path(bg.clone()))));
+                v.push(Item::action(t!("Yeni sekmede arka planda aç"), icon(L::SquarePlus), run));
+            }
+            if mp.open_in_new_tab || mp.open_in_background_tab {
+                // the file's own commands (Install, Mount...) go below the open rows
+                type_at = v.len();
             }
             if mp.open_in_new_window {
                 v.push(Item::action(t!("Yeni pencerede aç"), icon(L::AppWindow), act(me, move |_, _, cx| {

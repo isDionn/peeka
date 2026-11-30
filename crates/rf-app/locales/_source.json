@@ -14133,5 +14133,11 @@
   "key": "Sağ tık menüsünde yönetici olarak çalıştırma, yeni sekmede açma, sola döndürme ve diğer panele taşıma, ana komutun satırının solunda küçük bir düğmedir. Kapalıyken her biri ayrı bir satırdır.",
   "tr": "Sağ tık menüsünde yönetici olarak çalıştırma, yeni sekmede açma, sola döndürme ve diğer panele taşıma, ana komutun satırının solunda küçük bir düğmedir. Kapalıyken her biri ayrı bir satırdır.",
   "en": "In the right-click menu, running as administrator, opening in a new tab, turning left and moving to the other pane are small buttons at the left of their main command's row. Off, each is a row of its own."
+ },
+ {
+  "id": "9b538f36",
+  "key": "Yeni sekmede arka planda aç",
+  "tr": "Yeni sekmede arka planda aç",
+  "en": "Open in new tab in background"
  }
 ]

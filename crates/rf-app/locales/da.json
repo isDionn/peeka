@@ -2339,5 +2339,6 @@
  "e09c5fc4": "Varianter som knapper ved siden af kommandoen",
  "a64c6129": "Altid alle kommandoer i højrekliksmenuen",
  "9519dc7d": "Slået fra kommer de sjældnere brugte kommandoer (Dupliker, Programmer der bruger det, Slet permanent, Opret genvej, alias, diskforbrug…) frem med Shift holdt nede: Shift+højreklik eller Shift+F10.",
- "e9d341f7": "I højrekliksmenuen er kør som administrator, åbn i ny fane, rotér venstre om og flyt til den anden rude små knapper til venstre i hovedkommandoens række. Slået fra er hver en række for sig."
+ "e9d341f7": "I højrekliksmenuen er kør som administrator, åbn i ny fane, rotér venstre om og flyt til den anden rude små knapper til venstre i hovedkommandoens række. Slået fra er hver en række for sig.",
+ "9b538f36": "Åbn i ny fane i baggrunden"
 }
