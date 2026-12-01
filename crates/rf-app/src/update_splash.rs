@@ -1,4 +1,4 @@
-//! The window shown while an update is applied: the installer's 3-D logo animation (the scene of
+//! The window shown while an update is applied: the installer's logo animation (the scene of
 //! tools/splash, as `splash.webp`: full colour, 2x, 30 frames a second) with a running bar,
 //! instead of Velopack's plain "Installing update" box (its updater shows a splash image only
 //! when installing, not when applying an update).
@@ -22,7 +22,7 @@ const ANIMATION: &[u8] = include_bytes!("../assets/splash.webp");
 const W: f32 = 520.;
 const H: f32 = 300.;
 /// The bar's colour, as Setup.exe's (`--splashProgressColor`).
-const ORANGE: u32 = 0xff6a1a;
+const ACCENT: u32 = 0x60cdff;
 const GIVE_UP: Duration = Duration::from_secs(120);
 
 struct Splash {
@@ -51,7 +51,7 @@ impl Render for Splash {
                         .top_0()
                         .bottom_0()
                         .w(px(W * 0.3))
-                        .bg(rgb(ORANGE))
+                        .bg(rgb(ACCENT))
                         .with_animation("run", Animation::new(Duration::from_millis(1400)).repeat(), |d, t| d.left(px(-W * 0.3 + t * W * 1.3))),
                 ),
             )

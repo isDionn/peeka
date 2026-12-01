@@ -6,7 +6,7 @@
 [package]
 name = "rf-mac"
 # the app's version comes from the root Cargo.toml ([workspace.package]); see macos/build.sh
-version = "0.8.9"
+version = "1.0.0"
 edition = "2024"
 license = "MIT"
 publish = false
