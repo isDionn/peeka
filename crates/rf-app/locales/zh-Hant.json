@@ -2036,8 +2036,6 @@
  "3a195863": "按空白鍵開啟 QuickLook",
  "34c59476": "檔案會交由 QuickLook 開啟，已開啟的預覽會隨選取項目變動。你可以在上方關閉 DirectLook。",
  "5a259a23": "未安裝 QuickLook：請從 Microsoft Store 或 GitHub（QL-Win/QuickLook）取得。",
- "d0639fc8": "輸入時篩選此資料夾",
- "00dcd10d": "關閉時，輸入文字會選取名稱以這些字母開頭的項目。",
  "d335eead": "找不到程式。",
  "49bdee2e": "將這些引數直接傳給 .bat 或 .cmd 檔案。",
  "bf4cd65f": "使用 PowerShell -File 傳遞檔案路徑。",

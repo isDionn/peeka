@@ -11,6 +11,7 @@ pub mod notes;
 pub mod runner;
 mod storage;
 pub mod clip;
+pub mod live;
 pub mod lock;
 pub mod mirror;
 pub mod notch;
@@ -36,7 +37,7 @@ pub const DATA_DIR_ENV: &str = brand::DATA_DIR_ENV;
 /// The app's data folder name, the same as `rf-app`'s.
 const APP_DIR: &str = "isDionn.Peeka";
 
-/// The Notch's folder for what must outlive an uninstall (settings, plugin pairings): `NOTCH_DATA_DIR`, else
+/// The Notch's folder for what must outlive an uninstall (settings, notes): `NOTCH_DATA_DIR`, else
 /// `PEEKA_CONFIG_DIR\notch`, else `%APPDATA%\isDionn.Peeka\notch`, beside the app's own settings.
 /// shortcut: the portable copy's folder is not known here; the app passes it in when it wires the Notch (Phase 3).
 pub fn data_dir() -> Option<PathBuf> {

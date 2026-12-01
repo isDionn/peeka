@@ -521,6 +521,11 @@ pub(crate) fn set_luma(hwnd: isize, luma: f32) {
 /// no more than one value per window and draws only when something changed; a draw that only moves the shape reads nothing back and
 /// leaves the value as it was). Cheap, from any thread; the app can poll it a few times
 /// a second to pick light or dark text for what lies behind.
+/// The lock screen (or the Ctrl+Alt+Del screen, or a UAC prompt) has the input: the user's own desktop is not what is shown.
+pub fn input_desktop_locked() -> bool {
+    !capture::input_desktop_is_ours()
+}
+
 pub fn backdrop_luma(hwnd: isize) -> Option<f32> {
     lumas().get(&hwnd).copied()
 }

@@ -2036,8 +2036,6 @@
  "3a195863": "Space opens QuickLook",
  "34c59476": "Files go to QuickLook, and an open preview follows the selection. You can turn DirectLook off above.",
  "5a259a23": "QuickLook is not installed: get it from the Microsoft Store or GitHub (QL-Win/QuickLook).",
- "d0639fc8": "Typing filters this folder",
- "00dcd10d": "When off, typing selects the item whose name starts with those letters.",
  "d335eead": "Program not found.",
  "49bdee2e": "Pass these arguments directly to a .bat or .cmd file.",
  "bf4cd65f": "Use PowerShell -File to pass file paths.",

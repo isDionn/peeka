@@ -122,21 +122,21 @@ impl ConsentWin {
 /// The scope's line in the owner's language (`Scope::text` is the English one).
 fn scope_text(s: Scope) -> &'static str {
     match s {
-        Scope::IslandProtrusion => t!("Adanın ortasında kısa bir satır gösterebilir"),
-        Scope::CardModule => t!("Modüller kartına en çok 3 sekme, Genel sayfasına kısa satırlar ekleyebilir"),
-        Scope::AlertsPost => t!("Kısa uyarılar ve süren bir iş gösterebilir"),
-        Scope::NotificationsPost => t!("Bildirimler listesine kayıt ekleyebilir"),
-        Scope::SearchProvider => t!("Ctrl+K'ya sonuç ekleyebilir; aramaya yazdıklarını görür"),
-        Scope::ComposerHandler => t!("Ctrl+Space kutusuna yazdıklarını ve eklediğin dosyaları alır, yanıtı yazar"),
-        Scope::VoiceLine => t!("Şeridin altındaki ses satırını ve canlı dökümü gösterebilir"),
-        Scope::ApprovalsPrompt => t!("Onayını isteyebilir; risk düzeyini eklenti söyler, Peeka bunu doğrulayamaz"),
-        Scope::FilesDrop => t!("Adaya bıraktığın dosyaların yollarını yalnız bıraktığın anda alır"),
-        Scope::LockSignal => t!("Peeka'yı kilitleyebilir (kilidi yalnız sen açarsın)"),
-        Scope::MediaRead => t!("Çalan parçanın adını ve sanatçısını görür"),
-        Scope::WindowsRead => t!("Açık pencerelerin başlıklarını görür"),
-        Scope::ClipboardRead => t!("Pano geçmişini görür (parolaları asla)"),
-        Scope::NotificationsRead => t!("Windows bildirimlerini görür"),
-        Scope::SystemRead => t!("Peeka kilitlenince ya da açılınca, şarj ve pil düzeyi değişince haberi olur"),
+        Scope::IslandProtrusion => t!("Notch'ta kısa bir satır göstermek istiyor (bu sürümde kullanılmıyor)"),
+        Scope::CardModule => t!("Notch'ta kendi sekmelerini istiyor (bu sürümde kullanılmıyor)"),
+        Scope::AlertsPost => t!("Notch'ta kısa uyarılar ve süren bir iş gösterebilir"),
+        Scope::NotificationsPost => t!("Bildirim listesine kayıt eklemek istiyor (bu sürümde kullanılmıyor)"),
+        Scope::SearchProvider => t!("Arama sonucu eklemek ve aradıklarını görmek istiyor (bu sürümde kullanılmıyor)"),
+        Scope::ComposerHandler => t!("Bir asistana yazdıklarını alıp yanıtlamak istiyor (bu sürümde kullanılmıyor)"),
+        Scope::VoiceLine => t!("Ses satırı ve canlı döküm göstermek istiyor (bu sürümde kullanılmıyor)"),
+        Scope::ApprovalsPrompt => t!("Notch'ta onayını isteyebilir; risk düzeyini eklenti söyler, Peeka bunu doğrulayamaz"),
+        Scope::FilesDrop => t!("Notch'a bıraktığın dosyaların yollarını istiyor (bu sürümde kullanılmıyor)"),
+        Scope::LockSignal => t!("Notch'u kilitleyip özel içeriğini gizleyebilir (kilidi yalnız sen açarsın)"),
+        Scope::MediaRead => t!("Çalan parçanın adını ve sanatçısını istiyor (bu sürümde kullanılmıyor)"),
+        Scope::WindowsRead => t!("Açık pencerelerin başlıklarını istiyor (bu sürümde kullanılmıyor)"),
+        Scope::ClipboardRead => t!("Pano geçmişini istiyor (bu sürümde kullanılmıyor)"),
+        Scope::NotificationsRead => t!("Windows bildirimlerini istiyor (bu sürümde kullanılmıyor)"),
+        Scope::SystemRead => t!("Notch kilitlenince ya da açılınca, şarj ve pil düzeyi değişince haberi olur"),
     }
 }
 
@@ -228,7 +228,7 @@ impl Render for ConsentWin {
                             .gap(px(10.))
                             .items_center()
                             .child(check("main".into(), self.main, pal, accent, |this| this.main = !this.main, cx))
-                            .child(div().child(t!("Ana asistan yapılsın mı?")).child(div().text_color(secondary).child(t!("(maskotu ve Ctrl+Space'i alır)")))),
+                            .child(div().child(t!("Ana asistan yapılsın mı?")).child(div().text_color(secondary).child(t!("(Notch'ta şimdilik bir şey değiştirmez)")))),
                     );
                 }
             }

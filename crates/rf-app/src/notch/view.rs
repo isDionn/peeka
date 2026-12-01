@@ -16,6 +16,8 @@ use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use notch_core::notch::{self, Key, Mode, Sessions, State, TABS, Tab};
 use notch_core::plugins::host::{Decision, Host, Out, Surface, UiEvent};
+use notch_core::alerts::Alert;
+use notch_core::lock::Reason;
 use notch_core::plugins::items::Approval;
 use notch_core::plugins::usage::{self, Window as UsageWindow};
 use notch_core::presence::Presence;
@@ -42,12 +44,17 @@ struct Notch {
     data: Option<PathBuf>,
     /// The plugin connections' outgoing queues (`plugins.rs`).
     conns: Conns,
+    /// Notifications, CPU, battery, the calendar's next item, the Windows lock (`live.rs`).
+    live: super::live::Live,
+    /// The monitors the windows were opened for: a change (one added or gone, a new scale) opens them again.
+    mons: Vec<(Rect, u32)>,
 }
 
 impl Global for Notch {}
 
 /// One monitor's window and its size animation (logical px).
 struct Win {
+    handle: AnyWindowHandle,
     hwnd: isize,
     /// The whole monitor (full-screen test) and its work area (placement).
     mon: Rect,
@@ -80,7 +87,12 @@ impl Notch {
     }
 
     fn mode(&self) -> Mode {
-        notch::mode(self.open, !self.approvals().is_empty(), self.sessions.notice().is_some())
+        notch::mode(self.open, !self.approvals().is_empty(), self.sessions.notice().is_some() || self.peek().is_some())
+    }
+
+    /// A new alert or Windows notification peeking out of the collapsed Notch.
+    fn peek(&self) -> Option<Alert> {
+        notch_core::live::peek(&self.live.alerts.sorted(), self.private(), unix_ms()).cloned()
     }
 
     /// Carries out what the plugin host asks: lines to the plugins, the Claude Code events to the sessions. (The consent window
@@ -95,6 +107,16 @@ impl Notch {
                 }
                 // (only a plugin id, a method and a result code: no owner content)
                 Out::Log(line) => log::info!("notch: {line}"),
+                Out::AlertPut { alert, system: true } => self.live.alerts.put_system(alert, unix_ms()),
+                Out::AlertPut { alert, system: false } => {
+                    self.live.alerts.put(alert, unix_ms());
+                }
+                Out::AlertRemove(id) => {
+                    self.live.alerts.remove(&id);
+                }
+                Out::AlertClear(source) => {
+                    self.live.alerts.clear(Some(&source));
+                }
                 _ => {}
             }
         }
@@ -167,10 +189,14 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
             log::info!("notch: {n} agent hook file(s) now point at this program");
         }
     }
+    let local = notch_core::local_data_dir();
+    if let (Some(d), Some(l)) = (&data, &local) {
+        notch_core::plugins::move_host_files(d, l);
+    }
     let (want_keys, mut keys) = super::hotkeys::start();
     let env = look::Env::read_sized(1.0, 1.0);
     let mut n = Notch {
-        host: Host::new(data.clone().unwrap_or_default()),
+        host: Host::new(local.unwrap_or_default()),
         sessions: Sessions::default(),
         open: None,
         usage: vec![],
@@ -182,11 +208,28 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
         want_keys,
         data,
         conns: Conns::default(),
+        live: Default::default(),
+        mons: vec![],
     };
     n.read_usage();
     let clip_data = n.data.clone();
     cx.set_global(n);
     open_windows(env.dark, cx);
+    // Windows notifications peek only when the owner turned the Notch's mirror on (off by default), muted apps never
+    let ns = cx.global::<Notch>().data.as_deref().map(|d| notch_core::settings::load(&notch_core::settings::settings_path(d))).unwrap_or_default();
+    let (tx, mut toasts) = futures::channel::mpsc::unbounded::<Vec<rf_win::toasts::Toast>>();
+    if ns.mirror {
+        let watch = super::live::watch_toasts(move |list| {
+            let _ = tx.unbounded_send(list);
+        });
+        cx.update_global::<Notch, _>(|n, _| (n.live.toasts, n.live.muted) = (Some(watch), ns.muted_apps));
+    }
+    cx.spawn(async move |cx| {
+        while let Some(list) = toasts.next().await {
+            cx.update(|cx| update(cx, |n| n.live.toasts(&list, unix_ms())));
+        }
+    })
+    .detach();
     super::tab_music::init(|cx| cx.try_global::<Notch>().is_some_and(|n| n.open == Some(Tab::Music)), cx);
     if let Some(d) = clip_data {
         super::tab_clipboard::init(d, |cx| cx.try_global::<Notch>().is_none_or(Notch::locked), cx);
@@ -295,7 +338,32 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
                     n.sessions.tick(now);
                     n.read_usage();
                     n.presence = notch_win::presence::read();
+                    for c in n.live.sample(n.data.as_deref()) {
+                        let outs = match c {
+                            super::live::Change::WindowsLock(on) => n.host.lock_set(Reason::Windows, on),
+                            super::live::Change::Power(v) => n.host.publish("power", v),
+                        };
+                        n.run(outs);
+                    }
                 });
+                // the theme, the accent, the monitors and their scale
+                let env = look::Env::read_sized(1.0, 1.0);
+                let mons = monitors();
+                let Some(n) = cx.try_global::<Notch>() else { return };
+                if n.mons != mons {
+                    reopen(env.dark, cx);
+                    return;
+                }
+                follow_work_areas(cx);
+                let Some(n) = cx.try_global::<Notch>() else { return };
+                if (n.dark, n.accent) != (env.dark, env.accent) {
+                    update(cx, |n| {
+                        (n.dark, n.accent) = (env.dark, env.accent);
+                        for w in &n.wins {
+                            w.glass.borrow_mut().sync(env.dark, w.scale, backdrop::now_ms());
+                        }
+                    });
+                }
                 let Some(n) = cx.try_global::<Notch>() else { return };
                 for w in &n.wins {
                     // left out of screen captures (Windows 10 2004+); asked again in case the glass engine reset it
@@ -323,8 +391,39 @@ fn shutdown(cx: &mut App) {
 }
 
 /// Opens one window per monitor, collapsed.
+fn monitors() -> Vec<(Rect, u32)> {
+    rf_win::dock::monitors::displays().iter().map(|d| (d.info.rect, d.info.dpi)).collect()
+}
+
+/// A work area moved (an AppBar such as the Dock came or went): the windows move with it, nothing reopens.
+fn follow_work_areas(cx: &mut App) {
+    let displays = rf_win::dock::monitors::displays();
+    cx.update_global::<Notch, _>(|n, _| {
+        for w in &mut n.wins {
+            if let Some(d) = displays.iter().find(|d| d.info.rect == w.mon).filter(|d| d.info.work != w.work) {
+                w.work = d.info.work;
+                place(w.hwnd, rect_for(w.work, w.scale, w.now), w.scale, &w.glass);
+            }
+        }
+    });
+}
+
+/// A monitor came, went or changed its scale: every window goes and opens again where the monitors now are.
+fn reopen(dark: bool, cx: &mut App) {
+    // the new windows first, then the old ones go (no moment without a window)
+    let old = cx.update_global::<Notch, _>(|n, _| std::mem::take(&mut n.wins));
+    open_windows(dark, cx);
+    for w in old {
+        w.glass.borrow_mut().release();
+        let _ = w.handle.update(cx, |_, window, _| window.remove_window());
+    }
+    log::info!("notch: the monitors changed; windows opened again");
+}
+
 fn open_windows(dark: bool, cx: &mut App) {
     let start = notch::size(Mode::Collapsed);
+    let mons = monitors();
+    cx.update_global::<Notch, _>(|n, _| n.mons = mons);
     for d in rf_win::dock::monitors::displays() {
         let scale = d.info.dpi.max(48) as f32 / 96.0;
         let r = rect_for(d.info.work, scale, start);
@@ -356,7 +455,7 @@ fn open_windows(dark: bool, cx: &mut App) {
         place(hwnd, r, scale, &glass);
         glass.borrow_mut().start(hwnd, dark, scale, backdrop::now_ms());
         let _ = notch_core::capture::Affinity::exclude(&notch_win::capture::IslandAffinity(hwnd), true);
-        cx.update_global::<Notch, _>(|n, _| n.wins.push(Win { hwnd, mon: d.info.rect, work: d.info.work, scale, glass, from: start, to: start, since: 0, now: start }));
+        cx.update_global::<Notch, _>(|n, _| n.wins.push(Win { handle: handle.into(), hwnd, mon: d.info.rect, work: d.info.work, scale, glass, from: start, to: start, since: 0, now: start }));
     }
 }
 
@@ -413,6 +512,8 @@ fn step(cx: &mut App) -> bool {
             busy |= w.now != w.to;
             // the glass came or went: the view paints its own fill instead, or stops
             repaint |= w.glass.borrow_mut().tick(now);
+            // the page behind went darker or lighter: the text turns with it
+            repaint |= w.glass.borrow_mut().poll_tone(now);
         }
     });
     if repaint {
@@ -445,6 +546,9 @@ fn status_line(n: &Notch) -> (u32, String) {
         (look::attention_dot().rgb, format!("{} ({waiting})", t!("Claude seni bekliyor")))
     } else if working > 0 {
         (GREEN, format!("{} ({working})", t!("Claude çalışıyor")))
+    } else if let Some(next) = notch_core::live::pill_event(true, n.private(), n.live.next.as_ref(), &n.live.today) {
+        // Claude has nothing to say: the calendar's next item today
+        (n.accent, next)
     } else {
         (n.accent, t!("Claude hazır").to_string())
     }
@@ -620,6 +724,13 @@ fn expanded(n: &Notch, tab: Tab, pal: Palette, cx: &App) -> Div {
                 .text_size(px(12.))
                 .child(dot(rgb))
                 .child(div().flex_1().truncate().child(status))
+                // the strip: CPU and battery
+                .when_some(n.live.cpu, |d, c| d.child(div().font_family(MONO).text_color(pal.text_secondary().hsla()).child(format!("CPU %{}", c.round() as u32))))
+                .when_some(n.live.battery.clone(), |d, b| d.child(div().font_family(MONO).text_color(pal.text_secondary().hsla()).child(b)))
+                // a lock the owner or a plugin set (a Windows lock goes by itself)
+                .when(n.locked() && !n.live.windows_locked, |d| {
+                    d.child(div().id("notch-unlock").px(px(8.)).py(px(3.)).rounded(px(6.)).cursor_pointer().hover(move |d| d.bg(pal.hover_fill().hsla())).child(t!("Kilidi aç")).on_click(|_, _, cx| host_run(cx, |h, _| h.lock_release())))
+                })
                 .child(div().id("notch-collapse").px(px(8.)).py(px(3.)).rounded(px(6.)).cursor_pointer().hover(move |d| d.bg(pal.hover_fill().hsla())).child(t!("Daralt")).on_click(|_, _, cx| set_open(None, cx))),
         )
 }
@@ -680,6 +791,33 @@ impl Render for NotchView {
                     .on_click(|_, _, cx| set_open(Some(Tab::Claude), cx))
                     .into_any_element()
             }
+            Mode::Notice if n.sessions.notice().is_none() => match n.peek() {
+                Some(a) => {
+                    let id = a.id.clone();
+                    h_flex()
+                        .id("notch-peek")
+                        .size_full()
+                        .px(px(14.))
+                        .gap(px(10.))
+                        .items_center()
+                        .child(dot(n.accent))
+                        .child(
+                            v_flex()
+                                .flex_1()
+                                .min_w_0()
+                                .child(div().truncate().child(a.title))
+                                .when_some(a.subtitle, |d, s| d.child(div().truncate().text_size(px(12.)).text_color(pal.text_secondary().hsla()).child(s))),
+                        )
+                        .child(div().id("notch-peek-dismiss").px(px(8.)).cursor_pointer().child("×").on_click(move |_, _, cx| {
+                            let id = id.clone();
+                            update(cx, move |n| {
+                                n.live.alerts.remove(&id);
+                            })
+                        }))
+                        .into_any_element()
+                }
+                None => div().into_any_element(),
+            },
             Mode::Notice => {
                 let (sid, s) = n.sessions.notice().map(|(k, s)| (k.to_owned(), s.clone())).unzip();
                 let private = n.private();

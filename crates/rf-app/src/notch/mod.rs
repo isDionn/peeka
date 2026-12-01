@@ -10,6 +10,7 @@
 
 mod consent;
 mod hotkeys;
+mod live;
 pub mod pipe;
 mod tab_clipboard;
 mod tab_music;
