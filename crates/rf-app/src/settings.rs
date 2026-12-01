@@ -1360,7 +1360,7 @@ impl Default for Settings {
             palette_folder_history: true,
             dock_enabled: true,
             notch_enabled: true,
-            dock_reserve: true,
+            dock_reserve: false,
             dock_weather_city: String::new(),
             dock_weather_location: false,
             dock_own_start: true,
@@ -2321,11 +2321,11 @@ mod dock_tests {
     fn the_dock_is_off_keeps_windows_out_from_under_it_and_has_no_city() {
         let s = Settings::default();
         assert!(s.dock_enabled, "on by default (owner decision 2026-12-01)");
-        assert!(s.dock_reserve);
+        assert!(!s.dock_reserve, "windows go under the dock by default (owner decision 2026-12-01)");
         assert!(s.dock_weather_city.is_empty(), "no city, so no weather request");
         // a settings file from before the dock has none of the keys: the same defaults
         let old = Settings::parse_lenient("theme = \"dark\"\n").unwrap();
-        assert!(old.dock_enabled && old.dock_reserve && old.dock_weather_city.is_empty());
+        assert!(old.dock_enabled && !old.dock_reserve && old.dock_weather_city.is_empty());
     }
 
     #[test]

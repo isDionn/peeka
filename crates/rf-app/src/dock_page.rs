@@ -903,7 +903,7 @@ mod tests {
             _ => panic!("{f} is not a switch"),
         };
         assert!(get("dock_enabled"), "on by default (owner decision 2026-12-01)");
-        assert!(get("dock_reserve"));
+        assert!(!get("dock_reserve"), "windows go under the dock by default (owner decision 2026-12-01)");
         // the parts come with the dock: their own values default to true (and nothing runs while the dock is off)
         assert!(Part::ALL.iter().all(|p| p.own_value(&d)));
     }

@@ -2250,7 +2250,7 @@ mod tests {
         let s = Settings { dock_reserve: false, dock_weather_city: "  Erzincan ".into(), ..Default::default() };
         assert_eq!(Prefs::of(&s), prefs(false, "Erzincan"));
         let d = Prefs::of(&Settings::default());
-        assert!(d.reserve);
+        assert!(!d.reserve);
         assert!(d.city.is_empty());
     }
 

@@ -63,7 +63,7 @@ mod tests {
         assert!(!on.contains(&"dock_enabled".to_string()));
         let def = settings_on(&Settings::default());
         assert!(def.contains(&"dock_enabled".to_string()), "the dock is on by default (owner decision 2026-12-01)");
-        assert!(on.contains(&"dock_reserve".to_string()));
+        assert!(!on.contains(&"dock_reserve".to_string()), "windows go under the dock by default");
         let all = settings_on(&Settings { dock_enabled: true, ..Default::default() });
         assert!(all.contains(&"shell_desktop_cover".to_string()) && all.contains(&"dock_enabled".to_string()), "the one switch brings the parts");
         let held = settings_on(&Settings { dock_enabled: true, shell_win_key: false, ..Default::default() });
