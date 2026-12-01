@@ -103,8 +103,9 @@ def remap_locales(root):
 def removed(path):
     return (path in {".github/FUNDING.yml", ".github/ISSUE_TEMPLATE/config.yml",
                      ".github/workflows/badges.yml", ".github/workflows/virustotal.yml",
+                     ".github/workflows/sign-test.yml",
                      "crates/rf-app/src/donate.rs"}
-            or path.startswith(("docs/forum/", "docs/readme/", "packaging/winget/"))
+            or path.startswith((".signpath/", "docs/forum/", "docs/readme/", "packaging/winget/"))
             or bool(re.fullmatch(r"README\.[^.]+(?:-[^.]+)?\.md", path)))
 
 
