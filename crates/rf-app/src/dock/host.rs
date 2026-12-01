@@ -296,6 +296,8 @@ struct Dock {
     tucked: bool,
     /// Auto-hide: when the pointer was last over the dock (or a panel of it was open).
     inside_at: Option<Instant>,
+    /// Auto-hide's slide ([`slide_visibility`]): bumped by each slide and each jump, so an older slide stops moving the islands.
+    slide: u32,
 }
 
 impl Dock {
@@ -949,6 +951,7 @@ pub(super) fn bring_up(mon: MonId, cx: &mut App) {
     }
     dock.tucked = false;
     dock.inside_at = Some(Instant::now());
+    stop_slide(mon, cx);
     apply_visibility(mon, cx);
 }
 
@@ -1210,6 +1213,7 @@ fn open_dock(d: &monitors::Display, cx: &mut App) {
         peek_until: None,
         tucked: false,
         inside_at: None,
+        slide: 0,
         region: None,
         side_drop: 0,
         told_bands: Vec::new(),
@@ -1419,6 +1423,7 @@ fn sync_autohide(cx: &mut App) {
             }
         }
         for id in tucked {
+            stop_slide(id, cx);
             apply_visibility(id, cx);
         }
         return;
@@ -1505,9 +1510,81 @@ fn autohide_step(cx: &mut App) -> bool {
         }
     }
     for id in changed {
-        apply_visibility(id, cx);
+        slide_visibility(id, cx);
     }
     true
+}
+
+/// Auto-hide's slide (the owner chose a slide over a fade, 2026-12-02): how long the islands take to go below the edge or come back.
+const SLIDE_FOR: Duration = Duration::from_millis(200);
+const SLIDE_FRAME: Duration = Duration::from_millis(8);
+
+/// How far below its place an island is at `t` (0..=1) of a slide `depth` px deep: going down eases in, coming up eases out.
+fn slide_offset(down: bool, t: f32, depth: i32) -> i32 {
+    let t = t.clamp(0.0, 1.0);
+    let k = if down { t * t * t } else { (1.0 - t).powi(3) };
+    (depth as f32 * k).round() as i32
+}
+
+/// Auto-hide moves `mon`'s islands down off the screen (then hides them) or shows them below the edge and moves them up. With the
+/// animations off, the Dock's performance mode or no layout yet: the plain jump of [`apply_visibility`].
+// shortcut: a monitor right below this one sees the islands pass over its top edge for 200 ms; clip them if someone has that setup.
+fn slide_visibility(mon: MonId, cx: &mut App) {
+    let plan = host_mut(cx).and_then(|h| h.dock_mut(mon)).and_then(|d| {
+        let geo = d.geo.filter(|_| !d.fullscreen && crate::settings::animations())?;
+        d.slide += 1;
+        let wins: Vec<(isize, rf_win::dock::layout::Rect)> = d.placed.iter().map(|p| (p.hwnd, geo.placement(p.kind).window)).collect();
+        let depth = wins.iter().map(|(_, r)| d.monitor.rect.bottom - r.top).max()?.max(0);
+        Some((d.slide, d.tucked, depth, wins))
+    });
+    let Some((stamp, down, depth, wins)) = plan else { return apply_visibility(mon, cx) };
+    let t0 = Instant::now();
+    cx.spawn(async move |cx| {
+        let mut first = true;
+        loop {
+            let t = t0.elapsed().as_secs_f32() / SLIDE_FOR.as_secs_f32();
+            let off = slide_offset(down, t, depth);
+            let (w, end) = (wins.clone(), t >= 1.0);
+            let go_on = cx.update(|cx| {
+                if !host_mut(cx).and_then(|h| h.dock_mut(mon)).is_some_and(|d| d.slide == stamp) {
+                    return false; // a newer slide or a jump has the islands now
+                }
+                on_message_loop(cx, move || {
+                    for (h, r) in w {
+                        island::place(h, rf_win::dock::layout::Rect { top: r.top + off, bottom: r.bottom + off, ..r });
+                    }
+                });
+                // up: shown once they stand below the edge; down: hidden at the end, then put back in place (hidden)
+                if (first && !down) || (end && down) {
+                    apply_visibility(mon, cx);
+                }
+                if end && down {
+                    let w = wins.clone();
+                    on_message_loop(cx, move || w.into_iter().for_each(|(h, r)| {
+        island::place(h, r);
+    }));
+                }
+                !end
+            });
+            if !go_on {
+                break;
+            }
+            first = false;
+            cx.background_executor().timer(SLIDE_FRAME).await;
+        }
+    })
+    .detach();
+}
+
+/// Stops a slide of `mon`'s islands and puts them back in place, for a jump (a panel opening, auto-hide turned off).
+fn stop_slide(mon: MonId, cx: &mut App) {
+    let Some(d) = host_mut(cx).and_then(|h| h.dock_mut(mon)) else { return };
+    d.slide += 1;
+    let Some(geo) = d.geo else { return };
+    let wins: Vec<(isize, rf_win::dock::layout::Rect)> = d.placed.iter().map(|p| (p.hwnd, geo.placement(p.kind).window)).collect();
+    on_message_loop(cx, move || wins.into_iter().for_each(|(h, r)| {
+        island::place(h, r);
+    }));
 }
 
 /// The "solid background" switch changed (issue 113): every island's glass goes away or comes back, and the islands paint again.
@@ -1963,6 +2040,7 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
         peek_until: None,
         tucked: false,
         inside_at: None,
+        slide: 0,
         region: None,
         side_drop: 0,
         told_bands: Vec::new(),
@@ -2243,6 +2321,15 @@ mod tests {
         assert!(p.reserves());
         p.autohide = true;
         assert!(!p.reserves());
+    }
+
+    #[test]
+    fn the_slide_goes_down_slowly_first_and_comes_up_fast_first() {
+        use super::slide_offset;
+        assert_eq!((slide_offset(true, 0.0, 100), slide_offset(true, 1.0, 100)), (0, 100));
+        assert_eq!((slide_offset(false, 0.0, 100), slide_offset(false, 1.0, 100)), (100, 0));
+        assert!(slide_offset(true, 0.5, 100) < 50 && slide_offset(false, 0.5, 100) < 50);
+        assert_eq!(slide_offset(true, 7.0, 100), 100, "past the end is the end");
     }
 
     #[test]
