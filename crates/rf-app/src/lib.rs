@@ -50,6 +50,7 @@ mod layouts;
 pub mod look;
 mod image_cache;
 mod installer;
+mod old_peeka;
 mod open_rules_page;
 mod ops;
 mod multi_rename;
