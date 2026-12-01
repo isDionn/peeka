@@ -27,15 +27,25 @@ pub const PRODUCT_NAME: &str = brand::PRODUCT_NAME;
 pub const CODE_NAME: &str = brand::CODE_NAME;
 /// Tests and dev runs point the data folder elsewhere.
 pub const DATA_DIR_ENV: &str = brand::DATA_DIR_ENV;
-/// The app's data folder name, the same as `rf-app`'s `local_data_dir`.
+/// The app's data folder name, the same as `rf-app`'s.
 const APP_DIR: &str = "isDionn.Peeka";
 
-/// The Notch's own folder inside the app's local (never roaming) data folder: `NOTCH_DATA_DIR`, else
-/// `PEEKA_CONFIG_DIR\notch`, else `%LOCALAPPDATA%\isDionn.Peeka\notch`.
+/// The Notch's folder for what must outlive an uninstall (settings, plugin pairings): `NOTCH_DATA_DIR`, else
+/// `PEEKA_CONFIG_DIR\notch`, else `%APPDATA%\isDionn.Peeka\notch`, beside the app's own settings.
 /// shortcut: the portable copy's folder is not known here; the app passes it in when it wires the Notch (Phase 3).
 pub fn data_dir() -> Option<PathBuf> {
-    let var = |k| std::env::var_os(k);
-    data_dir_from(var(DATA_DIR_ENV), var("PEEKA_CONFIG_DIR"), var("LOCALAPPDATA"))
+    data_dir_in("APPDATA")
+}
+
+/// The same for what must never roam to another PC (clipboard history and vault): under `%LOCALAPPDATA%`, which
+/// is also the install folder, so an uninstall removes it.
+pub fn local_data_dir() -> Option<PathBuf> {
+    data_dir_in("LOCALAPPDATA")
+}
+
+fn data_dir_in(base: &str) -> Option<PathBuf> {
+    let var = |k: &str| std::env::var_os(k);
+    data_dir_from(var(DATA_DIR_ENV), var("PEEKA_CONFIG_DIR"), var(base))
 }
 
 /// The old (Tauri) Peeka's data folder, only ever read.
@@ -43,9 +53,9 @@ pub fn old_data_dir() -> Option<PathBuf> {
     std::env::var_os("LOCALAPPDATA").filter(|v| !v.is_empty()).map(|l| PathBuf::from(l).join(CODE_NAME))
 }
 
-fn data_dir_from(over: Option<OsString>, app: Option<OsString>, local: Option<OsString>) -> Option<PathBuf> {
+fn data_dir_from(over: Option<OsString>, app: Option<OsString>, base: Option<OsString>) -> Option<PathBuf> {
     let set = |v: Option<OsString>| v.filter(|v| !v.is_empty()).map(PathBuf::from);
-    set(over).or_else(|| set(app).or_else(|| set(local).map(|l| l.join(APP_DIR))).map(|d| d.join(CODE_NAME)))
+    set(over).or_else(|| set(app).or_else(|| set(base).map(|b| b.join(APP_DIR))).map(|d| d.join(CODE_NAME)))
 }
 
 #[cfg(test)]
