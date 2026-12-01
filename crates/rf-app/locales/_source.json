@@ -12277,18 +12277,6 @@
   "en": "QuickLook is not installed: get it from the Microsoft Store or GitHub (QL-Win/QuickLook)."
  },
  {
-  "id": "d0639fc8",
-  "key": "Yazınca bu klasörü süz",
-  "tr": "Yazınca bu klasörü süz",
-  "en": "Typing filters this folder"
- },
- {
-  "id": "00dcd10d",
-  "key": "Kapalıyken yazmak, adı o harflerle başlayan öğeyi seçer.",
-  "tr": "Kapalıyken yazmak, adı o harflerle başlayan öğeyi seçer.",
-  "en": "When off, typing selects the item whose name starts with those letters."
- },
- {
   "id": "d335eead",
   "key": "en:Program not found.",
   "tr": "Program bulunamadı.",
@@ -14163,5 +14151,515 @@
   "key": "bu metin seçilen Git programına güvenle verilemez",
   "tr": "bu metin seçilen Git programına güvenle verilemez",
   "en": "this text can't be passed safely to the chosen Git program"
+ },
+ {
+  "id": "4986a377",
+  "key": "Dönüşümlü satır renkleri",
+  "tr": "Dönüşümlü satır renkleri",
+  "en": "Alternating row colors"
+ },
+ {
+  "id": "c8425bb7",
+  "key": "Ayrıntılar, Liste ve Sütunlar görünümlerinde satırların biri açık biri koyu olur, yan yana satırlar daha kolay ayırt edilir.",
+  "tr": "Ayrıntılar, Liste ve Sütunlar görünümlerinde satırların biri açık biri koyu olur, yan yana satırlar daha kolay ayırt edilir.",
+  "en": "In Details, List and Columns, every other row is lightly shaded, so that rows next to each other are easier to tell apart."
+ },
+ {
+  "id": "246e7853",
+  "key": "Kaydırma çubuğu hep görünsün",
+  "tr": "Kaydırma çubuğu hep görünsün",
+  "en": "Always show the scrollbar"
+ },
+ {
+  "id": "40b68d77",
+  "key": "Kapalıyken yalnızca kaydırırken görünür (Windows'ta kaydırma çubuklarını her zaman göster açıksa yine hep görünür).",
+  "tr": "Kapalıyken yalnızca kaydırırken görünür (Windows'ta kaydırma çubuklarını her zaman göster açıksa yine hep görünür).",
+  "en": "When off, it shows only while scrolling (or always, when Windows is set to always show scrollbars)."
+ },
+ {
+  "id": "2e754af5",
+  "key": "Klasörde yazmaya başlamak",
+  "tr": "Klasörde yazmaya başlamak",
+  "en": "Typing in a folder"
+ },
+ {
+  "id": "f905d89d",
+  "key": "Adı o harflerle başlayan öğeyi seçer",
+  "tr": "Adı o harflerle başlayan öğeyi seçer",
+  "en": "Selects the item whose name begins with it"
+ },
+ {
+  "id": "c3d9566e",
+  "key": "Bu klasörü süzer",
+  "tr": "Bu klasörü süzer",
+  "en": "Filters this folder"
+ },
+ {
+  "id": "b6bbfb20",
+  "key": "Arama kutusuna yazar",
+  "tr": "Arama kutusuna yazar",
+  "en": "Types into the search box"
+ },
+ {
+  "id": "ac6c7d5d",
+  "key": "Arama kutusunda yazılanlar bu klasörü süzer, Enter alt klasörlerde de arar.",
+  "tr": "Arama kutusunda yazılanlar bu klasörü süzer, Enter alt klasörlerde de arar.",
+  "en": "In the search box the letters filter this folder, and Enter searches its subfolders too."
+ },
+ {
+  "id": "22f6af37",
+  "key": "Kullanımda",
+  "tr": "Kullanımda",
+  "en": "In use"
+ },
+ {
+  "id": "b22e9a6e",
+  "key": "Başka bir programda açık olduğu için yeniden adlandırılamıyor.",
+  "tr": "Başka bir programda açık olduğu için yeniden adlandırılamıyor.",
+  "en": "It can't be renamed because it is open in another program."
+ },
+ {
+  "id": "e6dd9ced",
+  "key": "Başka bir programda açık olduğu için silinemiyor.",
+  "tr": "Başka bir programda açık olduğu için silinemiyor.",
+  "en": "It can't be deleted because it is open in another program."
+ },
+ {
+  "id": "b7e9e814",
+  "key": "Başka bir programda açık olduğu için taşınamıyor.",
+  "tr": "Başka bir programda açık olduğu için taşınamıyor.",
+  "en": "It can't be moved because it is open in another program."
+ },
+ {
+  "id": "cfbbb2e7",
+  "key": "Onu kullanan programı ya da pencereyi kapatıp yeniden deneyin.",
+  "tr": "Onu kullanan programı ya da pencereyi kapatıp yeniden deneyin.",
+  "en": "Close the program or window that uses it, then try again."
+ },
+ {
+  "id": "741aab0c",
+  "key": "Programları kapat",
+  "tr": "Programları kapat",
+  "en": "Close the programs"
+ },
+ {
+  "id": "4148470a",
+  "key": "Zorla kapat",
+  "tr": "Zorla kapat",
+  "en": "Force close"
+ },
+ {
+  "id": "5a520a49",
+  "key": "Ctrl+1–9 ile sekmeler arasında geç",
+  "tr": "Ctrl+1–9 ile sekmeler arasında geç",
+  "en": "Switch tabs with Ctrl+1–9"
+ },
+ {
+  "id": "67c42259",
+  "key": "Ctrl+1–8 ilgili sekmeye geçer; Ctrl+9 son ya da 9. sekmeye geçer.",
+  "tr": "Ctrl+1–8 ilgili sekmeye geçer; Ctrl+9 son ya da 9. sekmeye geçer.",
+  "en": "Ctrl+1–8 jumps to that tab; Ctrl+9 jumps to the last or 9th tab."
+ },
+ {
+  "id": "6c618e39",
+  "key": "Ctrl+9 son sekmeye geçsin",
+  "tr": "Ctrl+9 son sekmeye geçsin",
+  "en": "Ctrl+9 switches to the last tab"
+ },
+ {
+  "id": "b1ad206c",
+  "key": "Kapalıyken Ctrl+9, 9. sekmeye geçer.",
+  "tr": "Kapalıyken Ctrl+9, 9. sekmeye geçer.",
+  "en": "When off, Ctrl+9 switches to the 9th tab."
+ },
+ {
+  "id": "6d81a18d",
+  "key": "Notch'u göster",
+  "tr": "Notch'u göster",
+  "en": "Show the Notch"
+ },
+ {
+  "id": "48ea881d",
+  "key": "Notch eklentilerine göz at",
+  "tr": "Notch eklentilerine göz at",
+  "en": "Browse Notch plugins"
+ },
+ {
+  "id": "2db057c8",
+  "key": "Kilidi aç",
+  "tr": "Kilidi aç",
+  "en": "Unlock"
+ },
+ {
+  "id": "f71f5228",
+  "key": "Eklenti listesini yalnız sen tıklayınca, bir kez indirir. Peeka eklenti indirmez ve çalıştırmaz: \"Al\" eklentinin sayfasını açar.",
+  "tr": "Eklenti listesini yalnız sen tıklayınca, bir kez indirir. Peeka eklenti indirmez ve çalıştırmaz: \"Al\" eklentinin sayfasını açar.",
+  "en": "Downloads the plugin list once, only when you click. Peeka never downloads or runs a plugin: \"Get\" opens the plugin's page."
+ },
+ {
+  "id": "4208f354",
+  "key": "Göz at",
+  "tr": "Göz at",
+  "en": "Browse"
+ },
+ {
+  "id": "f02e0979",
+  "key": "Liste alınamadı; bağlantını denetleyip yeniden dene.",
+  "tr": "Liste alınamadı; bağlantını denetleyip yeniden dene.",
+  "en": "The list could not be fetched; check your connection and try again."
+ },
+ {
+  "id": "b8c7adb0",
+  "key": "Listede henüz eklenti yok.",
+  "tr": "Listede henüz eklenti yok.",
+  "en": "The list has no plugins yet."
+ },
+ {
+  "id": "3ed53de0",
+  "key": "Al",
+  "tr": "Al",
+  "en": "Get"
+ },
+ {
+  "id": "5bda98d3",
+  "key": "Ekranın üst ortasında, Claude Code oturumlarını ve onaylarını gösteren cam ada.",
+  "tr": "Ekranın üst ortasında, Claude Code oturumlarını ve onaylarını gösteren cam ada.",
+  "en": "A glass island at the top centre of the screen with your Claude Code sessions and approvals."
+ },
+ {
+  "id": "09bb9c41",
+  "key": "Claude seni bekliyor",
+  "tr": "Claude seni bekliyor",
+  "en": "Claude is waiting for you"
+ },
+ {
+  "id": "3d047750",
+  "key": "Claude çalışıyor",
+  "tr": "Claude çalışıyor",
+  "en": "Claude is working"
+ },
+ {
+  "id": "309303f7",
+  "key": "Claude hazır",
+  "tr": "Claude hazır",
+  "en": "Claude ready"
+ },
+ {
+  "id": "57c9ea18",
+  "key": "Claude Code onay bekliyor",
+  "tr": "Claude Code onay bekliyor",
+  "en": "Claude Code is waiting for approval"
+ },
+ {
+  "id": "7791c80c",
+  "key": "Onay terminalde verilir.",
+  "tr": "Onay terminalde verilir.",
+  "en": "Answer it in the terminal."
+ },
+ {
+  "id": "78bcb27e",
+  "key": "Takvim ve Notlar",
+  "tr": "Takvim ve Notlar",
+  "en": "Calendar & Notes"
+ },
+ {
+  "id": "ce27a259",
+  "key": "Pano",
+  "tr": "Pano",
+  "en": "Clipboard"
+ },
+ {
+  "id": "0f4fa536",
+  "key": "Komutlar",
+  "tr": "Komutlar",
+  "en": "Commands"
+ },
+ {
+  "id": "b4318475",
+  "key": "Onaylar",
+  "tr": "Onaylar",
+  "en": "Approvals"
+ },
+ {
+  "id": "e035a39a",
+  "key": "Oturumlar",
+  "tr": "Oturumlar",
+  "en": "Sessions"
+ },
+ {
+  "id": "9924b3e0",
+  "key": "çalışıyor",
+  "tr": "çalışıyor",
+  "en": "working"
+ },
+ {
+  "id": "79822a60",
+  "key": "bekliyor",
+  "tr": "bekliyor",
+  "en": "waiting"
+ },
+ {
+  "id": "f48859e7",
+  "key": "hazır",
+  "tr": "hazır",
+  "en": "ready"
+ },
+ {
+  "id": "03d3c6cd",
+  "key": "Açık Claude Code oturumu yok.",
+  "tr": "Açık Claude Code oturumu yok.",
+  "en": "No Claude Code session is open."
+ },
+ {
+  "id": "42c348a9",
+  "key": "Bağlam",
+  "tr": "Bağlam",
+  "en": "Context"
+ },
+ {
+  "id": "28b30cb0",
+  "key": "Kullanım bilgisi yok: Claude Code durum satırı henüz bir şey yazmadı.",
+  "tr": "Kullanım bilgisi yok: Claude Code durum satırı henüz bir şey yazmadı.",
+  "en": "No usage yet: Claude Code's status line has not reported."
+ },
+ {
+  "id": "44bd90c0",
+  "key": "Kullanım",
+  "tr": "Kullanım",
+  "en": "Usage"
+ },
+ {
+  "id": "3af0ccd5",
+  "key": "gün",
+  "tr": "gün",
+  "en": "days"
+ },
+ {
+  "id": "bc16bcd4",
+  "key": "saat",
+  "tr": "saat",
+  "en": "hours"
+ },
+ {
+  "id": "eecfc5fa",
+  "key": "Bu sekme sonraki sürümde dolacak.",
+  "tr": "Bu sekme sonraki sürümde dolacak.",
+  "en": "This tab is coming in a later version."
+ },
+ {
+  "id": "eacba40f",
+  "key": "Daralt",
+  "tr": "Daralt",
+  "en": "Collapse"
+ },
+ {
+  "id": "0f2ed564",
+  "key": "Gizlilik açıkken içerik gösterilmez.",
+  "tr": "Gizlilik açıkken içerik gösterilmez.",
+  "en": "Content is hidden while privacy is on."
+ },
+ {
+  "id": "ec206077",
+  "key": "Şu anda çalan bir şey yok.",
+  "tr": "Şu anda çalan bir şey yok.",
+  "en": "Nothing is playing right now."
+ },
+ {
+  "id": "31bce9d5",
+  "key": "dk sonra silinir",
+  "tr": "dk sonra silinir",
+  "en": "min until deleted"
+ },
+ {
+  "id": "b20ef591",
+  "key": "Görsel",
+  "tr": "Görsel",
+  "en": "Image"
+ },
+ {
+  "id": "479ef729",
+  "key": "Pano geçmişi boş. Kopyaladıkların burada görünür.",
+  "tr": "Pano geçmişi boş. Kopyaladıkların burada görünür.",
+  "en": "Clipboard history is empty. What you copy shows up here."
+ },
+ {
+  "id": "afb9e026",
+  "key": "Pano geçmişi kapalı.",
+  "tr": "Pano geçmişi kapalı.",
+  "en": "Clipboard history is off."
+ },
+ {
+  "id": "27b31bb8",
+  "key": "Notch'ta kısa bir satır göstermek istiyor (bu sürümde kullanılmıyor)",
+  "tr": "Notch'ta kısa bir satır göstermek istiyor (bu sürümde kullanılmıyor)",
+  "en": "Wants to show a short line on the Notch (not used in this version)"
+ },
+ {
+  "id": "8850ccb8",
+  "key": "Notch'ta kendi sekmelerini istiyor (bu sürümde kullanılmıyor)",
+  "tr": "Notch'ta kendi sekmelerini istiyor (bu sürümde kullanılmıyor)",
+  "en": "Wants tabs of its own in the Notch (not used in this version)"
+ },
+ {
+  "id": "07ccd6d5",
+  "key": "Notch'ta kısa uyarılar ve süren bir iş gösterebilir",
+  "tr": "Notch'ta kısa uyarılar ve süren bir iş gösterebilir",
+  "en": "Can show short alerts and a running job in the Notch"
+ },
+ {
+  "id": "1c602e0d",
+  "key": "Bildirim listesine kayıt eklemek istiyor (bu sürümde kullanılmıyor)",
+  "tr": "Bildirim listesine kayıt eklemek istiyor (bu sürümde kullanılmıyor)",
+  "en": "Wants to add entries to a notifications list (not used in this version)"
+ },
+ {
+  "id": "b4df2391",
+  "key": "Arama sonucu eklemek ve aradıklarını görmek istiyor (bu sürümde kullanılmıyor)",
+  "tr": "Arama sonucu eklemek ve aradıklarını görmek istiyor (bu sürümde kullanılmıyor)",
+  "en": "Wants to add search results and see what you search (not used in this version)"
+ },
+ {
+  "id": "be0eff8a",
+  "key": "Bir asistana yazdıklarını alıp yanıtlamak istiyor (bu sürümde kullanılmıyor)",
+  "tr": "Bir asistana yazdıklarını alıp yanıtlamak istiyor (bu sürümde kullanılmıyor)",
+  "en": "Wants to receive what you type to an assistant and write the reply (not used in this version)"
+ },
+ {
+  "id": "92280861",
+  "key": "Ses satırı ve canlı döküm göstermek istiyor (bu sürümde kullanılmıyor)",
+  "tr": "Ses satırı ve canlı döküm göstermek istiyor (bu sürümde kullanılmıyor)",
+  "en": "Wants to show a voice line and a live transcript (not used in this version)"
+ },
+ {
+  "id": "0fa582b2",
+  "key": "Notch'ta onayını isteyebilir; risk düzeyini eklenti söyler, Peeka bunu doğrulayamaz",
+  "tr": "Notch'ta onayını isteyebilir; risk düzeyini eklenti söyler, Peeka bunu doğrulayamaz",
+  "en": "Can ask for your approval in the Notch; the plugin states the risk level and Peeka cannot verify it"
+ },
+ {
+  "id": "626b6fd0",
+  "key": "Notch'a bıraktığın dosyaların yollarını istiyor (bu sürümde kullanılmıyor)",
+  "tr": "Notch'a bıraktığın dosyaların yollarını istiyor (bu sürümde kullanılmıyor)",
+  "en": "Wants the paths of files you drop on the Notch (not used in this version)"
+ },
+ {
+  "id": "b32015d8",
+  "key": "Notch'u kilitleyip özel içeriğini gizleyebilir (kilidi yalnız sen açarsın)",
+  "tr": "Notch'u kilitleyip özel içeriğini gizleyebilir (kilidi yalnız sen açarsın)",
+  "en": "Can lock the Notch and hide its private content (only you can unlock it)"
+ },
+ {
+  "id": "e73e0565",
+  "key": "Çalan parçanın adını ve sanatçısını istiyor (bu sürümde kullanılmıyor)",
+  "tr": "Çalan parçanın adını ve sanatçısını istiyor (bu sürümde kullanılmıyor)",
+  "en": "Wants the title and artist of the playing track (not used in this version)"
+ },
+ {
+  "id": "bb89e3cc",
+  "key": "Açık pencerelerin başlıklarını istiyor (bu sürümde kullanılmıyor)",
+  "tr": "Açık pencerelerin başlıklarını istiyor (bu sürümde kullanılmıyor)",
+  "en": "Wants the titles of open windows (not used in this version)"
+ },
+ {
+  "id": "5c1d4341",
+  "key": "Pano geçmişini istiyor (bu sürümde kullanılmıyor)",
+  "tr": "Pano geçmişini istiyor (bu sürümde kullanılmıyor)",
+  "en": "Wants the clipboard history (not used in this version)"
+ },
+ {
+  "id": "80028f23",
+  "key": "Windows bildirimlerini istiyor (bu sürümde kullanılmıyor)",
+  "tr": "Windows bildirimlerini istiyor (bu sürümde kullanılmıyor)",
+  "en": "Wants your Windows notifications (not used in this version)"
+ },
+ {
+  "id": "7713d6fe",
+  "key": "Notch kilitlenince ya da açılınca, şarj ve pil düzeyi değişince haberi olur",
+  "tr": "Notch kilitlenince ya da açılınca, şarj ve pil düzeyi değişince haberi olur",
+  "en": "Hears when the Notch locks or unlocks and when the charger or battery level changes"
+ },
+ {
+  "id": "8cc48df0",
+  "key": "Düşük",
+  "tr": "Düşük",
+  "en": "Low"
+ },
+ {
+  "id": "28b8783d",
+  "key": "Yüksek",
+  "tr": "Yüksek",
+  "en": "High"
+ },
+ {
+  "id": "b1f92697",
+  "key": "Eklenti",
+  "tr": "Eklenti",
+  "en": "Plugin"
+ },
+ {
+  "id": "9f9176b0",
+  "key": "İmza denetlenemedi",
+  "tr": "İmza denetlenemedi",
+  "en": "Signature not checked"
+ },
+ {
+  "id": "266d9465",
+  "key": "İmzasız",
+  "tr": "İmzasız",
+  "en": "Unsigned"
+ },
+ {
+  "id": "295926e8",
+  "key": "doğrulanmadı",
+  "tr": "doğrulanmadı",
+  "en": "not verified"
+ },
+ {
+  "id": "ad3a5566",
+  "key": "Ana asistan yapılsın mı?",
+  "tr": "Ana asistan yapılsın mı?",
+  "en": "Make it the main assistant?"
+ },
+ {
+  "id": "6c9b0efc",
+  "key": "(Notch'ta şimdilik bir şey değiştirmez)",
+  "tr": "(Notch'ta şimdilik bir şey değiştirmez)",
+  "en": "(changes nothing in the Notch for now)"
+ },
+ {
+  "id": "136d8d50",
+  "key": "Yeni bir eklenti bağlanmak istiyor",
+  "tr": "Yeni bir eklenti bağlanmak istiyor",
+  "en": "A new plugin wants to connect"
+ },
+ {
+  "id": "52f89977",
+  "key": "Reddedilmesine",
+  "tr": "Reddedilmesine",
+  "en": "Denies in"
+ },
+ {
+  "id": "5a3819ff",
+  "key": "Bu ad, zaten bağlı bir eklentiye benziyor.",
+  "tr": "Bu ad, zaten bağlı bir eklentiye benziyor.",
+  "en": "This name looks like a plugin that's already connected."
+ },
+ {
+  "id": "28ab7566",
+  "key": "Hiçbir eklenti parolalarını, tuş vuruşlarını ya da Peeka ayarlarını göremez, bilgisayarında komut çalıştıramaz.",
+  "tr": "Hiçbir eklenti parolalarını, tuş vuruşlarını ya da Peeka ayarlarını göremez, bilgisayarında komut çalıştıramaz.",
+  "en": "No plugin can see your passwords, keystrokes or Peeka settings, or run commands on your PC."
+ },
+ {
+  "id": "ebcff033",
+  "key": "Bu eklenti kendi internet bağlantısını kullanabilir; Peeka bunu denetleyemez.",
+  "tr": "Bu eklenti kendi internet bağlantısını kullanabilir; Peeka bunu denetleyemez.",
+  "en": "This plugin may use its own internet connection. Peeka can't control that."
+ },
+ {
+  "id": "730082bb",
+  "key": "Bu eklenti için bir daha sorma",
+  "tr": "Bu eklenti için bir daha sorma",
+  "en": "Don't ask again for this plugin"
  }
 ]

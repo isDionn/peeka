@@ -2036,8 +2036,6 @@
  "3a195863": "空格键打开 QuickLook",
  "34c59476": "文件交给 QuickLook 处理，已打开的预览会跟随所选项目。你可以在上方关闭 DirectLook。",
  "5a259a23": "未安装 QuickLook：可从 Microsoft Store 或 GitHub（QL-Win/QuickLook）获取。",
- "d0639fc8": "输入时筛选此文件夹",
- "00dcd10d": "关闭时，输入字母会选中名称以这些字母开头的项目。",
  "d335eead": "未找到程序。",
  "49bdee2e": "将这些参数直接传递给 .bat 或 .cmd 文件。",
  "bf4cd65f": "使用 PowerShell -File 传递文件路径。",

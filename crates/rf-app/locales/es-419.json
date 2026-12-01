@@ -2036,8 +2036,6 @@
  "3a195863": "La barra espaciadora abre QuickLook",
  "34c59476": "Los archivos se envían a QuickLook, y una vista previa abierta sigue la selección. Puedes desactivar DirectLook arriba.",
  "5a259a23": "QuickLook no está instalado: obténlo en Microsoft Store o en GitHub (QL-Win/QuickLook).",
- "d0639fc8": "Escribir filtra esta carpeta",
- "00dcd10d": "Desactivado: al escribir se selecciona el elemento cuyo nombre empieza con esas letras.",
  "d335eead": "No se encontró el programa.",
  "49bdee2e": "Pasa estos argumentos directamente a un archivo .bat o .cmd.",
  "bf4cd65f": "Usa PowerShell -File para pasar rutas de archivos.",
