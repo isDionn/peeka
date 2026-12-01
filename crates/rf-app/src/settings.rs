@@ -137,8 +137,9 @@ pub enum StartupPref {
 #[serde(rename_all = "lowercase")]
 pub enum AnimPref {
     /// Follow Windows (Settings → Accessibility → Visual effects → Animation effects).
-    #[default]
     System,
+    /// The default (owner rule: motion does not follow the system setting).
+    #[default]
     On,
     Off,
 }
@@ -1258,7 +1259,7 @@ impl Default for Settings {
             scrollbar_always: false,
             icon_theme: IconThemePref::Windows,
             icon_theme_pack: String::new(),
-            animations: AnimPref::System,
+            animations: AnimPref::On,
             windows_file_explorer_theme: false,
             menu_material: MenuMaterial::default(),
             compact_window: false,
