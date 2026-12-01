@@ -5342,9 +5342,37 @@ pub(crate) fn drop_files_then(paths: &ExternalPaths, dest: PathBuf, cx: &mut App
     if rf_win::dnd::is_invalid_drop_as(&sources, &dest, crate::ops::drop_transfer(&sources, &dest, ctrl, shift)) {
         return;
     }
-    let sources = hold_archiver_drop(sources, &std::env::temp_dir());
+    let (sources, held) = hold_archiver_drop(sources, &std::env::temp_dir());
     let kind = crate::ops::drop_transfer(&sources, &dest, ctrl, shift);
-    crate::status_center::transfer_then(cx, kind, sources, dest, move |_, cx| after(cx));
+    let count = sources.len();
+    crate::status_center::transfer_then(cx, kind, sources, dest, move |arrived, cx| {
+        // what was kept for the transfer goes once every item has arrived (a Discord report, 2026-12-01: 20.7 GB of a game's
+        // extracted files stayed in TEMP after they had been copied to another drive). A transfer that did not finish leaves them
+        // for a day (`sweep_old_drops`): the archiver's own copy is gone by then.
+        if let Some(here) = held.filter(|_| arrived.len() >= count) {
+            std::thread::spawn(move || match std::fs::remove_dir_all(&here) {
+                Ok(()) => log::info!("drop from an archiver: {} cleaned up", here.display()),
+                Err(e) => log::warn!("drop from an archiver: could not clean up {}: {e}", here.display()),
+            });
+        }
+        after(cx)
+    });
+}
+
+/// The folder under TEMP where drops from archivers are kept (see [`hold_archiver_drop`]).
+fn drops_dir(temp: &Path) -> PathBuf {
+    temp.join("peeka-drops")
+}
+
+/// Removes the drops kept more than a day ago: what a transfer that never finished left there (at every start and before a new
+/// drop is kept).
+pub(crate) fn sweep_old_drops(temp: &Path) {
+    let Ok(old) = std::fs::read_dir(drops_dir(temp)) else { return };
+    for e in old.flatten() {
+        if e.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|a| a > std::time::Duration::from_secs(24 * 3600))) {
+            let _ = std::fs::remove_dir_all(e.path());
+        }
+    }
 }
 
 /// Archivers hand a drop the files they extracted into a folder of their own under TEMP (7-Zip `7zE…`, WinRAR `Rar$DRa…`) and delete
@@ -5352,7 +5380,8 @@ pub(crate) fn drop_files_then(paths: &ExternalPaths, dest: PathBuf, cx: &mut App
 /// system cannot find the file specified" (issue 139, 131). So while the drop is still going on such files are kept in rustyfiles'
 /// own folder under TEMP, hard-linked (instant on the same volume, and the file lives on when the archiver deletes its name) or else
 /// copied, and the transfer takes them from there. Anything else is returned as it was: a user's own files are never touched.
-fn hold_archiver_drop(sources: Vec<PathBuf>, temp: &Path) -> Vec<PathBuf> {
+/// Returns the items to transfer and the folder they were kept in (to remove once they have arrived), if any.
+fn hold_archiver_drop(sources: Vec<PathBuf>, temp: &Path) -> (Vec<PathBuf>, Option<PathBuf>) {
     // (TEMP can be written short, `C:\Users\OZERO~1\...`, by one side and long by the other: both are compared in their long form)
     let long = |p: &Path| -> PathBuf {
         std::fs::canonicalize(p).map_or_else(|_| p.to_path_buf(), |c| PathBuf::from(c.to_string_lossy().trim_start_matches(r"\\?\").to_string()))
@@ -5368,31 +5397,29 @@ fn hold_archiver_drop(sources: Vec<PathBuf>, temp: &Path) -> Vec<PathBuf> {
         })
     };
     if sources.is_empty() || !sources.iter().all(|p| from_archiver(p)) {
-        return sources;
+        return (sources, None);
     }
-    let base = temp.join("peeka-drops");
-    // (the drops of earlier days: whatever a transfer left there, links that cost no room, or copies)
-    if let Ok(old) = std::fs::read_dir(&base) {
-        for e in old.flatten() {
-            if e.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|a| a > std::time::Duration::from_secs(24 * 3600))) {
-                let _ = std::fs::remove_dir_all(e.path());
-            }
-        }
-    }
+    let base = drops_dir(temp);
+    sweep_old_drops(temp);
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
     let here = base.join(stamp.to_string());
     let mut held = Vec::with_capacity(sources.len());
     for src in &sources {
-        let Some(name) = src.file_name() else { return sources };
+        let Some(name) = src.file_name() else {
+            let _ = std::fs::remove_dir_all(&here);
+            return (sources, None);
+        };
         let to = here.join(name);
         if let Err(e) = keep_tree(src, &to) {
             log::warn!("drop from an archiver: could not keep {}: {e}; the transfer takes it from where it is", src.display());
-            return sources;
+            // (what was kept so far would only take room)
+            let _ = std::fs::remove_dir_all(&here);
+            return (sources, None);
         }
         held.push(to);
     }
     log::info!("drop from an archiver: {} item(s) kept in {}", held.len(), here.display());
-    held
+    (held, Some(here))
 }
 
 /// `from` (a file or a folder) at `to`: files hard-linked, else copied; folders made and filled.
@@ -5503,8 +5530,10 @@ mod archiver_drop_tests {
         std::fs::create_dir_all(seven.join("folder")).unwrap();
         std::fs::write(seven.join("doc.txt"), b"inside the archive").unwrap();
         std::fs::write(seven.join("folder").join("deep.txt"), b"deeper").unwrap();
-        let held = hold_archiver_drop(vec![seven.join("doc.txt"), seven.join("folder")], &temp);
+        let (held, here) = hold_archiver_drop(vec![seven.join("doc.txt"), seven.join("folder")], &temp);
         assert!(held.iter().all(|p| p.starts_with(temp.join("peeka-drops"))), "{held:?}");
+        let here = here.expect("kept in a folder of its own");
+        assert!(held.iter().all(|p| p.starts_with(&here)), "the folder to clean up holds them all");
         // the archiver deletes its folder when the drop returns: what the transfer will read is still there
         std::fs::remove_dir_all(&seven).unwrap();
         assert_eq!(std::fs::read(&held[0]).unwrap(), b"inside the archive");
@@ -5513,9 +5542,29 @@ mod archiver_drop_tests {
         let own = temp.join("mine").join("notes.txt");
         std::fs::create_dir_all(own.parent().unwrap()).unwrap();
         std::fs::write(&own, b"x").unwrap();
-        assert_eq!(hold_archiver_drop(vec![own.clone()], &temp), vec![own.clone()]);
+        assert_eq!(hold_archiver_drop(vec![own.clone()], &temp), (vec![own.clone()], None));
         // and so does a drop that mixes the two
-        assert_eq!(hold_archiver_drop(vec![own.clone(), temp.join("7zEother").join("a")], &temp).len(), 2);
+        assert_eq!(hold_archiver_drop(vec![own.clone(), temp.join("7zEother").join("a")], &temp).0.len(), 2);
+        let _ = std::fs::remove_dir_all(&temp);
+    }
+
+    /// A drop kept more than a day ago goes at the next sweep (every start); today's stays.
+    #[test]
+    fn drops_older_than_a_day_are_swept() {
+        let temp = std::env::temp_dir().join(format!("rf-archsweep-{}", std::process::id()));
+        let (old, new) = (super::drops_dir(&temp).join("1"), super::drops_dir(&temp).join("2"));
+        std::fs::create_dir_all(&old).unwrap();
+        std::fs::create_dir_all(&new).unwrap();
+        std::fs::write(old.join("big.bin"), b"x").unwrap();
+        let two_days = std::time::SystemTime::now() - std::time::Duration::from_secs(48 * 3600);
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            // (a folder opens only with FILE_FLAG_BACKUP_SEMANTICS; FILE_WRITE_ATTRIBUTES is what setting its time needs)
+            std::fs::OpenOptions::new().access_mode(0x100).custom_flags(0x0200_0000).open(&old).unwrap().set_modified(two_days).unwrap();
+        }
+        super::sweep_old_drops(&temp);
+        assert!(!old.exists(), "the old drop is gone");
+        assert!(new.exists(), "today's stays");
         let _ = std::fs::remove_dir_all(&temp);
     }
 }
