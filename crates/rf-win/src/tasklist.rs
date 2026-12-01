@@ -121,6 +121,31 @@ pub fn process_exe_path(pid: u32) -> Option<PathBuf> {
     exe_of(pid)
 }
 
+/// Ends every process but this one that runs `exe` (matched by full path, never by name), without asking it. Returns how many.
+pub fn end_program(exe: &std::path::Path) -> usize {
+    use windows::Win32::System::Diagnostics::ToolHelp::{CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS};
+    use windows::Win32::System::Threading::{GetCurrentProcessId, PROCESS_TERMINATE, TerminateProcess};
+    let mut ended = 0;
+    unsafe {
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return 0 };
+        let me = GetCurrentProcessId();
+        let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(snap, &mut e).is_ok();
+        while more {
+            let pid = e.th32ProcessID;
+            if pid != me && exe_of(pid).is_some_and(|p| crate::apps_direct::same_target(&p, exe)) {
+                if let Ok(h) = OpenProcess(PROCESS_TERMINATE, false, pid) {
+                    ended += usize::from(TerminateProcess(h, 1).is_ok());
+                    let _ = CloseHandle(h);
+                }
+            }
+            more = Process32NextW(snap, &mut e).is_ok();
+        }
+        let _ = CloseHandle(snap);
+    }
+    ended
+}
+
 /// The window's AppUserModelID (`System.AppUserModel.ID` in its property store) and how it asks to be started again (a command
 /// whose program is on the disk; else none).
 fn identity_of(h: HWND) -> (Option<String>, Option<Relaunch>) {

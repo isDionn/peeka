@@ -46,8 +46,9 @@ pub fn startup() {
 }
 
 /// Registrations that are on follow this install: the default file manager, DirectLook's start
-/// with Windows, and the Open/Save dialog DLL (a per-build copy).
+/// with Windows, and the Open/Save dialog DLL (a per-build copy). An earlier Peeka 0.3.x goes first.
 fn after_install_or_update() {
+    crate::old_peeka::remove();
     let Ok(me) = std::env::current_exe() else { return };
     if rf_win::default_fm::is_enabled(rf_win::default_fm::CLASSES) {
         let _ = rf_win::default_fm::enable(&me.display().to_string(), rf_win::default_fm::CLASSES);
