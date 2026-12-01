@@ -3821,7 +3821,42 @@ impl FolderView {
             f
         });
         let name_text = crate::rtl::display_text(&self.row_label(e, show_ext, renamed.as_ref()));
-        let base = match style {
+        let renaming_here = self.renaming.as_ref().is_some_and(|(i, _)| *i == ei);
+        // (the rename box replaces the name line; the picture stays where it was: it was an empty box, discussion 610)
+        let base = if style != GridStyle::Tiles && renaming_here {
+            // the rename box replaces the name line
+            let inp = self.renaming.as_ref().map(|(_, i)| i.clone()).unwrap();
+            h_flex().px_2().gap_2().items_center().child(div().size(visual_px).flex_shrink_0().flex().items_center().justify_center().child(visual)).child(
+                // the box grows to the left (border + padding) so the text keeps its place
+                div()
+                    .flex_1()
+                    .h(px(24.))
+                    .ml(px(-RENAME_INSET))
+                    .px(px(RENAME_INSET - 1.))
+                    .rounded(px(4.))
+                    .bg(p.card_bg)
+                    .border_1()
+                    .border_color(p.accent)
+                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+                    // several items renamed at once: the right button inserts a number or a date (issue 435)
+                    // (in the capture phase: the text box takes the right button itself; opened on the release, as the list's own menu is)
+                    .capture_any_mouse_down(cx.listener(|this, ev: &MouseDownEvent, _, cx| {
+                        if this.multi.is_some() && ev.button == MouseButton::Right {
+                            cx.stop_propagation();
+                        }
+                    }))
+                    .capture_any_mouse_up(cx.listener(|this, ev: &MouseUpEvent, window, cx| {
+                        if this.multi.is_some() && ev.button == MouseButton::Right {
+                            cx.stop_propagation();
+                            this.multi_rename_menu(window, cx);
+                        }
+                    }))
+                    // a press anywhere else applies the new name, as in Explorer (issue 180)
+                    .on_mouse_down_out(cx.listener(|this, _: &MouseDownEvent, window, cx| this.commit_rename_if_open(window, cx)))
+                    .child(gpui_kit::component::input::Input::new(&inp).appearance(false).small().px_0()),
+            )
+        } else {
+            match style {
             // (compact: the 4 px around the picture, the gap under it and half the cell's padding go, see COMPACT_TILE_SAVE)
             GridStyle::Tiles if crate::settings::compact_items() => {
                 v_flex().px_1().py(px(2.)).items_center().child(div().size(visual_px).flex().items_center().justify_center().child(visual)).child(label)
@@ -3860,42 +3895,7 @@ impl FolderView {
                         .child(div().min_w_0().overflow_hidden().text_ellipsis().child(crate::rtl::display_text(stem)))
                         .when(!ext.is_empty(), |d| d.child(div().flex_shrink_0().child(ext.to_string())))
                 }),
-        };
-        let renaming_here = self.renaming.as_ref().is_some_and(|(i, _)| *i == ei);
-        let base = if style != GridStyle::Tiles && renaming_here {
-            // the rename box replaces the name line
-            let inp = self.renaming.as_ref().map(|(_, i)| i.clone()).unwrap();
-            h_flex().px_2().gap_2().items_center().child(div().size(visual_px).flex_shrink_0()).child(
-                // the box grows to the left (border + padding) so the text keeps its place
-                div()
-                    .flex_1()
-                    .h(px(24.))
-                    .ml(px(-RENAME_INSET))
-                    .px(px(RENAME_INSET - 1.))
-                    .rounded(px(4.))
-                    .bg(p.card_bg)
-                    .border_1()
-                    .border_color(p.accent)
-                    .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                    // several items renamed at once: the right button inserts a number or a date (issue 435)
-                    // (in the capture phase: the text box takes the right button itself; opened on the release, as the list's own menu is)
-                    .capture_any_mouse_down(cx.listener(|this, ev: &MouseDownEvent, _, cx| {
-                        if this.multi.is_some() && ev.button == MouseButton::Right {
-                            cx.stop_propagation();
-                        }
-                    }))
-                    .capture_any_mouse_up(cx.listener(|this, ev: &MouseUpEvent, window, cx| {
-                        if this.multi.is_some() && ev.button == MouseButton::Right {
-                            cx.stop_propagation();
-                            this.multi_rename_menu(window, cx);
-                        }
-                    }))
-                    // a press anywhere else applies the new name, as in Explorer (issue 180)
-                    .on_mouse_down_out(cx.listener(|this, _: &MouseDownEvent, window, cx| this.commit_rename_if_open(window, cx)))
-                    .child(gpui_kit::component::input::Input::new(&inp).appearance(false).small().px_0()),
-            )
-        } else {
-            base
+        }
         };
         let tip_entry = e.clone();
         let tip_path = self.path_of(ei);
@@ -3909,7 +3909,9 @@ impl FolderView {
             .h(row_h - px(4.))
             .rounded(theme::RADIUS)
             // tiles: quiet fill + a thin accent outline (a pill would read as a crop)
-            .when(selected, |d| d.bg(p.selection).border_1().border_color(p.selection_border))
+            // (while it is renamed the text box's frame is the only one: two frames, one inside the other, discussion 610)
+            .when(selected && !renaming_here, |d| d.bg(p.selection).border_1().border_color(p.selection_border))
+            .when(selected && renaming_here, |d| d.bg(p.selection).border_1().border_color(transparent_black()))
             .when(!selected, |d| d.border_1().border_color(transparent_black()))
             .when(!selected && part.is_none(), |d| d.hover(|s| s.bg(hover)))
             .when(!selected && part.is_some() && self.grid_hover.is_some_and(|(h, _)| h == vi), |d| d.bg(hover))
