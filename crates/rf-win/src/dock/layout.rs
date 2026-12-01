@@ -112,7 +112,7 @@ pub const MIDDLE_RESERVE: f32 = 40.0;
 pub fn shadow_on() -> bool {
     use std::sync::OnceLock;
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var("RUSTYFILES_DOCK_SHADOW").is_ok_and(|v| v == "1"))
+    *ON.get_or_init(|| std::env::var("PEEKA_DOCK_SHADOW").is_ok_and(|v| v == "1"))
 }
 
 /// Logical px to device px.

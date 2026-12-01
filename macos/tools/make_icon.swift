@@ -36,7 +36,7 @@ func render(_ px: Int) -> Data {
     return rep.representation(using: .png, properties: [:])!
 }
 
-let set = FileManager.default.temporaryDirectory.appendingPathComponent("rustyfiles-\(UUID().uuidString).iconset")
+let set = FileManager.default.temporaryDirectory.appendingPathComponent("peeka-\(UUID().uuidString).iconset")
 try FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)
 for base in [16, 32, 128, 256, 512] {
     try render(base).write(to: set.appendingPathComponent("icon_\(base)x\(base).png"))

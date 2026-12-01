@@ -65,7 +65,7 @@ use gpui_kit::*;
 /// `settings.toml`) works on the desktop too, plus the desktop's own.
 pub const CTX: &str = "FolderView DesktopView";
 
-gpui_kit::actions!(rustyfiles_desktop, [ExtendLeft, ExtendRight, ExtendHome, ExtendEnd, IconsLarge, IconsMedium, IconsSmall]);
+gpui_kit::actions!(peeka_desktop, [ExtendLeft, ExtendRight, ExtendHome, ExtendEnd, IconsLarge, IconsMedium, IconsSmall]);
 
 /// Keys of the desktop that the file list does not have: Shift+Left / Right extend the selection (the file list's Left and Right do
 /// something else in its views, so it has no Shift form of them), and so do Shift+Home / End (to the first / last item). Ctrl+Shift+2,
@@ -137,7 +137,7 @@ pub fn open_preview(args: PreviewArgs, cx: &mut App) {
         }
         None => Bounds::new(point(px(80.), px(80.)), size(px(1280.), px(800.))),
     };
-    let title = if args.scratch() { crate::t!("rustyfiles masaüstü (önizleme, deneme klasörü)") } else { crate::t!("rustyfiles masaüstü (önizleme)") };
+    let title = if args.scratch() { crate::t!("Peeka masaüstü (önizleme, deneme klasörü)") } else { crate::t!("Peeka masaüstü (önizleme)") };
     let opts = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         titlebar: Some(TitlebarOptions { title: Some(title.to_string().into()), ..Default::default() }),

@@ -328,7 +328,7 @@ mod tests {
         assert_eq!(shell_of(None, r"C:\Windows"), Shell::Nobody);
         assert_eq!(shell_of(Some(&owner("explorer.exe", r"C:\Windows\explorer.exe", false)), r"C:\Windows"), Shell::Explorer);
         assert_eq!(shell_of(Some(&owner("cairodesktop.exe", r"C:\Cairo\CairoDesktop.exe", false)), r"C:\Windows"), Shell::Foreign);
-        assert_eq!(shell_of(Some(&owner("rustyfiles.exe", r"C:\x\rustyfiles.exe", true)), r"C:\Windows"), Shell::Nobody);
+        assert_eq!(shell_of(Some(&owner("peeka.exe", r"C:\x\peeka.exe", true)), r"C:\Windows"), Shell::Nobody);
     }
 
     #[test]

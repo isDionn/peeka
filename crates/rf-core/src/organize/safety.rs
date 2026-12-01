@@ -85,7 +85,7 @@ impl Refusal {
             Refusal::ProgramFiles => T!("Program Files klasörleri düzenlenemez"),
             Refusal::UserProfile => T!("Kullanıcı klasörünün kendisi düzenlenemez: İndirilenler gibi bir alt klasör seçin"),
             Refusal::AppData => T!("AppData klasörü düzenlenemez: uygulamaların ayarları orada durur"),
-            Refusal::AppOwn => T!("rustyfiles'ın kendi ayar ve veri klasörü düzenlenemez"),
+            Refusal::AppOwn => T!("Peeka'nın kendi ayar ve veri klasörü düzenlenemez"),
         }
     }
 }
@@ -195,8 +195,8 @@ mod tests {
             program_files: vec![PathBuf::from(r"C:\Program Files"), PathBuf::from(r"C:\Program Files (x86)"), PathBuf::from(r"C:\ProgramData")],
             user_profile: Some(PathBuf::from(r"C:\Users\Özer")),
             app_data: vec![PathBuf::from(r"C:\Users\Özer\AppData")],
-            app_dirs: vec![PathBuf::from(r"C:\Users\Özer\AppData\Roaming\rustyfiles"), PathBuf::from(r"D:\portable\rustyfiles")],
-            app_files: vec![PathBuf::from(r"E:\Indirilenler\rustyfiles.exe")],
+            app_dirs: vec![PathBuf::from(r"C:\Users\Özer\AppData\Roaming\isDionn.Peeka"), PathBuf::from(r"D:\portable\peeka")],
+            app_files: vec![PathBuf::from(r"E:\Indirilenler\peeka.exe")],
         }
     }
 
@@ -246,9 +246,9 @@ mod tests {
         assert_eq!(r(r"c:\users\özer\", false), Some(Refusal::UserProfile));
         assert_eq!(r(r"C:\Users\Özer\AppData", false), Some(Refusal::AppData));
         assert_eq!(r(r"C:\Users\Özer\AppData\Local\Temp", false), Some(Refusal::AppData));
-        assert_eq!(r(r"C:\Users\Özer\AppData\Roaming\rustyfiles\jobs", false), Some(Refusal::AppData));
-        assert_eq!(r(r"D:\portable\rustyfiles", false), Some(Refusal::AppOwn));
-        assert_eq!(r(r"D:\portable\rustyfiles\index", false), Some(Refusal::AppOwn));
+        assert_eq!(r(r"C:\Users\Özer\AppData\Roaming\isDionn.Peeka\jobs", false), Some(Refusal::AppData));
+        assert_eq!(r(r"D:\portable\peeka", false), Some(Refusal::AppOwn));
+        assert_eq!(r(r"D:\portable\peeka\index", false), Some(Refusal::AppOwn));
         // fine
         assert_eq!(r(r"C:\Users\Özer\Downloads", false), None);
         assert_eq!(r(r"C:\Users\Özer\Desktop", true), None);
@@ -264,8 +264,8 @@ mod tests {
     #[test]
     fn the_apps_own_files() {
         let p = prot();
-        assert!(p.is_app_file(Path::new(r"C:\Users\Özer\AppData\Roaming\rustyfiles\settings.toml")));
-        assert!(p.is_app_file(Path::new(r"d:\PORTABLE\rustyfiles\x.bozuk-1")));
+        assert!(p.is_app_file(Path::new(r"C:\Users\Özer\AppData\Roaming\isDionn.Peeka\settings.toml")));
+        assert!(p.is_app_file(Path::new(r"d:\PORTABLE\peeka\x.bozuk-1")));
         assert!(!p.is_app_file(Path::new(r"C:\Users\Özer\Downloads\settings.toml")));
         assert!(!ProtectedPaths::default().is_app_file(Path::new(r"C:\x")));
     }
@@ -276,7 +276,7 @@ mod tests {
     fn a_program_run_from_a_folder_does_not_make_the_folder_the_apps_own() {
         let p = prot();
         // only the program file itself is left alone
-        assert!(p.is_app_file(Path::new(r"e:\indirilenler\RUSTYFILES.EXE")));
+        assert!(p.is_app_file(Path::new(r"e:\indirilenler\PEEKA.EXE")));
         assert!(!p.is_app_file(Path::new(r"E:\Indirilenler\foto.jpg")));
         assert_eq!(p.refuse(Path::new(r"E:\Indirilenler"), false), None);
         assert_eq!(p.refuse(Path::new(r"E:\Indirilenler"), true), None);
@@ -289,7 +289,7 @@ mod tests {
         assert_eq!(r(r"C:\Windows\System32"), Some(Refusal::WindowsFolder));
         assert_eq!(r(r"C:\Program Files\Foo"), Some(Refusal::ProgramFiles));
         assert_eq!(r(r"C:\Users\Özer\AppData\Roaming\Foo"), Some(Refusal::AppData));
-        assert_eq!(r(r"D:\portable\rustyfiles\x"), Some(Refusal::AppOwn));
+        assert_eq!(r(r"D:\portable\peeka\x"), Some(Refusal::AppOwn));
         // the profile folder itself and its ordinary folders are fine places to send files to
         assert_eq!(r(r"C:\Users\Özer"), None);
         assert_eq!(r(r"C:\Users\Özer\Pictures\2026"), None);

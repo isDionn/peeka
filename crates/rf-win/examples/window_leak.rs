@@ -11,7 +11,7 @@ use rf_win::bench::{post_close, process_memory, windows_of};
 
 fn main() -> anyhow::Result<()> {
     let mut a = std::env::args().skip(1);
-    let exe = PathBuf::from(a.next().expect("rustyfiles.exe"));
+    let exe = PathBuf::from(a.next().expect("peeka.exe"));
     let folder = PathBuf::from(a.next().expect("folder"));
     let count: usize = a.next().map_or(12, |s| s.parse().unwrap());
     let cfg = std::env::temp_dir().join("rf-window-leak-cfg");
@@ -24,7 +24,7 @@ fn main() -> anyhow::Result<()> {
     let log = std::env::temp_dir().join("rf-window-leak.log");
     let launch = |first: bool| -> anyhow::Result<std::process::Child> {
         let mut c = Command::new(&exe);
-        c.arg(&folder).env("RUSTYFILES_CONFIG_DIR", &cfg).env("RUSTYFILES_MUTE", "1");
+        c.arg(&folder).env("PEEKA_CONFIG_DIR", &cfg).env("PEEKA_MUTE", "1");
         if first {
             c.env("RUST_LOG", "info").stderr(std::fs::File::create(&log)?);
         }

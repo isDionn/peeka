@@ -66,7 +66,7 @@ fn run() {
     let _ = message_id();
     unsafe {
         let Ok(hinst) = GetModuleHandleW(None) else { return };
-        let class = w!("RustyfilesDockAttention");
+        let class = w!("PeekaDockAttention");
         let wc = WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(wndproc), hInstance: hinst.into(), lpszClassName: class, ..Default::default() };
         RegisterClassExW(&wc);
         let hwnd = match CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, class, w!(""), WS_POPUP, 0, 0, 0, 0, None, None, Some(hinst.into()), None) {

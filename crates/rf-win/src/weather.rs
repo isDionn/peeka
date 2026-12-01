@@ -226,7 +226,7 @@ pub fn http_get(url: &str, timeout_ms: u32) -> anyhow::Result<String> {
     let (host_w, path_w) = (crate::wide::wide(host), crate::wide::wide(path));
     let started = std::time::Instant::now();
     unsafe {
-        let agent = w!("rustyfiles-dock");
+        let agent = w!("peeka-dock");
         let mut session = WinHttpOpen(agent, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, PCWSTR::null(), PCWSTR::null(), 0);
         if session.is_null() {
             // before Windows 8.1 there is no automatic proxy mode

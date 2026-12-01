@@ -369,7 +369,7 @@ static DROP_DIR: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None)
 
 /// Where dropped virtual files are written, a folder per drop.
 pub fn drops_root() -> PathBuf {
-    std::env::temp_dir().join("rustyfiles-drop")
+    std::env::temp_dir().join("peeka-drop")
 }
 
 /// A drop's folder that has been there this long is removed at a later drop (a copy out of it has long finished).
@@ -523,7 +523,7 @@ mod tests {
     #[test]
     fn a_dropped_temp_file_is_kept_when_its_source_removes_it() {
         let base = std::env::temp_dir().join(format!("rf-keep-{}", std::process::id()));
-        let (temp, root, elsewhere) = (base.join("temp"), base.join("temp").join("rustyfiles-drop"), base.join("elsewhere"));
+        let (temp, root, elsewhere) = (base.join("temp"), base.join("temp").join("peeka-drop"), base.join("elsewhere"));
         let _ = std::fs::remove_dir_all(&base);
         std::fs::create_dir_all(temp.join("pages")).unwrap();
         std::fs::create_dir_all(&elsewhere).unwrap();

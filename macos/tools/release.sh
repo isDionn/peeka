@@ -15,7 +15,7 @@
 # Needs vpk 1.2.161, the version release.yml uses: dotnet tool install -g vpk --version 1.2.161
 set -eu
 cd "$(dirname "$0")/.."
-REPO=https://github.com/gelenmedya/rustyfiles
+REPO=https://github.com/isDionn/peeka
 OUT=build/Releases
 export PATH="$PATH:$HOME/.dotnet/tools"
 # Homebrew's dotnet@8 is keg-only: vpk needs to be told where the runtime is
@@ -23,7 +23,7 @@ export PATH="$PATH:$HOME/.dotnet/tools"
 command -v vpk >/dev/null || { echo "vpk not found: dotnet tool install -g vpk --version 1.2.161" >&2; exit 1; }
 
 RF_UNIVERSAL=1 ./build.sh
-VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' build/rustyfiles.app/Contents/Info.plist)"
+VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' build/peeka.app/Contents/Info.plist)"
 ID="$(security find-identity -v -p codesigning | awk '/"Developer ID Application: / { print $2; exit }')"
 [ -n "$ID" ] || { echo "no Developer ID Application certificate in the keychain" >&2; exit 1; }
 
@@ -33,14 +33,14 @@ mkdir -p "$OUT"
 vpk download github --repoUrl "$REPO" -c osx -o "$OUT" || true
 
 # no Developer ID Installer certificate: no .pkg, the .dmg below is the installer
-vpk pack -u rustyfiles -v "$VERSION" -c osx -o "$OUT" -p build/rustyfiles.app -e RustyFiles \
-    --packTitle rustyfiles --packAuthors "Özer Güzel" -i build/rustyfiles.app/Contents/Resources/AppIcon.icns \
-    --signAppIdentity "$ID" --signEntitlements rustyfiles.entitlements --notaryProfile rustyfiles --noInst
+vpk pack -u isDionn.Peeka -v "$VERSION" -c osx -o "$OUT" -p build/peeka.app -e Peeka \
+    --packTitle Peeka --packAuthors "isDionn" -i build/peeka.app/Contents/Resources/AppIcon.icns \
+    --signAppIdentity "$ID" --signEntitlements peeka.entitlements --notaryProfile Peeka --noInst
 
 # the disk image carries the app vpk made (it has the updater in it)
 rm -rf build/vpk-app
 mkdir -p build/vpk-app
-ditto -x -k "$OUT/rustyfiles-osx-Portable.zip" build/vpk-app
+ditto -x -k "$OUT/peeka-osx-Portable.zip" build/vpk-app
 APP="$(find build/vpk-app -maxdepth 1 -name '*.app' | head -1)" tools/make-dmg.sh
-cp build/rustyfiles-mac.dmg build/rustyfiles-mac-arm64.dmg
-ls -la "$OUT" build/rustyfiles-mac.dmg build/rustyfiles-mac-arm64.dmg
+cp build/peeka-mac.dmg build/peeka-mac-arm64.dmg
+ls -la "$OUT" build/peeka-mac.dmg build/peeka-mac-arm64.dmg

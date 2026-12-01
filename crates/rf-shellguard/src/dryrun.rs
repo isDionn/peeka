@@ -57,7 +57,7 @@ fn program_name(command: &str) -> String {
 
 pub fn render(inp: &Inputs, args: &Args, now: Millis) -> Vec<String> {
     let mut out = vec![
-        "rustyfiles-shellguard --dry-run".to_string(),
+        "peeka-shellguard --dry-run".to_string(),
         "Nothing is written, no window is created, no program is started, no hotkey or hook is registered.".to_string(),
         String::new(),
     ];

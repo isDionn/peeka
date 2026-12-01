@@ -1,6 +1,6 @@
 # The dock (experimental)
 
-`rustyfiles.exe --dock` puts three floating "islands" above the bottom of the primary monitor (and, with "Dock'u her ekranda göster", of every other monitor: see "A dock on every monitor"), in the spirit of a taskbar of our
+`peeka.exe --dock` puts three floating "islands" above the bottom of the primary monitor (and, with "Dock'u her ekranda göster", of every other monitor: see "A dock on every monitor"), in the spirit of a taskbar of our
 own. Version 1 is an addition to Windows' taskbar, not a replacement: Explorer keeps the desktop, the Start menu and the
 notifications, nothing is injected into anything, nothing needs administrator rights, and everything the dock did is undone when
 it exits.
@@ -14,9 +14,9 @@ it exits.
 
 | Island | Contents | Clicks |
 | --- | --- | --- |
-| Left (48 px high) | Windows logo, a search field, the weather | logo: our own Start panel (see "Panels, Start and search"; with "rustyfiles Başlat menüsünü kullan" off, the Windows key as before); search field: the same panel with the keyboard in its field, and the text typed there is shown in the field on the island (off: rustyfiles' quick search window); the weather is shown, not clicked |
+| Left (48 px high) | Windows logo, a search field, the weather | logo: our own Start panel (see "Panels, Start and search"; with "Peeka Başlat menüsünü kullan" off, the Windows key as before); search field: the same panel with the keyboard in its field, and the text typed there is shown in the field on the island (off: Peeka's quick search window); the weather is shown, not clicked |
 | Middle (72 px high at rest) | the apps pinned to the Windows taskbar in its order, the other running apps, a thin separator, the Recycle Bin, Downloads | not running: start it; running: bring its last used window forward; in front: minimise it; middle click: another instance; right click: the dock's own app menu; the pointer resting on a running app: a preview of its windows (see "The app menu, the hover previews and the dock's own pins") |
-| Right (48 px high) | (with a tray source only: the other programs' notification icons and a chevron, see "The tray strip and its overflow panel") network and volume glyphs that show the real state (the volume glyph shows mute), the time and date in two lines, a bell | network, volume: our own control centre (see "The control centre"; with "rustyfiles denetim merkezini kullan" off, Windows' quick settings, Win+A, as in version 1); time: our own calendar panel (see "The calendar and the notification panel"; with "rustyfiles takvimini kullan" off, Windows' notification centre and calendar, Win+N, as before); bell: our own notification panel, with a small dot while there are notifications (with "rustyfiles bildirim panelini kullan" off, Win+N as before) |
+| Right (48 px high) | (with a tray source only: the other programs' notification icons and a chevron, see "The tray strip and its overflow panel") network and volume glyphs that show the real state (the volume glyph shows mute), the time and date in two lines, a bell | network, volume: our own control centre (see "The control centre"; with "Peeka denetim merkezini kullan" off, Windows' quick settings, Win+A, as in version 1); time: our own calendar panel (see "The calendar and the notification panel"; with "Peeka takvimini kullan" off, Windows' notification centre and calendar, Win+N, as before); bell: our own notification panel, with a small dot while there are notifications (with "Peeka bildirim panelini kullan" off, Win+N as before) |
 
 A dot under an app means it is running; the app in front has a wider dot.
 
@@ -139,7 +139,7 @@ enough to keep it would be a band 22 px to the sides and above and 26 px below t
 windows above the dock. So by default the islands draw NO shadow and their windows keep only the edge room described above (under half the pixels of a
 window with room for the shadow, which also costs region textures and swap chains). The engine can draw it
 (`GlassOptions::shadow`, tested offscreen: black 26 % at the outline, 4 px down, gone 22 px out, never under the glass), and
-`RUSTYFILES_DOCK_SHADOW=1` starts the dock with 28 px of room around every glass and the shadow on, to see on a real screen whether the
+`PEEKA_DOCK_SHADOW=1` starts the dock with 28 px of room around every glass and the shadow on, to see on a real screen whether the
 system really clips it. If it does not, the switch can become the default; if it does, a shadow needs a window of its own that takes no
 input (not built).
 
@@ -170,7 +170,7 @@ Not run here: more than one monitor, a scale other than 100%.
 ## The glass
 
 HyperGlass is behind each island: the same engine and the same look as the main window (the four Settings sliders reach the dock:
-at its start from the settings file, and when the file changes, which rustyfiles announces to the dock for every slider step once the
+at its start from the settings file, and when the file changes, which Peeka announces to the dock for every slider step once the
 slider has settled). A small piece has the same optics, frost, tint, saturation and rim light as a window; the only difference is
 that its rim band is bounded by its size, at most a third of its short side (16 px for the 48 px islands, 24 px for the 72 px one;
 a window's is 44 px): without the bound the band of a 48 px island was nearly all of it and the glass looked like marble. The rule is
@@ -251,7 +251,7 @@ as before this section). If the foreground hook cannot be set the engine keeps l
   while all its glass is covered or frozen, as it does for covered glass. (Glass that is COVERED is still looked at every 100 ms, as
   before this section: nothing tells the engine that the window above it went away.)
 
-`RUSTYFILES_GLASS_BG_FPS=<n>` (read once) overrides the 20; `0` turns the rate rules off (`rest::rules_on`): every seen window is
+`PEEKA_GLASS_BG_FPS=<n>` (read once) overrides the 20; `0` turns the rate rules off (`rest::rules_on`): every seen window is
 treated as in front (nothing slowed, nothing frozen, the old quiet wait, no Desktop Duplication gap), for comparing on a live desktop
 without a new build. It does NOT turn off what a window nobody sees gives back (the pyramid after 15 s), the scan for glass of other
 processes (step 1) or Desktop Duplication's use of its dirty rectangles, so it is the old behaviour only for what the rules slow.
@@ -348,7 +348,7 @@ thread 500 times a second when the capture delivers at most 20 frames a second a
 for glass windows of other processes, `crossproc.rs`, costs about 0.3 ms a scan on this PC with 311 top-level windows, about 0.6 % of a
 core, and is part of the turn, not a wake source). The engine now counts why its thread wakes (turns, commands by name, waits for a
 frame that ended with and without one, command waits that ran out) and logs it with the other statistics under
-`RUSTYFILES_GLASS_STATS=1`; the first live run with that on says what it is. Until then wake-ups are a goal NOT met on the session path.
+`PEEKA_GLASS_STATS=1`; the first live run with that on says what it is. Until then wake-ups are a goal NOT met on the session path.
 
 A covered window measured in an own run with the debug log (17.4 s sample, 0.36 % CPU, 269 wake-ups, 105 MB private) is a diagnosis
 run, not a table row, and shorter than the 20 s asked for: its log shows the window reported covered, uncovered again about 5 s
@@ -572,7 +572,7 @@ the first.
 * THE HOME PAGE. "Sabitlenenler" (14 px semibold) with a "Tümü >" button at the right of its heading; the user's pinned apps in six
   columns, three rows of 94 px tiles (a 36 px icon and the name under it on up to two centred lines); under it, 24 px lower,
   "Önerilenler" (see below). Right click a tile: pin / unpin ("Başlat'a sabitle", "Sabitlemeyi kaldır"), run as administrator (Windows'
-  consent prompt, because that is what the user asked for), open the program's place in rustyfiles. More pins than a page holds
+  consent prompt, because that is what the user asked for), open the program's place in Peeka. More pins than a page holds
   (18) are reached by PAGES, with dots in the padding at the grid's right edge (a click on a dot), the mouse wheel over the grid (one
   page for each roll, the smooth stream of small steps counted by `startpage::WheelPager`) and the keyboard (Page Up / Page Down, or
   the arrows running on past the last tile). A page turned by the wheel or a dot drops a keyboard cursor that was on a pin of the page
@@ -623,7 +623,7 @@ list from a failed read must not become the user's choice for good); a pin file 
 Keyboard: typing goes to the field (also from the bottom row's buttons); the arrows move through the grid (a page follows the
 cursor), on to "Önerilenler" and back (`startpage::step_home`: down from the bottom row lands under the same half of the grid, up
 from the first row returns to the bottom row), and through the all-apps list; Page Up / Page Down turn the grid's pages; Enter starts,
-Ctrl+Enter shows the program in rustyfiles (the footer offers it only for a file or an app); Escape steps back (query, all apps, then
+Ctrl+Enter shows the program in Peeka (the footer offers it only for a file or an app); Escape steps back (query, all apps, then
 the panel); Tab goes field, "Tümü" ("Geri"), gear, power (the button is a stop only while it is drawn: over a result list or before the apps have
 come, Tab goes field, gear, power: `startpage::next_tab_stop`); the Menu key or Shift+F10 opens the app menu of the thing under the cursor
 (arrows and Enter in it), and the power menu takes the arrows and Enter. The keyboard cursor is the app's selection pill, like every
@@ -639,20 +639,20 @@ are not read at all.
 
 **Search.** The sources and the ranking are the quick search's own (`quick_search::search_local`: apps, bookmarks, the web;
 `quick_search::search_files`: the name index), shared, not copied. The dock process does not hold the name index (memory), so the
-files come from the running rustyfiles over pipes (`search_pipe.rs`): the dock writes `\x01qs-files <id> <query>` to the main app's
-SEARCH pipe (`rustyfiles-search`, served only by a main app that knows the protocol: on the ordinary instance pipe a main app from
+files come from the running Peeka over pipes (`search_pipe.rs`): the dock writes `\x01qs-files <id> <query>` to the main app's
+SEARCH pipe (`peeka-search`, served only by a main app that knows the protocol: on the ordinary instance pipe a main app from
 before this would read every keystroke as a launch argument, open an error tab and raise its window; with an older main app running
 the dock simply finds no search pipe and says "no main app"), the main app searches its index on a thread of its own and writes
 `\x01qs-files-reply <id> <state> <hits>` to the dock's pipe (these pipes are one-way, so there are two). Apps and the rest answer within a frame or two from a worker thread
 (about 1.2 ms per keystroke in a debug build, 273 apps and the bookmarks); the files arrive after them and slot in after the apps
 without moving the row the user has moved to (the selection follows the row, not its number), and an Enter before they arrive waits
 for them only when the first row is not an app. The files of the previous query stay on the screen until the answer for the new query
-replaces them (rows that vanish at every keystroke and come back make the list jump). If no rustyfiles is running the dock starts one
-without a window (`rustyfiles.exe --no-window`) by itself, at most once a minute (a user with "run in the background" off saw no files
+replaces them (rows that vanish at every keystroke and come back make the list jump). If no Peeka is running the dock starts one
+without a window (`peeka.exe --no-window`) by itself, at most once a minute (a user with "run in the background" off saw no files
 and did not notice the row that offered it, 2026-11-23), and asks again when it answers; if that fails there is one row that says so
 and starts it when chosen. That
 process has no window and no tray icon, so it ends itself after 10 minutes without a request for files, if no window has been opened
-in it by then (`search_pipe::watch_idle`; a window opened in it makes it an ordinary rustyfiles). The field in the left island shows what is
+in it by then (`search_pipe::watch_idle`; a window opened in it makes it an ordinary Peeka). The field in the left island shows what is
 typed in the panel (the island is never activated, so it cannot take keys itself).
 
 ## The Start panel grows out of the left island (setting "Paneller adalardan büyüyerek açılsın" / Panels grow out of the islands)
@@ -892,7 +892,7 @@ the view: `rf-app/src/dock/start_drag.rs` (a child of `start.rs`); the island's 
   is the user's choice). A RECOMMENDED FILE is the real file, and the file drag starts the moment the press has moved. An APP is its Start-menu
   shortcut (`startdrag::shortcut_of`: the `.lnk` in the all-users or the user's Programs folder whose file name, or the name the folder's
   `desktop.ini` shows for it, is the app's name; the folders are walked once a minute with std only), and the drag carries a COPY of it made in
-  `%TEMP%\rustyfiles-start-drag\<unique>\`, so a target that moves by default (a same-drive drop in a program that ignores the allowed effects)
+  `%TEMP%\peeka-start-drag\<unique>\`, so a target that moves by default (a same-drive drop in a program that ignores the allowed effects)
   moves the copy and never takes the shortcut out of the Start menu (a move out of the all-users folder would also ask for administrator
   rights); copies older than an hour are removed at the next drag. When the drag starts only the shortcut is LOOKED FOR (a worker thread,
   a read); the copy is written, on a worker thread, when the pointer first leaves the panel, and the system's drag takes over the moment it
@@ -911,7 +911,7 @@ the view: `rf-app/src/dock/start_drag.rs` (a child of `start.rs`); the island's 
   messages without setting the button the look reads, so events that keep coming decide, not the look. A finger held still for 400 ms
   ends the drag), and the panel closing end the drag with nothing changed (the tiles
   go back, the island's highlight goes off). The panel stays open during a drag.
-* WHAT THE TARGET DOES. rustyfiles' own file list and desktop take a dropped file as a file drop and ask `default_transfer`; for these
+* WHAT THE TARGET DOES. Peeka's own file list and desktop take a dropped file as a file drop and ask `default_transfer`; for these
   drags that is a copy (see above). The shortcut's COPY in the temp folder is a copy too, so a move of it would only move the copy.
   Explorer's windows and other programs take COPY or LINK by the effects the drag allows.
 * COST. Off (nothing held): the three listeners and the grid's canvas per frame. A drag: a redraw per mouse move, a 50 ms look at the button,
@@ -1045,7 +1045,7 @@ setting switched on while the dock runs needs no special case.
 * REMOVING. A small x on a notification (shown when the pointer is on it or the keyboard is) calls `RemoveNotification(id)`, and
   "Tümünü temizle" calls `ClearNotifications()`. Both are documented, but whether they work for a program without package identity
   was NOT verified (they change the user's list, so the research did not call them). They were first shipped off; the user tried the panel, missed the clearing and
-  asked for it, so they are ON now (`RUSTYFILES_TOASTS_REMOVE=0` switches them off). While on, `rf_win::toasts::RemoveWatch` hides the x and "clear all" for the rest
+  asked for it, so they are ON now (`PEEKA_TOASTS_REMOVE=0` switches them off). While on, `rf_win::toasts::RemoveWatch` hides the x and "clear all" for the rest
   of the opening when a call returns an error, or when a notification asked to go is still listed after two more polls and no
   removal has been seen to work. In the made-up mode below they work on the made-up list without the variable.
 * THE BELL'S DOT is a count of the list, kept while the panel is closed by ONE cheap signal: a plain directory-change wait
@@ -1069,7 +1069,7 @@ setting switched on while the dock runs needs no special case.
 * Pure and tested (`rf_win::toasts`, `notif_model.rs`): the access decision, grouping and order, the three-line clamp, the age in both
   languages, the difference between two polls, the keyboard cursor across polls, the remove watch, a poll that failed, the timing of the dot's reads and its pause, the one answer for "is the x offered", the age of a notification with no time, the
   panel's height. `cargo run -p rf-win --example toasts_probe` prints COUNTS only (never a title, a text or a program's name).
-* TRYING IT WITHOUT TOUCHING THE REAL LIST. `RUSTYFILES_TOASTS_FAKE=many` makes the reader answer with five invented notifications
+* TRYING IT WITHOUT TOUCHING THE REAL LIST. `PEEKA_TOASTS_FAKE=many` makes the reader answer with five invented notifications
   (three programs, a long title, a five-line text, ages from seconds to days) that the x, Delete and "Tümünü temizle" really remove,
   in memory; `empty`, `denied` and `notasked` show the other states. In this mode Windows is not asked at all and nothing is changed
   there. Off unless the variable is set.
@@ -1182,7 +1182,7 @@ the window's button if the program refuses the foreground); the x asks the windo
   row's tallest box (titles stay on one line) and the window follows the rows. The sources' sizes are asked BEFORE the window is sized
   (`thumbs::probe_size`: register, ask, unregister; the window's own rectangle if DWM refuses). The gaps are thin: 4 px between the window's
   edge and the cards, 3 px between a card's edge and its picture, a 1 px light frame on a card, and the glass's rim band is capped at
-  8 px (`rf_win::glass::set_rim_cap`, `hover_preview::RIM_CAP`; `RUSTYFILES_PREVIEW_RIM=<css px>` tries another value) so it does not read as a thick border.
+  8 px (`rf_win::glass::set_rim_cap`, `hover_preview::RIM_CAP`; `PEEKA_PREVIEW_RIM=<css px>` tries another value) so it does not read as a thick border.
   The window is never taller than the room above the dock: `preview::layout_in` caps every row's box at the highest value whose rows fit
   (never below the lowest box, 1/3 of the width), and a window taller than the cap is fitted and centred in the box.
 * WHY THE LIVE PICTURES STOOD "CROOKED": the preview window keeps the system's invisible resize frame (8 px at 100 % on the left, right and
@@ -1190,7 +1190,7 @@ the window's button if the program refuses the foreground); the x asks the windo
   from the window's own origin, not from the client area's. Every picture stood exactly the left inset (8 px) left of its box, with no
   vertical error, whatever its proportions (measured on the user's screenshots, one and three cards). `ThumbSet::with_origin` adds the
   client area's offset (`panel::client_origin_in_window`) to what DWM is given; the card keeps the client rectangle. For comparing on the
-  screen `RUSTYFILES_PREVIEW_THUMB_ORIGIN=0` sends the client rectangles unchanged. The switcher's window (`shell/switcher/view.rs`) uses the
+  screen `PEEKA_PREVIEW_THUMB_ORIGIN=0` sends the client rectangles unchanged. The switcher's window (`shell/switcher/view.rs`) uses the
   same `ThumbSet` without an origin and may have the same offset if its window has the same frame: not changed here.
 
 ## Feeling a click, and moving the icons by dragging them
@@ -1270,7 +1270,7 @@ The other programs' notification icons in the right island: a row of small pictu
 that opens an overflow panel above the island, and a thin separator before the network symbol. **Off unless there is a tray source:** the
 dock makes no tray state at all without one, and with a source that has no snapshot (the tray host off) the island is exactly what it
 was. The real source is the tray host (`rf_win::trayhost`, setting `shell_tray_host`) through `tray_feed.rs` (see `tray-host.md`, "The
-feed to the dock's strip"); the made-up one (`RUSTYFILES_TRAY_FAKE=1`, below) wins when set. The strip is made at the dock's start whenever
+feed to the dock's strip"); the made-up one (`PEEKA_TRAY_FAKE=1`, below) wins when set. The strip is made at the dock's start whenever
 a source exists (the host being off is a missing snapshot, not a missing source) and follows the host when the setting turns it on or off.
 Cost with the host off: one small global, an order-file read that finds no file, one idle task; nothing runs and nothing is drawn.
 
@@ -1324,14 +1324,14 @@ Cost with the host off: one small global, an order-file read that finds no file,
 * **Where the icons are** is reported to the tray host (`tray_source::report_icon_rects`): the cells of the strip, and for an icon in the
   overflow its cell while the panel is open and the chevron's rectangle otherwise, for `Shell_NotifyIconGetRect`.
 
-### The made-up source (`RUSTYFILES_TRAY_FAKE=1`)
+### The made-up source (`PEEKA_TRAY_FAKE=1`)
 
 Six invented icons (coloured 16 px squares): "Posta" (a GUID; a left click or Enter on it counts a message, which changes its tip and its
 colour: the way an update from the host reaches the strip), "Bulut eşitleme", "Ses karıştırıcı", "VPN" (a GUID; a tip of two lines),
 "Güncelleme" and one with no tip (a GUID; no tooltip). Three are known by a GUID and three by a program and an id. Clicks are logged
-(`tray fake: click #n Kind on icon k at (x, y)`), nothing else. `RUSTYFILES_TRAY_FAKE_FOCUS_MS=<n>` moves the keyboard to the strip `n` ms
+(`tray fake: click #n Kind on icon k at (x, y)`), nothing else. `PEEKA_TRAY_FAKE_FOCUS_MS=<n>` moves the keyboard to the strip `n` ms
 after the dock started, so that the keyboard can be tried before a key is wired to do it. Use a test config folder
-(`RUSTYFILES_CONFIG_DIR`): reordering writes `tray-order.json` there.
+(`PEEKA_CONFIG_DIR`): reordering writes `tray-order.json` there.
 
 `cargo run -p rf-win --example tray_strip_probe --offline -- <icons> <work width> <scale> <hidden>` prints where the cells, the chevron,
 the overflow panel's cells and a tip fall for that many icons (arithmetic only; no window, nothing read from the system).
@@ -1356,7 +1356,7 @@ dock is off every control but the dock switch is dimmed with a line that says wh
 
 ### The one switch (`dock/parts.rs`, `dock/parts_status.rs`)
 
-The dock is ONE switch, "rustyfiles Dock'unu kullan (deneysel)" (`dock_enabled`), and it brings everything the dock needs: the dock with
+The dock is ONE switch, "Peeka Dock'unu kullan (deneysel)" (`dock_enabled`), and it brings everything the dock needs: the dock with
 Start, search and the control centre; our desktop (`shell_desktop_cover`); the programs' tray icons in the dock (`shell_tray_host`);
 Windows' taskbar hidden while it runs and back when it stops (`shell_hide_taskbar`); the Windows key and Alt+Tab opening ours
 (`shell_win_key`, `shell_own_switcher`). Reason: the user, after a day of trying the parts one by one, "when one of them is missing it
@@ -1399,18 +1399,18 @@ dock floats over Explorer's).
   `dock_enabled = true` in its own settings file.
 
 
-* **rustyfiles takvimini kullan** / Use rustyfiles' calendar. On by default. The clock opens the calendar panel; off: it sends Win+N
+* **Peeka takvimini kullan** / Use Peeka's calendar. On by default. The clock opens the calendar panel; off: it sends Win+N
   (Windows' notification centre and calendar), as before.
-* **rustyfiles bildirim panelini kullan** / Use rustyfiles' notification panel. On by default. The bell opens the notification panel
+* **Peeka bildirim panelini kullan** / Use Peeka's notification panel. On by default. The bell opens the notification panel
   and wears a dot while there are notifications; off: it sends Win+N, as before, and the dot's worker and folder watch are not running.
-* **rustyfiles Başlat menüsünü kullan** / Use the rustyfiles Start menu. On by default. The logo opens the Start panel and the search
+* **Peeka Başlat menüsünü kullan** / Use the Peeka Start menu. On by default. The logo opens the Start panel and the search
   field the search; off: the logo sends the Windows key and the field opens the quick search window, as in version 1.
-* **rustyfiles denetim merkezini kullan** / Use the rustyfiles control centre. On by default. The network and volume symbols open the
+* **Peeka denetim merkezini kullan** / Use the Peeka control centre. On by default. The network and volume symbols open the
   control centre; off: they send Win+A (Windows' quick settings), as in version 1. (The symbols themselves keep showing the real state
   either way.)
-* **rustyfiles Dock'unu kullan (deneysel)** / Use the rustyfiles Dock (experimental). Off by default. Switching it on starts the process
-  now and at every start of rustyfiles, with all its parts (see "The one switch"); switching it off stops them and the process. The
-  dock keeps running when rustyfiles' window closes: it is your taskbar.
+* **Peeka Dock'unu kullan (deneysel)** / Use the Peeka Dock (experimental). Off by default. Switching it on starts the process
+  now and at every start of Peeka, with all its parts (see "The one switch"); switching it off stops them and the process. The
+  dock keeps running when Peeka's window closes: it is your taskbar.
 * **Pencereler dock'un altına girmesin** / Keep windows from going under the dock. On by default. The dock registers as an
   application desktop toolbar at the bottom of the primary monitor (the middle island's height plus the margins), so maximised
   windows stop above it, and unregisters on exit. Off: it only floats.
@@ -1458,17 +1458,17 @@ The dock process is told to read the settings file again when any of these chang
 
 ## The process
 
-* `--dock` is a process of its own, like `--bar-preview`. It never hands over to a running rustyfiles and never starts DirectLook.
+* `--dock` is a process of its own, like `--bar-preview`. It never hands over to a running Peeka and never starts DirectLook.
   It owns no tray icon, no hotkey and no name index, does not re-register the file manager or the Open/Save dialogs, and never
   writes the settings: it only reads them.
-* It is a single instance of its own group (`rustyfiles-dock`: a named mutex and a named pipe). The pipe carries one-word lines:
+* It is a single instance of its own group (`peeka-dock`: a named mutex and a named pipe). The pipe carries one-word lines:
   `ping`, `reload` (the settings file changed) and `stop` (undo everything and exit). A second `--dock` greets the first and ends.
-* It reads the settings file again when the main rustyfiles tells it a dock setting changed, and every 5 seconds when the file's
+* It reads the settings file again when the main Peeka tells it a dock setting changed, and every 5 seconds when the file's
   modification time differs (hand edits). A file it cannot read right now is left alone, and the dock keeps the settings it has.
 * Resource use: the middle island repaints only when what it shows changed (about 26 of 28 task-list events in a minute change
   nothing: a repaint asks for a frame, and a frame keeps GPUI's vsync thread following the display for a second). With the renderer
   setting on Auto the dock is kept on the graphics card (`settings::renderer_mode`), so a busy card cannot make it build a software
-  device; a user who chose the software renderer keeps it. The glass shaders are compiled when rustyfiles is built (`rf-win/build.rs`),
+  device; a user who chose the software renderer keeps it. The glass shaders are compiled when Peeka is built (`rf-win/build.rs`),
   not at the dock's start.
 * What the glass engine costs (`crates/rf-win/src/glass`, shared with the main window and the popups; measured windowless with
   `examples/glass_session_cost.rs`, `glass_cover_probe.rs`, `glass_capture_check.rs`):
@@ -1484,7 +1484,7 @@ The dock process is told to read the settings file again when any of these chang
     sent again: after a pause, `Exclusion::nudge`) is not held back by the interval (measured: 300 forced frames a second at 5, 16.7
     and 100 ms alike). NOT measured here: that natural frames follow the interval (this desktop made 0.3 to 7 frames a second in every
     run, far below either cap), and that the frame that ends a burst of changes is still delivered once the interval has passed (the
-    documentation of `MinUpdateInterval` says nothing about it). `RUSTYFILES_GLASS_MAX_FPS=0` (or any number) sets the cap for one run
+    documentation of `MinUpdateInterval` says nothing about it). `PEEKA_GLASS_MAX_FPS=0` (or any number) sets the cap for one run
     of the program, 0 being the old behaviour: it is how to compare on a live desktop with a video playing.
   * Glass that is seen is the only glass that is worked for. A window that is hidden, minimised or cloaked, or that other windows hide
     completely (`cover.rs`: a z order walk from the top down to the window, counting only opaque windows), is not prepared, not
@@ -1520,17 +1520,17 @@ The dock process is told to read the settings file again when any of these chang
     busy monitor at 200 frames a second is 400 to 800 context switches a second in threads that are not ours; the cap cuts that to
     a third of it when frames are the cause. The driver's timer thread (about 100 a second) is there with a device and no frame.
     A session's video memory is the same with one pool buffer as with two (48.5 MiB both), so the pool stays at two.
-* `RUSTYFILES_NO_DOCK=1` keeps a rustyfiles from starting or stopping a dock (automated runs, a second copy for testing).
-* Updates and uninstalling: the dock holds `rustyfiles.exe` open, so the updater's restart and the uninstall hook ask it to stop
-  first; the next start of rustyfiles brings it back while the setting is on.
+* `PEEKA_NO_DOCK=1` keeps a Peeka from starting or stopping a dock (automated runs, a second copy for testing).
+* Updates and uninstalling: the dock holds `peeka.exe` open, so the updater's restart and the uninstall hook ask it to stop
+  first; the next start of Peeka brings it back while the setting is on.
 * Ending: `stop`, or Windows ending the session. The glass is taken off every island, the windows close, the toolbar band is given
   back. If the dock panics, the band is given back from the panic hook before the process aborts. If the dock is killed (Task
   Manager) nothing can run: the band stays registered until Windows notices the dead window (this has not been verified), and the
   dock's next start registers again. If Explorer restarts, the dock hears the `TaskbarCreated` broadcast and registers again.
 * Keystrokes (`SendInput`: Win, Win+A, Win+N, and the Alt tap that lets a window come forward) are sent only as the direct answer to
   your click on that element, never at start-up and never from a timer. Win+A is now only the answer to the network and volume
-  symbols with "rustyfiles denetim merkezini kullan" off; Win+N is the clock's and the bell's only with "rustyfiles takvimini kullan"
-  and "rustyfiles bildirim panelini kullan" off.
+  symbols with "Peeka denetim merkezini kullan" off; Win+N is the clock's and the bell's only with "Peeka takvimini kullan"
+  and "Peeka bildirim panelini kullan" off.
 
 ## Where things are
 
@@ -1616,7 +1616,7 @@ menu (the menu and its seam are there, see below), notification badges, progress
   region and the clicks through it, the merged whole, and the control centre and the Start panel (the sources were read with a
   windowless probe; the panels' look, placement against the glass rectangle, glass, tone, focus, dragging and the first-open growth
   are untested live). They are covered by pure tests of the arithmetic and decisions and by offscreen pictures of the glass. To look
-  at: whether the shadow shows with `RUSTYFILES_DOCK_SHADOW=1` (expected not: see above), the glass following the icons frame by
+  at: whether the shadow shows with `PEEKA_DOCK_SHADOW=1` (expected not: see above), the glass following the icons frame by
   frame, the top of a grown icon while it is still growing (the region follows the scene by one task of the message loop and is a
   pixel larger than it), the corners of the region (a region has no anti aliasing; the glass's own edge is inside it), and clicks on
   the margin reaching the taskbar.

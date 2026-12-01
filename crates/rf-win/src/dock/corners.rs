@@ -41,7 +41,7 @@ const MA_NOACTIVATE: isize = 3;
 /// `MK_LBUTTON` in a mouse message's `wParam`: the left button is down.
 const MK_LBUTTON: usize = 0x0001;
 
-const CLASS: PCWSTR = w!("rustyfiles.DockCorner");
+const CLASS: PCWSTR = w!("peeka.DockCorner");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Corner {

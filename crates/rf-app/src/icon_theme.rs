@@ -701,7 +701,7 @@ mod tests {
     }
 
     fn temp_root(tag: &str) -> PathBuf {
-        let root = std::env::temp_dir().join(format!("rustyfiles-icon-{tag}-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed)));
+        let root = std::env::temp_dir().join(format!("peeka-icon-{tag}-{}-{}", std::process::id(), SEQ.fetch_add(1, Ordering::Relaxed)));
         let _ = std::fs::remove_dir_all(&root);
         std::fs::create_dir_all(&root).unwrap();
         root
@@ -1014,7 +1014,7 @@ mod tests {
     #[test]
     fn decode_caches_missing_files() {
         let key = (format!("decode-miss-{}", SEQ.fetch_add(1, Ordering::Relaxed)), "missing".into(), 16);
-        let path = PathBuf::from(format!(r"C:\rustyfiles-no-such-icon-{}.png", key.0));
+        let path = PathBuf::from(format!(r"C:\peeka-no-such-icon-{}.png", key.0));
         let calls = Cell::new(0);
         let lookup = || {
             calls.set(calls.get() + 1);

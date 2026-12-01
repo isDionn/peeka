@@ -7,7 +7,7 @@ use std::sync::Mutex;
 use velopack::sources::GithubSource;
 use velopack::{UpdateCheck, UpdateInfo, UpdateManager, VelopackApp};
 
-const REPO: &str = "https://github.com/gelenmedya/rustyfiles";
+const REPO: &str = "https://github.com/isDionn/peeka";
 
 /// What the last check found.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Enum)]

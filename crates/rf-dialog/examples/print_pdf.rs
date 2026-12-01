@@ -17,11 +17,11 @@ fn main() {
     // leaves the user's registrations alone
     let cfg = std::env::temp_dir().join("rf-print-pdf-cfg");
     let _ = std::fs::create_dir_all(&cfg);
-    unsafe { std::env::set_var("RUSTYFILES_CONFIG_DIR", &cfg) };
+    unsafe { std::env::set_var("PEEKA_CONFIG_DIR", &cfg) };
     unsafe {
         let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
         let mut f: *mut std::ffi::c_void = std::ptr::null_mut();
-        let hr = rustyfiles_dialog::DllGetClassObject(&FileSaveDialog as *const GUID, &IClassFactory::IID, &mut f);
+        let hr = peeka_dialog::DllGetClassObject(&FileSaveDialog as *const GUID, &IClassFactory::IID, &mut f);
         assert!(hr.is_ok(), "class object: {hr:?}");
         let factory = IClassFactory::from_raw(f);
         let unk: IUnknown = factory.cast().unwrap();
@@ -30,12 +30,12 @@ fn main() {
 
         let dc = CreateDCW(w!("WINSPOOL"), w!("Microsoft Print to PDF"), PCWSTR::null(), None);
         assert!(!dc.is_invalid(), "no printer DC");
-        let di = DOCINFOW { cbSize: std::mem::size_of::<DOCINFOW>() as i32, lpszDocName: w!("rustyfiles print test"), ..Default::default() };
+        let di = DOCINFOW { cbSize: std::mem::size_of::<DOCINFOW>() as i32, lpszDocName: w!("Peeka print test"), ..Default::default() };
         let job = StartDocW(dc, &di);
         println!("StartDoc -> {job}");
         if job > 0 {
             StartPage(dc);
-            let text: Vec<u16> = "rustyfiles print test".encode_utf16().collect();
+            let text: Vec<u16> = "Peeka print test".encode_utf16().collect();
             let _ = TextOutW(dc, 200, 200, &text);
             EndPage(dc);
             println!("EndDoc -> {}", EndDoc(dc));

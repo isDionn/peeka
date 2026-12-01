@@ -43,7 +43,7 @@ pub const SIZE: (i32, i32) = (1200, 800);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum AppKind {
-    Rustyfiles,
+    Peeka,
     Explorer,
     Files,
     FilePilot,
@@ -54,7 +54,7 @@ pub enum AppKind {
 impl AppKind {
     pub fn name(self) -> &'static str {
         match self {
-            AppKind::Rustyfiles => "rustyfiles",
+            AppKind::Peeka => "Peeka",
             AppKind::Explorer => "File Explorer",
             AppKind::Files => "Files",
             AppKind::FilePilot => "File Pilot",
@@ -426,7 +426,7 @@ pub fn measure_launch(app: &App, arg: &std::ffi::OsStr, title: &str, quiet: Dura
             // (the test's own, with the test's settings)
             !before.contains(&w.hwnd)
                 && w.title.contains(&leaf)
-                && (app.kind != AppKind::Rustyfiles || !app.env.iter().any(|(k, _)| k == "RUSTYFILES_MULTI_INSTANCE") || w.pid == child_pid)
+                && (app.kind != AppKind::Peeka || !app.env.iter().any(|(k, _)| k == "PEEKA_MULTI_INSTANCE") || w.pid == child_pid)
         });
         if let Some(w) = found {
             break w;
@@ -511,7 +511,7 @@ pub fn measure_launch(app: &App, arg: &std::ffi::OsStr, title: &str, quiet: Dura
 /// "already running" measurement: ending it made every start a cold one).
 fn close(win: isize, child: &mut std::process::Child, app: &App) {
     let kind = app.kind;
-    let own_instance = app.env.iter().any(|(k, _)| k == "RUSTYFILES_MULTI_INSTANCE");
+    let own_instance = app.env.iter().any(|(k, _)| k == "PEEKA_MULTI_INSTANCE");
     let h = hwnd(win);
     unsafe {
         let _ = PostMessageW(Some(h), WM_CLOSE, WPARAM(0), LPARAM(0));
@@ -520,7 +520,7 @@ fn close(win: isize, child: &mut std::process::Child, app: &App) {
     while unsafe { IsWindow(Some(h)) }.as_bool() && t.elapsed() < Duration::from_secs(5) {
         std::thread::sleep(Duration::from_millis(30));
     }
-    if kind == AppKind::Rustyfiles && own_instance {
+    if kind == AppKind::Peeka && own_instance {
         if t.elapsed() >= Duration::from_secs(5) || matches!(child.try_wait(), Ok(None)) {
             let deadline = Instant::now() + Duration::from_secs(3);
             while matches!(child.try_wait(), Ok(None)) && Instant::now() < deadline {

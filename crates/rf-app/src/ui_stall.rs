@@ -27,7 +27,7 @@ fn held(took: Duration) -> Duration {
 
 /// Starts the watch when the environment asks for it.
 pub fn start(cx: &mut App) {
-    let Some(text) = std::env::var_os("RUSTYFILES_TRACE_STALL") else { return };
+    let Some(text) = std::env::var_os("PEEKA_TRACE_STALL") else { return };
     let limit = limit_from(&text.to_string_lossy());
     log::warn!("stall trace on: the UI thread held for more than {} ms is logged", limit.as_millis());
     cx.spawn(async move |cx| {

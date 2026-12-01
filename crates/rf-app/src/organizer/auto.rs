@@ -125,7 +125,7 @@ impl Global for Auto {}
 pub fn sync(cx: &mut App) {
     // helpers (dock, file dialogs) never watch; neither does a second copy running beside the real one
     // on the real rules (a test copy has a settings folder of its own: its rules are its own)
-    if crate::background::side_process() || (std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_some() && std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none()) {
+    if crate::background::side_process() || (std::env::var_os("PEEKA_MULTI_INSTANCE").is_some() && std::env::var_os("PEEKA_CONFIG_DIR").is_none()) {
         return;
     }
     let (wants, missing) = wanted_and_missing(&super::state(cx).file, &super::protected(), &|p| p.is_dir());
@@ -134,7 +134,7 @@ pub fn sync(cx: &mut App) {
     for (id, name) in missing {
         if !TOLD.lock().unwrap().contains(&id) {
             TOLD.lock().unwrap().push(id);
-            let msg = format!("«{name}»: {}", t!("Klasör bulunamadı ya da açılamadı; kural kendiliğinden çalışmıyor. Klasör yerine gelince kuralı kaydedin ya da rustyfiles'ı yeniden başlatın."));
+            let msg = format!("«{name}»: {}", t!("Klasör bulunamadı ya da açılamadı; kural kendiliğinden çalışmıyor. Klasör yerine gelince kuralı kaydedin ya da Peeka'yı yeniden başlatın."));
             log::warn!("organizer: {msg}");
             crate::status_center::start(cx, t!("Dosya düzenleyici").to_string(), move |_| anyhow::bail!("{msg}"));
         }

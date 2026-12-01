@@ -85,7 +85,7 @@ impl SystemClipboard {
         use windows::Win32::System::DataExchange::RegisterClipboardFormatW;
         use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, HWND_MESSAGE, WINDOW_EX_STYLE, WS_POPUP};
         use windows::core::w;
-        let owner = unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("rustyfiles-snip-clipboard"), WS_POPUP, 0, 0, 0, 0, Some(HWND_MESSAGE), None, None, None) }
+        let owner = unsafe { CreateWindowExW(WINDOW_EX_STYLE(0), w!("STATIC"), w!("peeka-snip-clipboard"), WS_POPUP, 0, 0, 0, 0, Some(HWND_MESSAGE), None, None, None) }
             .map_err(|e| format!("no owner window for the clipboard: {e}"))?;
         let png = unsafe { RegisterClipboardFormatW(w!("PNG")) };
         if png == 0 {

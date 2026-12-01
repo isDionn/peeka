@@ -33,11 +33,11 @@ jobs:
         run: cargo build --release --locked --target aarch64-pc-windows-msvc -p rf-app -p rf-dialog -p rf-shellguard
       - uses: actions/upload-artifact@v4
         with:
-          name: rustyfiles-arm64
+          name: peeka-arm64
           path: |
-            target/aarch64-pc-windows-msvc/release/rustyfiles.exe
+            target/aarch64-pc-windows-msvc/release/peeka.exe
             target/aarch64-pc-windows-msvc/release/directlook.exe
-            target/aarch64-pc-windows-msvc/release/rustyfiles-shellguard.exe
-            target/aarch64-pc-windows-msvc/release/rustyfiles_dialog.dll
+            target/aarch64-pc-windows-msvc/release/peeka-shellguard.exe
+            target/aarch64-pc-windows-msvc/release/peeka_dialog.dll
             LICENSE
           if-no-files-found: error

@@ -60,7 +60,7 @@ pub fn rows() -> Vec<Row> {
         r(t!("Görev Yöneticisi"), L::Activity, Act::TaskManager, 1),
         r(t!("Denetim Masası"), L::SlidersHorizontal, Act::Open("control.exe"), 1),
         r(t!("Windows Ayarları"), L::Settings, Act::Uri("ms-settings:"), 1),
-        r(t!("rustyfiles ayarları"), L::Settings2, Act::OwnSettings, 1),
+        r(t!("Peeka ayarları"), L::Settings2, Act::OwnSettings, 1),
         r(t!("Dosya yöneticisi"), L::Folder, Act::Files, 2),
         // (the shell's own Run dialog)
         r(t!("Çalıştır"), L::Play, Act::Open("shell:::{2559a1f3-21d7-11d4-bdaf-00c04f60b9f0}"), 2),

@@ -17,23 +17,23 @@ pub fn place_args(place: Place) -> Vec<String> {
     vec![place.open_argument()]
 }
 
-pub(crate) fn run_rustyfiles(args: Vec<String>) {
+pub(crate) fn run_peeka(args: Vec<String>) {
     std::thread::spawn(move || {
         let exe = match std::env::current_exe() {
             Ok(e) => e,
             Err(e) => {
-                log::warn!("dock: cannot find rustyfiles.exe: {e}");
+                log::warn!("dock: cannot find peeka.exe: {e}");
                 return;
             }
         };
         if let Err(e) = std::process::Command::new(exe).args(&args).spawn() {
-            log::warn!("dock: cannot start rustyfiles {args:?}: {e}");
+            log::warn!("dock: cannot start Peeka {args:?}: {e}");
         }
     });
 }
 
 pub fn open_quick_search() {
-    run_rustyfiles(quick_search_args());
+    run_peeka(quick_search_args());
 }
 
 /// The command line that starts the main rustyfiles without a window (for the file index the dock's search asks it for).
@@ -43,7 +43,7 @@ pub fn background_main_args() -> Vec<String> {
 
 /// The user chose "start rustyfiles in the background" in the search results.
 pub fn start_main_in_background() {
-    run_rustyfiles(background_main_args());
+    run_peeka(background_main_args());
 }
 
 /// The command line that opens rustyfiles' settings (the same one the main app's own tray menu leads to).
@@ -57,7 +57,7 @@ pub fn show_in_folder_args(path: &std::path::Path) -> Vec<String> {
 }
 
 pub fn open_place(place: Place) {
-    run_rustyfiles(place_args(place));
+    run_peeka(place_args(place));
 }
 
 /// Whether a start of Task Manager is under way or has just been made (a second right click in that moment must not start another).
@@ -136,7 +136,7 @@ mod tests {
     }
 
     #[test]
-    fn the_start_panels_actions_use_the_command_lines_rustyfiles_understands() {
+    fn the_start_panels_actions_use_the_command_lines_peeka_understands() {
         assert_eq!(background_main_args(), vec!["--no-window".to_string()]);
         assert_eq!(settings_args(), vec!["--settings=general".to_string()]);
         assert_eq!(show_in_folder_args(std::path::Path::new(r"C:\Users\x\a b\c.txt")), vec![r"/select,C:\Users\x\a b\c.txt".to_string()]);

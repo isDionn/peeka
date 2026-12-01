@@ -10,7 +10,7 @@ use mdns_sd::{ServiceDaemon, ServiceEvent, ServiceInfo};
 
 use crate::{Inner, LinkKind};
 
-pub const SERVICE: &str = "_rustyfiles._udp.local.";
+pub const SERVICE: &str = "_peeka._udp.local.";
 
 /// What a peer's advertisement says.
 #[derive(Clone, Debug)]

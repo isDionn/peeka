@@ -115,7 +115,7 @@ mod tests {
 
     #[test]
     fn a_folder_pinned_to_the_navigation_pane_is_read_with_its_name() {
-        let base = format!(r"Software\rustyfiles-test\pinned-{}", std::process::id());
+        let base = format!(r"Software\peeka-test\pinned-{}", std::process::id());
         let cu = windows_registry::CURRENT_USER;
         let ns = format!(r"{base}\NameSpace");
         let mega = "{11111111-2222-3333-4444-555555555555}";
@@ -131,7 +131,7 @@ mod tests {
         cu.create(format!(r"{base}\CLSID\{unpinned}\Instance\InitPropertyBag")).unwrap().set_string("TargetFolderPath", r"D:\Elsewhere").unwrap();
         let classes = cu.open(format!(r"{base}\CLSID")).unwrap();
         let got = pinned_in(cu, &ns, &classes);
-        let _ = cu.remove_tree(r"Software\rustyfiles-test");
+        let _ = cu.remove_tree(r"Software\peeka-test");
         assert_eq!(got, [SyncRoot { name: "MEGA (Projects)".into(), path: PathBuf::from(r"D:\Work\Projects"), provider: "MEGA".into() }]);
     }
 

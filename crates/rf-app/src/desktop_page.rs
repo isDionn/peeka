@@ -88,12 +88,12 @@ pub(crate) fn choice_labels() -> Vec<(IconChoice, String)> {
 
 /// The intro at the top of the page.
 pub(crate) fn intro() -> &'static str {
-    t!("Masaüstü, Explorer'ın masaüstünün üstüne rustyfiles'ın çizdiği masaüstüdür: duvar kâğıdınız, simgeleriniz, sürükle-bırak ve menüler. Deneyseldir ve varsayılan olarak kapalıdır.")
+    t!("Masaüstü, Explorer'ın masaüstünün üstüne Peeka'nın çizdiği masaüstüdür: duvar kâğıdınız, simgeleriniz, sürükle-bırak ve menüler. Deneyseldir ve varsayılan olarak kapalıdır.")
 }
 
 /// What is Explorer's (Windows') and what is ours.
 pub(crate) fn whose_line() -> &'static str {
-    t!("Windows'un ayarları yalnızca okunur, hiçbir zaman değiştirilmez. \"Windows ayarını izle\" seçiliyken simge Windows'un kendi ayarına göre görünür; \"Göster\" ve \"Gizle\" yalnızca rustyfiles masaüstünü etkiler, Explorer'ın masaüstüne dokunmaz.")
+    t!("Windows'un ayarları yalnızca okunur, hiçbir zaman değiştirilmez. \"Windows ayarını izle\" seçiliyken simge Windows'un kendi ayarına göre görünür; \"Göster\" ve \"Gizle\" yalnızca Peeka masaüstünü etkiler, Explorer'ın masaüstüne dokunmaz.")
 }
 
 /// Where the settings that are not on this page are.
@@ -103,7 +103,7 @@ pub(crate) fn layout_line() -> &'static str {
 
 /// The line under the icons while the desktop itself is off.
 pub(crate) fn kept_line() -> &'static str {
-    t!("rustyfiles masaüstü kapalı: seçimleriniz kaydedilir ve masaüstü açılınca uygulanır.")
+    t!("Peeka masaüstü kapalı: seçimleriniz kaydedilir ve masaüstü açılınca uygulanır.")
 }
 
 /// Every setting of the page, in the order of the page.
@@ -123,7 +123,7 @@ pub(crate) fn entries() -> Vec<Entry> {
             General,
             L::Monitor,
             t!("Windows'un kendi masaüstünü kullan"),
-            t!("Dock çalışırken rustyfiles kendi masaüstünü çizmez: Windows'un masaüstü, simgeleri ve masaüstünü düzenleyen başka programlar olduğu gibi kalır. Açıkken bu sayfadaki diğer seçimler bir şey yapmaz."),
+            t!("Dock çalışırken Peeka kendi masaüstünü çizmez: Windows'un masaüstü, simgeleri ve masaüstünü düzenleyen başka programlar olduğu gibi kalır. Açıkken bu sayfadaki diğer seçimler bir şey yapmaz."),
             None,
             Control::Switch(|s| !s.shell_desktop_cover, |s, v| s.shell_desktop_cover = !v),
         ),
@@ -153,7 +153,7 @@ pub(crate) fn entries() -> Vec<Entry> {
             Icons,
             L::Monitor,
             t!("Bu bilgisayar"),
-            t!("Çift tıklayınca rustyfiles'ta açılır; sağ tık menüsünde Özellikler (Sistem) vardır."),
+            t!("Çift tıklayınca Peeka'da açılır; sağ tık menüsünde Özellikler (Sistem) vardır."),
             Some(VirtualKind::ThisPc),
             Control::Choice(|s| s.desktop_icon_this_pc, |s, v| s.desktop_icon_this_pc = v),
         ),

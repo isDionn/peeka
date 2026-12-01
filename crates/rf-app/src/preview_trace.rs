@@ -18,8 +18,8 @@ use std::time::{Duration, Instant};
 fn state() -> &'static Option<(Instant, Mutex<std::fs::File>)> {
     static S: OnceLock<Option<(Instant, Mutex<std::fs::File>)>> = OnceLock::new();
     S.get_or_init(|| {
-        std::env::var_os("RUSTYFILES_PREVIEW_TRACE")?;
-        let dir = std::env::var_os("RUSTYFILES_CONFIG_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        std::env::var_os("PEEKA_PREVIEW_TRACE")?;
+        let dir = std::env::var_os("PEEKA_CONFIG_DIR").map(std::path::PathBuf::from).unwrap_or_else(std::env::temp_dir);
         let _ = std::fs::create_dir_all(&dir);
         let f = std::fs::OpenOptions::new().create(true).append(true).open(dir.join("preview-trace.log")).ok()?;
         Some((Instant::now(), Mutex::new(f)))

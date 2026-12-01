@@ -285,7 +285,7 @@ mod tests {
             &["--no-optional-locks", "for-each-ref", "--format=%(HEAD)%00%(refname)%00%(upstream:short)%00%(upstream:track,nobracket)", "refs/heads"],
             &["-c", "core.quotepath=false", "log", "--no-renames", "--format=%x01%h%x1f%s%x1f%an%x1f%ct", "--", "src/Program Files (x86)/C#"],
             &["log", "-1", "--format=%h%x00%s%x00%an%x00%ct", "--", r"C:\repo\a b.txt"],
-            &["stash", "push", "--include-untracked", "-m", "rustyfiles checkout"],
+            &["stash", "push", "--include-untracked", "-m", "Peeka checkout"],
             &["remote", "add", "origin", "https://example.com/~me/repo.git"],
             &["clone", "--progress", "--", "git@example.com:me/repo.git", "repo"],
             &["switch", "--track", "origin/özellik-1"],

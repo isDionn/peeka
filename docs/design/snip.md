@@ -10,7 +10,7 @@ on a monitor (the brief forbids showing a full-screen overlay while the user wor
 |---|---|
 | Win+Shift+S | the key layer (`shell/keylayer.rs`, `rf_win::winkey`), under the existing `shell_win_key` switch and ONLY while Explorer is not the shell (`combos_wanted`); beside Explorer the chord is Explorer's. See `shell-keys.md`. |
 | the button "Ekran alıntısı" | the bottom row of the dock's control centre, left of the gear (`dock/control_centre.rs`). The panel is put away first and the snip starts 350 ms later so that the panel is not in the picture. |
-| `rustyfiles.exe --snip` | a process that does only this and ends when it is over (no window of the app, no forwarding to a running copy, no dock, no key layer). |
+| `peeka.exe --snip` | a process that does only this and ends when it is over (no window of the app, no forwarding to a running copy, no dock, no key layer). |
 
 ## What happens
 

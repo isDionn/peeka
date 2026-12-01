@@ -47,7 +47,7 @@ def problem(key, value):
 
 
 def main(lang, files):
-    wanted = keys(os.path.join(MAC, 'Sources', 'RustyFiles'))
+    wanted = keys(os.path.join(MAC, 'Sources', 'Peeka'))
     path = os.path.join(MAC, 'Localization', lang + '.json')
     table = json.load(open(path, encoding='utf-8')) if os.path.exists(path) else {}
     taken = refused = 0

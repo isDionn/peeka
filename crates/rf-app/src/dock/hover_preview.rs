@@ -580,13 +580,13 @@ const RIM_CAP: f32 = 8.0;
 
 /// [`RIM_CAP`], or `RUSTYFILES_PREVIEW_RIM=<css px>` (1 to 44) to compare edges on the screen without a rebuild.
 fn rim_cap() -> f32 {
-    std::env::var("RUSTYFILES_PREVIEW_RIM").ok().and_then(|v| v.trim().parse::<f32>().ok()).filter(|v| (1.0..=44.0).contains(v)).unwrap_or(RIM_CAP)
+    std::env::var("PEEKA_PREVIEW_RIM").ok().and_then(|v| v.trim().parse::<f32>().ok()).filter(|v| (1.0..=44.0).contains(v)).unwrap_or(RIM_CAP)
 }
 
 /// Where DWM measures a thumbnail's destination from, relative to the client area: the client area's offset inside the window (the
 /// system's invisible frame). `RUSTYFILES_PREVIEW_THUMB_ORIGIN=0` sends the client rectangles as they are (to compare on the screen).
 fn thumb_origin(hwnd: isize) -> (i32, i32) {
-    if std::env::var("RUSTYFILES_PREVIEW_THUMB_ORIGIN").is_ok_and(|v| v == "0") {
+    if std::env::var("PEEKA_PREVIEW_THUMB_ORIGIN").is_ok_and(|v| v == "0") {
         return (0, 0);
     }
     geo::client_origin_in_window(hwnd)

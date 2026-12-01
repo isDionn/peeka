@@ -43,7 +43,7 @@ fn hwnd(h: isize) -> HWND {
 
 /// The window property that marks one of our shell windows. Any process can read it, which is how the switcher in one process
 /// leaves out the dock's windows of another.
-const MARK: windows::core::PCWSTR = w!("rustyfiles.shell-window");
+const MARK: windows::core::PCWSTR = w!("peeka.shell-window");
 
 /// Marks a window of ours as part of the shell (dock island, panel, desktop window, the switcher): it is never listed. Take the
 /// mark off again before the window is destroyed ([`unmark_shell_window`]): Windows keeps window properties until then.

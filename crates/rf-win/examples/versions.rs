@@ -20,12 +20,12 @@ fn main() {
         .map(|s| {
             let (label, exe) = s.split_once('=').expect("label=exe");
             let env = vec![
-                ("RUSTYFILES_MULTI_INSTANCE".into(), "1".into()),
-                ("RUSTYFILES_CONFIG_DIR".into(), cfg.to_string_lossy().into_owned()),
-                ("RUSTYFILES_MUTE".into(), "1".into()),
-                ("RUSTYFILES_NO_INDEX".into(), "1".into()),
+                ("PEEKA_MULTI_INSTANCE".into(), "1".into()),
+                ("PEEKA_CONFIG_DIR".into(), cfg.to_string_lossy().into_owned()),
+                ("PEEKA_MUTE".into(), "1".into()),
+                ("PEEKA_NO_INDEX".into(), "1".into()),
             ];
-            (label.to_string(), App { kind: AppKind::Rustyfiles, exe: PathBuf::from(exe), env })
+            (label.to_string(), App { kind: AppKind::Peeka, exe: PathBuf::from(exe), env })
         })
         .collect();
     let explorer = rf_win::bench::detect().into_iter().find(|x| x.kind == AppKind::Explorer).unwrap();

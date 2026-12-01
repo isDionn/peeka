@@ -16,7 +16,7 @@
 use std::path::PathBuf;
 
 pub const ARG: &str = "--desktop-preview";
-pub const ENV_DIR: &str = "RUSTYFILES_DESKTOP_DIR";
+pub const ENV_DIR: &str = "PEEKA_DESKTOP_DIR";
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct PreviewArgs {

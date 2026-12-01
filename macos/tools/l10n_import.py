@@ -68,7 +68,7 @@ def main(argv):
         i = argv.index('--todo')
         todo_dir = argv[i + 1]
         argv = argv[:i] + argv[i + 2:]
-    wanted = keys(os.path.join(MAC, 'Sources', 'RustyFiles'))
+    wanted = keys(os.path.join(MAC, 'Sources', 'Peeka'))
     source = json.load(open(os.path.join(WIN, '_source.json'), encoding='utf-8'))
     by_shape = {}
     for e in source:

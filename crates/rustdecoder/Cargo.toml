@@ -1,6 +1,6 @@
 [package]
 name = "rustdecoder"
-description = "rustyfiles' own video engine: container and bitstream parsing in Rust, decoding on the GPU's video engine"
+description = "Peeka's own video engine: container and bitstream parsing in Rust, decoding on the GPU's video engine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

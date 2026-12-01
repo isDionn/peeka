@@ -610,10 +610,10 @@ mod tests {
 
     #[test]
     fn records_are_split_and_their_text_is_found() {
-        let b = blob(&[&["rustyfiles.lnk"], &["Microsoft.WindowsStore_8wekyb3d8bbwe!App"], &["Google Chrome.lnk"]]);
+        let b = blob(&[&["Peeka.lnk"], &["Microsoft.WindowsStore_8wekyb3d8bbwe!App"], &["Google Chrome.lnk"]]);
         let recs = parse_taskband(&b);
         assert_eq!(recs.len(), 3);
-        assert!(recs[0].texts.iter().any(|t| t.ends_with("rustyfiles.lnk")));
+        assert!(recs[0].texts.iter().any(|t| t.ends_with("Peeka.lnk")));
         assert!(recs[1].texts.iter().any(|t| t.contains("WindowsStore_8wekyb3d8bbwe!App")));
         assert!(recs[2].texts.iter().any(|t| t.ends_with("Google Chrome.lnk")));
     }
@@ -649,8 +649,8 @@ mod tests {
 
     #[test]
     fn order_follows_the_records() {
-        let links = names(&["Firefox.lnk", "Google Chrome.lnk", "rustyfiles.lnk", "Task Manager.lnk"]);
-        let b = blob(&[&["rustyfiles.lnk"], &["Microsoft.WindowsStore_8wekyb3d8bbwe!App"], &["Google Chrome.lnk"], &["Task Manager.lnk"], &["Firefox.lnk"]]);
+        let links = names(&["Firefox.lnk", "Google Chrome.lnk", "Peeka.lnk", "Task Manager.lnk"]);
+        let b = blob(&[&["Peeka.lnk"], &["Microsoft.WindowsStore_8wekyb3d8bbwe!App"], &["Google Chrome.lnk"], &["Task Manager.lnk"], &["Firefox.lnk"]]);
         let slots = order_pins(&links, &parse_taskband(&b));
         assert_eq!(slots, vec![Slot::Link(2), Slot::Packaged("Microsoft.WindowsStore_8wekyb3d8bbwe!App".into()), Slot::Link(1), Slot::Link(3), Slot::Link(0)]);
     }

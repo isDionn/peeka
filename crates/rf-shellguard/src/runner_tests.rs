@@ -11,7 +11,7 @@ use crate::statefile::{ShellStateFile, WorkAreaRec};
 use crate::sys::{HostLaunch, PidWait, StateStore, Sys, Wait};
 
 fn cfg(panic: bool) -> RunConfig {
-    RunConfig { launch: HostLaunch { exe: PathBuf::from("C:\\app\\rustyfiles.exe"), args: vec!["--shell".into()], ready_event: "Local\\ready".into() }, panic }
+    RunConfig { launch: HostLaunch { exe: PathBuf::from("C:\\app\\peeka.exe"), args: vec!["--shell".into()], ready_event: "Local\\ready".into() }, panic }
 }
 
 /// A world whose state file already knows this build, so the self-test does not run.
@@ -326,7 +326,7 @@ fn a_write_of_the_guard_keeps_keys_the_host_added_in_between() {
         fn load(&mut self) -> ShellStateFile {
             self.loads += 1;
             if self.loads == 2 {
-                self.inner.file.set_host_exe("C:\\app\\rustyfiles.exe");
+                self.inner.file.set_host_exe("C:\\app\\peeka.exe");
                 self.inner.file.set_original_work_areas(&[WorkAreaRec { monitor: "A".into(), rect: [0, 0, 10, 10] }]);
             }
             self.inner.load()
@@ -340,7 +340,7 @@ fn a_write_of_the_guard_keeps_keys_the_host_added_in_between() {
     w.hotkey.pressed.push_back(true);
     let mut store = HostAdds { inner: crate::fakes::MemStore::new(w.store.file.clone()), loads: 0 };
     run_with_store(&mut w, &mut store, false);
-    assert_eq!(store.inner.file.host_exe(), Some("C:\\app\\rustyfiles.exe"));
+    assert_eq!(store.inner.file.host_exe(), Some("C:\\app\\peeka.exe"));
     assert_eq!(store.inner.file.original_work_areas().len(), 1);
 }
 

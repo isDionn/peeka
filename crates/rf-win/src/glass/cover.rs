@@ -329,7 +329,7 @@ mod tests {
     }
 
     #[test]
-    fn a_glass_window_of_rustyfiles_never_hides_what_is_under_it() {
+    fn a_glass_window_of_peeka_never_hides_what_is_under_it() {
         // (it is see-through by design: another rustyfiles window with the glass backdrop, maximised over this one)
         let glass = Look { style: 0x14CF_0000, ex_style: WS_EX_NOREDIRECTIONBITMAP.0 | 0x100, layered: None, has_region: false, glass: true };
         assert!(!is_solid(&glass, false));

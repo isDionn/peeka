@@ -348,7 +348,7 @@ impl StartView {
         };
         match entry {
             Entry::StartMain => (
-                t!("Dosyaları aramak için rustyfiles'ı arka planda başlat").into(),
+                t!("Dosyaları aramak için Peeka'yı arka planda başlat").into(),
                 glyph(L::HardDrive),
                 Some(t!("Dosya dizini ana uygulamada tutulur; 10 dakika aranmazsa kendiliğinden kapanır").to_string()),
             ),

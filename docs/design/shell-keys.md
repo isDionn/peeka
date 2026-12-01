@@ -8,9 +8,9 @@ dock's Settings page ("Dock", DENEYSEL), both off:
 | `shell_win_key` | A tap of the Windows key alone opens OUR Start panel instead of Windows' Start. |
 | `shell_own_switcher` | Alt+Tab opens OUR window switcher (`shell::switcher::open`, `hooked = true`) instead of Windows'. |
 
-The honest line each switch shows (Turkish with an English pair): experimental; rustyfiles then listens to the keyboard with a
+The honest line each switch shows (Turkish with an English pair): experimental; Peeka then listens to the keyboard with a
 system-wide hook; it looks only at the Windows key (or at Alt+Tab and the keys of an open switcher); it stores, records and forwards
-no key; it sends one invisible do-nothing key and no other; when rustyfiles stops or stalls Windows' own behaviour is back.
+no key; it sends one invisible do-nothing key and no other; when Peeka stops or stalls Windows' own behaviour is back.
 
 Nothing here registers a hotkey, hides Explorer's taskbar, binds Win+D, or writes the registry. The sweep tool for
 `RegisterHotKey` chords is not part of this increment.
@@ -32,7 +32,7 @@ Nothing here registers a hotkey, hides Explorer's taskbar, binds Win+D, or write
 
 ## When the hook exists
 
-Only inside the shell host process (`rustyfiles.exe --shell` / `--dock`), and only while at least one setting is on. `KeyService::
+Only inside the shell host process (`peeka.exe --shell` / `--dock`), and only while at least one setting is on. `KeyService::
 set_wanted(win, switcher)` installs it when the first goes on and removes everything (hook, dispatcher thread, shared state) when both
 are off. It is also removed by `keylayer::stop` at the host's shutdown and by `Drop` of the service. A process that is killed loses
 its hooks with it. The beat task (every 250 ms) and the posts task exist only while the layer does.
@@ -180,7 +180,7 @@ the real release and send "E8 down, E8 up, Win up" in one call, which this incre
 
 ## Log-only mode
 
-`RUSTYFILES_KEYS_LOG_ONLY=1` (exactly "1"): the layer runs its machines and posts its decisions, swallows nothing, sends no mask key,
+`PEEKA_KEYS_LOG_ONLY=1` (exactly "1"): the layer runs its machines and posts its decisions, swallows nothing, sends no mask key,
 and the host opens nothing: the log says `start: would toggle (log only)`, `switcher: would open (log only)`, `switcher: would choose
 (log only)`. The first thing to try.
 
@@ -192,7 +192,7 @@ and the host opens nothing: the log says `start: would toggle (log only)`, `swit
 
 ## Win+E and Win+D, and the pause after giving up (added with `shell-gaps.md`)
 
-With `shell_win_key` on and Explorer NOT the shell, Win+E opens a rustyfiles window and Win+D toggles our Show Desktop: the layer swallows the press of E or D (and its
+With `shell_win_key` on and Explorer NOT the shell, Win+E opens a Peeka window and Win+D toggles our Show Desktop: the layer swallows the press of E or D (and its
 repeats and release), sends one mask key for the hold and posts `WinCombo`. The Windows key itself is still never swallowed; any other key, a modifier, both Windows keys
 or an injected key make the hold an ordinary one. Beside Explorer the keys are left to it. After the layer gave up (five reinstalls in a minute) it tries the hook again
 after five minutes. The log has `keys: ready - ...` when the layer is up or its state changes and the reason in `keys: layer off, hook removed (...)`. The table of the

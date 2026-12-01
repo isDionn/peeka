@@ -36,7 +36,7 @@ use super::*;
 use crate::dock::host::{self, Kind};
 
 /// The folder in the system's temp folder that holds the copies of shortcuts a drag carries.
-const COPY_FOLDER: &str = "rustyfiles-start-drag";
+const COPY_FOLDER: &str = "peeka-start-drag";
 /// A copy is kept this long (a target may still be reading it a while after the drop).
 const COPIES_KEPT: Duration = Duration::from_secs(3600);
 /// How long the pointer rests on a new place before the other tiles make room there.

@@ -164,7 +164,7 @@ pub fn fake_focus_after_ms() -> Option<u64> {
     if !fake::on() {
         return None;
     }
-    std::env::var("RUSTYFILES_TRAY_FAKE_FOCUS_MS").ok().and_then(|v| v.trim().parse().ok())
+    std::env::var("PEEKA_TRAY_FAKE_FOCUS_MS").ok().and_then(|v| v.trim().parse().ok())
 }
 
 // ---------------------------------------------------------------- the made-up source
@@ -174,7 +174,7 @@ mod fake {
 
     pub fn on() -> bool {
         static ON: OnceLock<bool> = OnceLock::new();
-        *ON.get_or_init(|| std::env::var("RUSTYFILES_TRAY_FAKE").is_ok_and(|v| v.trim() == "1"))
+        *ON.get_or_init(|| std::env::var("PEEKA_TRAY_FAKE").is_ok_and(|v| v.trim() == "1"))
     }
 
     /// A 16 x 16 coloured square with rounded corners and a lighter top, so that two of them are told apart at a glance.
@@ -418,7 +418,7 @@ mod tests {
     #[test]
     fn without_the_switch_and_with_no_host_there_are_no_icons() {
         // (the test run does not set RUSTYFILES_TRAY_FAKE, and no test attaches a host to the process's one feed)
-        if std::env::var_os("RUSTYFILES_TRAY_FAKE").is_none() {
+        if std::env::var_os("PEEKA_TRAY_FAKE").is_none() {
             assert!(available(), "the strip is made, and follows the host when it comes");
             assert!(snapshot().is_none(), "no host: the island is what it was");
             assert!(subscribe(|| {}).is_some(), "a subscription works while the host is off");

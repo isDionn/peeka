@@ -136,20 +136,20 @@ pub enum Progress {
 /// `%LOCALAPPDATA%/rustyfiles/bench`: local, never the roaming settings folder (a roaming
 /// profile would carry 100 000 test files around).
 pub fn bench_dir() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from).join("rustyfiles").join("bench")
+    std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, PathBuf::from).join("isDionn.Peeka").join("bench")
 }
 
 /// rustyfiles itself, started fresh with its own settings folder.
-pub fn rustyfiles_app() -> App {
-    let exe = std::env::current_exe().map(|p| p.with_file_name("rustyfiles.exe")).unwrap_or_default();
-    let cfg = bench_dir().join("rustyfiles-settings");
+pub fn peeka_app() -> App {
+    let exe = std::env::current_exe().map(|p| p.with_file_name("peeka.exe")).unwrap_or_default();
+    let cfg = bench_dir().join("peeka-settings");
     App {
-        kind: AppKind::Rustyfiles,
+        kind: AppKind::Peeka,
         exe,
         env: vec![
-            ("RUSTYFILES_MULTI_INSTANCE".into(), "1".into()),
-            ("RUSTYFILES_CONFIG_DIR".into(), cfg.to_string_lossy().into_owned()),
-            ("RUSTYFILES_MUTE".into(), "1".into()),
+            ("PEEKA_MULTI_INSTANCE".into(), "1".into()),
+            ("PEEKA_CONFIG_DIR".into(), cfg.to_string_lossy().into_owned()),
+            ("PEEKA_MUTE".into(), "1".into()),
         ],
     }
 }
@@ -249,8 +249,8 @@ fn make_copy_sources(root: &Path, report: &dyn Fn(f32)) -> std::io::Result<(Path
 }
 
 /// Writes the benchmark instance's settings: nothing that would stay running or reach out.
-fn prepare_rustyfiles_settings() -> std::io::Result<()> {
-    let cfg = bench_dir().join("rustyfiles-settings");
+fn prepare_peeka_settings() -> std::io::Result<()> {
+    let cfg = bench_dir().join("peeka-settings");
     std::fs::create_dir_all(&cfg)?;
     std::fs::write(
         cfg.join("settings.toml"),
@@ -417,7 +417,7 @@ pub fn run(plan: &Plan, progress: &dyn Fn(Progress), cancel: &AtomicBool) -> any
     let _files_session = if plan.apps.iter().any(|a| a.kind == AppKind::Files) { FilesSession::begin() } else { None };
     let root = bench_dir();
     std::fs::create_dir_all(&root)?;
-    prepare_rustyfiles_settings()?;
+    prepare_peeka_settings()?;
     let machine = rf_win::bench::machine(&root);
 
     // test folders
@@ -637,10 +637,10 @@ mod live_100k {
     #[ignore]
     fn open_100k() {
         use rf_win::bench::{App, AppKind};
-        let fresh = super::rustyfiles_app();
-        let others = std::process::Command::new("tasklist").args(["/FI", "IMAGENAME eq rustyfiles.exe", "/NH"]).output().map(|o| String::from_utf8_lossy(&o.stdout).contains("rustyfiles.exe")).unwrap_or(true);
-        assert!(!others, "a rustyfiles is running: the warm runs would go to it");
-        let cfg = super::bench_dir().join("rustyfiles-warm");
+        let fresh = super::peeka_app();
+        let others = std::process::Command::new("tasklist").args(["/FI", "IMAGENAME eq peeka.exe", "/NH"]).output().map(|o| String::from_utf8_lossy(&o.stdout).contains("peeka.exe")).unwrap_or(true);
+        assert!(!others, "a Peeka is running: the warm runs would go to it");
+        let cfg = super::bench_dir().join("peeka-warm");
         std::fs::create_dir_all(&cfg).unwrap();
         std::fs::write(cfg.join("settings.toml"), "restore_session = false
 run_in_background = true
@@ -652,13 +652,13 @@ name_index = false
 directlook_enabled = false
 ").unwrap();
         let warm = App {
-            kind: AppKind::Rustyfiles,
+            kind: AppKind::Peeka,
             exe: fresh.exe.clone(),
-            env: vec![("RUSTYFILES_CONFIG_DIR".into(), cfg.to_string_lossy().into_owned()), ("RUSTYFILES_MUTE".into(), "1".into())],
+            env: vec![("PEEKA_CONFIG_DIR".into(), cfg.to_string_lossy().into_owned()), ("PEEKA_MUTE".into(), "1".into())],
         };
         let mut apps = vec![fresh, warm];
         apps.extend(rf_win::bench::detect().into_iter().filter(|a| matches!(a.kind, AppKind::Explorer | AppKind::Files)));
-        let names = ["rustyfiles, from scratch", "rustyfiles, already running", "File Explorer", "Files"];
+        let names = ["Peeka, from scratch", "Peeka, already running", "File Explorer", "Files"];
         let plan = super::Plan { apps, open: vec![super::OpenTest::Files100k], copy: false, engines: false };
         let r = super::run(&plan, &|_| {}, &std::sync::atomic::AtomicBool::new(false)).unwrap();
         for (name, a) in names.iter().zip(&r.open[0].apps) {
@@ -683,8 +683,8 @@ mod live_arke {
         use std::path::PathBuf;
         use std::time::Duration;
         let cancel = std::sync::atomic::AtomicBool::new(false);
-        let mut ours = super::rustyfiles_app();
-        if let Some(exe) = std::env::var_os("RF_BENCH_RUSTYFILES") {
+        let mut ours = super::peeka_app();
+        if let Some(exe) = std::env::var_os("RF_BENCH_PEEKA") {
             ours.exe = PathBuf::from(exe);
         }
         let arke_exe = std::env::var_os("RF_BENCH_ARKE")
@@ -693,10 +693,10 @@ mod live_arke {
             .expect("no Arke: set RF_BENCH_ARKE");
         let arke = App { kind: AppKind::Arke, exe: arke_exe.clone(), env: Vec::new() };
         let explorer = rf_win::bench::detect().into_iter().find(|a| a.kind == AppKind::Explorer).unwrap();
-        super::prepare_rustyfiles_settings().unwrap();
+        super::prepare_peeka_settings().unwrap();
         // rustyfiles kept running in the background with settings of its own (its pipe is named after its settings folder, so a
         // start hands the folder to this copy, never to the user's), as `live_100k`
-        let cfg = super::bench_dir().join("rustyfiles-warm");
+        let cfg = super::bench_dir().join("peeka-warm");
         std::fs::create_dir_all(&cfg).unwrap();
         std::fs::write(cfg.join("settings.toml"), "restore_session = false
 run_in_background = true
@@ -708,9 +708,9 @@ name_index = false
 directlook_enabled = false
 ").unwrap();
         let warm = App {
-            kind: AppKind::Rustyfiles,
+            kind: AppKind::Peeka,
             exe: ours.exe.clone(),
-            env: vec![("RUSTYFILES_CONFIG_DIR".into(), cfg.to_string_lossy().into_owned()), ("RUSTYFILES_MUTE".into(), "1".into())],
+            env: vec![("PEEKA_CONFIG_DIR".into(), cfg.to_string_lossy().into_owned()), ("PEEKA_MUTE".into(), "1".into())],
         };
         // every process of one program (Arke's window and its shell host; the warm rustyfiles copy)
         let end_all = |exe: &std::path::Path| {
@@ -731,7 +731,7 @@ directlook_enabled = false
         };
         let folders = [super::OpenTest::Start, super::OpenTest::Files1k, super::OpenTest::Files10k, super::OpenTest::Files100k, super::OpenTest::Images];
         let end_arke = || end_all(&arke_exe);
-        let names = ["rustyfiles, from scratch", "rustyfiles, already running", "File Explorer", "Arke, from scratch", "Arke, already running"];
+        let names = ["Peeka, from scratch", "Peeka, already running", "File Explorer", "Arke, from scratch", "Arke, already running"];
         for t in folders {
             let dir = super::bench_dir().join(t.folder());
             assert!(dir.is_dir(), "{} is missing: run the speed test once", dir.display());

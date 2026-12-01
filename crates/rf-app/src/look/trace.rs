@@ -7,7 +7,7 @@ static STATE: Mutex<Option<(Instant, Vec<&'static str>)>> = Mutex::new(None);
 
 fn on() -> bool {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var_os("RUSTYFILES_LOOK_TRACE").is_some())
+    *ON.get_or_init(|| std::env::var_os("PEEKA_LOOK_TRACE").is_some())
 }
 
 /// Yeni gösterim başladı.

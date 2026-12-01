@@ -14,7 +14,7 @@ use rf_win::glass::LensSpec;
 /// Read once. "0" and an empty value mean off.
 pub fn forced() -> bool {
     static ON: OnceLock<bool> = OnceLock::new();
-    *ON.get_or_init(|| std::env::var("RUSTYFILES_GLASS").is_ok_and(|v| !v.is_empty() && v != "0"))
+    *ON.get_or_init(|| std::env::var("PEEKA_GLASS").is_ok_and(|v| !v.is_empty() && v != "0"))
 }
 
 /// Why the engine gave up on a window, for the settings page. Only the latest failure is kept: a failed window is on Mica, the page

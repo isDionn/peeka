@@ -49,7 +49,7 @@ fn commands() -> Vec<Cmd> {
         cmd!("Bağlantıdan indir…", "", L::Download, DownloadFromLink),
         cmd!("Yenile", "F5", L::RotateCw, Refresh),
         cmd!("Ağ sürücüsüne bağlan…", "", L::Network, MapNetworkDrive),
-        cmd!("rustyfiles'ı yeniden başlat", "Ctrl+Alt+Shift+R", L::RotateCw, RestartApp),
+        cmd!("Peeka'yı yeniden başlat", "Ctrl+Alt+Shift+R", L::RotateCw, RestartApp),
         cmd!("Oturumu kaydet…", "", L::Save, SaveSession),
         cmd!("Ağ sürücüsü bağlantısını kes…", "", L::Network, DisconnectNetworkDrive),
         cmd!("Geri", "Alt+←", L::ArrowLeft, GoBack),
@@ -528,7 +528,7 @@ mod tests {
     use std::path::PathBuf;
 
     fn visits() -> Vec<Visit> {
-        [r"D:\Projeler\rustyfiles", r"C:\Users\me\Downloads", r"C:\Windows"]
+        [r"D:\Projeler\peeka", r"C:\Users\me\Downloads", r"C:\Windows"]
             .iter()
             .enumerate()
             .map(|(i, p)| Visit { path: PathBuf::from(p), last_ms: 10 - i as i64, count: 1 })
@@ -563,9 +563,9 @@ mod tests {
     fn folder_mode_lists_past_folders_only_most_recent_first() {
         let (cmds, v) = (commands(), visits());
         let all = filter(PaletteMode::Folders, &cmds, &v, "");
-        assert_eq!(folders(&all), [r"D:\Projeler\rustyfiles", r"C:\Users\me\Downloads", r"C:\Windows"]);
+        assert_eq!(folders(&all), [r"D:\Projeler\peeka", r"C:\Users\me\Downloads", r"C:\Windows"]);
         assert_eq!(all.len(), 3, "no commands");
-        assert_eq!(folders(&filter(PaletteMode::Folders, &cmds, &v, "rusty")), [r"D:\Projeler\rustyfiles"]);
+        assert_eq!(folders(&filter(PaletteMode::Folders, &cmds, &v, "rusty")), [r"D:\Projeler\peeka"]);
     }
 
     #[test]

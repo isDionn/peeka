@@ -1,8 +1,8 @@
 # Theme folders
 
-A theme folder changes rustyfiles' colours and the icons of folders and files. Pick one in
+A theme folder changes Peeka's colours and the icons of folders and files. Pick one in
 Settings › Appearance › Theme folder; "Open the themes folder" there shows where they live
-(`%APPDATA%\rustyfiles\themes\`, or the portable copy's own folder).
+(`%APPDATA%\isDionn.Peeka\themes\`, or the portable copy's own folder).
 
 ```
 themes\
@@ -17,9 +17,9 @@ themes\
 
 ## Colours: `theme.toml`
 
-Two tables, `[dark]` and `[light]`, for rustyfiles' dark and light theme (one of them is enough).
+Two tables, `[dark]` and `[light]`, for Peeka's dark and light theme (one of them is enough).
 Each key is one of the palette's colours, each value `#RRGGBB` or `#RRGGBBAA`. A colour you leave
-out keeps rustyfiles' own.
+out keeps Peeka's own.
 
 ```toml
 [dark]

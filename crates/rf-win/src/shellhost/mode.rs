@@ -150,7 +150,7 @@ mod tests {
     #[test]
     fn another_program_or_ourselves_owning_it_is_shell() {
         assert_eq!(decide(Some(&owner("cairodesktop.exe", Some(r"C:\Cairo\CairoDesktop.exe"), false)), r"C:\Windows"), ShellMode::Shell);
-        assert_eq!(decide(Some(&owner("rustyfiles.exe", Some(r"C:\x\rustyfiles.exe"), true)), r"C:\Windows"), ShellMode::Shell);
+        assert_eq!(decide(Some(&owner("peeka.exe", Some(r"C:\x\peeka.exe"), true)), r"C:\Windows"), ShellMode::Shell);
         // even an image called explorer.exe, if it is ours (a copy under that name)
         assert_eq!(decide(Some(&owner("explorer.exe", Some(r"C:\Windows\explorer.exe"), true)), r"C:\Windows"), ShellMode::Shell);
     }

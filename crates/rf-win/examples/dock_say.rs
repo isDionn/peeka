@@ -4,6 +4,6 @@
 
 fn main() {
     let line = std::env::args().nth(1).unwrap_or_else(|| "ping".into());
-    let taken = rf_win::single_instance::send_to("rustyfiles-dock", &line);
+    let taken = rf_win::single_instance::send_to("peeka-dock", &line);
     println!("{line}: {}", if taken { "taken" } else { "no dock answered" });
 }

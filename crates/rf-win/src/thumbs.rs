@@ -64,7 +64,7 @@ pub fn has_provider(ext: &str) -> bool {
 /// is no sign that this type has a picture of its own.
 fn none_provider() -> Option<String> {
     static NONE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
-    NONE.get_or_init(|| provider_of("rustyfiles-no-such-type")).clone()
+    NONE.get_or_init(|| provider_of("peeka-no-such-type")).clone()
 }
 
 /// The class of the thumbnail provider the shell would use for this extension (IThumbnailProvider, or the older IExtractImage).
@@ -588,7 +588,7 @@ mod tests {
     fn a_type_has_a_thumbnail_provider_only_when_one_is_registered_for_it() {
         // (Windows registers one for its own picture types; nothing does for a type nobody knows, a name that is no extension, or none)
         assert!(super::has_provider("jpg"), "{:?}", super::provider_of("jpg"));
-        assert!(!super::has_provider("rustyfiles-another-unknown-type"));
+        assert!(!super::has_provider("peeka-another-unknown-type"));
         assert!(!super::has_provider(""));
         assert!(!super::has_provider(r"a\b"));
         // what this machine says about the types the list never asked for (printed for a look: `-- --nocapture`)

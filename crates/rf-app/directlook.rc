@@ -15,8 +15,8 @@ BEGIN
     BLOCK "041F04B0"
     BEGIN
       VALUE "FileDescription", "DirectLook"
-      VALUE "CompanyName", "Gelen Medya"
-      VALUE "ProductName", "rustyfiles"
+      VALUE "CompanyName", "isDionn"
+      VALUE "ProductName", "Peeka"
       VALUE "FileVersion", "0.1.0"
       VALUE "ProductVersion", "0.1.0"
       VALUE "OriginalFilename", "directlook.exe"

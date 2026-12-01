@@ -308,7 +308,7 @@ mod tests {
                 h
             };
             let picture = make(w!("SysDragImage"));
-            let other = make(w!("rustyfiles.NotADragImage"));
+            let other = make(w!("peeka.NotADragImage"));
             assert!(IsWindowVisible(picture).as_bool());
             assert!(hide_drag_images() >= 1);
             assert!(!IsWindowVisible(picture).as_bool(), "the drag picture is hidden");

@@ -569,7 +569,7 @@ impl MenuView {
             RowId::Fixed(Fixed::OpenLocation) => {
                 if let Some(file) = a.app.launch.as_ref().and_then(|l| l.file()).map(|p| p.to_path_buf()) {
                     // (reading a shortcut asks the shell: not on the UI thread)
-                    std::thread::spawn(move || super::actions::run_rustyfiles(super::actions::show_in_folder_args(&location_of(&file))));
+                    std::thread::spawn(move || super::actions::run_peeka(super::actions::show_in_folder_args(&location_of(&file))));
                 }
             }
             RowId::Fixed(Fixed::Properties) => {
