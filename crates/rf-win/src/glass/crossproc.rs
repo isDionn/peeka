@@ -55,7 +55,7 @@ use super::geom::Rc;
 /// The window property glass windows carry. The version is in the name: another meaning of the value would be another name.
 macro_rules! prop {
     () => {
-        w!("rustyfiles.glass.v1")
+        w!("peeka.glass.v1")
     };
 }
 

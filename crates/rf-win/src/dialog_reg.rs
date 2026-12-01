@@ -6,7 +6,7 @@
 use windows_registry::CURRENT_USER;
 
 pub const CLASSES: &str = r"Software\Classes";
-pub const DLL_NAME: &str = "rustyfiles_dialog.dll";
+pub const DLL_NAME: &str = "peeka_dialog.dll";
 const CLSIDS: [&str; 2] = ["{DC1C5A9C-E88A-4dde-A5A1-60F82A20AEF7}", "{C0B4E2F3-BA21-4773-8DBA-335EC946EB8B}"];
 
 fn server_key(classes_root: &str, clsid: &str) -> String {
@@ -83,7 +83,7 @@ mod tests {
 
     #[test]
     fn enable_disable_heal_in_scratch_key() {
-        let root = format!(r"Software\rustyfiles-dlg-test-{}\Classes", std::process::id());
+        let root = format!(r"Software\peeka-dlg-test-{}\Classes", std::process::id());
         let dir = std::env::temp_dir().join(format!("rf-dlg-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let dll = dir.join(DLL_NAME);
@@ -115,7 +115,7 @@ mod tests {
         k.set_string("", r"C:\Other\dialog.dll").unwrap();
         disable(&root).unwrap();
         assert!(registered(&root, CLSIDS[0]).is_some());
-        let _ = CURRENT_USER.remove_tree(format!(r"Software\rustyfiles-dlg-test-{}", std::process::id()));
+        let _ = CURRENT_USER.remove_tree(format!(r"Software\peeka-dlg-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -63,7 +63,7 @@ struct Cover {
 
 /// The window property every cover window carries. Another process (a second shell host, an older copy) reads it to tell a desktop
 /// window from a full-screen program: the list of covers above is per process.
-const MARK: windows::core::PCWSTR = windows::core::w!("rustyfiles.DesktopCover");
+const MARK: windows::core::PCWSTR = windows::core::w!("peeka.DesktopCover");
 
 /// How many times the procedure has overruled a request for another rectangle (the first few are logged, with who asked how).
 static OVERRULED: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);

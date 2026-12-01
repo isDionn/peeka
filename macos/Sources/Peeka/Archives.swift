@@ -76,7 +76,7 @@ enum ArchiveStore {
 
     /// A new, empty folder for files written out of archives (opened, previewed, copied).
     nonisolated static func scratchFolder() -> URL {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("rustyfiles-archives", isDirectory: true)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("peeka-archives", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir

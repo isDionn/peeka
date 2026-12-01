@@ -3,7 +3,7 @@ param(
     [string]$Path = "",
     [string]$Out = "shot.png",
     [int]$WaitMs = 1500,
-    [string]$Exe = "$PSScriptRoot\..\target\debug\rustyfiles.exe"
+    [string]$Exe = "$PSScriptRoot\..\target\debug\peeka.exe"
 )
 $args2 = @(); if ($Path) { $args2 = @("`"$Path`"") }
 $sw = [Diagnostics.Stopwatch]::StartNew()

@@ -47,6 +47,6 @@ fn main() {
             }
         }
         let s = |v: Option<f64>| v.map_or("failed".to_string(), |v| format!("{v:.2} s"));
-        println!("{name}: rustyfiles {} ({} files) | 7z {} ({}) | Windows tar {} ({})", s(best[0]), counts[0], s(best[1]), counts[1], s(best[2]), counts[2]);
+        println!("{name}: Peeka {} ({} files) | 7z {} ({}) | Windows tar {} ({})", s(best[0]), counts[0], s(best[1]), counts[1], s(best[2]), counts[2]);
     }
 }

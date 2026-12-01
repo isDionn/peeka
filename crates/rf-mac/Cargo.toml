@@ -10,7 +10,7 @@ version = "0.8.9"
 edition = "2024"
 license = "MIT"
 publish = false
-description = "The Rust core of rustyfiles for macOS, exposed to the Swift app through UniFFI"
+description = "The Rust core of Peeka for macOS, exposed to the Swift app through UniFFI"
 
 [lib]
 crate-type = ["staticlib", "cdylib", "lib"]

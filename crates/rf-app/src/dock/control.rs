@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 use crate::settings::Settings;
 
 /// The single-instance group of the dock.
-pub const APP: &str = "rustyfiles-dock";
+pub const APP: &str = "peeka-dock";
 
 /// What a message on the dock's pipe asks for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,7 +65,7 @@ pub fn plan(wanted: bool, running: bool) -> Step {
 
 /// `RUSTYFILES_NO_DOCK=1`: this rustyfiles never starts or stops a dock (automated runs, a second copy for testing).
 fn disabled_by_environment() -> bool {
-    std::env::var_os("RUSTYFILES_NO_DOCK").is_some_and(|v| !v.is_empty() && v != "0")
+    std::env::var_os("PEEKA_NO_DOCK").is_some_and(|v| !v.is_empty() && v != "0")
 }
 
 /// Whether this process may send the size slider's numbers to a dock: not a side process, not when `RUSTYFILES_NO_DOCK` is set, and not
@@ -73,7 +73,7 @@ fn disabled_by_environment() -> bool {
 /// the user's own dock with a number from its own test settings, and the user's dock, reading its real file, would keep that number for
 /// a while. `sync_process` only asks the dock to read the file again, which can do no such harm.
 pub fn may_send_size() -> bool {
-    may_send_size_in(crate::background::side_process(), disabled_by_environment(), std::env::var_os("RUSTYFILES_CONFIG_DIR").is_some_and(|d| !d.is_empty()))
+    may_send_size_in(crate::background::side_process(), disabled_by_environment(), std::env::var_os("PEEKA_CONFIG_DIR").is_some_and(|d| !d.is_empty()))
 }
 
 fn may_send_size_in(side_process: bool, no_dock: bool, config_dir_override: bool) -> bool {
@@ -361,7 +361,7 @@ mod tests {
     fn only_the_real_settings_may_resize_the_real_dock() {
         assert!(may_send_size_in(false, false, false));
         assert!(!may_send_size_in(true, false, false), "a side process");
-        assert!(!may_send_size_in(false, true, false), "RUSTYFILES_NO_DOCK");
+        assert!(!may_send_size_in(false, true, false), "PEEKA_NO_DOCK");
         assert!(!may_send_size_in(false, false, true), "a test copy with its own settings folder");
     }
 

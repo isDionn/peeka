@@ -51,7 +51,7 @@ enum AddonsPage {
         if listed == nil && problem == nil { read() }
         var rows: [SettingsRow] = [.section(String(localized: "Add-ons"))]
         rows.append(.card(
-            title: String(localized: "Programs of their own that rustyfiles installs when you ask"),
+            title: String(localized: "Programs of their own that Peeka installs when you ask"),
             detail: String(localized: "An add-on is downloaded only when you click Install, checked against its SHA-256 first, and can be removed at any time."),
             icon: "puzzle", control: .buttons([(String(localized: "Look again"), { listed = nil; problem = nil; read() })])))
         if let problem { rows.append(.card(title: problem, detail: nil, icon: "triangle-alert", control: .none)) }

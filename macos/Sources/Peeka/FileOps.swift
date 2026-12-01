@@ -86,7 +86,7 @@ enum FileOps {
 /// The clipboard for files. macOS has no "cut" for files, so a cut is remembered here along
 /// with the pasteboard's change count: a paste moves only while that copy is still on it.
 extension Notification.Name {
-    static let rfCutChanged = Notification.Name("rustyfiles.cutChanged")
+    static let rfCutChanged = Notification.Name("peeka.cutChanged")
 }
 
 @MainActor

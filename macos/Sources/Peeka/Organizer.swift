@@ -38,7 +38,7 @@ enum Organizer {
     }
 
     private static let file: URL = {
-        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/rustyfiles")
+        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/isDionn.Peeka")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("organizer.json")
     }()
@@ -546,7 +546,7 @@ extension SettingsContent {
         return [
             .card(
                 title: String(localized: "Run automatic rules"),
-                detail: String(localized: "Rules marked “Run by itself” sort new files as they arrive in their folders, while rustyfiles is open."), icon: "wand-sparkles",
+                detail: String(localized: "Rules marked “Run by itself” sort new files as they arrive in their folders, while Peeka is open."), icon: "wand-sparkles",
                 control: .toggle(get: { Organizer.autoOn }, set: { Organizer.autoOn = $0 })),
             .table(
                 title: String(localized: "Rules"),

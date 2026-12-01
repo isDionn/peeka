@@ -33,7 +33,7 @@ use rf_win::shellhost::workarea::{Done, ShellState, SystemSetter, SystemShell, W
 use crate::settings::Settings;
 
 /// The environment variable that keeps the host from setting the work area itself when no shell is running (`0`).
-pub const ENV_WORK_AREA: &str = "RUSTYFILES_SET_WORKAREA";
+pub const ENV_WORK_AREA: &str = "PEEKA_SET_WORKAREA";
 
 /// Whether the host may set the work area with no shell: yes, unless the variable's value is exactly `0`.
 pub fn work_area_wanted(value: Option<&str>) -> bool {

@@ -14,7 +14,7 @@ use super::mode::{Owner, ShellMode};
 use crate::desktop::monitors::MonitorInfo;
 
 /// The watchdog program that the per-user Shell value will point at one day; the host looks for it next to its own exe.
-pub const GUARD_EXE: &str = "rustyfiles-shellguard.exe";
+pub const GUARD_EXE: &str = "peeka-shellguard.exe";
 
 const WINLOGON: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon";
 const CURRENT_VERSION: &str = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
@@ -231,7 +231,7 @@ mod tests {
     #[test]
     fn an_organisations_shell_policy_and_a_users_shell_value_are_both_shown() {
         let r = MemRegistry::new()
-            .with_string(Hive::CurrentUser, WINLOGON, "Shell", r"C:\x\rustyfiles-shellguard.exe")
+            .with_string(Hive::CurrentUser, WINLOGON, "Shell", r"C:\x\peeka-shellguard.exe")
             .with_dword(Hive::LocalMachine, LOGON_POLICY, "OverrideShellProgram", 1);
         let rep = build(&r, true, Inputs::default());
         assert_eq!(rep.override_shell_policy, Some(1));
@@ -239,13 +239,13 @@ mod tests {
         // the report keeps the value as read; what is PRINTED names the program only (the folder may hold a user's name)
         let j = rep.to_json();
         assert_eq!(j["winlogon_shell"]["policy_override"], 1);
-        assert_eq!(j["winlogon_shell"]["user"], "rustyfiles-shellguard.exe");
+        assert_eq!(j["winlogon_shell"]["user"], "peeka-shellguard.exe");
     }
 
     #[test]
     fn a_shell_value_is_printed_as_its_program_name() {
         assert_eq!(file_name_of("explorer.exe"), "explorer.exe");
-        assert_eq!(file_name_of(r"C:\Users\Ada\AppData\Local\rustyfiles\shell\guard.exe"), "guard.exe");
+        assert_eq!(file_name_of(r"C:\Users\Ada\AppData\Local\isDionn.Peeka\shell\guard.exe"), "guard.exe");
         assert_eq!(file_name_of(r#""C:\Program Files\x\guard.exe" --flag"#), "guard.exe");
         assert_eq!(file_name_of(r"C:\Users\Ada\guard.exe --flag"), "guard.exe");
         assert_eq!(file_name_of(""), "");

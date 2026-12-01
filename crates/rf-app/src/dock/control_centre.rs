@@ -113,7 +113,7 @@ const WIFI_POLL: Duration = Duration::from_secs(5);
 /// named in `RUSTYFILES_CC_WITHOUT` (a comma list of media, sound, brightness, wifi, bluetooth, network) are treated as not there.
 fn without(part: &str) -> bool {
     static NAMES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
-    NAMES.get_or_init(|| std::env::var("RUSTYFILES_CC_WITHOUT").map(|v| v.split(',').map(|s| s.trim().to_lowercase()).collect()).unwrap_or_default()).iter().any(|p| p == part)
+    NAMES.get_or_init(|| std::env::var("PEEKA_CC_WITHOUT").map(|v| v.split(',').map(|s| s.trim().to_lowercase()).collect()).unwrap_or_default()).iter().any(|p| p == part)
 }
 
 /// Whether a part of the panel is hidden: by the user (Settings > Dock: `dock_cc_hidden`, the names of `cc_model::PARTS` and of the
@@ -1033,7 +1033,7 @@ impl CcView {
             return;
         }
         self.closing = true;
-        super::actions::run_rustyfiles(vec!["--settings=dock".to_string()]);
+        super::actions::run_peeka(vec!["--settings=dock".to_string()]);
         cx.defer(|cx| super::panel::close(CloseCause::Chosen, cx));
     }
 

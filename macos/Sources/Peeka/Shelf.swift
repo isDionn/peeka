@@ -1,7 +1,7 @@
 import AppKit
 
 extension Notification.Name {
-    static let rfShelfChanged = Notification.Name("rustyfiles.shelfChanged")
+    static let rfShelfChanged = Notification.Name("peeka.shelfChanged")
 }
 
 /// The shelf (rf-core shelf.rs, Files' "Shelf"): items collected from different folders, to be

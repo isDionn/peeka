@@ -48,7 +48,7 @@ fn open_settings() {
             return;
         }
         if let Ok(me) = std::env::current_exe() {
-            let _ = std::process::Command::new(me.with_file_name("rustyfiles.exe")).arg("--settings=directlook").spawn();
+            let _ = std::process::Command::new(me.with_file_name("peeka.exe")).arg("--settings=directlook").spawn();
         }
     });
 }
@@ -279,8 +279,8 @@ mod tests {
     #[test]
     fn one_icon_in_the_notification_area_and_never_none() {
         use super::tray_wanted;
-        assert!(tray_wanted(true, false), "rustyfiles has no icon (it quit, or background mode is off): ours is there");
-        assert!(!tray_wanted(true, true), "rustyfiles' icon is there: not two");
+        assert!(tray_wanted(true, false), "Peeka has no icon (it quit, or background mode is off): ours is there");
+        assert!(!tray_wanted(true, true), "Peeka' icon is there: not two");
         assert!(!tray_wanted(false, false) && !tray_wanted(false, true), "turned off in DirectLook's settings");
     }
 

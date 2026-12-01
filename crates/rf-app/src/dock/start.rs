@@ -958,7 +958,7 @@ impl StartView {
             return;
         }
         Self::let_it_come_forward();
-        super::actions::run_rustyfiles(super::actions::show_in_folder_args(&path));
+        super::actions::run_peeka(super::actions::show_in_folder_args(&path));
         self.finish(cx);
     }
 
@@ -1024,12 +1024,12 @@ impl StartView {
             }
             Act::OwnSettings => {
                 Self::let_it_come_forward();
-                super::actions::run_rustyfiles(super::actions::settings_args());
+                super::actions::run_peeka(super::actions::settings_args());
                 self.finish(cx);
             }
             Act::Files => {
                 Self::let_it_come_forward();
-                super::actions::run_rustyfiles(Vec::new());
+                super::actions::run_peeka(Vec::new());
                 self.finish(cx);
             }
             // (the power menu takes this menu's place; the panel stays)
@@ -1174,7 +1174,7 @@ impl StartView {
                     (Target::Path { path, .. }, How::ShowInFolder) => self.show_app_location(path.clone(), cx),
                     (Target::Path { path, dir: true }, How::Open) => {
                         Self::let_it_come_forward();
-                        super::actions::run_rustyfiles(vec![path.display().to_string()]);
+                        super::actions::run_peeka(vec![path.display().to_string()]);
                         self.finish(cx);
                     }
                     (Target::Path { path, dir: false }, How::Open) => {
@@ -1785,7 +1785,7 @@ impl StartView {
             let sel = ix == self.sel_ix;
             let (title, detail, icon): (SharedString, String, AnyElement) = match entry {
                 Entry::StartMain => (
-                    t!("Dosyaları aramak için rustyfiles'ı arka planda başlat").into(),
+                    t!("Dosyaları aramak için Peeka'yı arka planda başlat").into(),
                     t!("Dosya dizini ana uygulamada tutulur; 10 dakika aranmazsa kendiliğinden kapanır").to_string(),
                     Icon::new(L::HardDrive).size(px(20.)).text_color(secondary).into_any_element(),
                 ),
@@ -2157,7 +2157,7 @@ mod tests {
     /// Typing in Start with no rustyfiles running starts one without a window for the files, at once the first time and then not
     /// more than once a minute (one that cannot start is not started again at every keystroke).
     #[test]
-    fn the_dock_starts_rustyfiles_for_the_files_at_once_and_then_at_most_once_a_minute() {
+    fn the_dock_starts_peeka_for_the_files_at_once_and_then_at_most_once_a_minute() {
         let now = Instant::now();
         assert!(auto_start_due(None, now));
         assert!(!auto_start_due(Some(now), now + Duration::from_secs(5)));

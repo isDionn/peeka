@@ -135,7 +135,7 @@ pub(super) fn interval_ticks(normal: i64, pace: Pace, fps: f64) -> i64 {
 /// are off, see [`rules_on`]; for comparing on a live desktop without a new build).
 pub(super) fn behind_fps() -> f64 {
     static FPS: std::sync::OnceLock<f64> = std::sync::OnceLock::new();
-    *FPS.get_or_init(|| std::env::var("RUSTYFILES_GLASS_BG_FPS").ok().and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(BEHIND_FPS))
+    *FPS.get_or_init(|| std::env::var("PEEKA_GLASS_BG_FPS").ok().and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite() && *v >= 0.0).unwrap_or(BEHIND_FPS))
 }
 
 /// Whether a window that has a draw waiting may take its turn now. A window in front always may. A window that is seen but not in

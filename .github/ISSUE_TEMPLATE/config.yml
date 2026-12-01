@@ -1,10 +1,10 @@
 blank_issues_enabled: true
 contact_links:
   - name: Ideas and feature requests
-    url: https://github.com/gelenmedya/rustyfiles/discussions/categories/ideas
+    url: https://github.com/isDionn/peeka/discussions/categories/ideas
     about: Suggest a feature or vote for the ideas others posted.
   - name: Questions and help
-    url: https://github.com/gelenmedya/rustyfiles/discussions/categories/q-a
+    url: https://github.com/isDionn/peeka/discussions/categories/q-a
     about: Ask how something works or get help with your setup.
   - name: Chat with us (Discord)
     url: https://discord.gg/K2banZ36zJ

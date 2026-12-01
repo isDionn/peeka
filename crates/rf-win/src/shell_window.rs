@@ -161,7 +161,7 @@ impl IWebBrowserApp_Impl for ShellWindow_Impl {
         not_impl()
     }
     fn Name(&self) -> Result<BSTR> {
-        Ok(BSTR::from("rustyfiles"))
+        Ok(BSTR::from("Peeka"))
     }
     fn HWND(&self) -> Result<SHANDLE_PTR> {
         Ok(SHANDLE_PTR(self.hwnd.0 as isize))
@@ -354,7 +354,7 @@ unsafe fn register_and_wait(folder: &Path, wait: Duration) -> Option<PathBuf> {
         let mut held: Vec<(HWND, IWebBrowserApp, Option<i32>)> = Vec::new();
         for bytes in &lists {
             let Ok(location) = InitVariantFromBuffer(bytes.as_ptr().cast(), bytes.len() as u32) else { continue };
-            let Ok(hwnd) = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("STATIC"), w!("rustyfiles shell window"), WINDOW_STYLE(0), 0, 0, 0, 0, None, None, None, None) else { continue };
+            let Ok(hwnd) = CreateWindowExW(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE, w!("STATIC"), w!("Peeka shell window"), WINDOW_STYLE(0), 0, 0, 0, 0, None, None, None, None) else { continue };
             let app: IWebBrowserApp = ShellWindow { hwnd, folder: bytes.clone(), name: name.clone(), picked: picked.clone() }.into();
             let registered = (|| -> Result<i32> {
                 let empty = VARIANT::default();

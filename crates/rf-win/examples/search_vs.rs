@@ -12,7 +12,7 @@ use rf_win::bench::{AppKind, measure_change, measure_launch, place_on_top, windo
 
 fn main() -> anyhow::Result<()> {
     let mut a = std::env::args().skip(1);
-    let exe = PathBuf::from(a.next().expect("rustyfiles.exe"));
+    let exe = PathBuf::from(a.next().expect("peeka.exe"));
     let root = PathBuf::from(a.next().expect("folder"));
     let query = a.next().expect("query");
     let rounds: usize = a.next().map_or(3, |s| s.parse().unwrap());
@@ -28,7 +28,7 @@ fn main() -> anyhow::Result<()> {
     let log = std::env::temp_dir().join("rf-search-vs.log");
     let env = |c: &mut Command| {
         // an instance group of its own: never the user's running copy
-        c.env("RUSTYFILES_CONFIG_DIR", &cfg).env("RUSTYFILES_INSTANCE", "search-vs").env("RUSTYFILES_INDEX", "1").env("RUSTYFILES_INDEX_ROOTS", &root).env("RUSTYFILES_MUTE", "1").env("RUST_LOG", "info");
+        c.env("PEEKA_CONFIG_DIR", &cfg).env("PEEKA_INSTANCE", "search-vs").env("PEEKA_INDEX", "1").env("PEEKA_INDEX_ROOTS", &root).env("PEEKA_MUTE", "1").env("RUST_LOG", "info");
     };
     let mut c = Command::new(&exe);
     c.arg(&root).stderr(std::fs::File::create(&log)?);
@@ -39,7 +39,7 @@ fn main() -> anyhow::Result<()> {
         if let Some((h, _)) = windows_of(app.id()).into_iter().next() {
             break h;
         }
-        anyhow::ensure!(t.elapsed() < Duration::from_secs(20), "no rustyfiles window");
+        anyhow::ensure!(t.elapsed() < Duration::from_secs(20), "no Peeka window");
         std::thread::sleep(Duration::from_millis(100));
     };
     place_on_top(hwnd);
@@ -69,12 +69,12 @@ fn main() -> anyhow::Result<()> {
         };
         match measure_change(hwnd, send, quiet, timeout) {
             Ok((ms, ch)) => {
-                eprintln!("round {r} rustyfiles: {ms:.0} ms ({} picture changes)", ch.len());
+                eprintln!("round {r} Peeka: {ms:.0} ms ({} picture changes)", ch.len());
                 if r > 0 {
                     ours.push(ms);
                 }
             }
-            Err(e) => eprintln!("round {r} rustyfiles: {e:#}"),
+            Err(e) => eprintln!("round {r} Peeka: {e:#}"),
         }
         std::thread::sleep(Duration::from_millis(800));
         match measure_launch(&explorer, std::ffi::OsStr::new(&link), &query, quiet, timeout, &cancel) {
@@ -94,7 +94,7 @@ fn main() -> anyhow::Result<()> {
         v.get(v.len() / 2).copied().unwrap_or(f64::NAN)
     };
     let index_line = std::fs::read_to_string(&log).unwrap_or_default().lines().filter(|l| l.contains("search: the index answered")).last().map(str::to_string);
-    println!("rustyfiles: {:.0} ms   File Explorer: {:.0} ms   (medians of {rounds})", med(ours), med(theirs));
+    println!("Peeka: {:.0} ms   File Explorer: {:.0} ms   (medians of {rounds})", med(ours), med(theirs));
     if let Some(l) = index_line {
         println!("{l}");
     }

@@ -71,7 +71,7 @@ pub fn set_drives(drives: Vec<(char, String)>, cx: &mut App) -> bool {
 /// Reads the removable drives (blocks briefly: off the UI thread). `RUSTYFILES_EJECT_FAKE=1` gives one made-up drive instead, so
 /// that the button and the panel can be looked at on a PC with nothing plugged in; removing it fails like a drive in use.
 pub fn read_drives() -> Vec<(char, String)> {
-    if std::env::var_os("RUSTYFILES_EJECT_FAKE").is_some() {
+    if std::env::var_os("PEEKA_EJECT_FAKE").is_some() {
         return vec![('Z', "DENEME".to_string())];
     }
     rf_win::volume::removable_drives()

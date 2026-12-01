@@ -184,7 +184,7 @@ impl Processes for RealProcesses {
         let ev = unsafe { CreateEventW(None, true, false, PCWSTR(name.as_ptr())) }.map_err(|e| format!("the ready event: {e}"))?;
         self.ready = Some(ev.0 as isize);
         let mut cmd = Command::new(&launch.exe);
-        cmd.args(&launch.args).env("RUSTYFILES_SHELL_READY_EVENT", &launch.ready_event).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        cmd.args(&launch.args).env("PEEKA_SHELL_READY_EVENT", &launch.ready_event).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         if self.no_window {
             cmd.creation_flags(CREATE_NO_WINDOW);
         }

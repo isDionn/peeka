@@ -32,11 +32,11 @@ fn median(v: &mut [f64]) -> f64 {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let Some(exe) = args.first() else {
-        eprintln!("usage: open_handover_probe <rustyfiles.exe> [runs]");
+        eprintln!("usage: open_handover_probe <peeka.exe> [runs]");
         std::process::exit(2);
     };
-    if std::env::var_os("RUSTYFILES_INSTANCE").is_none() || std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none() {
-        eprintln!("refusing to run: RUSTYFILES_INSTANCE and RUSTYFILES_CONFIG_DIR must be set, so that the user's own rustyfiles is never reached");
+    if std::env::var_os("PEEKA_INSTANCE").is_none() || std::env::var_os("PEEKA_CONFIG_DIR").is_none() {
+        eprintln!("refusing to run: PEEKA_INSTANCE and PEEKA_CONFIG_DIR must be set, so that the user's own Peeka is never reached");
         std::process::exit(2);
     }
     let runs: usize = args.get(1).and_then(|s| s.parse().ok()).unwrap_or(10);

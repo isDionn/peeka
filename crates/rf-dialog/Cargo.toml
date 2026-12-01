@@ -1,12 +1,12 @@
 [package]
 name = "rf-dialog"
-description = "rustyfiles as the Open / Save dialog: a COM server DLL loaded into other apps"
+description = "Peeka as the Open / Save dialog: a COM server DLL loaded into other apps"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [lib]
-name = "rustyfiles_dialog"
+name = "peeka_dialog"
 # the DLL other apps load, and a library for the request types rustyfiles reads
 crate-type = ["cdylib", "rlib"]
 

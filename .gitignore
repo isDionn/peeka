@@ -3,9 +3,9 @@
 /.claude/
 .superpowers/
 /notes/
-/rustyfilescom/
+/peekacom/
 /macos/.build/
 /macos/build/
-/macos/Sources/RustyFiles/Generated/
+/macos/Sources/Peeka/Generated/
 /macos/Sources/rf_macFFI/include/
 /crates/rf-mac/target/

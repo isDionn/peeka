@@ -113,12 +113,12 @@ enum SettingsFile {
     /// Everything rustyfiles keeps in its preferences (not window frames, not the saved session).
     private static var mine: [String: Any] {
         let all = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
-        return all.filter { !$0.key.hasPrefix("NS") && $0.key != "lastSession" && !$0.key.hasPrefix("rustyfiles.window") }
+        return all.filter { !$0.key.hasPrefix("NS") && $0.key != "lastSession" && !$0.key.hasPrefix("peeka.window") }
     }
 
     static func export() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "rustyfiles-settings.plist"
+        panel.nameFieldStringValue = "peeka-settings.plist"
         panel.allowedContentTypes = [.propertyList]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
@@ -148,12 +148,12 @@ enum SettingsFile {
 /// The log file (~/Library/Logs/rustyfiles/rustyfiles.log): what went wrong, with the time.
 enum Log {
     static let url: URL = {
-        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/rustyfiles")
+        let dir = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/isDionn.Peeka")
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("rustyfiles.log")
+        return dir.appendingPathComponent("peeka.log")
     }()
 
-    private static let queue = DispatchQueue(label: "rustyfiles.log")
+    private static let queue = DispatchQueue(label: "peeka.log")
 
     static func write(_ text: String) {
         let line = ISO8601DateFormatter().string(from: Date()) + "  " + text + "\n"
@@ -261,7 +261,7 @@ extension SettingsContent {
         return [
             .section(String(localized: "Starting and closing")),
             .card(
-                title: String(localized: "Open rustyfiles when you log in"), detail: nil, icon: "power",
+                title: String(localized: "Open Peeka when you log in"), detail: nil, icon: "power",
                 control: .toggle(get: { login }, set: { on in
                     do {
                         if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
@@ -275,14 +275,14 @@ extension SettingsContent {
             .card(
                 title: String(localized: "Default file manager"),
                 detail: DefaultFileManager.isDefault
-                    ? String(localized: "rustyfiles opens the folders other apps show (“Show in Finder”) and open. The Dock, the desktop and Open / Save panels stay Finder’s.")
-                    : String(localized: "Make other apps’ “Show in Finder” and the folders they open come to rustyfiles. The Dock, the desktop and Open / Save panels stay Finder’s."),
+                    ? String(localized: "Peeka opens the folders other apps show (“Show in Finder”) and open. The Dock, the desktop and Open / Save panels stay Finder’s.")
+                    : String(localized: "Make other apps’ “Show in Finder” and the folders they open come to Peeka. The Dock, the desktop and Open / Save panels stay Finder’s."),
                 icon: "folder-open",
                 control: .buttons(DefaultFileManager.isDefault
                     ? [(String(localized: "Give it back to Finder"), { DefaultFileManager.giveBack() })]
-                    : [(String(localized: "Make rustyfiles the default"), { DefaultFileManager.claim() })])),
+                    : [(String(localized: "Make Peeka the default"), { DefaultFileManager.claim() })])),
             .card(
-                title: String(localized: "Shortcut that opens rustyfiles from any app"),
+                title: String(localized: "Shortcut that opens Peeka from any app"),
                 detail: String(localized: "Like Win+E on Windows: a new window at Home, whatever app is in front."), icon: "keyboard",
                 control: .choice(
                     options: [("", String(localized: "None"))] + GlobalHotKey.choices.map { ($0.id, $0.title) },
@@ -292,9 +292,9 @@ extension SettingsContent {
                 detail: String(localized: "A USB stick, a card or a disk image opens in a tab, as Finder does."), icon: "hard-drive",
                 control: .toggle(get: { AppSettings.openMountedDisks }, set: { AppSettings.openMountedDisks = $0 })),
             .card(
-                title: String(localized: "Open archives with rustyfiles"),
+                title: String(localized: "Open archives with Peeka"),
                 detail: String(localized: "ZIP, 7z and RAR files opened from Finder or other apps open here, like folders."), icon: "archive",
-                control: .buttons([(String(localized: "Make rustyfiles the default"), { ArchiveDefaults.claim() })])),
+                control: .buttons([(String(localized: "Make Peeka the default"), { ArchiveDefaults.claim() })])),
             .section(String(localized: "Copying")),
             .card(
                 title: String(localized: "Show progress"), detail: nil, icon: "gauge",
@@ -303,7 +303,7 @@ extension SettingsContent {
                     get: { AppSettings.progressPlace }, set: { AppSettings.progressPlace = $0 })),
             .card(
                 title: String(localized: "Notify when long operations finish"),
-                detail: String(localized: "Copies, moves and archives that took more than 10 seconds while rustyfiles was in the background."), icon: "bell",
+                detail: String(localized: "Copies, moves and archives that took more than 10 seconds while Peeka was in the background."), icon: "bell",
                 control: .toggle(get: { AppSettings.notifyLongOperations }, set: { AppSettings.notifyLongOperations = $0 })),
             .card(
                 title: String(localized: "Check copies"), detail: String(localized: "Fast: size and date. Full: the content, read back."), icon: "shield-check",
@@ -364,7 +364,7 @@ enum ArchiveDefaults {
 /// Finder do it). Finder itself stays: the Dock, the desktop and the Open / Save panels are its.
 @MainActor
 enum DefaultFileManager {
-    private static var id: String { Bundle.main.bundleIdentifier ?? "com.rustyfiles.mac" }
+    private static var id: String { Bundle.main.bundleIdentifier ?? "com.isdionn.peeka" }
 
     static var isDefault: Bool {
         UserDefaults(suiteName: UserDefaults.globalDomain)?.string(forKey: "NSFileViewer") == id

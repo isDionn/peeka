@@ -383,14 +383,14 @@ mod tests {
 
     #[test]
     fn classes_on_the_blocked_list_are_read_from_the_registry() {
-        let path = format!(r"Software\rustyfiles-test\blocked-{}", std::process::id());
+        let path = format!(r"Software\peeka-test\blocked-{}", std::process::id());
         let key = windows_registry::CURRENT_USER.create(&path).unwrap();
         key.set_string("{9F156763-7844-4DC4-B2B1-901F640F5155}", "Open in Terminal").unwrap();
         key.set_string("junk", "").unwrap();
         let got = blocked_in(&[windows_registry::CURRENT_USER], &path);
-        let _ = windows_registry::CURRENT_USER.remove_tree(r"Software\rustyfiles-test");
+        let _ = windows_registry::CURRENT_USER.remove_tree(r"Software\peeka-test");
         assert_eq!(got, [GUID::try_from("9f156763-7844-4dc4-b2b1-901f640f5155").unwrap()]);
-        assert!(blocked_in(&[windows_registry::CURRENT_USER], r"Software\rustyfiles-test\none").is_empty());
+        assert!(blocked_in(&[windows_registry::CURRENT_USER], r"Software\peeka-test\none").is_empty());
     }
 
     #[test]

@@ -185,7 +185,7 @@ impl MinimizedKeeper {
 }
 
 /// The opt-out: `RUSTYFILES_KEEP_MINIMIZED=1` leaves the metrics alone even without a shell.
-pub const ENV_KEEP: &str = "RUSTYFILES_KEEP_MINIMIZED";
+pub const ENV_KEEP: &str = "PEEKA_KEEP_MINIMIZED";
 
 /// Whether the variable's value asks for the metrics to be left alone: exactly `1`.
 pub fn left_alone(value: Option<&str>) -> bool {

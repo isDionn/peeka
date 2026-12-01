@@ -268,7 +268,7 @@ enum Sessions {
 
     /// A tab's address as it is stored: a path, or "rustyfiles:home" / "rustyfiles:settings".
     static func url(_ s: String) -> URL? {
-        if s.hasPrefix("rustyfiles:") { return URL(string: s) }
+        if s.hasPrefix("Peeka:") { return URL(string: s) }
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: s, isDirectory: &isDir), isDir.boolValue else { return nil }
         return URL(fileURLWithPath: s)

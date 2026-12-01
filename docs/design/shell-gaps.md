@@ -24,7 +24,7 @@ running the bit is set (the probe reads it), so this is the state every window i
   still exactly ours.
 * Windows already minimized before the value was set keep the place they have until they are restored and minimized again (re-arranging
   them would move other programs' windows). A host that is KILLED with no shell leaves the value set until a shell sets it again.
-* `RUSTYFILES_KEEP_MINIMIZED=1` leaves the metrics alone.
+* `PEEKA_KEEP_MINIMIZED=1` leaves the metrics alone.
 * Tested on a fake (the keeper, the two locks, the refusals); the real read is run by a test and the probe; the real write was NOT run.
 
 ## 2. Apps that did not start (`rf_win::activate`, `rf_win::apps::launch`, `dock::launch`, `rf-app` `shellless.rs`)
@@ -155,10 +155,10 @@ Read whole with `shell-keys.md`. Found and fixed:
 
 `WinMachine` reports a chord of ours when a Windows key (one of them) is down alone, no modifier was held at its press, no other key came before, and `E` or `D`
 goes down. The layer then swallows that press, its auto-repeats and its release (also if it stood down meanwhile), sends ONE mask key for the hold (so
-Windows' own Start does not open on the Windows key's release), and posts `WinCombo`. The host opens a rustyfiles window (`shell:MyComputerFolder`, which we show
+Windows' own Start does not open on the Windows key's release), and posts `WinCombo`. The host opens a Peeka window (`shell:MyComputerFolder`, which we show
 ourselves) or toggles our Show Desktop (`rf_win::desktop::showdesktop::Driver`, kept for the process so it remembers what it minimized). The Windows key
 itself is still never swallowed. Beside Explorer (`live::current() == Beside`) the keys are left to it (`keylayer::combos_wanted`); the host follows the shell window
-(`live::on_shell_changed` -> `keylayer::shell_changed`). `RUSTYFILES_KEYS_LOG_ONLY=1` posts and logs `win+e: would open a file window` and swallows nothing.
+(`live::on_shell_changed` -> `keylayer::shell_changed`). `PEEKA_KEYS_LOG_ONLY=1` posts and logs `win+e: would open a file window` and swallows nothing.
 Tests: machine, layer (swallow, repeat, release after stand-down, one mask, log-only, shifted chords, injected keys), queue, service, host handler. The hook
 itself and the real mask, `SendInput` and window opening were NOT run.
 
@@ -167,7 +167,7 @@ itself and the real mask, `SendInput` and window opening were NOT run.
 | Key | Dead without Explorer | The layer today | Could be handed to |
 |---|---|---|---|
 | Win (tap) | Start | opens our Start panel | - |
-| Win+E | file window | opens a rustyfiles window | - |
+| Win+E | file window | opens a Peeka window | - |
 | Win+D | show desktop | our Show Desktop | - |
 | Alt+Tab | task switcher | our switcher, `shell_own_switcher` | - |
 | Win+R | Run dialog | no | `rf_win::runcmd` / the quick search |

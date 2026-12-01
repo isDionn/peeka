@@ -243,7 +243,7 @@ enum Kind {
 }
 
 fn sink() -> Box<dyn AudioSink> {
-    if std::env::var_os("RUSTYFILES_MUTE").is_some() {
+    if std::env::var_os("PEEKA_MUTE").is_some() {
         return Box::new(rf_player::NullSink::new(48000, 2));
     }
     rf_player::wasapi_sink().unwrap_or_else(|e| {
@@ -547,7 +547,7 @@ impl MediaView {
         });
         self._tasks.push(cx.spawn(async move |this, cx| {
             let (meta, lyrics) = work.await;
-            if std::env::var_os("RUSTYFILES_LOOK_TRACE").is_some() {
+            if std::env::var_os("PEEKA_LOOK_TRACE").is_some() {
                 eprintln!("look: ses bilgisi {meta:?}, {} söz satırı", lyrics.len());
             }
             let _ = this.update(cx, |v, cx| {

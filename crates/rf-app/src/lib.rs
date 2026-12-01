@@ -211,7 +211,7 @@ pub(crate) enum DialogReg {
 /// instead, is removed. Returns whether the registration changed.
 pub(crate) fn dialog_registration(mode: DialogReg) -> anyhow::Result<bool> {
     use rf_win::dialog_reg as reg;
-    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or_else(|| anyhow::anyhow!("no LOCALAPPDATA"))?).join("rustyfiles").join("dialog");
+    let root = PathBuf::from(std::env::var_os("LOCALAPPDATA").ok_or_else(|| anyhow::anyhow!("no LOCALAPPDATA"))?).join("isDionn.Peeka").join("dialog");
     let _ = std::fs::create_dir_all(&root);
     let _lock = FileLock::take(&root.join(".lock"));
     let dll = if mode == DialogReg::Enable || reg::any_ours(reg::CLASSES) { dialog_copy(&root) } else { None };
@@ -220,7 +220,7 @@ pub(crate) fn dialog_registration(mode: DialogReg) -> anyhow::Result<bool> {
             reg::enable(dll, reg::CLASSES)?;
             true
         }
-        (DialogReg::Enable, None) => anyhow::bail!("{} could not be copied from next to rustyfiles.exe", reg::DLL_NAME),
+        (DialogReg::Enable, None) => anyhow::bail!("{} could not be copied from next to peeka.exe", reg::DLL_NAME),
         (DialogReg::Follow, Some(dll)) => reg::point_to(dll, reg::CLASSES),
         (DialogReg::Follow, None) => false,
     };
@@ -262,7 +262,7 @@ mod dialog_copy_tests {
             let d = root.join(name);
             std::fs::create_dir_all(&d).unwrap();
             std::fs::write(d.join(rf_win::dialog_reg::DLL_NAME), b"x").unwrap();
-            std::fs::write(d.join("rustyfiles-exe.txt"), b"x").unwrap();
+            std::fs::write(d.join("peeka-exe.txt"), b"x").unwrap();
             d
         };
         let (registered, old, loaded) = (make("0.8.6-a"), make("0.8.5-b"), make("0.8.4-c"));
@@ -273,7 +273,7 @@ mod dialog_copy_tests {
         super::delete_old_copies(&root, &[upper]);
         assert!(registered.join(rf_win::dialog_reg::DLL_NAME).exists(), "the registered copy was deleted");
         assert!(!old.exists());
-        assert!(loaded.join(rf_win::dialog_reg::DLL_NAME).exists() && loaded.join("rustyfiles-exe.txt").exists());
+        assert!(loaded.join(rf_win::dialog_reg::DLL_NAME).exists() && loaded.join("peeka-exe.txt").exists());
         assert!(root.join(".lock").exists());
         drop(held);
         let _ = std::fs::remove_dir_all(&root);
@@ -291,11 +291,11 @@ fn dialog_copy(root: &std::path::Path) -> Option<String> {
     if !dst.exists() {
         std::fs::create_dir_all(&dir).ok()?;
         grant_app_packages(&dir);
-        let part = dir.join("rustyfiles_dialog.dll.part");
+        let part = dir.join("peeka_dialog.dll.part");
         std::fs::copy(&src, &part).ok()?;
         std::fs::rename(&part, &dst).ok()?;
     }
-    let _ = std::fs::write(dir.join("rustyfiles-exe.txt"), exe.display().to_string());
+    let _ = std::fs::write(dir.join("peeka-exe.txt"), exe.display().to_string());
     Some(dst.display().to_string())
 }
 
@@ -339,7 +339,7 @@ mod grant_tests {
         let dir = std::env::temp_dir().join(format!("rf-grant-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         super::grant_app_packages(&dir);
-        let file = dir.join("rustyfiles_dialog.dll");
+        let file = dir.join("peeka_dialog.dll");
         std::fs::write(&file, b"x").unwrap();
         // the file copied in after inherits the grant; SDDL (SIDs, not localized names):
         // AC is ALL APPLICATION PACKAGES, S-1-15-2-2 ALL RESTRICTED APPLICATION PACKAGES
@@ -483,7 +483,7 @@ fn save_and_quit(cx: &mut App) {
 }
 
 /// The variable a restarted rustyfiles is started with: the process id of the one that is ending (see [`restart`]).
-const AFTER_EXIT_ENV: &str = "RUSTYFILES_AFTER_EXIT";
+const AFTER_EXIT_ENV: &str = "PEEKA_AFTER_EXIT";
 
 /// Restarts rustyfiles: DirectLook and the dock are asked to stop, a new rustyfiles is started that waits for this one to end, and
 /// this one quits the usual way (settings and session written). The new one opens its last session and brings the dock and
@@ -499,7 +499,7 @@ pub(crate) fn restart(cx: &mut App) {
         // (no folder: the new process opens the last session; its working directory is never the installation folder)
         let dir = std::env::temp_dir();
         if let Err(e) = std::process::Command::new(&me).env(AFTER_EXIT_ENV, &pid).current_dir(dir).spawn() {
-            log::warn!("restart: the new rustyfiles did not start: {e}");
+            log::warn!("restart: the new Peeka did not start: {e}");
         }
     });
     // (give the stops their moment, then quit; the new process waits for this one to be gone)
@@ -555,7 +555,7 @@ fn shell_place_bounded(arg: &str, limit: std::time::Duration) -> Option<rf_win::
 /// was created, at the steps before the first window.
 pub(crate) fn start_mark(step: &str) {
     static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    if *ON.get_or_init(|| std::env::var_os("RUSTYFILES_TRACE_START").is_some()) {
+    if *ON.get_or_init(|| std::env::var_os("PEEKA_TRACE_START").is_some()) {
         eprintln!("start: {step} at {} ms", rf_win::process_age_ms());
     }
 }
@@ -742,7 +742,7 @@ pub fn main() {
     // the dialog DLL started (a test build too) must not re-point the user's registrations.
     // The dock is a side process that only reads: it neither re-points the registrations nor cleans the main app's temp copies.
     // (nor from the switcher preview, a try-out of one window: it re-points nothing in the registry, config directory or not)
-    let registers = pick.is_none() && !dock && !switcher_preview && std::env::var_os("RUSTYFILES_CONFIG_DIR").is_none();
+    let registers = pick.is_none() && !dock && !switcher_preview && std::env::var_os("PEEKA_CONFIG_DIR").is_none();
     std::thread::spawn(move || {
         // copies opened/copied out of archives days ago
         if !dock {
@@ -794,7 +794,7 @@ pub fn main() {
     // folder opens at once; the file, if one comes, is selected in it.
     const SHELL_SELECT_WAIT: std::time::Duration = std::time::Duration::from_secs(4);
     let shell_select = match &start {
-        Some(Location::Path(dir)) if select.is_none() && std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_none() && std::env::var_os("RUSTYFILES_INSTANCE").is_none() && rf_win::default_fm::is_enabled(rf_win::default_fm::CLASSES) => {
+        Some(Location::Path(dir)) if select.is_none() && std::env::var_os("PEEKA_MULTI_INSTANCE").is_none() && std::env::var_os("PEEKA_INSTANCE").is_none() && rf_win::default_fm::is_enabled(rf_win::default_fm::CLASSES) => {
             let (tx, rx) = std::sync::mpsc::channel();
             let dir = dir.clone();
             std::thread::spawn(move || {
@@ -829,7 +829,7 @@ pub fn main() {
         _ => String::new(),
     };
     // RUSTYFILES_MULTI_INSTANCE=1 skips forwarding (automated tests run several copies).
-    let multi = std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_some() || bar_preview || dock || snip_only;
+    let multi = std::env::var_os("PEEKA_MULTI_INSTANCE").is_some() || bar_preview || dock || snip_only;
     // the dock is a single instance of its own group: a second `--dock` greets the first and ends; the guard lives to the end
     let dock_instance = if dock {
         match dock::acquire() {
@@ -1019,7 +1019,7 @@ pub fn main() {
         installer::set_beta_updates(cx.global::<settings::Settings>().beta_updates);
         installer::spawn_checks(cx, |cx| cx.refresh_windows());
         // DirectLook ayrı süreç: önceden başlatılır ki ilk Boşluk beklemesin (testlerde değil)
-        if cx.global::<settings::Settings>().directlook_enabled && std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_none() && !bar_preview {
+        if cx.global::<settings::Settings>().directlook_enabled && std::env::var_os("PEEKA_MULTI_INSTANCE").is_none() && !bar_preview {
             look::ipc::send(look::ipc::Msg::Wake, true);
         }
         // "Safely remove" / eject: let go of a drive when Windows asks (see rf_win::removal)

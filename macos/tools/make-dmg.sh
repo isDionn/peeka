@@ -15,9 +15,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 # (APP: another bundle to pack, such as the one vpk made in release.sh)
-APP="${APP:-build/rustyfiles.app}"
-OUT=build/rustyfiles-mac.dmg
-PROFILE="${NOTARY_PROFILE:-rustyfiles}"
+APP="${APP:-build/peeka.app}"
+OUT=build/peeka-mac.dmg
+PROFILE="${NOTARY_PROFILE:-peeka}"
 [ -d "$APP" ] || { echo "no $APP: run ./build.sh first" >&2; exit 1; }
 
 # (by its SHA-1: a name with letters such as "Ö" does not survive the trip through the shell)
@@ -25,24 +25,24 @@ ID="${SIGN_ID:-$(security find-identity -v -p codesigning | awk '/"Developer ID 
 
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
-ditto "$APP" "$STAGE/rustyfiles.app"
+ditto "$APP" "$STAGE/peeka.app"
 
-if [ -n "$ID" ] && codesign -dv --verbose=2 "$STAGE/rustyfiles.app" 2>&1 | grep -q "Authority=Developer ID Application"; then
+if [ -n "$ID" ] && codesign -dv --verbose=2 "$STAGE/peeka.app" 2>&1 | grep -q "Authority=Developer ID Application"; then
     echo "the app is already signed with a Developer ID (by vpk): kept as it is"
 elif [ -n "$ID" ]; then
     # the hardened runtime and a secure timestamp are what notarization asks for; the app
     # needs no entitlements (it only receives Apple Events, and Ferry's local network use is
     # declared in Info.plist)
     echo "signing with $ID"
-    codesign --force --options runtime --timestamp --sign "$ID" "$STAGE/rustyfiles.app"
-    codesign --verify --strict --deep "$STAGE/rustyfiles.app"
+    codesign --force --options runtime --timestamp --sign "$ID" "$STAGE/peeka.app"
+    codesign --verify --strict --deep "$STAGE/peeka.app"
 else
     echo "no Developer ID certificate: the app stays ad-hoc signed and is not notarized" >&2
 fi
 
 ln -s /Applications "$STAGE/Applications"
 rm -f "$OUT"
-hdiutil create -volname rustyfiles -srcfolder "$STAGE" -fs APFS -format ULFO -quiet "$OUT"
+hdiutil create -volname Peeka -srcfolder "$STAGE" -fs APFS -format ULFO -quiet "$OUT"
 
 if [ -n "$ID" ]; then
     codesign --force --timestamp --sign "$ID" "$OUT"

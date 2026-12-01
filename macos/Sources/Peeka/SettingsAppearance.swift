@@ -253,9 +253,9 @@ extension SettingsContent {
         var rows: [SettingsRow] = [
             .card(
                 title: String(localized: "Icons"),
-                detail: String(localized: "macOS: Apple's symbols, as in Finder. rustyfiles: the set the Windows app draws."), icon: "layout-grid",
+                detail: String(localized: "macOS: Apple's symbols, as in Finder. Peeka: the set the Windows app draws."), icon: "layout-grid",
                 control: .choice(
-                    options: [("macos", "macOS"), ("rustyfiles", "rustyfiles")],
+                    options: [("macos", "macOS"), ("peeka", "Peeka")],
                     get: { AppSettings.iconStyle }, set: { AppSettings.iconStyle = $0 })),
             .card(
                 title: String(localized: "Animations"), detail: String(localized: "Selections glide and switches slide. Nothing waits for them."), icon: "sparkles",

@@ -1141,16 +1141,16 @@
   "en": "Default file manager (experimental)"
  },
  {
-  "id": "e67eea17",
-  "key": "Klasörler ve Win+E rustyfiles ile açılır. Önce scripts\\install.ps1 ile kurun (şu an derleme klasöründen çalışıyor).",
-  "tr": "Klasörler ve Win+E rustyfiles ile açılır. Önce scripts\\install.ps1 ile kurun (şu an derleme klasöründen çalışıyor).",
-  "en": "Folders and Win+E open in rustyfiles. Install it first with scripts\\install.ps1 (currently running from the build folder)."
+  "id": "a1cfb22f",
+  "key": "Klasörler ve Win+E Peeka ile açılır. Önce scripts\\install.ps1 ile kurun (şu an derleme klasöründen çalışıyor).",
+  "tr": "Klasörler ve Win+E Peeka ile açılır. Önce scripts\\install.ps1 ile kurun (şu an derleme klasöründen çalışıyor).",
+  "en": "Folders and Win+E open in Peeka. Install it first with scripts\\install.ps1 (currently running from the build folder)."
  },
  {
-  "id": "86ffdbca",
-  "key": "Klasörler ve Win+E rustyfiles ile açılır. Yalnızca bu kullanıcı için, istediğiniz an geri alınır.",
-  "tr": "Klasörler ve Win+E rustyfiles ile açılır. Yalnızca bu kullanıcı için, istediğiniz an geri alınır.",
-  "en": "Folders and Win+E open in rustyfiles. Applies to this user only and can be reverted at any time."
+  "id": "99f773f2",
+  "key": "Klasörler ve Win+E Peeka ile açılır. Yalnızca bu kullanıcı için, istediğiniz an geri alınır.",
+  "tr": "Klasörler ve Win+E Peeka ile açılır. Yalnızca bu kullanıcı için, istediğiniz an geri alınır.",
+  "en": "Folders and Win+E open in Peeka. Applies to this user only and can be reverted at any time."
  },
  {
   "id": "e733698e",
@@ -1255,16 +1255,16 @@
   "en": "Copying from archive:"
  },
  {
-  "id": "ca7298dc",
-  "key": "Arşivleri rustyfiles ile aç",
-  "tr": "Arşivleri rustyfiles ile aç",
-  "en": "Open archives with rustyfiles"
+  "id": "43ac589c",
+  "key": "Arşivleri Peeka ile aç",
+  "tr": "Arşivleri Peeka ile aç",
+  "en": "Open archives with Peeka"
  },
  {
-  "id": "ea38eca8",
-  "key": "Zip, 7z, rar, tar için varsayılan uygulama Windows'ta seçilir. Açılan sayfada rustyfiles'ı varsayılan yapın.",
-  "tr": "Zip, 7z, rar, tar için varsayılan uygulama Windows'ta seçilir. Açılan sayfada rustyfiles'ı varsayılan yapın.",
-  "en": "The default app for zip, 7z, rar and tar is chosen in Windows. Make rustyfiles the default on the page that opens."
+  "id": "408e6743",
+  "key": "Zip, 7z, rar, tar için varsayılan uygulama Windows'ta seçilir. Açılan sayfada Peeka'yı varsayılan yapın.",
+  "tr": "Zip, 7z, rar, tar için varsayılan uygulama Windows'ta seçilir. Açılan sayfada Peeka'yı varsayılan yapın.",
+  "en": "The default app for zip, 7z, rar and tar is chosen in Windows. Make Peeka the default on the page that opens."
  },
  {
   "id": "819bdc03",
@@ -2485,16 +2485,16 @@
   "en": "Self-reported result · free and open source · Windows"
  },
  {
-  "id": "2220b7a5",
-  "key": "rustyfiles {v} indiriliyor",
-  "tr": "rustyfiles {v} indiriliyor",
-  "en": "Downloading rustyfiles {v}"
+  "id": "0258d115",
+  "key": "Peeka {v} indiriliyor",
+  "tr": "Peeka {v} indiriliyor",
+  "en": "Downloading Peeka {v}"
  },
  {
-  "id": "7daa795d",
-  "key": "rustyfiles {v} hazır",
-  "tr": "rustyfiles {v} hazır",
-  "en": "rustyfiles {v} is ready"
+  "id": "6b91b7ad",
+  "key": "Peeka {v} hazır",
+  "tr": "Peeka {v} hazır",
+  "en": "Peeka {v} is ready"
  },
  {
   "id": "099cc52a",
@@ -2815,28 +2815,28 @@
   "en": "Couldn't copy to the clipboard"
  },
  {
-  "id": "cf1e0c2e",
-  "key": "rustyfiles bilgisayarımda 100.000 dosyalık klasörü {ours} sürede açtı, Dosya Gezgini {theirs}.",
-  "tr": "rustyfiles bilgisayarımda 100.000 dosyalık klasörü {ours} sürede açtı, Dosya Gezgini {theirs}.",
-  "en": "rustyfiles opened a 100,000-file folder on my PC in {ours}. File Explorer took {theirs}."
+  "id": "bc14cfde",
+  "key": "Peeka bilgisayarımda 100.000 dosyalık klasörü {ours} sürede açtı, Dosya Gezgini {theirs}.",
+  "tr": "Peeka bilgisayarımda 100.000 dosyalık klasörü {ours} sürede açtı, Dosya Gezgini {theirs}.",
+  "en": "Peeka opened a 100,000-file folder on my PC in {ours}. File Explorer took {theirs}."
  },
  {
-  "id": "f8fbf8fa",
-  "key": "rustyfiles bu bilgisayarda büyük klasörü Dosya Gezgini'nden {x} hızlı açtı.",
-  "tr": "rustyfiles bu bilgisayarda büyük klasörü Dosya Gezgini'nden {x} hızlı açtı.",
-  "en": "On this PC, rustyfiles opened the big folder {x} faster than File Explorer."
+  "id": "b609c50a",
+  "key": "Peeka bu bilgisayarda büyük klasörü Dosya Gezgini'nden {x} hızlı açtı.",
+  "tr": "Peeka bu bilgisayarda büyük klasörü Dosya Gezgini'nden {x} hızlı açtı.",
+  "en": "On this PC, Peeka opened the big folder {x} faster than File Explorer."
  },
  {
-  "id": "cee01668",
-  "key": "rustyfiles motorları ve Windows",
-  "tr": "rustyfiles motorları ve Windows",
-  "en": "rustyfiles' engines and Windows'"
+  "id": "8a92b598",
+  "key": "Peeka motorları ve Windows",
+  "tr": "Peeka motorları ve Windows",
+  "en": "Peeka' engines and Windows'"
  },
  {
-  "id": "8fcddc58",
-  "key": "rustyfiles: Windows için hızlı, ücretsiz ve açık kaynak dosya yöneticisi.",
-  "tr": "rustyfiles: Windows için hızlı, ücretsiz ve açık kaynak dosya yöneticisi.",
-  "en": "rustyfiles: a fast, free and open-source file manager for Windows."
+  "id": "498a9fa8",
+  "key": "Peeka: Windows için hızlı, ücretsiz ve açık kaynak dosya yöneticisi.",
+  "tr": "Peeka: Windows için hızlı, ücretsiz ve açık kaynak dosya yöneticisi.",
+  "en": "Peeka: a fast, free and open-source file manager for Windows."
  },
  {
   "id": "74633f5a",
@@ -2941,10 +2941,10 @@
   "en": "Each app opens the same folders in turn; time, CPU and memory are measured. Other apps' windows open and close during the test: don't touch the mouse or keyboard. It takes about 5–10 minutes; the test files are made the first time (~1.3 GB, in local app data)."
  },
  {
-  "id": "252ff602",
-  "key": "rustyfiles ücretsiz ve tek kişinin emeği. Beğendiysen GitHub'da bir yıldız ver: başkalarının da bulmasına yardım eder.",
-  "tr": "rustyfiles ücretsiz ve tek kişinin emeği. Beğendiysen GitHub'da bir yıldız ver: başkalarının da bulmasına yardım eder.",
-  "en": "rustyfiles is free and made by one person. If you like it, star it on GitHub: it helps others find it."
+  "id": "45d8e632",
+  "key": "Peeka ücretsiz ve tek kişinin emeği. Beğendiysen GitHub'da bir yıldız ver: başkalarının da bulmasına yardım eder.",
+  "tr": "Peeka ücretsiz ve tek kişinin emeği. Beğendiysen GitHub'da bir yıldız ver: başkalarının da bulmasına yardım eder.",
+  "en": "Peeka is free and made by one person. If you like it, star it on GitHub: it helps others find it."
  },
  {
   "id": "c0ac6ae1",
@@ -3541,10 +3541,10 @@
   "en": "Checking…"
  },
  {
-  "id": "a28aaea5",
-  "key": "rustyfiles güncel.",
-  "tr": "rustyfiles güncel.",
-  "en": "rustyfiles is up to date."
+  "id": "d1b3e8d5",
+  "key": "Peeka güncel.",
+  "tr": "Peeka güncel.",
+  "en": "Peeka is up to date."
  },
  {
   "id": "809a61d8",
@@ -3613,10 +3613,10 @@
   "en": "Star it on GitHub"
  },
  {
-  "id": "30b905e5",
-  "key": "rustyfiles işinize yarıyorsa başkalarının da bulmasına yardım eder.",
-  "tr": "rustyfiles işinize yarıyorsa başkalarının da bulmasına yardım eder.",
-  "en": "If rustyfiles is useful to you, it helps others find it."
+  "id": "da156f35",
+  "key": "Peeka işinize yarıyorsa başkalarının da bulmasına yardım eder.",
+  "tr": "Peeka işinize yarıyorsa başkalarının da bulmasına yardım eder.",
+  "en": "If Peeka is useful to you, it helps others find it."
  },
  {
   "id": "fb2db8ea",
@@ -3637,10 +3637,10 @@
   "en": "Update ready"
  },
  {
-  "id": "bc982215",
-  "key": "rustyfiles işinize yarıyor mu? GitHub'da bir yıldız, başkalarının da bulmasına yardım eder.",
-  "tr": "rustyfiles işinize yarıyor mu? GitHub'da bir yıldız, başkalarının da bulmasına yardım eder.",
-  "en": "Enjoying rustyfiles? A star on GitHub helps others find it."
+  "id": "1df321e5",
+  "key": "Peeka işinize yarıyor mu? GitHub'da bir yıldız, başkalarının da bulmasına yardım eder.",
+  "tr": "Peeka işinize yarıyor mu? GitHub'da bir yıldız, başkalarının da bulmasına yardım eder.",
+  "en": "Enjoying Peeka? A star on GitHub helps others find it."
  },
  {
   "id": "86fc237f",
@@ -3655,22 +3655,22 @@
   "en": "Don't show again"
  },
  {
-  "id": "6685455e",
-  "key": "Aç / Kaydet pencerelerinde rustyfiles",
-  "tr": "Aç / Kaydet pencerelerinde rustyfiles",
-  "en": "rustyfiles in Open / Save dialogs"
+  "id": "67529aa0",
+  "key": "Aç / Kaydet pencerelerinde Peeka",
+  "tr": "Aç / Kaydet pencerelerinde Peeka",
+  "en": "Peeka in Open / Save dialogs"
  },
  {
-  "id": "17d99477",
-  "key": "Uygulamaların dosya açma, kaydetme ve klasör seçme pencereleri rustyfiles ile açılır. Pencereye kendi seçeneklerini ekleyen uygulamalarda Windows'un penceresi açılır. Açık uygulamalarda, yeniden başlatınca geçerli olur.",
-  "tr": "Uygulamaların dosya açma, kaydetme ve klasör seçme pencereleri rustyfiles ile açılır. Pencereye kendi seçeneklerini ekleyen uygulamalarda Windows'un penceresi açılır. Açık uygulamalarda, yeniden başlatınca geçerli olur.",
-  "en": "Apps' open, save and select-folder dialogs open in rustyfiles. Apps that add their own options to the dialog keep Windows' one. Apps already running pick it up once restarted."
+  "id": "e3ef0615",
+  "key": "Uygulamaların dosya açma, kaydetme ve klasör seçme pencereleri Peeka ile açılır. Pencereye kendi seçeneklerini ekleyen uygulamalarda Windows'un penceresi açılır. Açık uygulamalarda, yeniden başlatınca geçerli olur.",
+  "tr": "Uygulamaların dosya açma, kaydetme ve klasör seçme pencereleri Peeka ile açılır. Pencereye kendi seçeneklerini ekleyen uygulamalarda Windows'un penceresi açılır. Açık uygulamalarda, yeniden başlatınca geçerli olur.",
+  "en": "Apps' open, save and select-folder dialogs open in Peeka. Apps that add their own options to the dialog keep Windows' one. Apps already running pick it up once restarted."
  },
  {
-  "id": "dc29599a",
-  "key": "rustyfiles_dialog.dll bulunamadı: rustyfiles'ı kurulum betiğiyle kurun.",
-  "tr": "rustyfiles_dialog.dll bulunamadı: rustyfiles'ı kurulum betiğiyle kurun.",
-  "en": "rustyfiles_dialog.dll is missing: install rustyfiles with the install script."
+  "id": "66884905",
+  "key": "peeka_dialog.dll bulunamadı: Peeka'yı kurulum betiğiyle kurun.",
+  "tr": "peeka_dialog.dll bulunamadı: Peeka'yı kurulum betiğiyle kurun.",
+  "en": "peeka_dialog.dll is missing: install Peeka with the install script."
  },
  {
   "id": "95e66d77",
@@ -4388,10 +4388,10 @@
   "en": "settings.toml opens in a text editor"
  },
  {
-  "id": "346e8945",
-  "key": "Windows başladığında rustyfiles'ı aç",
-  "tr": "Windows başladığında rustyfiles'ı aç",
-  "en": "Open rustyfiles when Windows starts"
+  "id": "cc1fb95e",
+  "key": "Windows başladığında Peeka'yı aç",
+  "tr": "Windows başladığında Peeka'yı aç",
+  "en": "Open Peeka when Windows starts"
  },
  {
   "id": "e6672c8e",
@@ -4406,10 +4406,10 @@
   "en": "Set as default file manager"
  },
  {
-  "id": "b069751d",
-  "key": "Klasörler ve Win+E rustyfiles ile açılır. Yalnızca bu kullanıcı için; istediğiniz an geri alınır.",
-  "tr": "Klasörler ve Win+E rustyfiles ile açılır. Yalnızca bu kullanıcı için; istediğiniz an geri alınır.",
-  "en": "Folders and Win+E open with rustyfiles. Applies to this user only and can be reverted at any time."
+  "id": "a3923625",
+  "key": "Klasörler ve Win+E Peeka ile açılır. Yalnızca bu kullanıcı için; istediğiniz an geri alınır.",
+  "tr": "Klasörler ve Win+E Peeka ile açılır. Yalnızca bu kullanıcı için; istediğiniz an geri alınır.",
+  "en": "Folders and Win+E open with Peeka. Applies to this user only and can be reverted at any time."
  },
  {
   "id": "c8f73ffb",
@@ -5018,16 +5018,16 @@
   "en": "Notify when long operations finish"
  },
  {
-  "id": "05fcfc72",
-  "key": "Kopyalama, taşıma, sıkıştırma 10 saniyeden uzun sürdüyse ve rustyfiles önde değilse",
-  "tr": "Kopyalama, taşıma, sıkıştırma 10 saniyeden uzun sürdüyse ve rustyfiles önde değilse",
-  "en": "When copying, moving or compressing took over 10 seconds and rustyfiles isn't in front"
+  "id": "d736e742",
+  "key": "Kopyalama, taşıma, sıkıştırma 10 saniyeden uzun sürdüyse ve Peeka önde değilse",
+  "tr": "Kopyalama, taşıma, sıkıştırma 10 saniyeden uzun sürdüyse ve Peeka önde değilse",
+  "en": "When copying, moving or compressing took over 10 seconds and Peeka isn't in front"
  },
  {
-  "id": "bcbb332c",
-  "key": "rustyfiles'ı aç",
-  "tr": "rustyfiles'ı aç",
-  "en": "Open rustyfiles"
+  "id": "e50fe53b",
+  "key": "Peeka'yı aç",
+  "tr": "Peeka'yı aç",
+  "en": "Open Peeka"
  },
  {
   "id": "26a92876",
@@ -5444,10 +5444,10 @@
   "en": "This image could not be opened"
  },
  {
-  "id": "7c98a34c",
-  "key": "rustyfiles'ta aç",
-  "tr": "rustyfiles'ta aç",
-  "en": "Open in rustyfiles"
+  "id": "8cca810c",
+  "key": "Peeka'da aç",
+  "tr": "Peeka'da aç",
+  "en": "Open in Peeka"
  },
  {
   "id": "69c2d458",
@@ -5505,10 +5505,10 @@
   "en": "Preview with Space in Explorer and on the desktop too"
  },
  {
-  "id": "effdf47b",
-  "key": "Açılınca rustyfiles arka planda çalışır ve Windows başladığında açılır (bildirim alanında simge)",
-  "tr": "Açılınca rustyfiles arka planda çalışır ve Windows başladığında açılır (bildirim alanında simge)",
-  "en": "When on, rustyfiles keeps running in the background and opens when Windows starts (icon in the notification area)"
+  "id": "606ca149",
+  "key": "Açılınca Peeka arka planda çalışır ve Windows başladığında açılır (bildirim alanında simge)",
+  "tr": "Açılınca Peeka arka planda çalışır ve Windows başladığında açılır (bildirim alanında simge)",
+  "en": "When on, Peeka keeps running in the background and opens when Windows starts (icon in the notification area)"
  },
  {
   "id": "38e53d30",
@@ -5661,16 +5661,16 @@
   "en": "Use DirectLook"
  },
  {
-  "id": "1a86cf38",
-  "key": "Boşluk ile önizleme. Ayrı bir program olarak çalışır: rustyfiles'ı yavaşlatmaz, biri kapanınca öteki etkilenmez.",
-  "tr": "Boşluk ile önizleme. Ayrı bir program olarak çalışır: rustyfiles'ı yavaşlatmaz, biri kapanınca öteki etkilenmez.",
-  "en": "Preview with Space. Runs as a separate program: it doesn't slow rustyfiles down, and if one closes the other is unaffected."
+  "id": "63a287b1",
+  "key": "Boşluk ile önizleme. Ayrı bir program olarak çalışır: Peeka'yı yavaşlatmaz, biri kapanınca öteki etkilenmez.",
+  "tr": "Boşluk ile önizleme. Ayrı bir program olarak çalışır: Peeka'yı yavaşlatmaz, biri kapanınca öteki etkilenmez.",
+  "en": "Preview with Space. Runs as a separate program: it doesn't slow Peeka down, and if one closes the other is unaffected."
  },
  {
-  "id": "8a926ab5",
-  "key": "DirectLook arka planda çalışır ve Windows başladığında açılır (bildirim alanında simge); rustyfiles kapalıyken de",
-  "tr": "DirectLook arka planda çalışır ve Windows başladığında açılır (bildirim alanında simge); rustyfiles kapalıyken de",
-  "en": "DirectLook keeps running in the background and opens when Windows starts (icon in the notification area), even while rustyfiles is closed"
+  "id": "61cd43cd",
+  "key": "DirectLook arka planda çalışır ve Windows başladığında açılır (bildirim alanında simge); Peeka kapalıyken de",
+  "tr": "DirectLook arka planda çalışır ve Windows başladığında açılır (bildirim alanında simge); Peeka kapalıyken de",
+  "en": "DirectLook keeps running in the background and opens when Windows starts (icon in the notification area), even while Peeka is closed"
  },
  {
   "id": "9605c848",
@@ -6134,10 +6134,10 @@
   "en": "Log file"
  },
  {
-  "id": "badacddf",
-  "key": "Uyarılar ve hatalar rustyfiles.log dosyasına yazılır (en çok 1 MB; dolunca eskisi .old olur). Bir sorunu bildirirken eklenebilir.",
-  "tr": "Uyarılar ve hatalar rustyfiles.log dosyasına yazılır (en çok 1 MB; dolunca eskisi .old olur). Bir sorunu bildirirken eklenebilir.",
-  "en": "Warnings and errors are written to rustyfiles.log (1 MB at most; a full one becomes .old). It can be attached when reporting a problem."
+  "id": "81e9c181",
+  "key": "Uyarılar ve hatalar peeka.log dosyasına yazılır (en çok 1 MB; dolunca eskisi .old olur). Bir sorunu bildirirken eklenebilir.",
+  "tr": "Uyarılar ve hatalar peeka.log dosyasına yazılır (en çok 1 MB; dolunca eskisi .old olur). Bir sorunu bildirirken eklenebilir.",
+  "en": "Warnings and errors are written to peeka.log (1 MB at most; a full one becomes .old). It can be attached when reporting a problem."
  },
  {
   "id": "234605c0",
@@ -6410,10 +6410,10 @@
   "en": "Show the dock (experimental)"
  },
  {
-  "id": "c9f93dc1",
-  "key": "Ekranın altında üç yüzen ada: Başlat ve arama, uygulamalar, sistem simgeleri ve saat. Ayrı bir süreç olarak çalışır ve rustyfiles kapansa da açık kalır; Windows görev çubuğuna dokunmaz.",
-  "tr": "Ekranın altında üç yüzen ada: Başlat ve arama, uygulamalar, sistem simgeleri ve saat. Ayrı bir süreç olarak çalışır ve rustyfiles kapansa da açık kalır; Windows görev çubuğuna dokunmaz.",
-  "en": "Three floating islands at the bottom of the screen: Start and search, apps, system icons and the clock. It runs as a process of its own and stays open when rustyfiles closes; the Windows taskbar is left as it is."
+  "id": "a7690217",
+  "key": "Ekranın altında üç yüzen ada: Başlat ve arama, uygulamalar, sistem simgeleri ve saat. Ayrı bir süreç olarak çalışır ve Peeka kapansa da açık kalır; Windows görev çubuğuna dokunmaz.",
+  "tr": "Ekranın altında üç yüzen ada: Başlat ve arama, uygulamalar, sistem simgeleri ve saat. Ayrı bir süreç olarak çalışır ve Peeka kapansa da açık kalır; Windows görev çubuğuna dokunmaz.",
+  "en": "Three floating islands at the bottom of the screen: Start and search, apps, system icons and the clock. It runs as a process of its own and stays open when Peeka closes; the Windows taskbar is left as it is."
  },
  {
   "id": "3fdc09d4",
@@ -6548,10 +6548,10 @@
   "en": "Bends and frosts what is behind the window like real glass. It watches the screen live and redraws on every change, so it uses more GPU and battery than Mica."
  },
  {
-  "id": "dc8493b0",
-  "key": "Bu Windows sürümünde ya da ekran görüntüsü kenarlığı izni kapalıyken rustyfiles pencereleri ekran görüntülerinde, kayıtlarda ve ekran paylaşımında görünmez.",
-  "tr": "Bu Windows sürümünde ya da ekran görüntüsü kenarlığı izni kapalıyken rustyfiles pencereleri ekran görüntülerinde, kayıtlarda ve ekran paylaşımında görünmez.",
-  "en": "On this version of Windows, or while the screenshot border permission is off, rustyfiles windows do not appear in screenshots, recordings or screen sharing."
+  "id": "6f74d732",
+  "key": "Bu Windows sürümünde ya da ekran görüntüsü kenarlığı izni kapalıyken Peeka pencereleri ekran görüntülerinde, kayıtlarda ve ekran paylaşımında görünmez.",
+  "tr": "Bu Windows sürümünde ya da ekran görüntüsü kenarlığı izni kapalıyken Peeka pencereleri ekran görüntülerinde, kayıtlarda ve ekran paylaşımında görünmez.",
+  "en": "On this version of Windows, or while the screenshot border permission is off, Peeka windows do not appear in screenshots, recordings or screen sharing."
  },
  {
   "id": "ae35b06a",
@@ -6566,10 +6566,10 @@
   "en": "All apps"
  },
  {
-  "id": "7aaebf4d",
-  "key": "Dosyaları aramak için rustyfiles'ı arka planda başlat",
-  "tr": "Dosyaları aramak için rustyfiles'ı arka planda başlat",
-  "en": "Start rustyfiles in the background to search files"
+  "id": "10cc1476",
+  "key": "Dosyaları aramak için Peeka'yı arka planda başlat",
+  "tr": "Dosyaları aramak için Peeka'yı arka planda başlat",
+  "en": "Start Peeka in the background to search files"
  },
  {
   "id": "4c46d867",
@@ -6728,28 +6728,28 @@
   "en": "Brightness"
  },
  {
-  "id": "c42ebb7e",
-  "key": "rustyfiles Başlat menüsünü kullan",
-  "tr": "rustyfiles Başlat menüsünü kullan",
-  "en": "Use the rustyfiles Start menu"
+  "id": "0c9e46ae",
+  "key": "Peeka Başlat menüsünü kullan",
+  "tr": "Peeka Başlat menüsünü kullan",
+  "en": "Use the Peeka Start menu"
  },
  {
-  "id": "d95f3c3f",
-  "key": "Dock'taki logo ve arama alanı Windows'un Başlat menüsü yerine rustyfiles'ın kendi panelini açar. Kapalıyken Windows'un Başlat menüsü ve hızlı arama açılır.",
-  "tr": "Dock'taki logo ve arama alanı Windows'un Başlat menüsü yerine rustyfiles'ın kendi panelini açar. Kapalıyken Windows'un Başlat menüsü ve hızlı arama açılır.",
-  "en": "The dock's logo and search field open the rustyfiles Start panel instead of Windows' Start menu. When off, Windows' Start menu and the quick search open."
+  "id": "5f322f05",
+  "key": "Dock'taki logo ve arama alanı Windows'un Başlat menüsü yerine Peeka'nın kendi panelini açar. Kapalıyken Windows'un Başlat menüsü ve hızlı arama açılır.",
+  "tr": "Dock'taki logo ve arama alanı Windows'un Başlat menüsü yerine Peeka'nın kendi panelini açar. Kapalıyken Windows'un Başlat menüsü ve hızlı arama açılır.",
+  "en": "The dock's logo and search field open the Peeka Start panel instead of Windows' Start menu. When off, Windows' Start menu and the quick search open."
  },
  {
-  "id": "7dbe8ecc",
-  "key": "rustyfiles denetim merkezini kullan",
-  "tr": "rustyfiles denetim merkezini kullan",
-  "en": "Use the rustyfiles control centre"
+  "id": "084bfedc",
+  "key": "Peeka denetim merkezini kullan",
+  "tr": "Peeka denetim merkezini kullan",
+  "en": "Use the Peeka control centre"
  },
  {
-  "id": "77b68886",
-  "key": "Dock'taki ağ ve ses simgeleri Windows'un hızlı ayarları yerine rustyfiles'ın panelini açar: ses, ağ, Bluetooth, şimdi çalan, parlaklık. Kapalıyken Windows'un hızlı ayarları açılır.",
-  "tr": "Dock'taki ağ ve ses simgeleri Windows'un hızlı ayarları yerine rustyfiles'ın panelini açar: ses, ağ, Bluetooth, şimdi çalan, parlaklık. Kapalıyken Windows'un hızlı ayarları açılır.",
-  "en": "The dock's network and volume symbols open the rustyfiles panel instead of Windows' quick settings: sound, network, Bluetooth, now playing, brightness. When off, Windows' quick settings open."
+  "id": "d29adfd4",
+  "key": "Dock'taki ağ ve ses simgeleri Windows'un hızlı ayarları yerine Peeka'nın panelini açar: ses, ağ, Bluetooth, şimdi çalan, parlaklık. Kapalıyken Windows'un hızlı ayarları açılır.",
+  "tr": "Dock'taki ağ ve ses simgeleri Windows'un hızlı ayarları yerine Peeka'nın panelini açar: ses, ağ, Bluetooth, şimdi çalan, parlaklık. Kapalıyken Windows'un hızlı ayarları açılır.",
+  "en": "The dock's network and volume symbols open the Peeka panel instead of Windows' quick settings: sound, network, Bluetooth, now playing, brightness. When off, Windows' quick settings open."
  },
  {
   "id": "a839a55a",
@@ -7178,16 +7178,16 @@
   "en": "Rules start with an empty list."
  },
  {
-  "id": "11bc9f8f",
-  "key": "Kural dosyası okunamadı ve yan yana alınamadı; kurallar kaydedilmeyecek. rustyfiles'ı yeniden başlatın.",
-  "tr": "Kural dosyası okunamadı ve yan yana alınamadı; kurallar kaydedilmeyecek. rustyfiles'ı yeniden başlatın.",
-  "en": "The rules file could not be read or set aside; rules will not be saved. Restart rustyfiles."
+  "id": "7c779d58",
+  "key": "Kural dosyası okunamadı ve yan yana alınamadı; kurallar kaydedilmeyecek. Peeka'yı yeniden başlatın.",
+  "tr": "Kural dosyası okunamadı ve yan yana alınamadı; kurallar kaydedilmeyecek. Peeka'yı yeniden başlatın.",
+  "en": "The rules file could not be read or set aside; rules will not be saved. Restart Peeka."
  },
  {
-  "id": "4bd0c988",
-  "key": "Kural dosyası şu an okunamıyor; yazmak onu ezebileceğinden kurallar kaydedilmeyecek. rustyfiles'ı yeniden başlatın.",
-  "tr": "Kural dosyası şu an okunamıyor; yazmak onu ezebileceğinden kurallar kaydedilmeyecek. rustyfiles'ı yeniden başlatın.",
-  "en": "The rules file cannot be read right now; writing could overwrite it, so rules will not be saved. Restart rustyfiles."
+  "id": "5c13ab0b",
+  "key": "Kural dosyası şu an okunamıyor; yazmak onu ezebileceğinden kurallar kaydedilmeyecek. Peeka'yı yeniden başlatın.",
+  "tr": "Kural dosyası şu an okunamıyor; yazmak onu ezebileceğinden kurallar kaydedilmeyecek. Peeka'yı yeniden başlatın.",
+  "en": "The rules file cannot be read right now; writing could overwrite it, so rules will not be saved. Restart Peeka."
  },
  {
   "id": "d5724b8b",
@@ -7406,10 +7406,10 @@
   "en": "The AppData folder cannot be organized: apps keep their settings there"
  },
  {
-  "id": "9f4ea023",
-  "key": "rustyfiles'ın kendi ayar ve veri klasörü düzenlenemez",
-  "tr": "rustyfiles'ın kendi ayar ve veri klasörü düzenlenemez",
-  "en": "rustyfiles' own settings and data folder cannot be organized"
+  "id": "59183755",
+  "key": "Peeka'nın kendi ayar ve veri klasörü düzenlenemez",
+  "tr": "Peeka'nın kendi ayar ve veri klasörü düzenlenemez",
+  "en": "Peeka' own settings and data folder cannot be organized"
  },
  {
   "id": "7def4607",
@@ -7646,10 +7646,10 @@
   "en": "File organizer"
  },
  {
-  "id": "ce92e96d",
-  "key": "Klasör bulunamadı ya da açılamadı; kural kendiliğinden çalışmıyor. Klasör yerine gelince kuralı kaydedin ya da rustyfiles'ı yeniden başlatın.",
-  "tr": "Klasör bulunamadı ya da açılamadı; kural kendiliğinden çalışmıyor. Klasör yerine gelince kuralı kaydedin ya da rustyfiles'ı yeniden başlatın.",
-  "en": "The folder was not found or cannot be opened; the rule is not running by itself. Save the rule once the folder is back, or restart rustyfiles."
+  "id": "52b9bf42",
+  "key": "Klasör bulunamadı ya da açılamadı; kural kendiliğinden çalışmıyor. Klasör yerine gelince kuralı kaydedin ya da Peeka'yı yeniden başlatın.",
+  "tr": "Klasör bulunamadı ya da açılamadı; kural kendiliğinden çalışmıyor. Klasör yerine gelince kuralı kaydedin ya da Peeka'yı yeniden başlatın.",
+  "en": "The folder was not found or cannot be opened; the rule is not running by itself. Save the rule once the folder is back, or restart Peeka."
  },
  {
   "id": "72318c2f",
@@ -8000,16 +8000,16 @@
   "en": "Not available for these items"
  },
  {
-  "id": "4b46b10d",
-  "key": "rustyfiles masaüstü (önizleme, deneme klasörü)",
-  "tr": "rustyfiles masaüstü (önizleme, deneme klasörü)",
-  "en": "rustyfiles desktop (preview, scratch folder)"
+  "id": "e3851dfd",
+  "key": "Peeka masaüstü (önizleme, deneme klasörü)",
+  "tr": "Peeka masaüstü (önizleme, deneme klasörü)",
+  "en": "Peeka desktop (preview, scratch folder)"
  },
  {
-  "id": "70095f3c",
-  "key": "rustyfiles masaüstü (önizleme)",
-  "tr": "rustyfiles masaüstü (önizleme)",
-  "en": "rustyfiles desktop (preview)"
+  "id": "c5dc98ec",
+  "key": "Peeka masaüstü (önizleme)",
+  "tr": "Peeka masaüstü (önizleme)",
+  "en": "Peeka desktop (preview)"
  },
  {
   "id": "33e5715f",
@@ -8084,10 +8084,10 @@
   "en": "Medium"
  },
  {
-  "id": "b28bcc80",
-  "key": "Masaüstünü rustyfiles çizsin (deneysel)",
-  "tr": "Masaüstünü rustyfiles çizsin (deneysel)",
-  "en": "Let rustyfiles draw the desktop (experimental)"
+  "id": "2e4f49a8",
+  "key": "Masaüstünü Peeka çizsin (deneysel)",
+  "tr": "Masaüstünü Peeka çizsin (deneysel)",
+  "en": "Let Peeka draw the desktop (experimental)"
  },
  {
   "id": "f542bb4a",
@@ -8096,10 +8096,10 @@
   "en": "Explorer's desktop stays underneath and is visible again when the dock stops."
  },
  {
-  "id": "74012269",
-  "key": "Gerçek masaüstü korumalı: deneme kopyasına RUSTYFILES_DESKTOP_DIR verilmedi",
-  "tr": "Gerçek masaüstü korumalı: deneme kopyasına RUSTYFILES_DESKTOP_DIR verilmedi",
-  "en": "The real Desktop is protected: this test copy was not given RUSTYFILES_DESKTOP_DIR"
+  "id": "2557d6e1",
+  "key": "Gerçek masaüstü korumalı: deneme kopyasına PEEKA_DESKTOP_DIR verilmedi",
+  "tr": "Gerçek masaüstü korumalı: deneme kopyasına PEEKA_DESKTOP_DIR verilmedi",
+  "en": "The real Desktop is protected: this test copy was not given PEEKA_DESKTOP_DIR"
  },
  {
   "id": "341083b0",
@@ -8186,28 +8186,28 @@
   "en": "Notification access is off. Allow it in Windows."
  },
  {
-  "id": "c920928a",
-  "key": "rustyfiles takvimini kullan",
-  "tr": "rustyfiles takvimini kullan",
-  "en": "Use rustyfiles' calendar"
+  "id": "8c28623a",
+  "key": "Peeka takvimini kullan",
+  "tr": "Peeka takvimini kullan",
+  "en": "Use Peeka's calendar"
  },
  {
-  "id": "2a186a48",
-  "key": "rustyfiles bildirim panelini kullan",
-  "tr": "rustyfiles bildirim panelini kullan",
-  "en": "Use rustyfiles' notification panel"
+  "id": "a1294ef8",
+  "key": "Peeka bildirim panelini kullan",
+  "tr": "Peeka bildirim panelini kullan",
+  "en": "Use Peeka's notification panel"
  },
  {
-  "id": "a6c4a1fe",
-  "key": "Dock'taki saate tıklayınca Windows'un takvimi yerine rustyfiles'ın paneli açılır: ay, hafta numarasız gün tablosu, saniyeli saat. Kapalıyken Windows'un bildirim merkezi ve takvimi açılır.",
-  "tr": "Dock'taki saate tıklayınca Windows'un takvimi yerine rustyfiles'ın paneli açılır: ay, hafta numarasız gün tablosu, saniyeli saat. Kapalıyken Windows'un bildirim merkezi ve takvimi açılır.",
-  "en": "Clicking the clock in the dock opens rustyfiles' own panel instead of Windows' calendar: the month, a grid of days without week numbers, the time with seconds. When off, Windows' notification centre and calendar open."
+  "id": "98caf030",
+  "key": "Dock'taki saate tıklayınca Windows'un takvimi yerine Peeka'nın paneli açılır: ay, hafta numarasız gün tablosu, saniyeli saat. Kapalıyken Windows'un bildirim merkezi ve takvimi açılır.",
+  "tr": "Dock'taki saate tıklayınca Windows'un takvimi yerine Peeka'nın paneli açılır: ay, hafta numarasız gün tablosu, saniyeli saat. Kapalıyken Windows'un bildirim merkezi ve takvimi açılır.",
+  "en": "Clicking the clock in the dock opens Peeka's own panel instead of Windows' calendar: the month, a grid of days without week numbers, the time with seconds. When off, Windows' notification centre and calendar open."
  },
  {
-  "id": "ab0406ce",
-  "key": "Dock'taki zile tıklayınca Windows'un bildirim merkezi yerine rustyfiles'ın paneli açılır: diğer uygulamaların bildirimleri uygulamaya göre gruplanır, zilde bildirim varken küçük bir nokta görünür. Kapalıyken Windows'un bildirim merkezi açılır.",
-  "tr": "Dock'taki zile tıklayınca Windows'un bildirim merkezi yerine rustyfiles'ın paneli açılır: diğer uygulamaların bildirimleri uygulamaya göre gruplanır, zilde bildirim varken küçük bir nokta görünür. Kapalıyken Windows'un bildirim merkezi açılır.",
-  "en": "Clicking the bell in the dock opens rustyfiles' own panel instead of Windows' notification centre: other apps' notifications grouped by app, and a small dot on the bell while there are notifications. When off, Windows' notification centre opens."
+  "id": "00a34d10",
+  "key": "Dock'taki zile tıklayınca Windows'un bildirim merkezi yerine Peeka'nın paneli açılır: diğer uygulamaların bildirimleri uygulamaya göre gruplanır, zilde bildirim varken küçük bir nokta görünür. Kapalıyken Windows'un bildirim merkezi açılır.",
+  "tr": "Dock'taki zile tıklayınca Windows'un bildirim merkezi yerine Peeka'nın paneli açılır: diğer uygulamaların bildirimleri uygulamaya göre gruplanır, zilde bildirim varken küçük bir nokta görünür. Kapalıyken Windows'un bildirim merkezi açılır.",
+  "en": "Clicking the bell in the dock opens Peeka's own panel instead of Windows' notification centre: other apps' notifications grouped by app, and a small dot on the bell while there are notifications. When off, Windows' notification centre opens."
  },
  {
   "id": "1d7d8489",
@@ -8222,28 +8222,28 @@
   "en": "(untitled)"
  },
  {
-  "id": "fa8f574a",
-  "key": "Windows tuşu rustyfiles Başlat'ını açsın (deneysel)",
-  "tr": "Windows tuşu rustyfiles Başlat'ını açsın (deneysel)",
-  "en": "Windows key opens rustyfiles' Start (experimental)"
+  "id": "e8a68fc0",
+  "key": "Windows tuşu Peeka Başlat'ını açsın (deneysel)",
+  "tr": "Windows tuşu Peeka Başlat'ını açsın (deneysel)",
+  "en": "Windows key opens Peeka's Start (experimental)"
  },
  {
-  "id": "7eb53d49",
-  "key": "Açıkken rustyfiles klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Windows tuşuna tek başına basıp bırakmaya bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. Windows tuşlu kısayollara dokunmaz. rustyfiles durursa ya da takılırsa Windows eski davranışına döner.",
-  "tr": "Açıkken rustyfiles klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Windows tuşuna tek başına basıp bırakmaya bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. Windows tuşlu kısayollara dokunmaz. rustyfiles durursa ya da takılırsa Windows eski davranışına döner.",
-  "en": "While on, rustyfiles listens to the keyboard with a system-wide hook and looks only at a tap of the Windows key by itself; it does not store, record or forward any other key. To keep Windows' own Start menu from opening it sends one invisible key that does nothing. Shortcuts that use the Windows key are left alone. If rustyfiles stops or stalls, Windows goes back to its own behaviour."
+  "id": "95a74f69",
+  "key": "Açıkken Peeka klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Windows tuşuna tek başına basıp bırakmaya bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. Windows tuşlu kısayollara dokunmaz. Peeka durursa ya da takılırsa Windows eski davranışına döner.",
+  "tr": "Açıkken Peeka klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Windows tuşuna tek başına basıp bırakmaya bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. Windows tuşlu kısayollara dokunmaz. Peeka durursa ya da takılırsa Windows eski davranışına döner.",
+  "en": "While on, Peeka listens to the keyboard with a system-wide hook and looks only at a tap of the Windows key by itself; it does not store, record or forward any other key. To keep Windows' own Start menu from opening it sends one invisible key that does nothing. Shortcuts that use the Windows key are left alone. If Peeka stops or stalls, Windows goes back to its own behaviour."
  },
  {
-  "id": "0d6e292d",
-  "key": "Alt+Tab rustyfiles pencere değiştiricisini açsın (deneysel)",
-  "tr": "Alt+Tab rustyfiles pencere değiştiricisini açsın (deneysel)",
-  "en": "Alt+Tab opens rustyfiles' window switcher (experimental)"
+  "id": "b4e0281f",
+  "key": "Alt+Tab Peeka pencere değiştiricisini açsın (deneysel)",
+  "tr": "Alt+Tab Peeka pencere değiştiricisini açsın (deneysel)",
+  "en": "Alt+Tab opens Peeka's window switcher (experimental)"
  },
  {
-  "id": "147cbee7",
-  "key": "Açıkken rustyfiles klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Alt+Tab'a (ve açıkken Sekme, oklar, Enter, Esc, Alt'ı bırakmaya) bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Alt bırakılırken öndeki programın menü çubuğu etkinleşmesin diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. rustyfiles durursa ya da takılırsa Windows'un kendi Alt+Tab'ı geri gelir.",
-  "tr": "Açıkken rustyfiles klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Alt+Tab'a (ve açıkken Sekme, oklar, Enter, Esc, Alt'ı bırakmaya) bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Alt bırakılırken öndeki programın menü çubuğu etkinleşmesin diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. rustyfiles durursa ya da takılırsa Windows'un kendi Alt+Tab'ı geri gelir.",
-  "en": "While on, rustyfiles listens to the keyboard with a system-wide hook and looks only at Alt+Tab (and, while the switcher is open, Tab, the arrows, Enter, Esc and letting go of Alt); it does not store, record or forward any other key. To keep the menu bar of the program in front from activating when Alt is released it sends one invisible key that does nothing. If rustyfiles stops or stalls, Windows' own Alt+Tab comes back."
+  "id": "9479f1d9",
+  "key": "Açıkken Peeka klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Alt+Tab'a (ve açıkken Sekme, oklar, Enter, Esc, Alt'ı bırakmaya) bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Alt bırakılırken öndeki programın menü çubuğu etkinleşmesin diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. Peeka durursa ya da takılırsa Windows'un kendi Alt+Tab'ı geri gelir.",
+  "tr": "Açıkken Peeka klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Alt+Tab'a (ve açıkken Sekme, oklar, Enter, Esc, Alt'ı bırakmaya) bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Alt bırakılırken öndeki programın menü çubuğu etkinleşmesin diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. Peeka durursa ya da takılırsa Windows'un kendi Alt+Tab'ı geri gelir.",
+  "en": "While on, Peeka listens to the keyboard with a system-wide hook and looks only at Alt+Tab (and, while the switcher is open, Tab, the arrows, Enter, Esc and letting go of Alt); it does not store, record or forward any other key. To keep the menu bar of the program in front from activating when Alt is released it sends one invisible key that does nothing. If Peeka stops or stalls, Windows' own Alt+Tab comes back."
  },
  {
   "id": "8395560c",
@@ -8294,10 +8294,10 @@
   "en": "Right-click menu on icons"
  },
  {
-  "id": "35b8fa67",
-  "key": "Dock'taki bir uygulamanın simgesine sağ tıklayınca rustyfiles'ın kendi menüsü açılır: uygulamanın adı, Dock'a sabitle / Dock'tan kaldır ve pencereleri kapat. Dock'un sabitleme listesi kendisinindir; Windows'un görev çubuğu sabitlerine yazılmaz.",
-  "tr": "Dock'taki bir uygulamanın simgesine sağ tıklayınca rustyfiles'ın kendi menüsü açılır: uygulamanın adı, Dock'a sabitle / Dock'tan kaldır ve pencereleri kapat. Dock'un sabitleme listesi kendisinindir; Windows'un görev çubuğu sabitlerine yazılmaz.",
-  "en": "A right click on an app's icon in the dock opens rustyfiles' own menu: the app's name, pin to / remove from the dock, and close windows. The dock keeps its own list of pins; the Windows taskbar's pins are never written."
+  "id": "0382a9ed",
+  "key": "Dock'taki bir uygulamanın simgesine sağ tıklayınca Peeka'nın kendi menüsü açılır: uygulamanın adı, Dock'a sabitle / Dock'tan kaldır ve pencereleri kapat. Dock'un sabitleme listesi kendisinindir; Windows'un görev çubuğu sabitlerine yazılmaz.",
+  "tr": "Dock'taki bir uygulamanın simgesine sağ tıklayınca Peeka'nın kendi menüsü açılır: uygulamanın adı, Dock'a sabitle / Dock'tan kaldır ve pencereleri kapat. Dock'un sabitleme listesi kendisinindir; Windows'un görev çubuğu sabitlerine yazılmaz.",
+  "en": "A right click on an app's icon in the dock opens Peeka's own menu: the app's name, pin to / remove from the dock, and close windows. The dock keeps its own list of pins; the Windows taskbar's pins are never written."
  },
  {
   "id": "fca9e5c0",
@@ -8570,16 +8570,16 @@
   "en": "Not specified"
  },
  {
-  "id": "ee680141",
-  "key": "Tepsi simgelerini rustyfiles de toplasın (deneysel)",
-  "tr": "Tepsi simgelerini rustyfiles de toplasın (deneysel)",
-  "en": "Let rustyfiles collect tray icons too (experimental)"
+  "id": "562ccadf",
+  "key": "Tepsi simgelerini Peeka de toplasın (deneysel)",
+  "tr": "Tepsi simgelerini Peeka de toplasın (deneysel)",
+  "en": "Let Peeka collect tray icons too (experimental)"
  },
  {
-  "id": "4c5c2d8f",
-  "key": "Açıkken rustyfiles, programların bildirim alanına gönderdiği simge iletilerini Explorer'ın görev çubuğu penceresinin önünde bir pencereyle karşılar, kendine kaydeder ve her iletiyi değiştirmeden Explorer'a da iletir; Explorer'ın kendi tepsisi aynen çalışır. Dock simgeleri henüz göstermez. Kapatınca ya da rustyfiles durunca bu pencere kaldırılır ve programlardan simgelerini yeniden eklemeleri istenir. Her ileti Explorer'a da gittiği için Explorer'ın kendi listesi eksiksiz kalır.",
-  "tr": "Açıkken rustyfiles, programların bildirim alanına gönderdiği simge iletilerini Explorer'ın görev çubuğu penceresinin önünde bir pencereyle karşılar, kendine kaydeder ve her iletiyi değiştirmeden Explorer'a da iletir; Explorer'ın kendi tepsisi aynen çalışır. Dock simgeleri henüz göstermez. Kapatınca ya da rustyfiles durunca bu pencere kaldırılır ve programlardan simgelerini yeniden eklemeleri istenir. Her ileti Explorer'a da gittiği için Explorer'ın kendi listesi eksiksiz kalır.",
-  "en": "When on, rustyfiles receives the icon messages that programs send to the notification area with a window placed in front of the Explorer taskbar's window, keeps them, and also passes every message on to Explorer unchanged; Explorer's own tray works exactly as before. The dock does not show the icons yet. When you turn it off, or when rustyfiles stops, this window is removed and programs are asked to add their icons again. Because every message also goes to Explorer, Explorer's own list stays complete."
+  "id": "8a5d485d",
+  "key": "Açıkken Peeka, programların bildirim alanına gönderdiği simge iletilerini Explorer'ın görev çubuğu penceresinin önünde bir pencereyle karşılar, kendine kaydeder ve her iletiyi değiştirmeden Explorer'a da iletir; Explorer'ın kendi tepsisi aynen çalışır. Dock simgeleri henüz göstermez. Kapatınca ya da Peeka durunca bu pencere kaldırılır ve programlardan simgelerini yeniden eklemeleri istenir. Her ileti Explorer'a da gittiği için Explorer'ın kendi listesi eksiksiz kalır.",
+  "tr": "Açıkken Peeka, programların bildirim alanına gönderdiği simge iletilerini Explorer'ın görev çubuğu penceresinin önünde bir pencereyle karşılar, kendine kaydeder ve her iletiyi değiştirmeden Explorer'a da iletir; Explorer'ın kendi tepsisi aynen çalışır. Dock simgeleri henüz göstermez. Kapatınca ya da Peeka durunca bu pencere kaldırılır ve programlardan simgelerini yeniden eklemeleri istenir. Her ileti Explorer'a da gittiği için Explorer'ın kendi listesi eksiksiz kalır.",
+  "en": "When on, Peeka receives the icon messages that programs send to the notification area with a window placed in front of the Explorer taskbar's window, keeps them, and also passes every message on to Explorer unchanged; Explorer's own tray works exactly as before. The dock does not show the icons yet. When you turn it off, or when Peeka stops, this window is removed and programs are asked to add their icons again. Because every message also goes to Explorer, Explorer's own list stays complete."
  },
  {
   "id": "445037c1",
@@ -8588,10 +8588,10 @@
   "en": "Hide the Windows taskbar (experimental)"
  },
  {
-  "id": "cb8c604c",
-  "key": "Dock çalıştığı sürece Windows'un görev çubuğu ve bildirim alanı simgeleri gizlenir; dock durunca geri gelir. Windows'un hiçbir görev çubuğu ayarı değiştirilmez. rustyfiles beklenmedik biçimde durursa küçük bir yardımcı program (rustyfiles-shellguard.exe) görev çubuğunu bir iki saniye içinde geri getirir; yardımcı çalışmıyorsa görev çubuğu gizlenmez. Windows tuşu ve Windows'un kendi açılır pencereleri (Başlat, hızlı ayarlar, saat) hâlâ gizli görev çubuğunun yerine göre açılır; Windows tuşunun rustyfiles Başlat'ını açması için aşağıdaki Windows tuşu anahtarını da açmanız önerilir.",
-  "tr": "Dock çalıştığı sürece Windows'un görev çubuğu ve bildirim alanı simgeleri gizlenir; dock durunca geri gelir. Windows'un hiçbir görev çubuğu ayarı değiştirilmez. rustyfiles beklenmedik biçimde durursa küçük bir yardımcı program (rustyfiles-shellguard.exe) görev çubuğunu bir iki saniye içinde geri getirir; yardımcı çalışmıyorsa görev çubuğu gizlenmez. Windows tuşu ve Windows'un kendi açılır pencereleri (Başlat, hızlı ayarlar, saat) hâlâ gizli görev çubuğunun yerine göre açılır; Windows tuşunun rustyfiles Başlat'ını açması için aşağıdaki Windows tuşu anahtarını da açmanız önerilir.",
-  "en": "While the dock runs, the Windows taskbar and its notification-area icons are hidden; they come back when the dock stops. None of Windows' taskbar settings is changed. If rustyfiles stops unexpectedly, a small helper program (rustyfiles-shellguard.exe) brings the taskbar back within a second or two; if the helper is not running, the taskbar is not hidden. The Windows key and Windows' own flyouts (Start, quick settings, clock) still open where the hidden taskbar was; to have the Windows key open the rustyfiles Start panel, turn on the Windows key switch below as well."
+  "id": "2e247772",
+  "key": "Dock çalıştığı sürece Windows'un görev çubuğu ve bildirim alanı simgeleri gizlenir; dock durunca geri gelir. Windows'un hiçbir görev çubuğu ayarı değiştirilmez. Peeka beklenmedik biçimde durursa küçük bir yardımcı program (peeka-shellguard.exe) görev çubuğunu bir iki saniye içinde geri getirir; yardımcı çalışmıyorsa görev çubuğu gizlenmez. Windows tuşu ve Windows'un kendi açılır pencereleri (Başlat, hızlı ayarlar, saat) hâlâ gizli görev çubuğunun yerine göre açılır; Windows tuşunun Peeka Başlat'ını açması için aşağıdaki Windows tuşu anahtarını da açmanız önerilir.",
+  "tr": "Dock çalıştığı sürece Windows'un görev çubuğu ve bildirim alanı simgeleri gizlenir; dock durunca geri gelir. Windows'un hiçbir görev çubuğu ayarı değiştirilmez. Peeka beklenmedik biçimde durursa küçük bir yardımcı program (peeka-shellguard.exe) görev çubuğunu bir iki saniye içinde geri getirir; yardımcı çalışmıyorsa görev çubuğu gizlenmez. Windows tuşu ve Windows'un kendi açılır pencereleri (Başlat, hızlı ayarlar, saat) hâlâ gizli görev çubuğunun yerine göre açılır; Windows tuşunun Peeka Başlat'ını açması için aşağıdaki Windows tuşu anahtarını da açmanız önerilir.",
+  "en": "While the dock runs, the Windows taskbar and its notification-area icons are hidden; they come back when the dock stops. None of Windows' taskbar settings is changed. If Peeka stops unexpectedly, a small helper program (peeka-shellguard.exe) brings the taskbar back within a second or two; if the helper is not running, the taskbar is not hidden. The Windows key and Windows' own flyouts (Start, quick settings, clock) still open where the hidden taskbar was; to have the Windows key open the Peeka Start panel, turn on the Windows key switch below as well."
  },
  {
   "id": "7719c317",
@@ -8936,16 +8936,16 @@
   "en": "Follow Windows' setting"
  },
  {
-  "id": "8db74511",
-  "key": "Masaüstü, Explorer'ın masaüstünün üstüne rustyfiles'ın çizdiği masaüstüdür: duvar kâğıdınız, simgeleriniz, sürükle-bırak ve menüler. Deneyseldir ve varsayılan olarak kapalıdır.",
-  "tr": "Masaüstü, Explorer'ın masaüstünün üstüne rustyfiles'ın çizdiği masaüstüdür: duvar kâğıdınız, simgeleriniz, sürükle-bırak ve menüler. Deneyseldir ve varsayılan olarak kapalıdır.",
-  "en": "The desktop is the one rustyfiles draws over Explorer's: your wallpaper, your icons, drag and drop and menus. It is experimental and off by default."
+  "id": "d453b8e3",
+  "key": "Masaüstü, Explorer'ın masaüstünün üstüne Peeka'nın çizdiği masaüstüdür: duvar kâğıdınız, simgeleriniz, sürükle-bırak ve menüler. Deneyseldir ve varsayılan olarak kapalıdır.",
+  "tr": "Masaüstü, Explorer'ın masaüstünün üstüne Peeka'nın çizdiği masaüstüdür: duvar kâğıdınız, simgeleriniz, sürükle-bırak ve menüler. Deneyseldir ve varsayılan olarak kapalıdır.",
+  "en": "The desktop is the one Peeka draws over Explorer's: your wallpaper, your icons, drag and drop and menus. It is experimental and off by default."
  },
  {
-  "id": "edda4d66",
-  "key": "Windows'un ayarları yalnızca okunur, hiçbir zaman değiştirilmez. \"Windows ayarını izle\" seçiliyken simge Windows'un kendi ayarına göre görünür; \"Göster\" ve \"Gizle\" yalnızca rustyfiles masaüstünü etkiler, Explorer'ın masaüstüne dokunmaz.",
-  "tr": "Windows'un ayarları yalnızca okunur, hiçbir zaman değiştirilmez. \"Windows ayarını izle\" seçiliyken simge Windows'un kendi ayarına göre görünür; \"Göster\" ve \"Gizle\" yalnızca rustyfiles masaüstünü etkiler, Explorer'ın masaüstüne dokunmaz.",
-  "en": "Windows' settings are only read and never changed. With \"Follow Windows' setting\" an icon appears as Windows' own setting says; \"Show\" and \"Hide\" affect only the rustyfiles desktop and leave Explorer's desktop alone."
+  "id": "2befa4c8",
+  "key": "Windows'un ayarları yalnızca okunur, hiçbir zaman değiştirilmez. \"Windows ayarını izle\" seçiliyken simge Windows'un kendi ayarına göre görünür; \"Göster\" ve \"Gizle\" yalnızca Peeka masaüstünü etkiler, Explorer'ın masaüstüne dokunmaz.",
+  "tr": "Windows'un ayarları yalnızca okunur, hiçbir zaman değiştirilmez. \"Windows ayarını izle\" seçiliyken simge Windows'un kendi ayarına göre görünür; \"Göster\" ve \"Gizle\" yalnızca Peeka masaüstünü etkiler, Explorer'ın masaüstüne dokunmaz.",
+  "en": "Windows' settings are only read and never changed. With \"Follow Windows' setting\" an icon appears as Windows' own setting says; \"Show\" and \"Hide\" affect only the Peeka desktop and leave Explorer's desktop alone."
  },
  {
   "id": "0d0746d6",
@@ -8954,10 +8954,10 @@
   "en": "Icon size, align to grid, auto arrange and sorting belong to the desktop's layout: change them from the menu that opens when you right-click the desktop."
  },
  {
-  "id": "688c5828",
-  "key": "rustyfiles masaüstü kapalı: seçimleriniz kaydedilir ve masaüstü açılınca uygulanır.",
-  "tr": "rustyfiles masaüstü kapalı: seçimleriniz kaydedilir ve masaüstü açılınca uygulanır.",
-  "en": "The rustyfiles desktop is off: your choices are saved and applied when the desktop is turned on."
+  "id": "f41aad38",
+  "key": "Peeka masaüstü kapalı: seçimleriniz kaydedilir ve masaüstü açılınca uygulanır.",
+  "tr": "Peeka masaüstü kapalı: seçimleriniz kaydedilir ve masaüstü açılınca uygulanır.",
+  "en": "The Peeka desktop is off: your choices are saved and applied when the desktop is turned on."
  },
  {
   "id": "71329280",
@@ -8978,10 +8978,10 @@
   "en": "This PC"
  },
  {
-  "id": "00ab9813",
-  "key": "Çift tıklayınca rustyfiles'ta açılır; sağ tık menüsünde Özellikler (Sistem) vardır.",
-  "tr": "Çift tıklayınca rustyfiles'ta açılır; sağ tık menüsünde Özellikler (Sistem) vardır.",
-  "en": "A double click opens it in rustyfiles; its right-click menu has Properties (System)."
+  "id": "2cc85e3b",
+  "key": "Çift tıklayınca Peeka'da açılır; sağ tık menüsünde Özellikler (Sistem) vardır.",
+  "tr": "Çift tıklayınca Peeka'da açılır; sağ tık menüsünde Özellikler (Sistem) vardır.",
+  "en": "A double click opens it in Peeka; its right-click menu has Properties (System)."
  },
  {
   "id": "1c9b0657",
@@ -9332,10 +9332,10 @@
   "en": "The dock is off: this setting does nothing now and can only be turned off. To turn it on again, first turn on the dock switch on the Dock page."
  },
  {
-  "id": "ac337139",
-  "key": "Explorer kabuk olarak çalışmıyorsa Windows tuşu hiçbir şey açmaz: Windows tuşunun rustyfiles Başlat'ını açması için bu anahtar GEREKLİDİR (Explorer çalışırken de Windows'un Başlat'ı yerine rustyfiles'ınki açılır). Açıkken rustyfiles klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Windows tuşuna tek başına basıp bırakmaya (ve Windows tuşuyla E ya da D'ye) bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. Explorer kabuk değilken Win+E bir rustyfiles penceresi açar, Win+D masaüstünü gösterir; Windows tuşlu diğer kısayollara dokunmaz. rustyfiles durursa ya da takılırsa Windows eski davranışına döner.",
-  "tr": "Explorer kabuk olarak çalışmıyorsa Windows tuşu hiçbir şey açmaz: Windows tuşunun rustyfiles Başlat'ını açması için bu anahtar GEREKLİDİR (Explorer çalışırken de Windows'un Başlat'ı yerine rustyfiles'ınki açılır). Açıkken rustyfiles klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Windows tuşuna tek başına basıp bırakmaya (ve Windows tuşuyla E ya da D'ye) bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. Explorer kabuk değilken Win+E bir rustyfiles penceresi açar, Win+D masaüstünü gösterir; Windows tuşlu diğer kısayollara dokunmaz. rustyfiles durursa ya da takılırsa Windows eski davranışına döner.",
-  "en": "While Explorer is not the shell, the Windows key opens nothing: this switch is NEEDED for the Windows key to open the rustyfiles Start panel (with Explorer running, rustyfiles' Start opens instead of Windows'). While on, rustyfiles listens to the keyboard with a system-wide hook and looks only at a tap of the Windows key by itself (and at the Windows key with E or D); it does not store, record or forward any other key. To keep Windows' own Start menu from opening it sends one invisible key that does nothing. While Explorer is not the shell, Win+E opens a rustyfiles window and Win+D shows the desktop; other shortcuts that use the Windows key are left alone. If rustyfiles stops or stalls, Windows goes back to its own behaviour."
+  "id": "d3cc7539",
+  "key": "Explorer kabuk olarak çalışmıyorsa Windows tuşu hiçbir şey açmaz: Windows tuşunun Peeka Başlat'ını açması için bu anahtar GEREKLİDİR (Explorer çalışırken de Windows'un Başlat'ı yerine Peeka'nınki açılır). Açıkken Peeka klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Windows tuşuna tek başına basıp bırakmaya (ve Windows tuşuyla E ya da D'ye) bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. Explorer kabuk değilken Win+E bir Peeka penceresi açar, Win+D masaüstünü gösterir; Windows tuşlu diğer kısayollara dokunmaz. Peeka durursa ya da takılırsa Windows eski davranışına döner.",
+  "tr": "Explorer kabuk olarak çalışmıyorsa Windows tuşu hiçbir şey açmaz: Windows tuşunun Peeka Başlat'ını açması için bu anahtar GEREKLİDİR (Explorer çalışırken de Windows'un Başlat'ı yerine Peeka'nınki açılır). Açıkken Peeka klavyeyi sistem genelinde bir kancayla dinler ve yalnızca Windows tuşuna tek başına basıp bırakmaya (ve Windows tuşuyla E ya da D'ye) bakar; başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderir. Explorer kabuk değilken Win+E bir Peeka penceresi açar, Win+D masaüstünü gösterir; Windows tuşlu diğer kısayollara dokunmaz. Peeka durursa ya da takılırsa Windows eski davranışına döner.",
+  "en": "While Explorer is not the shell, the Windows key opens nothing: this switch is NEEDED for the Windows key to open the Peeka Start panel (with Explorer running, Peeka's Start opens instead of Windows'). While on, Peeka listens to the keyboard with a system-wide hook and looks only at a tap of the Windows key by itself (and at the Windows key with E or D); it does not store, record or forward any other key. To keep Windows' own Start menu from opening it sends one invisible key that does nothing. While Explorer is not the shell, Win+E opens a Peeka window and Win+D shows the desktop; other shortcuts that use the Windows key are left alone. If Peeka stops or stalls, Windows goes back to its own behaviour."
  },
  {
   "id": "5efd64a5",
@@ -9434,10 +9434,10 @@
   "en": "Save every snip to Pictures > Screenshots"
  },
  {
-  "id": "87967897",
-  "key": "Kapalıyken alıntı yalnızca panoya kopyalanır; bildirimdeki Kaydet düğmesi onu elle kaydeder. Açıkken her alıntı ayrıca Ekran alıntısı YYYY-AA-GG SSddss.png adıyla kaydedilir. Ekran alıntısı Explorer çalışmıyorken Win+Shift+S ile (Windows tuşu anahtarı açıkken), Dock'un denetim merkezindeki düğmeyle ya da rustyfiles.exe --snip ile başlar.",
-  "tr": "Kapalıyken alıntı yalnızca panoya kopyalanır; bildirimdeki Kaydet düğmesi onu elle kaydeder. Açıkken her alıntı ayrıca Ekran alıntısı YYYY-AA-GG SSddss.png adıyla kaydedilir. Ekran alıntısı Explorer çalışmıyorken Win+Shift+S ile (Windows tuşu anahtarı açıkken), Dock'un denetim merkezindeki düğmeyle ya da rustyfiles.exe --snip ile başlar.",
-  "en": "When off, a snip is only copied to the clipboard; the Save button in the notice saves it by hand. When on, every snip is also saved as Ekran alıntısı YYYY-AA-GG SSddss.png (screen snip, year-month-day hour-minute-second). The snip starts with Win+Shift+S while Explorer is not running (with the Windows key switch on), with the button in the dock's control centre, or with rustyfiles.exe --snip."
+  "id": "815b7257",
+  "key": "Kapalıyken alıntı yalnızca panoya kopyalanır; bildirimdeki Kaydet düğmesi onu elle kaydeder. Açıkken her alıntı ayrıca Ekran alıntısı YYYY-AA-GG SSddss.png adıyla kaydedilir. Ekran alıntısı Explorer çalışmıyorken Win+Shift+S ile (Windows tuşu anahtarı açıkken), Dock'un denetim merkezindeki düğmeyle ya da peeka.exe --snip ile başlar.",
+  "tr": "Kapalıyken alıntı yalnızca panoya kopyalanır; bildirimdeki Kaydet düğmesi onu elle kaydeder. Açıkken her alıntı ayrıca Ekran alıntısı YYYY-AA-GG SSddss.png adıyla kaydedilir. Ekran alıntısı Explorer çalışmıyorken Win+Shift+S ile (Windows tuşu anahtarı açıkken), Dock'un denetim merkezindeki düğmeyle ya da peeka.exe --snip ile başlar.",
+  "en": "When off, a snip is only copied to the clipboard; the Save button in the notice saves it by hand. When on, every snip is also saved as Ekran alıntısı YYYY-AA-GG SSddss.png (screen snip, year-month-day hour-minute-second). The snip starts with Win+Shift+S while Explorer is not running (with the Windows key switch on), with the button in the dock's control centre, or with peeka.exe --snip."
  },
  {
   "id": "3ef71575",
@@ -9518,16 +9518,16 @@
   "en": "The settings file holds these off, so they are not running:"
  },
  {
-  "id": "59a78ffe",
-  "key": "rustyfiles Dock'unu kullan (deneysel)",
-  "tr": "rustyfiles Dock'unu kullan (deneysel)",
-  "en": "Use the rustyfiles Dock (experimental)"
+  "id": "d5c34cee",
+  "key": "Peeka Dock'unu kullan (deneysel)",
+  "tr": "Peeka Dock'unu kullan (deneysel)",
+  "en": "Use the Peeka Dock (experimental)"
  },
  {
-  "id": "54113b92",
-  "key": "Başlat, arama ve denetim merkeziyle ekranın altında üç yüzen ada.\nKendi masaüstümüz (duvar kâğıdı ve simgeler), Explorer'ınkinin üstünde.\nProgramların tepsi simgeleri Dock'ta.\nDock çalıştığı sürece Windows görev çubuğu gizlenir; Dock durunca geri gelir.\nWindows tuşu ve Alt+Tab, Windows'unkini değil rustyfiles'ınkini açar.",
-  "tr": "Başlat, arama ve denetim merkeziyle ekranın altında üç yüzen ada.\nKendi masaüstümüz (duvar kâğıdı ve simgeler), Explorer'ınkinin üstünde.\nProgramların tepsi simgeleri Dock'ta.\nDock çalıştığı sürece Windows görev çubuğu gizlenir; Dock durunca geri gelir.\nWindows tuşu ve Alt+Tab, Windows'unkini değil rustyfiles'ınkini açar.",
-  "en": "Three floating islands at the bottom of the screen, with Start, search and the control centre.\nOur own desktop (wallpaper and icons), over Explorer's.\nThe programs' tray icons are in the Dock.\nWhile the Dock runs, Windows' taskbar is hidden; it comes back when the Dock stops.\nThe Windows key and Alt+Tab open rustyfiles' Start and switcher, not Windows'."
+  "id": "3c518f18",
+  "key": "Başlat, arama ve denetim merkeziyle ekranın altında üç yüzen ada.\nKendi masaüstümüz (duvar kâğıdı ve simgeler), Explorer'ınkinin üstünde.\nProgramların tepsi simgeleri Dock'ta.\nDock çalıştığı sürece Windows görev çubuğu gizlenir; Dock durunca geri gelir.\nWindows tuşu ve Alt+Tab, Windows'unkini değil Peeka'nınkini açar.",
+  "tr": "Başlat, arama ve denetim merkeziyle ekranın altında üç yüzen ada.\nKendi masaüstümüz (duvar kâğıdı ve simgeler), Explorer'ınkinin üstünde.\nProgramların tepsi simgeleri Dock'ta.\nDock çalıştığı sürece Windows görev çubuğu gizlenir; Dock durunca geri gelir.\nWindows tuşu ve Alt+Tab, Windows'unkini değil Peeka'nınkini açar.",
+  "en": "Three floating islands at the bottom of the screen, with Start, search and the control centre.\nOur own desktop (wallpaper and icons), over Explorer's.\nThe programs' tray icons are in the Dock.\nWhile the Dock runs, Windows' taskbar is hidden; it comes back when the Dock stops.\nThe Windows key and Alt+Tab open Peeka's Start and switcher, not Windows'."
  },
  {
   "id": "1dc537af",
@@ -9542,22 +9542,22 @@
   "en": "Turn all on"
  },
  {
-  "id": "063918f8",
-  "key": "Görev çubuğu gizlenemedi: rustyfiles-shellguard.exe program dosyasının yanında bulunamadı.",
-  "tr": "Görev çubuğu gizlenemedi: rustyfiles-shellguard.exe program dosyasının yanında bulunamadı.",
-  "en": "The taskbar could not be hidden: rustyfiles-shellguard.exe was not found next to the program."
+  "id": "ff69dab0",
+  "key": "Görev çubuğu gizlenemedi: peeka-shellguard.exe program dosyasının yanında bulunamadı.",
+  "tr": "Görev çubuğu gizlenemedi: peeka-shellguard.exe program dosyasının yanında bulunamadı.",
+  "en": "The taskbar could not be hidden: peeka-shellguard.exe was not found next to the program."
  },
  {
-  "id": "31ecc0bf",
-  "key": "Görev çubuğu gizlenemedi: yardımcı program (rustyfiles-shellguard.exe) çalıştığını bildirmedi.",
-  "tr": "Görev çubuğu gizlenemedi: yardımcı program (rustyfiles-shellguard.exe) çalıştığını bildirmedi.",
-  "en": "The taskbar could not be hidden: the helper program (rustyfiles-shellguard.exe) did not confirm that it is running."
+  "id": "a537a2c7",
+  "key": "Görev çubuğu gizlenemedi: yardımcı program (peeka-shellguard.exe) çalıştığını bildirmedi.",
+  "tr": "Görev çubuğu gizlenemedi: yardımcı program (peeka-shellguard.exe) çalıştığını bildirmedi.",
+  "en": "The taskbar could not be hidden: the helper program (peeka-shellguard.exe) did not confirm that it is running."
  },
  {
-  "id": "783e6d3f",
-  "key": "Görev çubuğu geri getirildi: yardımcı program (rustyfiles-shellguard.exe) durdu.",
-  "tr": "Görev çubuğu geri getirildi: yardımcı program (rustyfiles-shellguard.exe) durdu.",
-  "en": "The taskbar was brought back: the helper program (rustyfiles-shellguard.exe) stopped."
+  "id": "2084f96d",
+  "key": "Görev çubuğu geri getirildi: yardımcı program (peeka-shellguard.exe) durdu.",
+  "tr": "Görev çubuğu geri getirildi: yardımcı program (peeka-shellguard.exe) durdu.",
+  "en": "The taskbar was brought back: the helper program (peeka-shellguard.exe) stopped."
  },
  {
   "id": "a7859007",
@@ -9608,16 +9608,16 @@
   "en": "The dock is three floating islands at the bottom of the screen: Start and search, apps, system icons and the clock. One switch turns it on and brings everything it needs. It is experimental and off by default."
  },
  {
-  "id": "a872ef8b",
-  "key": "Windows tuşu ve Alt+Tab için klavye, sistem genelinde bir kancayla dinlenir; yalnızca Windows tuşuna tek başına basmaya (ve Windows tuşuyla E ya da D'ye) ve Alt+Tab'a (açıkken Sekme, oklar, Enter, Esc ve Alt'ı bırakmaya da) bakılır, başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü ve öndeki programın menü çubuğu açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderilir. Explorer kabuk değilken Win+E bir rustyfiles penceresi açar, Win+D masaüstünü gösterir; Windows tuşlu diğer kısayollara dokunulmaz. rustyfiles durursa ya da takılırsa Windows eski davranışına döner.",
-  "tr": "Windows tuşu ve Alt+Tab için klavye, sistem genelinde bir kancayla dinlenir; yalnızca Windows tuşuna tek başına basmaya (ve Windows tuşuyla E ya da D'ye) ve Alt+Tab'a (açıkken Sekme, oklar, Enter, Esc ve Alt'ı bırakmaya da) bakılır, başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü ve öndeki programın menü çubuğu açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderilir. Explorer kabuk değilken Win+E bir rustyfiles penceresi açar, Win+D masaüstünü gösterir; Windows tuşlu diğer kısayollara dokunulmaz. rustyfiles durursa ya da takılırsa Windows eski davranışına döner.",
-  "en": "For the Windows key and Alt+Tab the keyboard is listened to with a system-wide hook; it only looks at the Windows key pressed alone (and the Windows key with E or D) and at Alt+Tab (and, while the switcher is open, Tab, the arrows, Enter, Esc and releasing Alt), and does not keep, record or forward any other key. So that Windows' own Start menu and the foreground program's menu bar do not open, one invisible key that does nothing is sent. While Explorer is not the shell, Win+E opens a rustyfiles window and Win+D shows the desktop; other shortcuts with the Windows key are left alone. If rustyfiles stops or hangs, Windows goes back to its old behaviour."
+  "id": "1de24209",
+  "key": "Windows tuşu ve Alt+Tab için klavye, sistem genelinde bir kancayla dinlenir; yalnızca Windows tuşuna tek başına basmaya (ve Windows tuşuyla E ya da D'ye) ve Alt+Tab'a (açıkken Sekme, oklar, Enter, Esc ve Alt'ı bırakmaya da) bakılır, başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü ve öndeki programın menü çubuğu açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderilir. Explorer kabuk değilken Win+E bir Peeka penceresi açar, Win+D masaüstünü gösterir; Windows tuşlu diğer kısayollara dokunulmaz. Peeka durursa ya da takılırsa Windows eski davranışına döner.",
+  "tr": "Windows tuşu ve Alt+Tab için klavye, sistem genelinde bir kancayla dinlenir; yalnızca Windows tuşuna tek başına basmaya (ve Windows tuşuyla E ya da D'ye) ve Alt+Tab'a (açıkken Sekme, oklar, Enter, Esc ve Alt'ı bırakmaya da) bakılır, başka hiçbir tuşu saklamaz, kaydetmez ya da başka yere göndermez. Windows'un kendi Başlat menüsü ve öndeki programın menü çubuğu açılmasın diye tek bir görünmez, hiçbir şey yapmayan tuş gönderilir. Explorer kabuk değilken Win+E bir Peeka penceresi açar, Win+D masaüstünü gösterir; Windows tuşlu diğer kısayollara dokunulmaz. Peeka durursa ya da takılırsa Windows eski davranışına döner.",
+  "en": "For the Windows key and Alt+Tab the keyboard is listened to with a system-wide hook; it only looks at the Windows key pressed alone (and the Windows key with E or D) and at Alt+Tab (and, while the switcher is open, Tab, the arrows, Enter, Esc and releasing Alt), and does not keep, record or forward any other key. So that Windows' own Start menu and the foreground program's menu bar do not open, one invisible key that does nothing is sent. While Explorer is not the shell, Win+E opens a Peeka window and Win+D shows the desktop; other shortcuts with the Windows key are left alone. If Peeka stops or hangs, Windows goes back to its old behaviour."
  },
  {
-  "id": "b2489267",
-  "key": "Windows'un hiçbir görev çubuğu ayarı değiştirilmez. Görev çubuğu, Dock durunca geri gelir. Dock beklenmedik biçimde ölürse küçük bir yardımcı program (rustyfiles-shellguard.exe) onu bir iki saniye içinde geri getirir; yardımcı çalışmıyorsa görev çubuğu hiç gizlenmez.",
-  "tr": "Windows'un hiçbir görev çubuğu ayarı değiştirilmez. Görev çubuğu, Dock durunca geri gelir. Dock beklenmedik biçimde ölürse küçük bir yardımcı program (rustyfiles-shellguard.exe) onu bir iki saniye içinde geri getirir; yardımcı çalışmıyorsa görev çubuğu hiç gizlenmez.",
-  "en": "No Windows taskbar setting is changed. The taskbar comes back when the Dock stops. If the Dock dies unexpectedly, a small helper program (rustyfiles-shellguard.exe) brings it back within a second or two; if the helper is not running, the taskbar is not hidden at all."
+  "id": "de7ad357",
+  "key": "Windows'un hiçbir görev çubuğu ayarı değiştirilmez. Görev çubuğu, Dock durunca geri gelir. Dock beklenmedik biçimde ölürse küçük bir yardımcı program (peeka-shellguard.exe) onu bir iki saniye içinde geri getirir; yardımcı çalışmıyorsa görev çubuğu hiç gizlenmez.",
+  "tr": "Windows'un hiçbir görev çubuğu ayarı değiştirilmez. Görev çubuğu, Dock durunca geri gelir. Dock beklenmedik biçimde ölürse küçük bir yardımcı program (peeka-shellguard.exe) onu bir iki saniye içinde geri getirir; yardımcı çalışmıyorsa görev çubuğu hiç gizlenmez.",
+  "en": "No Windows taskbar setting is changed. The taskbar comes back when the Dock stops. If the Dock dies unexpectedly, a small helper program (peeka-shellguard.exe) brings it back within a second or two; if the helper is not running, the taskbar is not hidden at all."
  },
  {
   "id": "5d229a97",
@@ -9734,10 +9734,10 @@
   "en": "Windows Settings"
  },
  {
-  "id": "2142b9ce",
-  "key": "rustyfiles ayarları",
-  "tr": "rustyfiles ayarları",
-  "en": "rustyfiles settings"
+  "id": "a94203be",
+  "key": "Peeka ayarları",
+  "tr": "Peeka ayarları",
+  "en": "Peeka settings"
  },
  {
   "id": "dbb620a7",
@@ -10157,10 +10157,10 @@
   "en": "DirectLook icon in the notification area"
  },
  {
-  "id": "633435a8",
-  "key": "rustyfiles arka planda çalışırken gösterilmez: tek simge rustyfiles'ınkidir",
-  "tr": "rustyfiles arka planda çalışırken gösterilmez: tek simge rustyfiles'ınkidir",
-  "en": "Not shown while rustyfiles runs in the background: then rustyfiles' icon is the only one"
+  "id": "19be6606",
+  "key": "Peeka arka planda çalışırken gösterilmez: tek simge Peeka'nınkidir",
+  "tr": "Peeka arka planda çalışırken gösterilmez: tek simge Peeka'nınkidir",
+  "en": "Not shown while Peeka runs in the background: then Peeka's icon is the only one"
  },
  {
   "id": "535c8baa",
@@ -10821,22 +10821,22 @@
   "en": "the certificate is not valid for code signing"
  },
  {
-  "id": "8978479c",
-  "key": "Merhaba, ben Özer. rustyfiles'ı tek başıma, boş zamanlarımda geliştiriyorum. İşine yarıyorsa bana bir kahve ısmarlar mısın?",
-  "tr": "Merhaba, ben Özer. rustyfiles'ı tek başıma, boş zamanlarımda geliştiriyorum. İşine yarıyorsa bana bir kahve ısmarlar mısın?",
-  "en": "Hi, I'm Özer. I build rustyfiles on my own, in my spare time. If it helps you, would you buy me a coffee?"
+  "id": "bee1f609",
+  "key": "Merhaba, ben Özer. Peeka'yı tek başıma, boş zamanlarımda geliştiriyorum. İşine yarıyorsa bana bir kahve ısmarlar mısın?",
+  "tr": "Merhaba, ben Özer. Peeka'yı tek başıma, boş zamanlarımda geliştiriyorum. İşine yarıyorsa bana bir kahve ısmarlar mısın?",
+  "en": "Hi, I'm Özer. I build Peeka on my own, in my spare time. If it helps you, would you buy me a coffee?"
  },
  {
-  "id": "8219562e",
-  "key": "rustyfiles'ı şimdiye kadar {n} kez açtın; demek ki işine yarıyor. Bir kahveyle destek olursan bir sonraki özellik biraz daha çabuk gelir.",
-  "tr": "rustyfiles'ı şimdiye kadar {n} kez açtın; demek ki işine yarıyor. Bir kahveyle destek olursan bir sonraki özellik biraz daha çabuk gelir.",
-  "en": "You've opened rustyfiles {n} times so far, so it must be earning its keep. A coffee helps the next feature arrive a little sooner."
+  "id": "c55d4f21",
+  "key": "Peeka'yı şimdiye kadar {n} kez açtın; demek ki işine yarıyor. Bir kahveyle destek olursan bir sonraki özellik biraz daha çabuk gelir.",
+  "tr": "Peeka'yı şimdiye kadar {n} kez açtın; demek ki işine yarıyor. Bir kahveyle destek olursan bir sonraki özellik biraz daha çabuk gelir.",
+  "en": "You've opened Peeka {n} times so far, so it must be earning its keep. A coffee helps the next feature arrive a little sooner."
  },
  {
-  "id": "aa48f133",
-  "key": "rustyfiles ücretsiz, reklamsız ve açık kaynak; öyle de kalacak. Yaşaması, senin gibi kullananların küçük desteklerine bağlı.",
-  "tr": "rustyfiles ücretsiz, reklamsız ve açık kaynak; öyle de kalacak. Yaşaması, senin gibi kullananların küçük desteklerine bağlı.",
-  "en": "rustyfiles is free, ad-free and open source, and it will stay that way. It lives on small support from people like you."
+  "id": "9b2e5803",
+  "key": "Peeka ücretsiz, reklamsız ve açık kaynak; öyle de kalacak. Yaşaması, senin gibi kullananların küçük desteklerine bağlı.",
+  "tr": "Peeka ücretsiz, reklamsız ve açık kaynak; öyle de kalacak. Yaşaması, senin gibi kullananların küçük desteklerine bağlı.",
+  "en": "Peeka is free, ad-free and open source, and it will stay that way. It lives on small support from people like you."
  },
  {
   "id": "d42a0144",
@@ -10863,10 +10863,10 @@
   "en": "Buy a coffee for the developer"
  },
  {
-  "id": "7f657a3a",
-  "key": "rustyfiles'ı tek başıma geliştiriyorum; her destek, devam etmeme yardım eder.",
-  "tr": "rustyfiles'ı tek başıma geliştiriyorum; her destek, devam etmeme yardım eder.",
-  "en": "I build rustyfiles on my own; every bit of support helps me keep going."
+  "id": "b3948053",
+  "key": "Peeka'yı tek başıma geliştiriyorum; her destek, devam etmeme yardım eder.",
+  "tr": "Peeka'yı tek başıma geliştiriyorum; her destek, devam etmeme yardım eder.",
+  "en": "I build Peeka on my own; every bit of support helps me keep going."
  },
  {
   "id": "b96dcc2f",
@@ -10875,34 +10875,34 @@
   "en": "Would you support me with a coffee so I can keep building it?"
  },
  {
-  "id": "27a4fe13",
-  "key": "Bu bilgisayardaki hız testinde rustyfiles {files} dosyalık bir klasörü Dosya Gezgini'nden {x} kat hızlı açtı.",
-  "tr": "Bu bilgisayardaki hız testinde rustyfiles {files} dosyalık bir klasörü Dosya Gezgini'nden {x} kat hızlı açtı.",
-  "en": "In the speed test on this PC, rustyfiles opened a folder of {files} files {x}× faster than File Explorer."
+  "id": "a42d7cf3",
+  "key": "Bu bilgisayardaki hız testinde Peeka {files} dosyalık bir klasörü Dosya Gezgini'nden {x} kat hızlı açtı.",
+  "tr": "Bu bilgisayardaki hız testinde Peeka {files} dosyalık bir klasörü Dosya Gezgini'nden {x} kat hızlı açtı.",
+  "en": "In the speed test on this PC, Peeka opened a folder of {files} files {x}× faster than File Explorer."
  },
  {
-  "id": "73f2f739",
-  "key": "Bu bilgisayardaki hız testinde rustyfiles aynı klasörü gösterirken, Görev Yöneticisi'ne göre Dosya Gezgini'nden {x} kat daha az bellek kullandı.",
-  "tr": "Bu bilgisayardaki hız testinde rustyfiles aynı klasörü gösterirken, Görev Yöneticisi'ne göre Dosya Gezgini'nden {x} kat daha az bellek kullandı.",
-  "en": "In the speed test on this PC, showing the same folder, rustyfiles used {x}× less memory than File Explorer, as Task Manager counts it."
+  "id": "04c006d9",
+  "key": "Bu bilgisayardaki hız testinde Peeka aynı klasörü gösterirken, Görev Yöneticisi'ne göre Dosya Gezgini'nden {x} kat daha az bellek kullandı.",
+  "tr": "Bu bilgisayardaki hız testinde Peeka aynı klasörü gösterirken, Görev Yöneticisi'ne göre Dosya Gezgini'nden {x} kat daha az bellek kullandı.",
+  "en": "In the speed test on this PC, showing the same folder, Peeka used {x}× less memory than File Explorer, as Task Manager counts it."
  },
  {
-  "id": "b4fb4c4a",
-  "key": "Bu bilgisayardaki hız testinde rustyfiles dosyaları Windows'tan {x} kat hızlı kopyaladı.",
-  "tr": "Bu bilgisayardaki hız testinde rustyfiles dosyaları Windows'tan {x} kat hızlı kopyaladı.",
-  "en": "In the speed test on this PC, rustyfiles copied files {x}× faster than Windows."
+  "id": "0fcbf6aa",
+  "key": "Bu bilgisayardaki hız testinde Peeka dosyaları Windows'tan {x} kat hızlı kopyaladı.",
+  "tr": "Bu bilgisayardaki hız testinde Peeka dosyaları Windows'tan {x} kat hızlı kopyaladı.",
+  "en": "In the speed test on this PC, Peeka copied files {x}× faster than Windows."
  },
  {
-  "id": "17ecb2f2",
-  "key": "Bu bilgisayardaki hız testinde rustyfiles bir ZIP arşivini Windows'tan {x} kat hızlı çıkardı.",
-  "tr": "Bu bilgisayardaki hız testinde rustyfiles bir ZIP arşivini Windows'tan {x} kat hızlı çıkardı.",
-  "en": "In the speed test on this PC, rustyfiles extracted a ZIP archive {x}× faster than Windows."
+  "id": "0c0ed452",
+  "key": "Bu bilgisayardaki hız testinde Peeka bir ZIP arşivini Windows'tan {x} kat hızlı çıkardı.",
+  "tr": "Bu bilgisayardaki hız testinde Peeka bir ZIP arşivini Windows'tan {x} kat hızlı çıkardı.",
+  "en": "In the speed test on this PC, Peeka extracted a ZIP archive {x}× faster than Windows."
  },
  {
-  "id": "8449c6fa",
-  "key": "Bu bilgisayardaki hız testinde rustyfiles {entries} öğe arasında adla aramayı {ms} ms'de bitirdi.",
-  "tr": "Bu bilgisayardaki hız testinde rustyfiles {entries} öğe arasında adla aramayı {ms} ms'de bitirdi.",
-  "en": "In the speed test on this PC, rustyfiles searched {entries} items by name in {ms} ms."
+  "id": "df92445a",
+  "key": "Bu bilgisayardaki hız testinde Peeka {entries} öğe arasında adla aramayı {ms} ms'de bitirdi.",
+  "tr": "Bu bilgisayardaki hız testinde Peeka {entries} öğe arasında adla aramayı {ms} ms'de bitirdi.",
+  "en": "In the speed test on this PC, Peeka searched {entries} items by name in {ms} ms."
  },
  {
   "id": "dd32fa89",
@@ -11417,10 +11417,10 @@
   "en": "Programs by file type"
  },
  {
-  "id": "cb4114f9",
-  "key": "Bir dosya türü için kendi program listenizi yapın: listedeki ilk program o türü çift tıklamada açar, hepsi sağ tık menüsündeki \"Birlikte aç\"ın başında durur. Programlar yollarıyla verilir; Windows'un tanımadığı bir program da olabilir. Bu listelere yalnızca rustyfiles uyar, Windows'un varsayılan programları değişmez.",
-  "tr": "Bir dosya türü için kendi program listenizi yapın: listedeki ilk program o türü çift tıklamada açar, hepsi sağ tık menüsündeki \"Birlikte aç\"ın başında durur. Programlar yollarıyla verilir; Windows'un tanımadığı bir program da olabilir. Bu listelere yalnızca rustyfiles uyar, Windows'un varsayılan programları değişmez.",
-  "en": "Make your own list of programs for a file type: the first program in the list opens that type on a double click, and all of them stand at the top of \"Open with\" in the right-click menu. Programs are given by their paths, so a program Windows does not know works too. Only rustyfiles follows these lists; Windows' default programs do not change."
+  "id": "2b8528e7",
+  "key": "Bir dosya türü için kendi program listenizi yapın: listedeki ilk program o türü çift tıklamada açar, hepsi sağ tık menüsündeki \"Birlikte aç\"ın başında durur. Programlar yollarıyla verilir; Windows'un tanımadığı bir program da olabilir. Bu listelere yalnızca Peeka uyar, Windows'un varsayılan programları değişmez.",
+  "tr": "Bir dosya türü için kendi program listenizi yapın: listedeki ilk program o türü çift tıklamada açar, hepsi sağ tık menüsündeki \"Birlikte aç\"ın başında durur. Programlar yollarıyla verilir; Windows'un tanımadığı bir program da olabilir. Bu listelere yalnızca Peeka uyar, Windows'un varsayılan programları değişmez.",
+  "en": "Make your own list of programs for a file type: the first program in the list opens that type on a double click, and all of them stand at the top of \"Open with\" in the right-click menu. Programs are given by their paths, so a program Windows does not know works too. Only Peeka follows these lists; Windows' default programs do not change."
  },
  {
   "id": "f4d44539",
@@ -11617,10 +11617,10 @@
   "en": "Use Windows' own desktop"
  },
  {
-  "id": "b596207c",
-  "key": "Dock çalışırken rustyfiles kendi masaüstünü çizmez: Windows'un masaüstü, simgeleri ve masaüstünü düzenleyen başka programlar olduğu gibi kalır. Açıkken bu sayfadaki diğer seçimler bir şey yapmaz.",
-  "tr": "Dock çalışırken rustyfiles kendi masaüstünü çizmez: Windows'un masaüstü, simgeleri ve masaüstünü düzenleyen başka programlar olduğu gibi kalır. Açıkken bu sayfadaki diğer seçimler bir şey yapmaz.",
-  "en": "While the Dock runs, rustyfiles does not draw its own desktop: Windows' desktop, its icons and any other program that arranges the desktop stay as they are. While this is on, the other choices on this page do nothing."
+  "id": "a83e22d4",
+  "key": "Dock çalışırken Peeka kendi masaüstünü çizmez: Windows'un masaüstü, simgeleri ve masaüstünü düzenleyen başka programlar olduğu gibi kalır. Açıkken bu sayfadaki diğer seçimler bir şey yapmaz.",
+  "tr": "Dock çalışırken Peeka kendi masaüstünü çizmez: Windows'un masaüstü, simgeleri ve masaüstünü düzenleyen başka programlar olduğu gibi kalır. Açıkken bu sayfadaki diğer seçimler bir şey yapmaz.",
+  "en": "While the Dock runs, Peeka does not draw its own desktop: Windows' desktop, its icons and any other program that arranges the desktop stay as they are. While this is on, the other choices on this page do nothing."
  },
  {
   "id": "e619f52d",
@@ -11659,10 +11659,10 @@
   "en": "The tray icons of the right island stand closer together; more icons fit in the same room."
  },
  {
-  "id": "d8f517bd",
-  "key": "rustyfiles'ı yeniden başlat",
-  "tr": "rustyfiles'ı yeniden başlat",
-  "en": "Restart rustyfiles"
+  "id": "bfda09e2",
+  "key": "Peeka'yı yeniden başlat",
+  "tr": "Peeka'yı yeniden başlat",
+  "en": "Restart Peeka"
  },
  {
   "id": "dac24e1d",
@@ -11781,10 +11781,10 @@
   "en": "When off, HyperSearch stays empty until something is typed"
  },
  {
-  "id": "4317c020",
-  "key": "Önemli güncelleme: rustyfiles {v}",
-  "tr": "Önemli güncelleme: rustyfiles {v}",
-  "en": "Important update: rustyfiles {v}"
+  "id": "68422d2a",
+  "key": "Önemli güncelleme: Peeka {v}",
+  "tr": "Önemli güncelleme: Peeka {v}",
+  "en": "Important update: Peeka {v}"
  },
  {
   "id": "20d40d60",
@@ -11938,10 +11938,10 @@
   "note": "a switch; 'Ferry' is the feature's name and stays as it is"
  },
  {
-  "id": "067fc2a0",
-  "key": "Aynı ağdaki rustyfiles'lar birbirini bulur; dosyalar şifreli olarak doğrudan cihazdan cihaza gider, sunucu ya da hesap yok. Açınca Windows Güvenlik Duvarı rustyfiles'ın ağı kullanmasına izin vermenizi isteyebilir: özel ağlar için izin verin.",
-  "tr": "Aynı ağdaki rustyfiles'lar birbirini bulur; dosyalar şifreli olarak doğrudan cihazdan cihaza gider, sunucu ya da hesap yok. Açınca Windows Güvenlik Duvarı rustyfiles'ın ağı kullanmasına izin vermenizi isteyebilir: özel ağlar için izin verin.",
-  "en": "rustyfiles on the same network find each other; files go encrypted straight from device to device, with no server or account. When you turn it on, Windows Firewall may ask you to let rustyfiles use the network: allow it for private networks."
+  "id": "3281fc7e",
+  "key": "Aynı ağdaki Peeka'lar birbirini bulur; dosyalar şifreli olarak doğrudan cihazdan cihaza gider, sunucu ya da hesap yok. Açınca Windows Güvenlik Duvarı Peeka'nın ağı kullanmasına izin vermenizi isteyebilir: özel ağlar için izin verin.",
+  "tr": "Aynı ağdaki Peeka'lar birbirini bulur; dosyalar şifreli olarak doğrudan cihazdan cihaza gider, sunucu ya da hesap yok. Açınca Windows Güvenlik Duvarı Peeka'nın ağı kullanmasına izin vermenizi isteyebilir: özel ağlar için izin verin.",
+  "en": "Peeka on the same network find each other; files go encrypted straight from device to device, with no server or account. When you turn it on, Windows Firewall may ask you to let Peeka use the network: allow it for private networks."
  },
  {
   "id": "0504d607",
@@ -12031,10 +12031,10 @@
   "en": "No devices yet"
  },
  {
-  "id": "48a5bed4",
-  "key": "Diğer cihazda rustyfiles açık ve Ferry'si açık olmalı. Eşleşmemiş bir cihaz yalnızca görünürlüğü Herkes iken listelenir.",
-  "tr": "Diğer cihazda rustyfiles açık ve Ferry'si açık olmalı. Eşleşmemiş bir cihaz yalnızca görünürlüğü Herkes iken listelenir.",
-  "en": "rustyfiles must be open on the other device, with Ferry on. A device you haven't paired with is listed only while its visibility is Everyone."
+  "id": "ea81d59a",
+  "key": "Diğer cihazda Peeka açık ve Ferry'si açık olmalı. Eşleşmemiş bir cihaz yalnızca görünürlüğü Herkes iken listelenir.",
+  "tr": "Diğer cihazda Peeka açık ve Ferry'si açık olmalı. Eşleşmemiş bir cihaz yalnızca görünürlüğü Herkes iken listelenir.",
+  "en": "Peeka must be open on the other device, with Ferry on. A device you haven't paired with is listed only while its visibility is Everyone."
  },
  {
   "id": "6c403ff8",
@@ -12107,10 +12107,10 @@
   "en": "Show to everyone for 10 minutes"
  },
  {
-  "id": "d073f7af",
-  "key": "Diğer cihazda rustyfiles açık ve Ferry'si açık olmalı. İki cihaz henüz eşleşmediyse en az birinin görünürlüğü Herkes olmalı.",
-  "tr": "Diğer cihazda rustyfiles açık ve Ferry'si açık olmalı. İki cihaz henüz eşleşmediyse en az birinin görünürlüğü Herkes olmalı.",
-  "en": "rustyfiles must be open on the other device, with Ferry on. If the two haven't paired yet, at least one must be visible to Everyone."
+  "id": "dbee940d",
+  "key": "Diğer cihazda Peeka açık ve Ferry'si açık olmalı. İki cihaz henüz eşleşmediyse en az birinin görünürlüğü Herkes olmalı.",
+  "tr": "Diğer cihazda Peeka açık ve Ferry'si açık olmalı. İki cihaz henüz eşleşmediyse en az birinin görünürlüğü Herkes olmalı.",
+  "en": "Peeka must be open on the other device, with Ferry on. If the two haven't paired yet, at least one must be visible to Everyone."
  },
  {
   "id": "e2e00af6",
@@ -12652,10 +12652,10 @@
   "en": "Add-ons"
  },
  {
-  "id": "4fc8af2d",
-  "key": "Eklentiler rustyfiles'a ayrı programlar olarak eklenir: yalnızca siz kurunca indirilir, rustyfiles'ın listesindeki parmak iziyle (SHA-256) denetlenir ve istediğiniz zaman kaldırılır.",
-  "tr": "Eklentiler rustyfiles'a ayrı programlar olarak eklenir: yalnızca siz kurunca indirilir, rustyfiles'ın listesindeki parmak iziyle (SHA-256) denetlenir ve istediğiniz zaman kaldırılır.",
-  "en": "Add-ons join rustyfiles as programs of their own: they are downloaded only when you install them, checked against the fingerprint (SHA-256) in rustyfiles' list, and can be removed at any time."
+  "id": "3633f622",
+  "key": "Eklentiler Peeka'ya ayrı programlar olarak eklenir: yalnızca siz kurunca indirilir, Peeka'nın listesindeki parmak iziyle (SHA-256) denetlenir ve istediğiniz zaman kaldırılır.",
+  "tr": "Eklentiler Peeka'ya ayrı programlar olarak eklenir: yalnızca siz kurunca indirilir, Peeka'nın listesindeki parmak iziyle (SHA-256) denetlenir ve istediğiniz zaman kaldırılır.",
+  "en": "Add-ons join Peeka as programs of their own: they are downloaded only when you install them, checked against the fingerprint (SHA-256) in Peeka's list, and can be removed at any time."
  },
  {
   "id": "fb510192",
@@ -13036,10 +13036,10 @@
   "en": "Explorer windows other programs open"
  },
  {
-  "id": "109ffa73",
-  "key": "Bir program (örneğin bir indirme yöneticisi) Explorer'ı kendisi açarsa pencere kapanır ve aynı yer rustyfiles'ta açılır. rustyfiles çalışırken geçerlidir.",
-  "tr": "Bir program (örneğin bir indirme yöneticisi) Explorer'ı kendisi açarsa pencere kapanır ve aynı yer rustyfiles'ta açılır. rustyfiles çalışırken geçerlidir.",
-  "en": "When a program (a download manager, for example) starts File Explorer itself, its window is closed and the same place opens in rustyfiles. Works while rustyfiles is running."
+  "id": "c51e0a4d",
+  "key": "Bir program (örneğin bir indirme yöneticisi) Explorer'ı kendisi açarsa pencere kapanır ve aynı yer Peeka'da açılır. Peeka çalışırken geçerlidir.",
+  "tr": "Bir program (örneğin bir indirme yöneticisi) Explorer'ı kendisi açarsa pencere kapanır ve aynı yer Peeka'da açılır. Peeka çalışırken geçerlidir.",
+  "en": "When a program (a download manager, for example) starts File Explorer itself, its window is closed and the same place opens in Peeka. Works while Peeka is running."
  },
  {
   "id": "6fee9305",
@@ -13132,10 +13132,10 @@
   "en": "App icon"
  },
  {
-  "id": "e0eca68c",
-  "key": "Başlat menüsündeki, masaüstündeki ve görev çubuğuna sabitlenmiş rustyfiles kısayollarının simgesi. Güncellemelerden sonra da kalır.",
-  "tr": "Başlat menüsündeki, masaüstündeki ve görev çubuğuna sabitlenmiş rustyfiles kısayollarının simgesi. Güncellemelerden sonra da kalır.",
-  "en": "The icon of rustyfiles' shortcuts in the Start menu, on the desktop and pinned to the taskbar. It stays after updates."
+  "id": "a4f29c02",
+  "key": "Başlat menüsündeki, masaüstündeki ve görev çubuğuna sabitlenmiş Peeka kısayollarının simgesi. Güncellemelerden sonra da kalır.",
+  "tr": "Başlat menüsündeki, masaüstündeki ve görev çubuğuna sabitlenmiş Peeka kısayollarının simgesi. Güncellemelerden sonra da kalır.",
+  "en": "The icon of Peeka's shortcuts in the Start menu, on the desktop and pinned to the taskbar. It stays after updates."
  },
  {
   "id": "ad4e6b1d",
@@ -13886,10 +13886,10 @@
   "en": "Another program opens folders"
  },
  {
-  "id": "83ecca07",
-  "key": "{program} klasörleri açan program olarak kayıtlı: Windows klasörleri onunla açar, rustyfiles'ın varsayılan dosya yöneticisi ayarı geçerli olmaz.",
-  "tr": "{program} klasörleri açan program olarak kayıtlı: Windows klasörleri onunla açar, rustyfiles'ın varsayılan dosya yöneticisi ayarı geçerli olmaz.",
-  "en": "{program} is registered as the program that opens folders: Windows opens them with it, and rustyfiles' default file manager setting has no effect."
+  "id": "5a438235",
+  "key": "{program} klasörleri açan program olarak kayıtlı: Windows klasörleri onunla açar, Peeka'nın varsayılan dosya yöneticisi ayarı geçerli olmaz.",
+  "tr": "{program} klasörleri açan program olarak kayıtlı: Windows klasörleri onunla açar, Peeka'nın varsayılan dosya yöneticisi ayarı geçerli olmaz.",
+  "en": "{program} is registered as the program that opens folders: Windows opens them with it, and Peeka's default file manager setting has no effect."
  },
  {
   "id": "d6e6d0df",
@@ -13898,10 +13898,10 @@
   "en": "That program can't be found anymore, so folders may not open at all (\"Application not found\")."
  },
  {
-  "id": "479d7896",
-  "key": "Yine de rustyfiles kullansın",
-  "tr": "Yine de rustyfiles kullansın",
-  "en": "Use rustyfiles anyway"
+  "id": "65ad6f2e",
+  "key": "Yine de Peeka kullansın",
+  "tr": "Yine de Peeka kullansın",
+  "en": "Use Peeka anyway"
  },
  {
   "id": "01e543e3",
@@ -13934,10 +13934,10 @@
   "en": "A click on Extract in the right-click menu extracts the archive this way at once; the other ways open when you hover over it"
  },
  {
-  "id": "7b8096c3",
-  "key": "Sağ tık, rustyfiles'ın menüsü yerine Windows'un klasik menüsünü açar (Shift+sağ tıkın açtığı)",
-  "tr": "Sağ tık, rustyfiles'ın menüsü yerine Windows'un klasik menüsünü açar (Shift+sağ tıkın açtığı)",
-  "en": "A right click opens Windows' classic menu (the one Shift+right-click opens) instead of rustyfiles' menu"
+  "id": "2bf00e15",
+  "key": "Sağ tık, Peeka'nın menüsü yerine Windows'un klasik menüsünü açar (Shift+sağ tıkın açtığı)",
+  "tr": "Sağ tık, Peeka'nın menüsü yerine Windows'un klasik menüsünü açar (Shift+sağ tıkın açtığı)",
+  "en": "A right click opens Windows' classic menu (the one Shift+right-click opens) instead of Peeka's menu"
  },
  {
   "id": "9f4e1e0b",

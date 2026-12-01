@@ -20,7 +20,7 @@ mod ipc;
 pub(crate) fn log(line: &str) {
     use std::io::Write;
     let Some(base) = std::env::var_os("LOCALAPPDATA") else { return };
-    let dir = std::path::PathBuf::from(base).join("rustyfiles");
+    let dir = std::path::PathBuf::from(base).join("isDionn.Peeka");
     let path = dir.join("dialog.log");
     if std::fs::metadata(&path).is_ok_and(|m| m.len() > 256 << 10) {
         let _ = std::fs::remove_file(&path);
@@ -29,7 +29,7 @@ pub(crate) fn log(line: &str) {
     if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
         let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let app = std::env::current_exe().ok().and_then(|p| p.file_name().map(|n| n.to_string_lossy().into_owned())).unwrap_or_default();
-        let _ = writeln!(f, "{secs} {app}[{}] dll {}-{} {line}", std::process::id(), env!("CARGO_PKG_VERSION"), env!("RUSTYFILES_COMMIT"));
+        let _ = writeln!(f, "{secs} {app}[{}] dll {}-{} {line}", std::process::id(), env!("CARGO_PKG_VERSION"), env!("PEEKA_COMMIT"));
     }
 }
 
@@ -372,7 +372,7 @@ mod com {
                 }
             }
             let _shown = Shown(&self.st);
-            let off = std::env::var_os("RUSTYFILES_DIALOG_OFF").is_some();
+            let off = std::env::var_os("PEEKA_DIALOG_OFF").is_some();
             if off || self.st.borrow().customized {
                 crate::log(&format!("show: Windows' dialog (customized={})", self.st.borrow().customized));
                 return unsafe { self.real.Show(Some(owner)) };
@@ -423,7 +423,7 @@ mod com {
             }
             let Some(resp) = answer else {
                 // rustyfiles couldn't help: Windows' dialog, set up as the app asked
-                crate::log(&format!("show: no answer from rustyfiles ({:?}), Windows' dialog", req.mode));
+                crate::log(&format!("show: no answer from Peeka ({:?}), Windows' dialog", req.mode));
                 return unsafe { self.real.Show(Some(owner)) };
             };
             if resp.windows {
@@ -1088,7 +1088,7 @@ mod com {
             // (no owner window: the "dialog window" is then the null window, as the app's own would be)
             unsafe { dialog.Show(None).unwrap() };
             let (_, path) = got.borrow().clone().expect("OnFileOk ran and read the result");
-            assert_eq!(path, picked, "the app gets the path picked in rustyfiles, not its own default name");
+            assert_eq!(path, picked, "the app gets the path picked in Peeka, not its own default name");
             // outside Show, Windows' dialog answers (it has no window: an error, not a stale owner)
             let _ = unsafe { dialog.cast::<IOleWindow>().unwrap().GetWindow() };
         }

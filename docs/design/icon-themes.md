@@ -2,7 +2,7 @@
 
 ## Overview
 
-Settings → Appearance → **Icon theme** replaces file and folder icons with a Freedesktop-compliant icon theme installed in `%APPDATA%\rustyfiles\icon-themes`. The default entry, **Native (default)**, leaves every icon to Windows. Installing a pack is manual: copy its folder into `icon-themes`, then pick it in the dropdown. The folder icon button beside the selector opens `icon-themes` in a new RustyFiles tab and leaves Settings open.
+Settings → Appearance → **Icon theme** replaces file and folder icons with a Freedesktop-compliant icon theme installed in `%APPDATA%\isDionn.Peeka\icon-themes`. The default entry, **Native (default)**, leaves every icon to Windows. Installing a pack is manual: copy its folder into `icon-themes`, then pick it in the dropdown. The folder icon button beside the selector opens `icon-themes` in a new Peeka tab and leaves Settings open.
 
 > The [Freedesktop Icon Theme Specification](https://specifications.freedesktop.org/icon-theme-spec/icon-theme-spec-latest.html) is the standard on Linux and cross-desktop toolkits. Thousands of packs exist on [gnome-look.org](https://www.gnome-look.org/browse?cat=132&ord=rating), [Pling](https://www.pling.com/), and GitHub. Using the same layout on Windows gives users that ecosystem without converting artwork.
 
@@ -39,7 +39,7 @@ flowchart TD
 
 ## Pack Structure and Installation
 
-A pack is a directory under `%APPDATA%\rustyfiles\icon-themes\` with an `index.theme` file. Copy the unpacked theme folder there; the dropdown lists every such directory each time it opens, so no restart is needed for a new pack.
+A pack is a directory under `%APPDATA%\isDionn.Peeka\icon-themes\` with an `index.theme` file. Copy the unpacked theme folder there; the dropdown lists every such directory each time it opens, so no restart is needed for a new pack.
 
 ```
 icon-themes/

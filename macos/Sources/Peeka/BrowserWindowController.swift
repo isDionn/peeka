@@ -25,9 +25,9 @@ final class BrowserTab {
     init(url: URL) { self.url = url.standardizedFileURL }
 
     /// The Settings page is a place a tab goes to, like a folder (Location::Settings on Windows).
-    static let settingsURL = URL(string: "rustyfiles:settings")!
+    static let settingsURL = URL(string: "peeka:settings")!
     /// The Home page (Location::Home on Windows): quick access, drives, recent items.
-    static let homeURL = URL(string: "rustyfiles:home")!
+    static let homeURL = URL(string: "peeka:home")!
     var isSettings: Bool { url == Self.settingsURL }
     var isHome: Bool { url == Self.homeURL }
     /// A page of the app's own rather than a folder.
@@ -41,7 +41,7 @@ final class BrowserTab {
     /// `query` in `root` and every folder under it.
     static func searchURL(root: URL, query: String) -> URL {
         var c = URLComponents()
-        c.scheme = "rustyfiles"
+        c.scheme = "peeka"
         c.path = "search"
         c.queryItems = [URLQueryItem(name: "root", value: root.path), URLQueryItem(name: "q", value: query)]
         return c.url!
@@ -50,21 +50,21 @@ final class BrowserTab {
     /// Disk usage of a folder (rustyfiles:diskusage?root=…, Location::DiskUsage).
     static func diskUsageURL(_ root: URL) -> URL {
         var c = URLComponents()
-        c.scheme = "rustyfiles"
+        c.scheme = "peeka"
         c.path = "diskusage"
         c.queryItems = [URLQueryItem(name: "root", value: root.path)]
         return c.url!
     }
 
     var diskRoot: URL? {
-        guard url.scheme == "rustyfiles", let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.path == "diskusage",
+        guard url.scheme == "peeka", let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.path == "diskusage",
             let root = c.queryItems?.first(where: { $0.name == "root" })?.value
         else { return nil }
         return URL(fileURLWithPath: root)
     }
 
     var searchSpec: (root: URL, query: String)? {
-        guard url.scheme == "rustyfiles", let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.path == "search",
+        guard url.scheme == "peeka", let c = URLComponents(url: url, resolvingAgainstBaseURL: false), c.path == "search",
             let root = c.queryItems?.first(where: { $0.name == "root" })?.value, let q = c.queryItems?.first(where: { $0.name == "q" })?.value
         else { return nil }
         return (URL(fileURLWithPath: root), q)
@@ -199,7 +199,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         // An empty compact toolbar makes the title bar 40 px tall with the window buttons
         // centred in it, where the Windows app has its title bar. (Moving AppKit's title bar
         // views by hand instead stops the window from redrawing.)
-        window.toolbar = NSToolbar(identifier: "rustyfiles.titlebar")
+        window.toolbar = NSToolbar(identifier: "peeka.titlebar")
         window.toolbarStyle = .unifiedCompact
         window.minSize = NSSize(width: 720, height: 420)
         super.init(window: window)
@@ -227,7 +227,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         root.onLayout = { [weak self] in self?.layoutRoot() }
 
         window.center()
-        window.setFrameAutosaveName("rustyfiles.window")
+        window.setFrameAutosaveName("peeka.window")
         window.delegate = self
         wire()
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged(_:)), name: .rfSettingsChanged, object: nil)
@@ -1039,7 +1039,7 @@ final class BrowserWindowController: NSWindowController, NSWindowDelegate, NSMen
         case .NotFound:
             return String(localized: "“\(name)” can’t be found.")
         case .PermissionDenied:
-            return String(localized: "rustyfiles can’t open “\(name)” because it doesn’t have permission. You can give it access in System Settings › Privacy & Security › Full Disk Access.")
+            return String(localized: "Peeka can’t open “\(name)” because it doesn’t have permission. You can give it access in System Settings › Privacy & Security › Full Disk Access.")
         default:
             return String(localized: "“\(name)” can’t be opened: \(error.localizedDescription)")
         }

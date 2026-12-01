@@ -17,7 +17,7 @@ use windows::Foundation::TypedEventHandler;
 use windows::UI::Notifications::{NotificationSetting, ToastActivatedEventArgs, ToastNotification, ToastNotificationManager};
 use windows::core::{HSTRING, IInspectable, Interface};
 
-const GROUP: &str = "rustyfiles";
+const GROUP: &str = "Peeka";
 
 /// The toasts shown and not yet taken away, by tag: kept so their Activated handlers stay alive.
 static LIVE: Mutex<Option<HashMap<String, ToastNotification>>> = Mutex::new(None);

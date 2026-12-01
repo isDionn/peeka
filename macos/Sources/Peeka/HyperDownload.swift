@@ -11,7 +11,7 @@ enum HyperDownload {
     /// Where the add-on keeps its lists, its torrent session and rpc.json.
     static var dataDir: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("rustyfiles", isDirectory: true).appendingPathComponent("hyperdownload", isDirectory: true)
+            .appendingPathComponent("isDionn.Peeka", isDirectory: true).appendingPathComponent("hyperdownload", isDirectory: true)
     }
 
     static var isInstalled: Bool { Addons.installed(id) != nil }

@@ -127,13 +127,13 @@ enum TagStore {
 
     /// The address of a tag's results page.
     static func url(_ name: String) -> URL {
-        URL(string: "rustyfiles:tag/" + (name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? name))!
+        URL(string: "peeka:tag/" + (name.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? name))!
     }
 
     /// The tag a results page shows, if `url` is one.
     nonisolated static func name(of url: URL) -> String? {
-        guard url.scheme == "rustyfiles" else { return nil }
-        let spec = url.absoluteString.dropFirst("rustyfiles:".count)
+        guard url.scheme == "peeka" else { return nil }
+        let spec = url.absoluteString.dropFirst("Peeka:".count)
         guard spec.hasPrefix("tag/") else { return nil }
         return String(spec.dropFirst(4)).removingPercentEncoding
     }

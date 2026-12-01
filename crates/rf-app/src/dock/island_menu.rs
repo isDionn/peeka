@@ -548,7 +548,7 @@ impl MenuView {
             Row::Magnify(m) => crate::settings::update(cx, move |st| st.dock_magnify = m),
             Row::DockSettings => {
                 rf_win::look::win::allow_any_foreground();
-                super::actions::run_rustyfiles(vec!["--settings=dock".to_string()]);
+                super::actions::run_peeka(vec!["--settings=dock".to_string()]);
             }
             Row::Page(p) => super::panel_parts::open_uri(p.uri()),
             Row::Quit => {

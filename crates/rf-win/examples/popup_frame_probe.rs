@@ -52,7 +52,7 @@ fn main() {
     // SAFETY: a window of this thread, made, shown and destroyed here; its messages are served below
     unsafe {
         let hinst = GetModuleHandleW(None).expect("the module");
-        let wc = WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(proc), hInstance: hinst.into(), lpszClassName: w!("rustyfiles.PopupFrameProbe"), ..Default::default() };
+        let wc = WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(proc), hInstance: hinst.into(), lpszClassName: w!("peeka.PopupFrameProbe"), ..Default::default() };
         RegisterClassExW(&wc);
         let h = CreateWindowExW(WS_EX_NOREDIRECTIONBITMAP | WS_EX_TOPMOST, wc.lpszClassName, w!(""), WS_CAPTION | WS_CLIPCHILDREN, client.left, client.top, 220, 172, None, None, Some(hinst.into()), None)
             .expect("the window");

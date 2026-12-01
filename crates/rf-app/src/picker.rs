@@ -13,7 +13,7 @@ use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use rf_core::Location;
-use rustyfiles_dialog::proto::{Mode, Request, Response, first_ext, read_msg, write_msg};
+use peeka_dialog::proto::{Mode, Request, Response, first_ext, read_msg, write_msg};
 
 use crate::t;
 use crate::theme::{self, Palette};
@@ -120,14 +120,14 @@ pub(crate) fn folder_choice(takes: bool, sel: &[(PathBuf, bool)], typed: &str, d
 /// Writes `Settings::dialog_windows_apps` to the file the dialog DLL reads (issue 371). Off the interface's thread.
 pub(crate) fn mirror_windows_apps(apps: Vec<String>) {
     std::thread::spawn(move || {
-        let Some(path) = rustyfiles_dialog::proto::windows_apps_path() else { return };
+        let Some(path) = peeka_dialog::proto::windows_apps_path() else { return };
         if apps.is_empty() && !path.exists() {
             return;
         }
         if let Some(dir) = path.parent() {
             let _ = std::fs::create_dir_all(dir);
         }
-        if let Err(e) = std::fs::write(&path, rustyfiles_dialog::proto::windows_apps_text(&apps)) {
+        if let Err(e) = std::fs::write(&path, peeka_dialog::proto::windows_apps_text(&apps)) {
             log::warn!("dialog app list: {e}");
         }
     });
@@ -833,9 +833,9 @@ mod tests {
 fn dialog_log(line: &str) {
     use std::io::Write;
     let Some(dir) = std::env::var_os("LOCALAPPDATA") else { return };
-    let path = PathBuf::from(dir).join("rustyfiles").join("dialog.log");
+    let path = PathBuf::from(dir).join("isDionn.Peeka").join("dialog.log");
     let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
     if let Ok(mut f) = std::fs::OpenOptions::new().append(true).open(&path) {
-        let _ = writeln!(f, "{secs} rustyfiles[{}] app {} {line}", std::process::id(), env!("CARGO_PKG_VERSION"));
+        let _ = writeln!(f, "{secs} Peeka[{}] app {} {line}", std::process::id(), env!("CARGO_PKG_VERSION"));
     }
 }

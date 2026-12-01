@@ -101,7 +101,7 @@ mod tests {
     fn a_verb_is_found_only_when_the_type_has_it() {
         // every Windows gives a program "run as administrator", and nothing gives it a verb of this name
         assert!(has_verb(Path::new("a.exe"), "runas"));
-        assert!(!has_verb(Path::new("a.exe"), "rustyfiles-no-such-verb"));
+        assert!(!has_verb(Path::new("a.exe"), "peeka-no-such-verb"));
         assert!(!has_verb(Path::new("no-extension"), "open"));
         // (what this PC answers for a disk image depends on which program owns the type)
         println!("mount for .iso: {}, .vhdx: {}", has_verb(Path::new("a.iso"), "mount"), has_verb(Path::new("a.vhdx"), "mount"));

@@ -8,8 +8,8 @@ While the hide is in force the dock also takes the bottom edge of the screen (th
 dock: see "The strip the taskbar reserved"). That is the behaviour of the switch itself; there is no environment variable for it.
 
 The honest lines the switch shows: experimental; Windows' taskbar and its notification-area icons are hidden while the dock runs and
-come back when it stops; the Windows key and Windows' own flyouts still open where the hidden taskbar was (turn on the Windows key switch as well); none of Windows' taskbar settings is changed; if rustyfiles stops unexpectedly a small helper
-(`rustyfiles-shellguard.exe`) brings the taskbar back within a second or two; if the helper is not running the taskbar is not hidden.
+come back when it stops; the Windows key and Windows' own flyouts still open where the hidden taskbar was (turn on the Windows key switch as well); none of Windows' taskbar settings is changed; if Peeka stops unexpectedly a small helper
+(`peeka-shellguard.exe`) brings the taskbar back within a second or two; if the helper is not running the taskbar is not hidden.
 
 **Nothing in this document was run against Explorer's real windows.** Every rule is tested against a pretend desktop; the real
 calls are listed under "What was not run".
@@ -31,10 +31,10 @@ calls are listed under "What was not run".
 
 ## The rules (all of them tested, see "Tests")
 
-1. **The guard first.** Hiding is REFUSED unless `rustyfiles-shellguard.exe` (beside role) is running and has CONFIRMED. The host
+1. **The guard first.** Hiding is REFUSED unless `peeka-shellguard.exe` (beside role) is running and has CONFIRMED. The host
    starts it with its own process id and two named events it created (see "The guard"). No file next to the program, no start, no
    confirmation within 3 s (and the guard is ended): the taskbar stays and the next try is after 5 s, then 15 s, then 60 s.
-2. **The record before the hide.** The state file `shell-state.json` (in the settings folder; `RUSTYFILES_CONFIG_DIR` honoured) gets
+2. **The record before the hide.** The state file `shell-state.json` (in the settings folder; `PEEKA_CONFIG_DIR` honoured) gets
    `hidden_taskbar` and `pending_restore` BEFORE the first window is hidden, every time a window is added. The record of a window is its
    handle, class, owner process id, the owner's START TIME, plus the host's pid and start time and the time of writing. A state file
    that cannot be written (or is from a newer version) means nothing is hidden.
@@ -80,12 +80,12 @@ calls are listed under "What was not run".
 10. **No Explorer taskbar, no guard.** When Explorer does not own the shell window (`rf_win::shellhost::mode::detect` is not Beside:
     the future shell mode) there is no Explorer taskbar and nothing is started.
 
-## The guard (`rustyfiles-shellguard.exe --beside-guard <host pid> --ready-event <name> --done-event <name> --state-dir <dir>`)
+## The guard (`peeka-shellguard.exe --beside-guard <host pid> --ready-event <name> --done-event <name> --state-dir <dir>`)
 
 The beside role existed before this increment (it showed the taskbar by class name when the host died). Now:
 
-* The host creates two manual-reset events in the session's namespace, `Local\rustyfiles-beside-ready-<host pid>-<n>` and
-  `Local\rustyfiles-beside-done-<host pid>-<n>` (n counts the guards of this PROCESS, not of one run of the feature: the first
+* The host creates two manual-reset events in the session's namespace, `Local\peeka-beside-ready-<host pid>-<n>` and
+  `Local\peeka-beside-done-<host pid>-<n>` (n counts the guards of this PROCESS, not of one run of the feature: the first
   version counted from 1 at every switch-on, so a guard still ending could hold the names of the next one), and starts the guard
   with the names. `CreateEventW` hands out the existing object for a name in use, so the host checks `ERROR_ALREADY_EXISTS` and
   refuses such an event (the start then fails and the taskbar stays). Names that do not start with `Local\`, or are equal, are
@@ -109,7 +109,7 @@ The beside role existed before this increment (it showed the taskbar by class na
   exists solely when the user asked for hiding, and "stays as it was found" is the rule for a record that is readable. The one
   case it touches a taskbar that another tool hid is a host that dies before it hid anything while that tool's taskbar is hidden;
   showing it is the harmless direction.
-* Manual rescue, useful in the first try: `rustyfiles-shellguard.exe --beside-guard 999999 --state-dir <settings folder>` (a process id
+* Manual rescue, useful in the first try: `peeka-shellguard.exe --beside-guard 999999 --state-dir <settings folder>` (a process id
   that does not exist counts as "the host is gone") does exactly the restore above and exits.
 * Log: `shell-guard.log` in the settings folder (200 KB, then `.old`).
 
@@ -330,7 +330,7 @@ window, hides, shows or messages a window of Explorer's, writes the registry or 
 ## The steps of a first careful try (for a human)
 
 A reminder about the keyboard: with the taskbar hidden the Windows key still opens Windows' Start at the hidden taskbar's place. For a
-useful try turn on `shell_win_key` in the same settings file (see shell-keys.md for its own first steps, `RUSTYFILES_KEYS_LOG_ONLY=1`
+useful try turn on `shell_win_key` in the same settings file (see shell-keys.md for its own first steps, `PEEKA_KEYS_LOG_ONLY=1`
 first), or accept that Start is reached only by the dock's own logo.
 
 Everything below uses a TEST COPY with its own settings folder. It hides the REAL taskbar of the screen you are looking at, and that
@@ -338,15 +338,15 @@ is the test. Keep Task Manager (Ctrl+Shift+Esc) open before you start.
 
 1. **Read-only first.** `cargo run --offline -p rf-shellguard --example taskbar_probe`. Expect 2 taskbar windows (one per monitor),
    both visible and owned by Explorer.
-2. **Build both programs**: `cargo build --offline -p rf-shellguard -p rf-app` (the guard must sit next to `rustyfiles.exe`; ask the
+2. **Build both programs**: `cargo build --offline -p rf-shellguard -p rf-app` (the guard must sit next to `peeka.exe`; ask the
    rustbuilder session first while it measures).
 3. **A scratch settings folder**: make `%TEMP%\rf-e1`, put `settings.toml` in it with the line `shell_hide_taskbar = false`.
-4. **Start the host with the switch OFF**: environment `RUSTYFILES_CONFIG_DIR=%TEMP%\rf-e1`, `RUSTYFILES_MULTI_INSTANCE=1`,
-   `RUSTYFILES_MUTE=1`, `RUST_LOG=info`; run `target\debug\rustyfiles.exe --shell`. The dock appears; the Windows taskbar stays.
+4. **Start the host with the switch OFF**: environment `PEEKA_CONFIG_DIR=%TEMP%\rf-e1`, `PEEKA_MULTI_INSTANCE=1`,
+   `PEEKA_MUTE=1`, `RUST_LOG=info`; run `target\debug\peeka.exe --shell`. The dock appears; the Windows taskbar stays.
 5. **Turn it on** by changing the line to `shell_hide_taskbar = true` (the host follows the file). Within about a second: a
-   `rustyfiles-shellguard.exe` process appears, `%TEMP%\rf-e1\shell-state.json` has `hidden_taskbar` with two windows and
+   `peeka-shellguard.exe` process appears, `%TEMP%\rf-e1\shell-state.json` has `hidden_taskbar` with two windows and
    `pending_restore: true`, and the Windows taskbar is gone on both monitors. `shell-guard.log` says `armed`.
-6. **Kill the host (not Explorer).** In Task Manager end the test copy's `rustyfiles.exe` (pick the right pid: your real dock may run
+6. **Kill the host (not Explorer).** In Task Manager end the test copy's `peeka.exe` (pick the right pid: your real dock may run
    too). Within a second or two the taskbar is back, the record and flag are gone from the file, the guard has exited.
 7. Start it again with the switch on and **kill the guard** instead: the taskbar returns within a second; after about 5 s a new guard
    starts and hides again (the log says so).
@@ -359,7 +359,7 @@ is the test. Keep Task Manager (Ctrl+Shift+Esc) open before you start.
    and the dock is above the taskbar again. Also with `dock_reserve` off, and with the tray host switched on and off while hidden.
 10. Optional, with your OK: restart Explorer from Task Manager (Windows Explorer > Restart) with the switch on: the new taskbar is
     hidden again within a few seconds.
-11. **If anything is stuck:** `target\debug\rustyfiles-shellguard.exe --beside-guard 999999 --state-dir %TEMP%\rf-e1` (restores from the
+11. **If anything is stuck:** `target\debug\peeka-shellguard.exe --beside-guard 999999 --state-dir %TEMP%\rf-e1` (restores from the
     file and exits); or Task Manager > Windows Explorer > Restart (a new Explorer shows its taskbar).
 
-Remember the cost: with the Windows taskbar hidden its notification icons are out of sight, and rustyfiles has no tray of its own yet.
+Remember the cost: with the Windows taskbar hidden its notification icons are out of sight, and Peeka has no tray of its own yet.

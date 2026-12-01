@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "GPU load generator used to test the rustyfiles hybrid renderer"
+description = "GPU load generator used to test the Peeka hybrid renderer"
 
 [dependencies]
 windows = { workspace = true, features = [

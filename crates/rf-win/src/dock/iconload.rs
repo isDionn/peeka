@@ -537,7 +537,7 @@ mod tests {
     #[test]
     fn an_icon_answer_is_remembered_until_the_file_changes() {
         use std::cell::Cell;
-        let p = std::env::temp_dir().join(format!("rustyfiles-own-icon-{}.exe", std::process::id()));
+        let p = std::env::temp_dir().join(format!("peeka-own-icon-{}.exe", std::process::id()));
         let _ = std::fs::remove_file(&p);
         let calls = Cell::new(0);
         let probe = |_: &Path| {

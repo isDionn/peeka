@@ -36,10 +36,10 @@ use rf_win::tray_wire::rect::RectPacking;
 use crate::dock::tray_feed::{self, Attachment};
 use crate::settings::Settings;
 
-pub const ENV_LOG_ONLY: &str = "RUSTYFILES_TRAY_LOG_ONLY";
-pub const ENV_RECT_PACKING: &str = "RUSTYFILES_TRAY_RECT_PACKING";
-pub const ENV_VISIBLE: &str = "RUSTYFILES_TRAY_VISIBLE";
-pub const ENV_NO_START_BROADCAST: &str = "RUSTYFILES_TRAY_NO_START_BROADCAST";
+pub const ENV_LOG_ONLY: &str = "PEEKA_TRAY_LOG_ONLY";
+pub const ENV_RECT_PACKING: &str = "PEEKA_TRAY_RECT_PACKING";
+pub const ENV_VISIBLE: &str = "PEEKA_TRAY_VISIBLE";
+pub const ENV_NO_START_BROADCAST: &str = "PEEKA_TRAY_NO_START_BROADCAST";
 
 /// A status line is written at most this often, and only if messages came since the last one.
 const REPORT_EVERY: Duration = Duration::from_secs(30);

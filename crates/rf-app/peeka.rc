@@ -1,5 +1,5 @@
 // App icon: id 1 is what GPUI loads for its windows (platform.rs load_icon).
-1 ICON "assets/rustyfiles.ico"
+1 ICON "assets/peeka.ico"
 
 // The name Windows shows (Open with, Default apps, Task Manager).
 1 VERSIONINFO
@@ -12,13 +12,13 @@ BEGIN
   BEGIN
     BLOCK "041F04B0"
     BEGIN
-      VALUE "FileDescription", "rustyfiles"
-      VALUE "CompanyName", "Gelen Medya"
-      VALUE "ProductName", "rustyfiles"
+      VALUE "FileDescription", "Peeka"
+      VALUE "CompanyName", "isDionn"
+      VALUE "ProductName", "Peeka"
       VALUE "FileVersion", "0.1.0"
       VALUE "ProductVersion", "0.1.0"
-      VALUE "OriginalFilename", "rustyfiles.exe"
-      VALUE "InternalName", "rustyfiles"
+      VALUE "OriginalFilename", "peeka.exe"
+      VALUE "InternalName", "peeka"
     END
   END
   BLOCK "VarFileInfo"

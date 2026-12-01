@@ -12,7 +12,7 @@
 </p>
 <p align="center"><sub>Bu bir çeviridir; esas alınan metin İngilizce <a href="README.md">README</a>'dir.</sub></p>
 
-<img alt="rustyfiles: Windows ve macOS için, asla donmayan bir dosya yöneticisi. Rust ile yazıldı. 100.000 dosyalık bir klasörde açılan bir rustyfiles penceresiyle çizildi, 281 ms'de açıldı" src="docs/readme/cover.png" width="100%">
+<img alt="Peeka: Windows ve macOS için, asla donmayan bir dosya yöneticisi. Rust ile yazıldı. 100.000 dosyalık bir klasörde açılan bir Peeka penceresiyle çizildi, 281 ms'de açıldı" src="docs/readme/cover.png" width="100%">
 
 <p align="center">
   <b>Diski asla beklemeyen bir dosya yöneticisi.</b><br>
@@ -21,19 +21,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/gelenmedya/rustyfiles/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/gelenmedya/rustyfiles?label=download&labelColor=232326&color=ff6a1a"></a>
-  <a href="https://github.com/gelenmedya/rustyfiles/releases"><img alt="İndirmeler" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgelenmedya%2Frustyfiles%2Fbadges%2Fdownloads.json"></a>
+  <a href="https://github.com/isDionn/peeka/releases/latest"><img alt="Son sürüm" src="https://img.shields.io/github/v/release/isDionn/peeka?label=download&labelColor=232326&color=ff6a1a"></a>
+  <a href="https://github.com/isDionn/peeka/releases"><img alt="İndirmeler" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgelenmedya%2FPeeka%2Fbadges%2Fdownloads.json"></a>
   <img alt="Windows 11, x64 ve ARM64" src="https://img.shields.io/badge/Windows_11-x64_%7C_ARM64-3d3d44?labelColor=232326">
   <img alt="Apple silicon ve Intel üzerinde macOS 26, beta" src="https://img.shields.io/badge/macOS_26-Apple_silicon_and_Intel_(beta)-3d3d44?labelColor=232326">
-  <a href="https://github.com/gelenmedya/rustyfiles/releases/latest"><img alt="Her sürüm VirusTotal'da taranır: raporlar sürüm notlarının sonunda bağlantılıdır" src="https://img.shields.io/badge/VirusTotal-every_release_scanned-3d3d44?labelColor=232326"></a>
+  <a href="https://github.com/isDionn/peeka/releases/latest"><img alt="Her sürüm VirusTotal'da taranır: raporlar sürüm notlarının sonunda bağlantılıdır" src="https://img.shields.io/badge/VirusTotal-every_release_scanned-3d3d44?labelColor=232326"></a>
   <a href="LICENSE"><img alt="MIT lisansı" src="https://img.shields.io/badge/license-MIT-3d3d44?labelColor=232326"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/gelenmedya/rustyfiles/releases/latest/download/rustyfiles-win-Setup.exe"><img alt="Windows için indir" src="https://img.shields.io/badge/Download_for_Windows-FF6A1A?style=for-the-badge&logo=windows11&logoColor=white"></a>
-  <a href="https://github.com/gelenmedya/rustyfiles/releases/latest/download/rustyfiles-mac.dmg"><img alt="macOS için indir (beta)" src="https://img.shields.io/badge/Download_for_macOS_(beta)-232326?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/isDionn/peeka/releases/latest/download/peeka-win-Setup.exe"><img alt="Windows için indir" src="https://img.shields.io/badge/Download_for_Windows-FF6A1A?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/isDionn/peeka/releases/latest/download/peeka-mac.dmg"><img alt="macOS için indir (beta)" src="https://img.shields.io/badge/Download_for_macOS_(beta)-232326?style=for-the-badge&logo=apple&logoColor=white"></a>
   <br>
-  <a href="https://rustyfiles.com"><img alt="Web sitesi" src="https://img.shields.io/badge/rustyfiles.com-232326?style=flat-square&logo=googlechrome&logoColor=white"></a>
+  <a href="https://peeka.com"><img alt="Web sitesi" src="https://img.shields.io/badge/peeka.com-232326?style=flat-square&logo=googlechrome&logoColor=white"></a>
   <a href="https://discord.gg/K2banZ36zJ"><img alt="Discord'a katıl" src="https://img.shields.io/badge/Discord-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
   <a href="https://www.buymeacoffee.com/ozerguzel"><img alt="Bana kahve ısmarla" src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black"></a>
 </p>
@@ -60,14 +60,14 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/projects-dark.png">
-  <img alt="Ayrıntılar görünümünde bir Projects klasörünü gösteren rustyfiles; sekmeler, bir yol çubuğu ve kenar çubuğunda sabitlenmiş klasörler var; pencere masaüstü duvar kâğıdının üzerinde cam gibi" src="docs/readme/projects-light.png" width="100%">
+  <img alt="Ayrıntılar görünümünde bir Projects klasörünü gösteren Peeka; sekmeler, bir yol çubuğu ve kenar çubuğunda sabitlenmiş klasörler var; pencere masaüstü duvar kâğıdının üzerinde cam gibi" src="docs/readme/projects-light.png" width="100%">
 </picture>
 
 <sub>Windows, deneysel HyperGlass arka planıyla (Ayarlar › Appearance). Varsayılan, Explorer'da olduğu gibi Mica'dır.</sub>
 
 ## Ne kadar hızlı
 
-<img alt="rustyfiles listesi olarak çizilmiş bir hız testi: 100,000 dosyalık bir klasörün açılması rustyfiles'da 281 ms, File Explorer'da 2,318 ms sürer (8 kat daha hızlı); 2,000 resimlik klasör 278 ms'ye karşı 2,177 ms (8 kat); 10,000 küçük dosyanın kopyalanması 1.8 s'ye karşı 25.6 s (14 kat); 10,000 dosyalık bir ZIP'in çıkarılması 3.6 s'ye karşı 32.4 s (9 kat)" src="docs/readme/speed.png" width="100%">
+<img alt="Peeka listesi olarak çizilmiş bir hız testi: 100,000 dosyalık bir klasörün açılması Peeka'da 281 ms, File Explorer'da 2,318 ms sürer (8 kat daha hızlı); 2,000 resimlik klasör 278 ms'ye karşı 2,177 ms (8 kat); 10,000 küçük dosyanın kopyalanması 1.8 s'ye karşı 25.6 s (14 kat); 10,000 dosyalık bir ZIP'in çıkarılması 3.6 s'ye karşı 32.4 s (9 kat)" src="docs/readme/speed.png" width="100%">
 
 100,000 dosyalık bir klasör 281 ms'de açılır (File Explorer: 2.3 s). Sayılar, uygulamaya yerleşik hız testinden gelir
 (Ayarlar › Speed test); böylece bunları kendi bilgisayarınızda kontrol edebilirsiniz.
@@ -80,7 +80,7 @@
 Uygulamanın başlatılmasından, klasörün listesinin yeni bir pencerede durağanlaşmasına kadar geçen süre; klasör
 zaten işletim sisteminin dosya önbelleğindeyken. Bir ısındırma turundan sonra üç çalıştırmanın medyanı.
 
-| Klasör | rustyfiles | File Explorer | [Files](https://files.community) |
+| Klasör | Peeka | File Explorer | [Files](https://files.community) |
 |---|--:|--:|--:|
 | Boş klasör | 281 ms | 1,006 ms | 813 ms |
 | 1,000 dosya | 284 ms | 2,214 ms | 1,893 ms |
@@ -89,11 +89,11 @@ zaten işletim sisteminin dosya önbelleğindeyken. Bir ısındırma turundan so
 | 2,000 resim (küçük resimler) | 278 ms | 2,177 ms | 1,075 ms |
 | 10,000 dosya listelendikten sonraki bellek | 39 MB | 69 MB | 204 MB |
 
-Ryzen 7 9800X3D, NVMe SSD ve Windows 11 olan tek bir makinede, 2026-11-16 tarihinde, rustyfiles 0.8.6 ve Files 4.3
-ile ölçüldü. rustyfiles ve Explorer her biri yeni bir süreç başlattı. Files arka planda zaten çalışıyordu, bu yüzden
+Ryzen 7 9800X3D, NVMe SSD ve Windows 11 olan tek bir makinede, 2026-11-16 tarihinde, Peeka 0.8.6 ve Files 4.3
+ile ölçüldü. Peeka ve Explorer her biri yeni bir süreç başlattı. Files arka planda zaten çalışıyordu, bu yüzden
 süreleri soğuk başlatma değildir; listesini adım adım da doldurur, süre resim değişmeyi bırakana kadar sayılır.
 Bellek, Görev Yöneticisi'nin gösterdiği rakam olan özel çalışma kümesidir (private working set). "arka planda çalışmaya
-devam et" açıkken yeni bir rustyfiles penceresi hiç süreç başlatmaz ve listelenmiş bir klasörü 93–168 ms'de gösterdi
+devam et" açıkken yeni bir Peeka penceresi hiç süreç başlatmaz ve listelenmiş bir klasörü 93–168 ms'de gösterdi
 (2026-11-06, daha eski bir sürüm).
 
 #### Değişmeye devam eden 100.000 dosyalık klasör
@@ -116,7 +116,7 @@ saniyede bir değişiyor, arka planda saniyede yaklaşık 680 dosya yeniden adla
 | Arayüz iş parçacığında kare maliyeti | 2.1 ms | 4.6 ms | 7.9 ms | 16.8 ms |
 | Kareler arasındaki süre | 3.3 ms | 5.3 ms | 9.9 ms | 17.3 ms |
 
-7.7 s içinde 2,182 kare; 60 Hz karesinden uzun bir boşluk. Bunu kendiniz `RUSTYFILES_TRACE_LIVE=1` ve
+7.7 s içinde 2,182 kare; 60 Hz karesinden uzun bir boşluk. Bunu kendiniz `PEEKA_TRACE_LIVE=1` ve
 `RUST_LOG=warn,rf_app=info` ile ölçün; kareleri `GPUI_FRAME_LOG=frames.tsv` ile günlüğe yazın.
 
 #### Açık pencerede yeni sekme
@@ -131,24 +131,24 @@ Her ek sekme yaklaşık 3 MB bellek harcar (1 sekme: ~32 MB, 25 sekme: ~103 MB).
 
 #### Dosya adına göre arama
 
-rustyfiles, yerel sürücülerin bir ad dizinini tutar ve aramaları ondan yanıtlar. 3.6 milyon dosya ve klasörü olan bir
+Peeka, yerel sürücülerin bir ad dizinini tutar ve aramaları ondan yanıtlar. 3.6 milyon dosya ve klasörü olan bir
 kullanıcı klasörünün tüm alt klasörlerinde "rapor" aranarak ölçüldü; süre, sonuçlar ekranda değişmeyi bırakana kadar
 ölçüldü:
 
 | | Süre |
 |---|--:|
-| rustyfiles 0.4 | **0.38 s** |
+| Peeka 0.4 | **0.38 s** |
 | File Explorer | 1.8 s (dört çalıştırmanın en hızlısı; diğerleri 11–32 s sürdü) |
 
 Ad dizini her farklı adı bir kez saklar: 4.8 milyon girdisi olan ama 490 bin farklı adı bulunan bir sürücü 61 MB tutar.
-Bir klasör izleyici, rustyfiles çalışırken dizini güncel tutar; çalıştırmalar arasında NTFS'in değişiklik günlüğü
+Bir klasör izleyici, Peeka çalışırken dizini güncel tutar; çalıştırmalar arasında NTFS'in değişiklik günlüğü
 (yönetici hakları olmadan okunur) hangi klasörlerin değiştiğini söyler, böylece başlatmada yalnızca onlar yeniden
 listelenir: burada C: için 0.2 s, oysa tam tarama 30 s sürer. Uygulama verileri, önbellekler, `node_modules` ve `.git`
 dışarıda bırakılır; bunların içinde başlatılan bir arama diski tarar:
 
 | `C:\Windows` altındaki `*.dll` (342,492 öğe, 116,851 klasör, önbellek ısınmış) | Süre |
 |---|--:|
-| rustyfiles | **7.8 s** |
+| Peeka | **7.8 s** |
 | `dir /s /b` | 53 s |
 | PowerShell `Get-ChildItem -Recurse` | 105 s |
 
@@ -178,9 +178,9 @@ denetle, arşivler dosya önbelleğinde):
 
 #### Kopyalama ve çıkarma
 
-Kendi motorlarımız, Windows'unkine karşı (rustyfiles 0.8.6, 2026-11-16):
+Kendi motorlarımız, Windows'unkine karşı (Peeka 0.8.6, 2026-11-16):
 
-| | Windows | rustyfiles |
+| | Windows | Peeka |
 |---|--:|--:|
 | 100 klasördeki 10,000 küçük dosyanın kopyalanması (41 MB) | 25.6 s | **1.8 s** (14×) |
 | Tek bir 1 GB dosyanın kopyalanması | 0.61 s | 0.44 s |
@@ -218,7 +218,7 @@ görünümleri (liste, Explorer'ınki gibi sütun sütun dolabilir), Explorer'ı
 gruplama, bir önizleme bölmesi, arama, renk etiketleri, Shelf, kitaplıklar, ağ paylaşımları ve FTP. Bir Git durumu
 sütunu. İstek üzerine klasör boyutları: "Calculate size" düğmesine tıklayın; yeniden başlatmalar arasında hatırlanır ve
 diskteki boyutu gösterebilir. Bir klasör ya da sürücüde "Show disk usage", en çok yer kaplayanı en başta listeler; yanında
-tıklayarak gezilebilen bir ağaç haritası vardır. Kitaplıklar ve Galeri gibi sanal klasörler rustyfiles'ta açılır; Windows'un
+tıklayarak gezilebilen bir ağaç haritası vardır. Kitaplıklar ve Galeri gibi sanal klasörler Peeka'da açılır; Windows'un
 Bu Bilgisayar altında listelediği aygıtlar (USB üzerinden telefonlar ya da Phone Link) Başlangıç sayfasında Devices altında
 görünür. Windows'un bildiği bulut klasörleri (OneDrive, Proton Drive, Dropbox, MEGA ve diğerleri) kenar çubuğundadır.
 
@@ -234,8 +234,8 @@ Rust motorumuz [rarchive](https://github.com/gelenmedya/rarchive) ile yapılır 
 [crates.io üzerinde](https://crates.io/crates/rarchive)): 1.3 GB'lık bir WinRAR arşivini UnRAR'dan on kat hızlı çözer.
 
 **Windows.** İsteğe bağlı olarak varsayılan dosya yöneticisi: klasörler, <kbd>Win</kbd>+<kbd>E</kbd>, Bu Bilgisayar ve
-Geri Dönüşüm Kutusu rustyfiles'ta açılır. İsteğe bağlı olarak diğer uygulamaların Aç, Kaydet ve Klasör seç pencereleri de
-rustyfiles'ta açılır (Ayarlar › Advanced); oradaki bir sabitleme düğmesi her uygulama için bir başlangıç klasörü tutar.
+Geri Dönüşüm Kutusu Peeka'da açılır. İsteğe bağlı olarak diğer uygulamaların Aç, Kaydet ve Klasör seç pencereleri de
+Peeka'da açılır (Ayarlar › Advanced); oradaki bir sabitleme düğmesi her uygulama için bir başlangıç klasörü tutar.
 Photos ya da başka bir Store uygulamasında açılan resimler ve videolar kendi klasörleriyle gelir; böylece Önceki ve Sonraki
 çalışır. Explorer'ın `/select,` ve `shell:` yolları çalışır. Mica, koyu mod ve sistem vurgu rengi. Bir oyun ya da render
 GPU'yu doyurduğunda, çizim titreşim olmadan CPU'ya geçer ve geri döner.
@@ -261,7 +261,7 @@ Düzeltmeler memnuniyetle karşılanır: her dil `crates/rf-app/locales/` içind
 
 </details>
 
-<img alt="Windows duvar kâğıtlarından oluşan bir klasörü ızgara görünümünde gösteren rustyfiles; biri seçili ve sağdaki önizleme bölmesinde gösteriliyor; HyperGlass arka planında" src="docs/readme/grid.png" width="100%">
+<img alt="Windows duvar kâğıtlarından oluşan bir klasörü ızgara görünümünde gösteren Peeka; biri seçili ve sağdaki önizleme bölmesinde gösteriliyor; HyperGlass arka planında" src="docs/readme/grid.png" width="100%">
 
 ## DirectLook
 
@@ -271,7 +271,7 @@ ağır bir video dosya yöneticisini asla yavaşlatmaz; açarsanız Explorer'da 
 
 ## Ferry
 
-AirDrop gibi, aynı ağdaki diğer bilgisayarlarınızdaki rustyfiles'a dosya ve klasör gönderin: sağ tık › **Send with Ferry**.
+AirDrop gibi, aynı ağdaki diğer bilgisayarlarınızdaki Peeka'ya dosya ve klasör gönderin: sağ tık › **Send with Ferry**.
 Ayarlar › Ferry'de açana kadar kapalıdır.
 
 <img alt="Ayarlar › Ferry; ölçülmüş hızıyla eşleştirilmiş bir Windows PC ve tahmini hızıyla bir MacBook olan iki yakın cihaz; bir Windows bildirimi MacBook'tan dosya kabul edilip edilmeyeceğini soruyor, durum çubuğunda bir aktarım yüzde 61 gösteriyor" src="docs/readme/ferry.png" width="100%">
@@ -296,7 +296,7 @@ Ayarlar › Ferry'de açana kadar kapalıdır.
 
 ## HyperDownload
 
-rustyfiles'ın kendi indirme yöneticisi, bir eklenti: Ayarlar › Add-ons › HyperDownload › **Install**. Tek bir dosyayı aynı
+Peeka'nın kendi indirme yöneticisi, bir eklenti: Ayarlar › Add-ons › HyperDownload › **Install**. Tek bir dosyayı aynı
 anda birçok bağlantıyla indirir, duraklatılıp kaldığı yerden sürdürülür, torrent ve magnet bağlantılarını, bir Downloads
 sayfasını ve bitmeden DirectLook'ta oynayan videoları destekler. Ayrı bir programdır
 ([kaynak](https://github.com/gelenmedya/hyperdownload), MIT); yalnızca **Install**'a tıkladığınızda indirilir, önce
@@ -308,7 +308,7 @@ Varsayılan olarak kapalı ve erken aşamada: tek bir bilgisayarda, iki monitör
 bulduklarınızı bildirin. Explorer arka planda çalışmaya devam eder; diskte Windows'tan hiçbir şey kaldırılmaz ya da
 değiştirilmez.
 
-<img alt="Altta rustyfiles Dock'u olan bir masaüstü (üç ada: Başlat ve arama, sabitlenmiş ve çalışan uygulamalar, tepsi ve saat); solda Dock'un Başlat panelinin açık olduğu, sabitlenmiş uygulamalar ve son dosyalarla; ortada adobe için bulunan uygulamaların olduğu HyperSearch; sağda Wi-Fi, Bluetooth, Ethernet, çalan şarkı, ses ve parlaklığın olduğu denetim merkezi" src="docs/readme/shell.png" width="100%">
+<img alt="Altta Peeka Dock'u olan bir masaüstü (üç ada: Başlat ve arama, sabitlenmiş ve çalışan uygulamalar, tepsi ve saat); solda Dock'un Başlat panelinin açık olduğu, sabitlenmiş uygulamalar ve son dosyalarla; ortada adobe için bulunan uygulamaların olduğu HyperSearch; sağda Wi-Fi, Bluetooth, Ethernet, çalan şarkı, ses ve parlaklığın olduğu denetim merkezi" src="docs/readme/shell.png" width="100%">
 
 <sub>Başlat, HyperSearch ve denetim merkezi; aynı masaüstünün üç ekran görüntüsünden bir araya getirildi (hepsi birden açılmazlar).</sub>
 
@@ -321,7 +321,7 @@ değiştirilmez.
   paneli ve aramasıyla, pencere önizlemeli çalışan ve sabitlenmiş uygulamalar, tepsi simgeleri, bir denetim merkezi ve bir
   bildirim paneli. Açıkken Windows tuşuna dokunmak Dock'un Başlat'ını açar, <kbd>Alt</kbd>+<kbd>Tab</kbd> ise geçiş aracını
   açar. Dock'u kapatırsanız Windows'unkiler geri gelir.
-- **Masaüstü**, rustyfiles tarafından çizilir ve Dock ile gelir: duvar kâğıdınız ve simgeleriniz; köşeleri yuvarlama
+- **Masaüstü**, Peeka tarafından çizilir ve Dock ile gelir: duvar kâğıdınız ve simgeleriniz; köşeleri yuvarlama
   seçeneğiyle.
 - **Her monitör için parlaklık.** Windows yalnızca dizüstü bilgisayarın kendi ekranında kaydırıcı sunar; Dock'un denetim
   merkezinde her monitör için bir tane vardır. Harici monitörler, son on beş yılın hemen hemen her masaüstü monitörünün
@@ -340,14 +340,14 @@ gibi kendini günceller.
 
 ## Kurulum
 
-**Windows.** [rustyfiles-win-Setup.exe dosyasını indirin](https://github.com/gelenmedya/rustyfiles/releases/latest/download/rustyfiles-win-Setup.exe)
+**Windows.** [peeka-win-Setup.exe dosyasını indirin](https://github.com/isDionn/peeka/releases/latest/download/peeka-win-Setup.exe)
 (yaklaşık 50 MB) ve açın. Windows, PC'nizi koruduğunu bildiren bir uyarı verirse **Ek bilgi**'ye, sonra **Yine de çalıştır**'a
 tıklayın: kurulum programı henüz kod imzalı değil ve her sürüm [VirusTotal](https://www.virustotal.com) üzerinde taranır
-(raporlar sürüm notlarının sonunda bağlantılıdır). rustyfiles kendiliğinden açılır ve Başlat menünüzde bulunur. Yönetici
+(raporlar sürüm notlarının sonunda bağlantılıdır). Peeka kendiliğinden açılır ve Başlat menünüzde bulunur. Yönetici
 parolası gerekmez; güncellemeler arka planda sessizce kurulur.
 
-**macOS (beta).** [rustyfiles-mac.dmg dosyasını indirin](https://github.com/gelenmedya/rustyfiles/releases/latest/download/rustyfiles-mac.dmg),
-açın ve rustyfiles'ı Applications'a sürükleyin. Apple tarafından imzalanmış ve notarize edilmiştir; bu yüzden diğer Mac
+**macOS (beta).** [peeka-mac.dmg dosyasını indirin](https://github.com/isDionn/peeka/releases/latest/download/peeka-mac.dmg),
+açın ve Peeka'yı Applications'a sürükleyin. Apple tarafından imzalanmış ve notarize edilmiştir; bu yüzden diğer Mac
 uygulamaları gibi açılır.
 
 <details>
@@ -356,22 +356,22 @@ uygulamaları gibi açılır.
 **[Scoop](https://scoop.sh) ile:**
 
 ```powershell
-scoop bucket add rustyfiles https://github.com/gelenmedya/scoop-rustyfiles
-scoop install rustyfiles/rustyfiles
+scoop bucket add Peeka https://github.com/gelenmedya/scoop-peeka
+scoop install peeka/peeka
 ```
 
-**Taşınabilir veya ARM64:** taşınabilir bir zip ve bir ARM64 kurulum programı (`rustyfiles-win-arm64-Setup.exe`)
-[Releases](https://github.com/gelenmedya/rustyfiles/releases) sayfasındadır. Windows 11 gereklidir (Windows 10 denenmedi).
+**Taşınabilir veya ARM64:** taşınabilir bir zip ve bir ARM64 kurulum programı (`peeka-win-arm64-Setup.exe`)
+[Releases](https://github.com/isDionn/peeka/releases) sayfasındadır. Windows 11 gereklidir (Windows 10 denenmedi).
 Linux planlanıyor.
 
-**rustyfiles'ta klasörler ve <kbd>Win</kbd>+<kbd>E</kbd>:** Settings › Advanced › Set as default file manager seçeneğini
+**Peeka'da klasörler ve <kbd>Win</kbd>+<kbd>E</kbd>:** Settings › Advanced › Set as default file manager seçeneğini
 açın. İstediğiniz zaman kapatabilirsiniz.
 
-**Kaldırma:** diğer uygulamalar gibi, Windows Ayarlar › Uygulamalar'dan. rustyfiles'ın değiştirdiği her şey File Explorer'a
+**Kaldırma:** diğer uygulamalar gibi, Windows Ayarlar › Uygulamalar'dan. Peeka'nın değiştirdiği her şey File Explorer'a
 geri döner.
 
-rustyfiles'ın dosyaları kaldırma yapılmadan silindikten sonra (bir virüs tarayıcısı, bozuk bir güncelleme) **diğer
-uygulamalarda Aç/Kaydet pencereleri başarısız oluyor ya da çöküyor** mu? rustyfiles'ı yeniden başlatmak bunu düzeltir.
+Peeka'nın dosyaları kaldırma yapılmadan silindikten sonra (bir virüs tarayıcısı, bozuk bir güncelleme) **diğer
+uygulamalarda Aç/Kaydet pencereleri başarısız oluyor ya da çöküyor** mu? Peeka'yı yeniden başlatmak bunu düzeltir.
 Hâlâ başlamıyorsa, bu PowerShell komutu her uygulamaya Windows'un kendi pencerelerini geri verir:
 
 ```powershell
@@ -387,20 +387,20 @@ Gereken şeyler: [Rust](https://rustup.rs) 1.95 veya daha yeni bir sürüm ve "D
 Visual Studio Build Tools (bir bağımlılık, zstd, C kodu derler).
 
 ```powershell
-git clone https://github.com/gelenmedya/rustyfiles
-cd rustyfiles
+git clone https://github.com/isDionn/peeka
+cd Peeka
 .\scripts\install.ps1            # builds, then installs for your user
 .\scripts\install.ps1 -Default   # also makes it the default file manager
 .\scripts\install.ps1 -Uninstall
 ```
 
-`cargo run --release -p rf-app --bin rustyfiles` yüklemeden başlatır. macOS uygulaması `macos/` ve `crates/rf-mac` içinde, Windows çalışma
+`cargo run --release -p rf-app --bin Peeka` yüklemeden başlatır. macOS uygulaması `macos/` ve `crates/rf-mac` içinde, Windows çalışma
 alanının dışındadır.
 
 </details>
 
 **Soru ya da fikirleriniz mi var?** [Discord](https://discord.gg/K2banZ36zJ) üzerinden selam verin ya da
-[rustyfiles.com](https://rustyfiles.com) adresini ziyaret edin.
+[peeka.com](https://peeka.com) adresini ziyaret edin.
 
 ## Perde arkası
 
@@ -433,7 +433,7 @@ Her kısayol Settings › Actions'da değiştirilebilir: bir komuta tıklayın, 
 
 | Crate | İçerdikleri |
 |---|---|
-| `crates/rf-app` | Windows arayüzü ve iki programı: `rustyfiles` ve `directlook` (`src/look/`) |
+| `crates/rf-app` | Windows arayüzü ve iki programı: `Peeka` ve `directlook` (`src/look/`) |
 | `crates/rf-win` | Windows ve kabuk entegrasyonu, dosya işlemi motoru |
 | `crates/rf-core` | İki platformun ortak modeli: konumlar, geçmiş, girdiler, biçimler |
 | `crates/rf-archive` | Arşiv işlemleri: göz atma, çıkarma, oluşturma, düzenleme |
@@ -452,14 +452,14 @@ ekleyen bir çatallamadır (fork): [gelenmedya/gpui-pre-windows](https://github.
 
 | Değişken | Etkisi |
 |---|---|
-| `RUSTYFILES_RENDERER` = `gpu`, `cpu` veya `auto` | Pencerenin nerede çizileceğini zorla |
-| `RUSTYFILES_CONFIG_DIR` = klasör | Ayarları başka bir klasörde tut (taşınabilir kullanım) |
-| `RUSTYFILES_MULTI_INSTANCE=1` | Aynı anda birden çok kopyaya izin ver (testler) |
-| `RUSTYFILES_FRAME_LOG=1` | Kare sürelerini günlüğe yaz |
-| `RUSTYFILES_LOOK_TRACE=1` | DirectLook'un zamanlamalarını stderr'e yaz |
-| `RUSTYFILES_MUTE=1` | DirectLook sessiz oynatır (testler) |
+| `PEEKA_RENDERER` = `gpu`, `cpu` veya `auto` | Pencerenin nerede çizileceğini zorla |
+| `PEEKA_CONFIG_DIR` = klasör | Ayarları başka bir klasörde tut (taşınabilir kullanım) |
+| `PEEKA_MULTI_INSTANCE=1` | Aynı anda birden çok kopyaya izin ver (testler) |
+| `PEEKA_FRAME_LOG=1` | Kare sürelerini günlüğe yaz |
+| `PEEKA_LOOK_TRACE=1` | DirectLook'un zamanlamalarını stderr'e yaz |
+| `PEEKA_MUTE=1` | DirectLook sessiz oynatır (testler) |
 
-Ayarlar `%APPDATA%\rustyfiles\settings.toml` dosyasında, DirectLook'un ayarları yanındaki `directlook.toml` dosyasında
+Ayarlar `%APPDATA%\isDionn.Peeka\settings.toml` dosyasında, DirectLook'un ayarları yanındaki `directlook.toml` dosyasında
 tutulur.
 
 </details>
@@ -467,7 +467,7 @@ tutulur.
 <details>
 <summary><b>Nasıl yapıldı</b></summary>
 
-rustyfiles yapay zekâ destekli kodlama araçlarıyla yazılmıştır; bu bir sır değil. Bir geliştirici neyin yapılacağına ve
+Peeka yapay zekâ destekli kodlama araçlarıyla yazılmıştır; bu bir sır değil. Bir geliştirici neyin yapılacağına ve
 nasıl davranacağına karar verir, her değişikliği gerçek bir bilgisayarda dener (iki monitör, günlük iş) ve tutmayanları
 eler. Yapay zekâ kodun büyük kısmını yazar; ne gönderileceğine o karar vermez.
 
@@ -481,7 +481,7 @@ Bunu dürüst tutanlar:
 - **Kod.** Tamamı burada, MIT lisansı altında; okumak ve yargılamak için.
 
 Neden Rust: bir dosya yöneticisi, bir klasörde 100,000 dosyayla hızlı kalmalı ve hiçbirinin verisini asla kaybetmemelidir.
-Rust, çöp toplayıcı olmadan hız verir ve çökme sınıflarının bir bölümünü daha yayınlanmadan ortadan kaldırır. rustyfiles,
+Rust, çöp toplayıcı olmadan hız verir ve çökme sınıflarının bir bölümünü daha yayınlanmadan ortadan kaldırır. Peeka,
 Explorer'ın yeniden yazımı değil, sıfırdan yazılmış yeni bir uygulamadır; Explorer'ın yanında çalışır ve diskte Windows'ta
 hiçbir şeyi değiştirmez.
 
@@ -489,31 +489,31 @@ hiçbir şeyi değiştirmez.
 
 ## Durum
 
-rustyfiles genç bir uygulama ve yazarı onu her gün Explorer yerine kullanıyor. macOS uygulaması aynı çekirdek üzerinde ilk
+Peeka genç bir uygulama ve yazarı onu her gün Explorer yerine kullanıyor. macOS uygulaması aynı çekirdek üzerinde ilk
 beta sürümü; Linux ondan sonra gelir. Hata raporları ve pull request'ler memnuniyetle karşılanır.
 
 ## Listelendiği yerler
 
-- [AlternativeTo](https://alternativeto.net/software/rustyfiles/about/), File Explorer'a alternatif olarak
+- [AlternativeTo](https://alternativeto.net/software/peeka/about/), File Explorer'a alternatif olarak
 - [Awesome GPUI](https://github.com/zed-industries/awesome-gpui#productivity), Productivity bölümünde
 - [Awesome Rust](https://github.com/rust-unofficial/awesome-rust#file-manager), File manager bölümünde
 - [Scoop](https://scoop.sh), kendi bucket'ından ([Kurulum](#kurulum) bölümüne bakın)
 
 ## Destekçiler
 
-rustyfiles ücretsiz ve ücretsiz kalacak. Bu kişiler gelişimini [GitHub Sponsors](https://github.com/sponsors/gelenmedya) ve [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel) üzerinden destekliyor. Teşekkürler!
+Peeka ücretsiz ve ücretsiz kalacak. Bu kişiler gelişimini [GitHub Sponsors](https://github.com/sponsors/gelenmedya) ve [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel) üzerinden destekliyor. Teşekkürler!
 
 - [mul0095](https://github.com/mul0095)
 
 ## Teşekkürler
 
-rustyfiles başkalarının emeği üzerinde duruyor ve yol boyunca pek çok fikri ödünç aldı.
+Peeka başkalarının emeği üzerinde duruyor ve yol boyunca pek çok fikri ödünç aldı.
 
 [Files](https://github.com/files-community/Files), Windows için modern bir dosya yöneticisinin nasıl olabileceğini gösterdi.
 Özellik kümesi bizim kontrol listemizdi, ayarları ve düzeni bizimkini şekillendirdi, Explorer'ın yerine varsayılan dosya
 yöneticisi olma yaklaşımı bizimkine yol gösterdi. Files topluluğuna teşekkürler.
 
-[GPUI](https://gpui.rs), [Zed](https://github.com/zed-industries/zed) editörünün arayüz çatısı, rustyfiles'ın Windows'ta her
+[GPUI](https://gpui.rs), [Zed](https://github.com/zed-industries/zed) editörünün arayüz çatısı, Peeka'nın Windows'ta her
 pikselini GPU üzerinde çizer ve bu kadar hızlı bir pencereyi mümkün kılar. Bunu inşa edip paylaştığı için Zed ekibine ve
 üzerine kurulduğumuz bileşenler için [Longbridge](https://github.com/longbridge/gpui-kit)'a (gpui-kit) teşekkürler.
 

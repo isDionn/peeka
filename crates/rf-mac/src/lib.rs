@@ -508,7 +508,7 @@ mod tests {
         fs::write(a.join("one.txt"), b"1").unwrap();
         fs::write(b.join("two.txt"), b"22").unwrap();
         let paths = vec![a.join("one.txt").display().to_string(), b.join("two.txt").display().to_string(), "/no/such/file".into()];
-        let f = Folder::gathered("rustyfiles:tag/x".into(), paths, SortColumn::Name, true, true, false);
+        let f = Folder::gathered("peeka:tag/x".into(), paths, SortColumn::Name, true, true, false);
         assert_eq!(f.count(), 2);
         assert_eq!(f.child_path(0).unwrap(), a.join("one.txt").display().to_string());
         assert_eq!(f.child_path(1).unwrap(), b.join("two.txt").display().to_string());

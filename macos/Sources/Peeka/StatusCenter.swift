@@ -1,7 +1,7 @@
 import AppKit
 
 extension Notification.Name {
-    static let rfStatusCenterChanged = Notification.Name("rustyfiles.statusCenterChanged")
+    static let rfStatusCenterChanged = Notification.Name("peeka.statusCenterChanged")
 }
 
 /// The Status Center: long operations as cards (a Ferry transfer for now), each with its

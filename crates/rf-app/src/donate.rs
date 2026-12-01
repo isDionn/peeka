@@ -58,7 +58,7 @@ pub fn facts(r: &Results) -> Facts {
     for (test, files) in [(OpenTest::Files100k, 100_000), (OpenTest::Files10k, 10_000), (OpenTest::Files1k, 1_000)] {
         let Some(o) = r.open.iter().find(|o| o.test == test) else { continue };
         let pick = |k: AppKind| o.apps.iter().filter(|a| a.app == k).filter_map(|a| a.median()).filter(|m| !m.timed_out).min_by(|a, b| a.settled_ms.total_cmp(&b.settled_ms));
-        let (Some(ours), Some(ex)) = (pick(AppKind::Rustyfiles), pick(AppKind::Explorer)) else { continue };
+        let (Some(ours), Some(ex)) = (pick(AppKind::Peeka), pick(AppKind::Explorer)) else { continue };
         f.open = ratio(ex.settled_ms, ours.settled_ms).map(|x| (files, x));
         // Explorer's memory only means something when its window had a process of its own
         // (otherwise it is the whole shell: taskbar, desktop…)
@@ -105,29 +105,29 @@ pub fn messages(starts: u32) -> Vec<String> {
 
 pub fn messages_for(f: &Facts, starts: u32) -> Vec<String> {
     let ask = t!("Geliştirmeye devam edebilmem için bir kahveyle destek olur musun?");
-    let mut v = vec![t!("Merhaba, ben Özer. rustyfiles'ı tek başıma, boş zamanlarımda geliştiriyorum. İşine yarıyorsa bana bir kahve ısmarlar mısın?").to_string()];
+    let mut v = vec![t!("Merhaba, ben Özer. Peeka'yı tek başıma, boş zamanlarımda geliştiriyorum. İşine yarıyorsa bana bir kahve ısmarlar mısın?").to_string()];
     if let Some((files, x)) = f.open {
         v.push(format!(
             "{} {ask}",
-            t!("Bu bilgisayardaki hız testinde rustyfiles {files} dosyalık bir klasörü Dosya Gezgini'nden {x} kat hızlı açtı.").replace("{files}", &thousands(files as u64)).replace("{x}", &times(x))
+            t!("Bu bilgisayardaki hız testinde Peeka {files} dosyalık bir klasörü Dosya Gezgini'nden {x} kat hızlı açtı.").replace("{files}", &thousands(files as u64)).replace("{x}", &times(x))
         ));
     }
-    v.push(t!("rustyfiles'ı şimdiye kadar {n} kez açtın; demek ki işine yarıyor. Bir kahveyle destek olursan bir sonraki özellik biraz daha çabuk gelir.").replace("{n}", &thousands(starts as u64)));
+    v.push(t!("Peeka'yı şimdiye kadar {n} kez açtın; demek ki işine yarıyor. Bir kahveyle destek olursan bir sonraki özellik biraz daha çabuk gelir.").replace("{n}", &thousands(starts as u64)));
     if let Some(x) = f.memory {
-        v.push(format!("{} {ask}", t!("Bu bilgisayardaki hız testinde rustyfiles aynı klasörü gösterirken, Görev Yöneticisi'ne göre Dosya Gezgini'nden {x} kat daha az bellek kullandı.").replace("{x}", &times(x))));
+        v.push(format!("{} {ask}", t!("Bu bilgisayardaki hız testinde Peeka aynı klasörü gösterirken, Görev Yöneticisi'ne göre Dosya Gezgini'nden {x} kat daha az bellek kullandı.").replace("{x}", &times(x))));
     }
-    v.push(t!("rustyfiles ücretsiz, reklamsız ve açık kaynak; öyle de kalacak. Yaşaması, senin gibi kullananların küçük desteklerine bağlı.").to_string());
+    v.push(t!("Peeka ücretsiz, reklamsız ve açık kaynak; öyle de kalacak. Yaşaması, senin gibi kullananların küçük desteklerine bağlı.").to_string());
     if let Some(x) = f.copy {
-        v.push(format!("{} {ask}", t!("Bu bilgisayardaki hız testinde rustyfiles dosyaları Windows'tan {x} kat hızlı kopyaladı.").replace("{x}", &times(x))));
+        v.push(format!("{} {ask}", t!("Bu bilgisayardaki hız testinde Peeka dosyaları Windows'tan {x} kat hızlı kopyaladı.").replace("{x}", &times(x))));
     }
     if let Some(x) = f.unzip {
-        v.push(format!("{} {ask}", t!("Bu bilgisayardaki hız testinde rustyfiles bir ZIP arşivini Windows'tan {x} kat hızlı çıkardı.").replace("{x}", &times(x))));
+        v.push(format!("{} {ask}", t!("Bu bilgisayardaki hız testinde Peeka bir ZIP arşivini Windows'tan {x} kat hızlı çıkardı.").replace("{x}", &times(x))));
     }
     v.push(t!("Bu dosya yöneticisinin arkasında tek bir kişi ve epey kahve var. Bir fincanı da senden olursa çok sevinirim.").to_string());
     if let Some((ms, entries)) = f.search {
         v.push(format!(
             "{} {ask}",
-            t!("Bu bilgisayardaki hız testinde rustyfiles {entries} öğe arasında adla aramayı {ms} ms'de bitirdi.").replace("{entries}", &thousands(entries)).replace("{ms}", &format!("{ms:.0}"))
+            t!("Bu bilgisayardaki hız testinde Peeka {entries} öğe arasında adla aramayı {ms} ms'de bitirdi.").replace("{entries}", &thousands(entries)).replace("{ms}", &format!("{ms:.0}"))
         ));
     }
     v.push(t!("Kullandığın için teşekkür ederim. Projeyi sürdürmeme yardım etmek istersen, küçük bir bağış bile çok şey ifade eder.").to_string());

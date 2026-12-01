@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 extension Notification.Name {
     /// The pinned folders changed (the sidebar and Home list them).
-    static let rfPinsChanged = Notification.Name("rustyfiles.pinsChanged")
+    static let rfPinsChanged = Notification.Name("peeka.pinsChanged")
 }
 
 /// The Windows app's menus (ctx_menu.rs, fluent_menu.rs) as native menus: a quick row of icon

@@ -11,7 +11,7 @@ use rustdecoder::window::{Placement, VideoWindow, WindowOptions, WindowState};
 
 /// The route is on only when `RUSTYFILES_RUSTDECODER=1`.
 pub fn enabled() -> bool {
-    std::env::var("RUSTYFILES_RUSTDECODER").is_ok_and(|v| v == "1")
+    std::env::var("PEEKA_RUSTDECODER").is_ok_and(|v| v == "1")
 }
 
 /// What the container says about a file rustdecoder might play.
@@ -67,7 +67,7 @@ impl RdVideo {
     /// thread. Fails when rustdecoder cannot play the file.
     pub fn open(path: &Path, owner: isize, rect: [i32; 4], s: &Settings) -> Result<RdVideo, String> {
         let place = Placement::Popup { owner, x: rect[0], y: rect[1], width: (rect[2] - rect[0]).max(1) as u32, height: (rect[3] - rect[1]).max(1) as u32 };
-        let muted = s.muted || std::env::var_os("RUSTYFILES_MUTE").is_some();
+        let muted = s.muted || std::env::var_os("PEEKA_MUTE").is_some();
         let opts = WindowOptions { background: [0.0, 0.0, 0.0, 1.0], audio: true, muted, volume: s.volume, looping: s.looping, autoplay: true, visible: true, ring: 6 };
         let win = VideoWindow::open(path, place, opts).map_err(|e| e.to_string())?;
         Ok(RdVideo { win: Some(win) })
@@ -127,7 +127,7 @@ mod tests {
     #[test]
     fn off_by_default() {
         // the variable is not set in the test environment unless somebody asked for it
-        if std::env::var_os("RUSTYFILES_RUSTDECODER").is_none() {
+        if std::env::var_os("PEEKA_RUSTDECODER").is_none() {
             assert!(!enabled());
         }
     }

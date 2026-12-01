@@ -13,7 +13,7 @@
 
 <p align="center"><sub>Esta es una traducción; la referencia es el <a href="README.md">README</a> en inglés.</sub></p>
 
-<img alt="rustyfiles: un gestor de archivos para Windows y macOS que nunca se congela. Escrito en Rust. Dibujado como una ventana de rustyfiles sobre una carpeta de 100,000 archivos, abierta en 281 ms" src="docs/readme/cover.png" width="100%">
+<img alt="Peeka: un gestor de archivos para Windows y macOS que nunca se congela. Escrito en Rust. Dibujado como una ventana de Peeka sobre una carpeta de 100,000 archivos, abierta en 281 ms" src="docs/readme/cover.png" width="100%">
 
 <p align="center">
   <b>Un gestor de archivos que nunca espera al disco.</b><br>
@@ -22,19 +22,19 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/gelenmedya/rustyfiles/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/gelenmedya/rustyfiles?label=download&labelColor=232326&color=ff6a1a"></a>
-  <a href="https://github.com/gelenmedya/rustyfiles/releases"><img alt="Descargas" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgelenmedya%2Frustyfiles%2Fbadges%2Fdownloads.json"></a>
+  <a href="https://github.com/isDionn/peeka/releases/latest"><img alt="Última versión" src="https://img.shields.io/github/v/release/isDionn/peeka?label=download&labelColor=232326&color=ff6a1a"></a>
+  <a href="https://github.com/isDionn/peeka/releases"><img alt="Descargas" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fgelenmedya%2FPeeka%2Fbadges%2Fdownloads.json"></a>
   <img alt="Windows 11, x64 y ARM64" src="https://img.shields.io/badge/Windows_11-x64_%7C_ARM64-3d3d44?labelColor=232326">
   <img alt="macOS 26 en Apple silicon e Intel, beta" src="https://img.shields.io/badge/macOS_26-Apple_silicon_and_Intel_(beta)-3d3d44?labelColor=232326">
-  <a href="https://github.com/gelenmedya/rustyfiles/releases/latest"><img alt="Cada versión se analiza en VirusTotal: los informes están enlazados al final de sus notas" src="https://img.shields.io/badge/VirusTotal-every_release_scanned-3d3d44?labelColor=232326"></a>
+  <a href="https://github.com/isDionn/peeka/releases/latest"><img alt="Cada versión se analiza en VirusTotal: los informes están enlazados al final de sus notas" src="https://img.shields.io/badge/VirusTotal-every_release_scanned-3d3d44?labelColor=232326"></a>
   <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/license-MIT-3d3d44?labelColor=232326"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/gelenmedya/rustyfiles/releases/latest/download/rustyfiles-win-Setup.exe"><img alt="Descargar para Windows" src="https://img.shields.io/badge/Download_for_Windows-FF6A1A?style=for-the-badge&logo=windows11&logoColor=white"></a>
-  <a href="https://github.com/gelenmedya/rustyfiles/releases/latest/download/rustyfiles-mac.dmg"><img alt="Descargar para macOS (beta)" src="https://img.shields.io/badge/Download_for_macOS_(beta)-232326?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/isDionn/peeka/releases/latest/download/peeka-win-Setup.exe"><img alt="Descargar para Windows" src="https://img.shields.io/badge/Download_for_Windows-FF6A1A?style=for-the-badge&logo=windows11&logoColor=white"></a>
+  <a href="https://github.com/isDionn/peeka/releases/latest/download/peeka-mac.dmg"><img alt="Descargar para macOS (beta)" src="https://img.shields.io/badge/Download_for_macOS_(beta)-232326?style=for-the-badge&logo=apple&logoColor=white"></a>
   <br>
-  <a href="https://rustyfiles.com"><img alt="Sitio web" src="https://img.shields.io/badge/rustyfiles.com-232326?style=flat-square&logo=googlechrome&logoColor=white"></a>
+  <a href="https://peeka.com"><img alt="Sitio web" src="https://img.shields.io/badge/peeka.com-232326?style=flat-square&logo=googlechrome&logoColor=white"></a>
   <a href="https://discord.gg/K2banZ36zJ"><img alt="Únete al Discord" src="https://img.shields.io/badge/Discord-5865F2?style=flat-square&logo=discord&logoColor=white"></a>
   <a href="https://www.buymeacoffee.com/ozerguzel"><img alt="Invítame a un café" src="https://img.shields.io/badge/Buy_me_a_coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black"></a>
 </p>
@@ -61,14 +61,14 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/projects-dark.png">
-  <img alt="rustyfiles mostrando una carpeta Proyectos en vista de detalles, con pestañas, una barra de ruta y carpetas fijadas en la barra lateral; la ventana es de cristal sobre el fondo de pantalla del escritorio" src="docs/readme/projects-light.png" width="100%">
+  <img alt="Peeka mostrando una carpeta Proyectos en vista de detalles, con pestañas, una barra de ruta y carpetas fijadas en la barra lateral; la ventana es de cristal sobre el fondo de pantalla del escritorio" src="docs/readme/projects-light.png" width="100%">
 </picture>
 
 <sub>Windows, con el fondo experimental HyperGlass (Configuración › Apariencia). El predeterminado es Mica, como en el Explorador.</sub>
 
 ## Velocidad
 
-<img alt="Una prueba de velocidad dibujada como una lista de rustyfiles: abrir una carpeta de 100,000 archivos tarda 281 ms en rustyfiles y 2,318 ms en el Explorador de archivos (8 veces más rápido); una carpeta de 2,000 imágenes, 278 ms frente a 2,177 ms (8 veces); copiar 10,000 archivos pequeños, 1.8 s frente a 25.6 s (14 veces); extraer un ZIP de 10,000 archivos, 3.6 s frente a 32.4 s (9 veces)" src="docs/readme/speed.png" width="100%">
+<img alt="Una prueba de velocidad dibujada como una lista de Peeka: abrir una carpeta de 100,000 archivos tarda 281 ms en Peeka y 2,318 ms en el Explorador de archivos (8 veces más rápido); una carpeta de 2,000 imágenes, 278 ms frente a 2,177 ms (8 veces); copiar 10,000 archivos pequeños, 1.8 s frente a 25.6 s (14 veces); extraer un ZIP de 10,000 archivos, 3.6 s frente a 32.4 s (9 veces)" src="docs/readme/speed.png" width="100%">
 
 Una carpeta de 100,000 archivos se abre en 281 ms (Explorador de archivos: 2.3 s). Las cifras provienen de la prueba de velocidad
 integrada en la app, Configuración › Prueba de velocidad, para que puedas comprobarlas en tu propio PC.
@@ -80,7 +80,7 @@ integrada en la app, Configuración › Prueba de velocidad, para que puedas com
 
 Tiempo desde que se inicia la app hasta que la lista de la carpeta deja de moverse, en una ventana nueva, con la carpeta ya en la caché de archivos del sistema. Mediana de tres ejecuciones tras un calentamiento.
 
-| Carpeta | rustyfiles | Explorador de archivos | [Files](https://files.community) |
+| Carpeta | Peeka | Explorador de archivos | [Files](https://files.community) |
 |---|--:|--:|--:|
 | Carpeta vacía | 281 ms | 1,006 ms | 813 ms |
 | 1,000 archivos | 284 ms | 2,214 ms | 1,893 ms |
@@ -89,11 +89,11 @@ Tiempo desde que se inicia la app hasta que la lista de la carpeta deja de mover
 | 2,000 imágenes (miniaturas) | 278 ms | 2,177 ms | 1,075 ms |
 | Memoria tras listar 10,000 archivos | 39 MB | 69 MB | 204 MB |
 
-Medido en un equipo (Ryzen 7 9800X3D, SSD NVMe, Windows 11) el 2026-11-16, con rustyfiles
-0.8.6 y Files 4.3. rustyfiles y el Explorador iniciaron cada uno un proceso nuevo. Files ya estaba
+Medido en un equipo (Ryzen 7 9800X3D, SSD NVMe, Windows 11) el 2026-11-16, con Peeka
+0.8.6 y Files 4.3. Peeka y el Explorador iniciaron cada uno un proceso nuevo. Files ya estaba
 en ejecución en segundo plano, así que sus tiempos no son los de un inicio en frío; además, rellena su lista
 por pasos, y el tiempo cuenta hasta que la imagen deja de cambiar. La memoria es el conjunto de trabajo privado, la cifra
-que muestra el Administrador de tareas. Con «seguir ejecutándose en segundo plano» activado, una ventana nueva de rustyfiles no inicia
+que muestra el Administrador de tareas. Con «seguir ejecutándose en segundo plano» activado, una ventana nueva de Peeka no inicia
 ningún proceso y mostró una carpeta listada en 93–168 ms (2026-11-06, una versión anterior).
 
 #### Una carpeta de 100,000 archivos que no deja de cambiar
@@ -119,7 +119,7 @@ en una pantalla de 200 Hz:
 | Tiempo entre fotogramas | 3.3 ms | 5.3 ms | 9.9 ms | 17.3 ms |
 
 2,182 fotogramas en 7.7 s; un hueco más largo que un fotograma a 60 Hz. Mídelo tú mismo con
-`RUSTYFILES_TRACE_LIVE=1` y `RUST_LOG=warn,rf_app=info`, y registra los fotogramas con
+`PEEKA_TRACE_LIVE=1` y `RUST_LOG=warn,rf_app=info`, y registra los fotogramas con
 `GPUI_FRAME_LOG=frames.tsv`.
 
 #### Nueva pestaña en una ventana abierta
@@ -134,24 +134,24 @@ Cada pestaña adicional cuesta unos 3 MB de memoria (1 pestaña: ~32 MB, 25 pest
 
 #### Buscar por nombre de archivo
 
-rustyfiles mantiene un índice de nombres de las unidades locales y responde a las búsquedas desde él. Búsqueda de
+Peeka mantiene un índice de nombres de las unidades locales y responde a las búsquedas desde él. Búsqueda de
 «rapor» en todas las subcarpetas de una carpeta de usuario con 3.6 millones de archivos y carpetas, medida hasta que
 los resultados en pantalla dejaron de cambiar:
 
 | | Tiempo |
 |---|--:|
-| rustyfiles 0.4 | **0.38 s** |
+| Peeka 0.4 | **0.38 s** |
 | Explorador de archivos | 1.8 s (su más rápido de 4 ejecuciones; las demás tardaron 11–32 s) |
 
 El índice guarda cada nombre distinto una sola vez: una unidad con 4.8 millones de entradas pero 490 mil nombres distintos
-ocupa 61 MB. Un vigilante de carpetas lo mantiene al día mientras rustyfiles está abierto; entre ejecuciones, el diario de cambios
+ocupa 61 MB. Un vigilante de carpetas lo mantiene al día mientras Peeka está abierto; entre ejecuciones, el diario de cambios
 de NTFS (leído sin derechos de administrador) indica qué carpetas cambiaron, así que un inicio solo las vuelve a listar: 0.2 s para C: aquí,
 donde un recorrido tarda 30 s. Quedan fuera los datos de aplicaciones, las cachés, `node_modules` y `.git`; una búsqueda
 iniciada dentro de uno de ellos recorre el disco:
 
 | `*.dll` en `C:\Windows` (342,492 elementos, 116,851 carpetas, con caché cargada) | Tiempo |
 |---|--:|
-| rustyfiles | **7.8 s** |
+| Peeka | **7.8 s** |
 | `dir /s /b` | 53 s |
 | PowerShell `Get-ChildItem -Recurse` | 105 s |
 
@@ -181,9 +181,9 @@ Lectura de RAR con [rarchive](https://github.com/gelenmedya/rarchive), nuestro p
 
 #### Copiar y extraer
 
-Nuestros motores frente a los de Windows (rustyfiles 0.8.6, 2026-11-16):
+Nuestros motores frente a los de Windows (Peeka 0.8.6, 2026-11-16):
 
-| | Windows | rustyfiles |
+| | Windows | Peeka |
 |---|--:|--:|
 | Copiar 10,000 archivos pequeños en 100 carpetas (41 MB) | 25.6 s | **1.8 s** (14×) |
 | Copiar un archivo de 1 GB | 0.61 s | 0.44 s |
@@ -217,7 +217,7 @@ columna a columna, como en el Explorador), elementos compactos como la vista com
 búsqueda, etiquetas de color, el Shelf, bibliotecas, recursos compartidos de red y FTP. Una columna de estado de Git.
 Tamaños de carpeta bajo demanda: haz clic en «Calcular tamaño»; se recuerdan al reiniciar y pueden mostrar el tamaño en disco.
 «Mostrar uso de disco» en una carpeta o unidad enumera lo que ocupa más espacio, del mayor al menor, junto a un mapa de árbol
-en el que puedes hacer clic para navegar. Las carpetas virtuales como Bibliotecas y Galería se abren en rustyfiles, y los
+en el que puedes hacer clic para navegar. Las carpetas virtuales como Bibliotecas y Galería se abren en Peeka, y los
 dispositivos que Windows lista en Este equipo (teléfonos por USB o Phone Link) aparecen en Dispositivos en la página de Inicio.
 Las carpetas en la nube que Windows conoce (OneDrive, Proton Drive, Dropbox, MEGA y otras) están en la barra lateral.
 
@@ -233,8 +233,8 @@ la hace [rarchive](https://github.com/gelenmedya/rarchive), nuestro propio motor
 [en crates.io](https://crates.io/crates/rarchive)): descomprime un archivo WinRAR de 1.3 GB diez veces más rápido que UnRAR.
 
 **Windows.** Opcionalmente, el gestor de archivos predeterminado: las carpetas, <kbd>Win</kbd>+<kbd>E</kbd>, Este equipo y la
-Papelera de reciclaje se abren en rustyfiles. Opcionalmente, los cuadros Abrir, Guardar y Seleccionar carpeta de otras apps
-también se abren en rustyfiles (Configuración › Avanzado), y un botón de fijar allí guarda una carpeta de inicio para cada app.
+Papelera de reciclaje se abren en Peeka. Opcionalmente, los cuadros Abrir, Guardar y Seleccionar carpeta de otras apps
+también se abren en Peeka (Configuración › Avanzado), y un botón de fijar allí guarda una carpeta de inicio para cada app.
 Las imágenes y vídeos abiertos en Fotos u otra app de la Tienda llegan con su carpeta, así que sus botones Anterior y Siguiente
 funcionan. Las rutas `/select,` y `shell:` del Explorador funcionan. Mica, el modo oscuro y el color de énfasis del sistema.
 Cuando un juego o un render satura la GPU, el dibujo pasa a la CPU y vuelve sin parpadeos.
@@ -263,7 +263,7 @@ la interfaz en sí todavía no se refleja. Las correcciones son bienvenidas: cad
 
 </details>
 
-<img alt="rustyfiles mostrando una carpeta con los fondos de escritorio de Windows en vista de cuadrícula, uno de ellos seleccionado y mostrado en el panel de vista previa de la derecha, sobre el fondo HyperGlass" src="docs/readme/grid.png" width="100%">
+<img alt="Peeka mostrando una carpeta con los fondos de escritorio de Windows en vista de cuadrícula, uno de ellos seleccionado y mostrado en el panel de vista previa de la derecha, sobre el fondo HyperGlass" src="docs/readme/grid.png" width="100%">
 
 ## DirectLook
 
@@ -274,7 +274,7 @@ también funciona en el Explorador y en el escritorio (Configuración › Direct
 
 ## Ferry
 
-Envía archivos y carpetas a rustyfiles en tus otros equipos de la misma red, igual que AirDrop:
+Envía archivos y carpetas a Peeka en tus otros equipos de la misma red, igual que AirDrop:
 clic derecho › **Enviar con Ferry**. Desactivado hasta que lo actives en Configuración › Ferry.
 
 <img alt="Configuración › Ferry con dos dispositivos cercanos, un PC con Windows emparejado con su velocidad medida y un MacBook con una velocidad estimada; una notificación de Windows pregunta si aceptar archivos del MacBook, y la barra de estado muestra una transferencia al 61 por ciento" src="docs/readme/ferry.png" width="100%">
@@ -300,7 +300,7 @@ clic derecho › **Enviar con Ferry**. Desactivado hasta que lo actives en Confi
 
 ## HyperDownload
 
-El gestor de descargas propio de rustyfiles, un complemento: Configuración › Complementos › HyperDownload › **Instalar**. Un archivo
+El gestor de descargas propio de Peeka, un complemento: Configuración › Complementos › HyperDownload › **Instalar**. Un archivo
 por muchas conexiones a la vez, pausado y reanudado donde se detuvo, torrents y enlaces magnet, una página de Descargas, y
 vídeos que se reproducen en DirectLook antes de terminar de descargarse. Es un programa aparte ([código fuente](https://github.com/gelenmedya/hyperdownload), MIT),
 que se descarga solo cuando haces clic en Instalar, se comprueba primero con su SHA-256 y se puede quitar en cualquier momento.
@@ -310,7 +310,7 @@ que se descarga solo cuando haces clic en Instalar, se comprueba primero con su 
 Desactivado por defecto y en fase temprana: construido y probado en un equipo con dos monitores. Espera asperezas y, por favor,
 cuéntanos lo que encuentres. El Explorador sigue ejecutándose por debajo; no se elimina ni se reemplaza nada de Windows en el disco.
 
-<img alt="Un escritorio con el Dock de rustyfiles abajo (tres islas: Inicio y búsqueda, las apps fijadas y en ejecución, la bandeja y el reloj), el panel Inicio del Dock abierto a la izquierda con apps fijadas y archivos recientes, HyperSearch en el centro con las apps encontradas para adobe, y el centro de control a la derecha con Wi-Fi, Bluetooth, Ethernet, la canción que suena, volumen y brillo" src="docs/readme/shell.png" width="100%">
+<img alt="Un escritorio con el Dock de Peeka abajo (tres islas: Inicio y búsqueda, las apps fijadas y en ejecución, la bandeja y el reloj), el panel Inicio del Dock abierto a la izquierda con apps fijadas y archivos recientes, HyperSearch en el centro con las apps encontradas para adobe, y el centro de control a la derecha con Wi-Fi, Bluetooth, Ethernet, la canción que suena, volumen y brillo" src="docs/readme/shell.png" width="100%">
 
 <sub>Inicio, HyperSearch y el centro de control, juntos a partir de tres capturas del mismo escritorio (no se abren todos a la vez).</sub>
 
@@ -324,7 +324,7 @@ cuéntanos lo que encuentres. El Explorador sigue ejecutándose por debajo; no s
   previas de ventanas, los iconos de la bandeja, un centro de control y un panel de notificaciones. Mientras está activo, pulsar
   la tecla de Windows abre el Inicio del Dock, y <kbd>Alt</kbd>+<kbd>Tab</kbd> abre su selector. Desactiva el Dock y vuelven los
   de Windows.
-- **El escritorio** dibujado por rustyfiles llega con el Dock: tu fondo de pantalla e iconos, con una opción para las esquinas redondeadas.
+- **El escritorio** dibujado por Peeka llega con el Dock: tu fondo de pantalla e iconos, con una opción para las esquinas redondeadas.
 - **Brillo para cada monitor.** Windows solo tiene un control deslizante para la pantalla propia de un portátil; el centro de control
   del Dock tiene uno para cada monitor. Los monitores externos se configuran por DDC/CI, que casi todos los monitores de escritorio
   de los últimos quince años hablan por DisplayPort, HDMI y DVI. Si un monitor no tiene control deslizante, comprueba que DDC/CI
@@ -342,15 +342,15 @@ Apple silicon e Intel, con macOS 26 (Tahoe). Se actualiza sola, igual que la app
 
 ## Instalación
 
-**Windows.** [Descargar rustyfiles-win-Setup.exe](https://github.com/gelenmedya/rustyfiles/releases/latest/download/rustyfiles-win-Setup.exe)
+**Windows.** [Descargar peeka-win-Setup.exe](https://github.com/isDionn/peeka/releases/latest/download/peeka-win-Setup.exe)
 (unos 50 MB) y ábrelo. Si Windows dice «Windows protegió su PC», haz clic en **Más información** y luego en
 **Ejecutar de todas formas**: el instalador todavía no tiene firma de código, y cada versión se analiza en
 [VirusTotal](https://www.virustotal.com) (los informes están enlazados al final de sus notas de versión).
-rustyfiles se abre solo y aparece en tu menú Inicio. No hace falta contraseña de administrador; las actualizaciones
+Peeka se abre solo y aparece en tu menú Inicio. No hace falta contraseña de administrador; las actualizaciones
 se instalan en silencio en segundo plano.
 
-**macOS (beta).** [Descargar rustyfiles-mac.dmg](https://github.com/gelenmedya/rustyfiles/releases/latest/download/rustyfiles-mac.dmg),
-ábrelo y arrastra rustyfiles a Aplicaciones. Apple lo ha firmado y notarizado, así que se abre como cualquier otra app de Mac.
+**macOS (beta).** [Descargar peeka-mac.dmg](https://github.com/isDionn/peeka/releases/latest/download/peeka-mac.dmg),
+ábrelo y arrastra Peeka a Aplicaciones. Apple lo ha firmado y notarizado, así que se abre como cualquier otra app de Mac.
 
 <details>
 <summary><b>Scoop, portátil, ARM64, gestor de archivos predeterminado, desinstalación</b></summary>
@@ -358,22 +358,22 @@ se instalan en silencio en segundo plano.
 **Con [Scoop](https://scoop.sh):**
 
 ```powershell
-scoop bucket add rustyfiles https://github.com/gelenmedya/scoop-rustyfiles
-scoop install rustyfiles/rustyfiles
+scoop bucket add Peeka https://github.com/gelenmedya/scoop-peeka
+scoop install peeka/peeka
 ```
 
-**Portátil o ARM64:** un zip portátil y un instalador ARM64 (`rustyfiles-win-arm64-Setup.exe`) están
-en la página de [Versiones](https://github.com/gelenmedya/rustyfiles/releases). Se requiere Windows 11
+**Portátil o ARM64:** un zip portátil y un instalador ARM64 (`peeka-win-arm64-Setup.exe`) están
+en la página de [Versiones](https://github.com/isDionn/peeka/releases). Se requiere Windows 11
 (Windows 10 no está probado). Linux está previsto.
 
-**Carpetas y <kbd>Win</kbd>+<kbd>E</kbd> en rustyfiles:** activa Configuración › Avanzado › Establecer como
+**Carpetas y <kbd>Win</kbd>+<kbd>E</kbd> en peeka:** activa Configuración › Avanzado › Establecer como
 gestor de archivos predeterminado. Puedes desactivarlo en cualquier momento.
 
-**Desinstala** como cualquier app, desde Configuración de Windows › Aplicaciones. Todo lo que rustyfiles cambió vuelve al
+**Desinstala** como cualquier app, desde Configuración de Windows › Aplicaciones. Todo lo que Peeka cambió vuelve al
 Explorador de archivos.
 
-**¿Fallan o se cierran los cuadros Abrir/Guardar de otras apps** después de que se eliminaran los archivos de rustyfiles sin
-desinstalar (un antivirus, una actualización rota)? Volver a iniciar rustyfiles lo arregla. Si ya no se inicia, este comando de
+**¿Fallan o se cierran los cuadros Abrir/Guardar de otras apps** después de que se eliminaran los archivos de Peeka sin
+desinstalar (un antivirus, una actualización rota)? Volver a iniciar Peeka lo arregla. Si ya no se inicia, este comando de
 PowerShell devuelve a todas las apps el cuadro de diálogo propio de Windows:
 
 ```powershell
@@ -389,20 +389,20 @@ Necesitas [Rust](https://rustup.rs) 1.95 o posterior y las Build Tools de Visual
 carga de trabajo «Desarrollo para el escritorio con C++» (una dependencia, zstd, compila código C).
 
 ```powershell
-git clone https://github.com/gelenmedya/rustyfiles
-cd rustyfiles
+git clone https://github.com/isDionn/peeka
+cd Peeka
 .\scripts\install.ps1            # builds, then installs for your user
 .\scripts\install.ps1 -Default   # also makes it the default file manager
 .\scripts\install.ps1 -Uninstall
 ```
 
-`cargo run --release -p rf-app --bin rustyfiles` la inicia sin instalarla. La app de macOS vive en `macos/` y
+`cargo run --release -p rf-app --bin Peeka` la inicia sin instalarla. La app de macOS vive en `macos/` y
 `crates/rf-mac`, fuera del espacio de trabajo de Windows.
 
 </details>
 
 **¿Preguntas o ideas?** Pásate a saludar en [Discord](https://discord.gg/K2banZ36zJ), o visita
-[rustyfiles.com](https://rustyfiles.com).
+[peeka.com](https://peeka.com).
 
 ## Por dentro
 
@@ -435,7 +435,7 @@ Cada atajo se puede cambiar en Configuración › Acciones: haz clic en un coman
 
 | Crate | Qué contiene |
 |---|---|
-| `crates/rf-app` | La interfaz de Windows, y sus dos programas: `rustyfiles` y `directlook` (`src/look/`) |
+| `crates/rf-app` | La interfaz de Windows, y sus dos programas: `Peeka` y `directlook` (`src/look/`) |
 | `crates/rf-win` | Integración con Windows y con el shell, el motor de operaciones de archivos |
 | `crates/rf-core` | El modelo compartido por ambas plataformas: ubicaciones, historial, entradas, formatos |
 | `crates/rf-archive` | Operaciones de archivos comprimidos: explorar, extraer, crear, editar |
@@ -455,14 +455,14 @@ capa de Windows es una bifurcación que añade el cambio GPU/CPU:
 
 | Variable | Efecto |
 |---|---|
-| `RUSTYFILES_RENDERER` = `gpu`, `cpu` o `auto` | Forzar dónde se dibuja la ventana |
-| `RUSTYFILES_CONFIG_DIR` = carpeta | Guardar la configuración en otra carpeta (uso portátil) |
-| `RUSTYFILES_MULTI_INSTANCE=1` | Permitir varias copias a la vez (pruebas) |
-| `RUSTYFILES_FRAME_LOG=1` | Registrar los tiempos de fotograma |
-| `RUSTYFILES_LOOK_TRACE=1` | Registrar los tiempos de DirectLook en stderr |
-| `RUSTYFILES_MUTE=1` | DirectLook reproduce sin sonido (pruebas) |
+| `PEEKA_RENDERER` = `gpu`, `cpu` o `auto` | Forzar dónde se dibuja la ventana |
+| `PEEKA_CONFIG_DIR` = carpeta | Guardar la configuración en otra carpeta (uso portátil) |
+| `PEEKA_MULTI_INSTANCE=1` | Permitir varias copias a la vez (pruebas) |
+| `PEEKA_FRAME_LOG=1` | Registrar los tiempos de fotograma |
+| `PEEKA_LOOK_TRACE=1` | Registrar los tiempos de DirectLook en stderr |
+| `PEEKA_MUTE=1` | DirectLook reproduce sin sonido (pruebas) |
 
-La configuración se guarda en `%APPDATA%\rustyfiles\settings.toml`, y la de DirectLook en `directlook.toml`,
+La configuración se guarda en `%APPDATA%\isDionn.Peeka\settings.toml`, y la de DirectLook en `directlook.toml`,
 junto a él.
 
 </details>
@@ -470,7 +470,7 @@ junto a él.
 <details>
 <summary><b>Cómo se hace</b></summary>
 
-rustyfiles está escrito con herramientas de programación con IA, y no es ningún secreto. Una persona decide qué se construye
+Peeka está escrito con herramientas de programación con IA, y no es ningún secreto. Una persona decide qué se construye
 y cómo debe comportarse, prueba cada cambio en un PC real (dos monitores, trabajo diario) y descarta lo que no se sostiene.
 La IA escribe gran parte del código; no decide qué se publica.
 
@@ -485,39 +485,39 @@ Lo que mantiene esto honesto:
 
 Por qué Rust: un gestor de archivos tiene que seguir siendo rápido con 100,000 archivos en una carpeta y nunca puede perder
 los datos de nadie. Rust da velocidad sin recolector de basura y descarta familias enteras de fallos antes de publicarse.
-rustyfiles es una app nueva escrita desde cero, no una reescritura del Explorador; funciona junto al Explorador
+Peeka es una app nueva escrita desde cero, no una reescritura del Explorador; funciona junto al Explorador
 y no cambia nada de Windows en el disco.
 
 </details>
 
 ## Estado
 
-rustyfiles es joven, y su autor lo usa cada día en lugar del Explorador. La app de macOS es una primera beta sobre el mismo
+Peeka es joven, y su autor lo usa cada día en lugar del Explorador. La app de macOS es una primera beta sobre el mismo
 núcleo, y Linux llegará después. Los informes de errores y las pull requests son bienvenidos.
 
 ## Publicado en
 
-- [AlternativeTo](https://alternativeto.net/software/rustyfiles/about/), como alternativa al Explorador de archivos
+- [AlternativeTo](https://alternativeto.net/software/peeka/about/), como alternativa al Explorador de archivos
 - [Awesome GPUI](https://github.com/zed-industries/awesome-gpui#productivity), en la sección Productivity
 - [Awesome Rust](https://github.com/rust-unofficial/awesome-rust#file-manager), en la sección de gestores de archivos
 - [Scoop](https://scoop.sh), desde su propio bucket (ver [Instalación](#instalación))
 
 ## Patrocinadores
 
-rustyfiles es gratuito y lo seguirá siendo. Estas personas apoyan su desarrollo en [GitHub Sponsors](https://github.com/sponsors/gelenmedya) y [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel). ¡Gracias!
+Peeka es gratuito y lo seguirá siendo. Estas personas apoyan su desarrollo en [GitHub Sponsors](https://github.com/sponsors/gelenmedya) y [Buy Me a Coffee](https://buymeacoffee.com/ozerguzel). ¡Gracias!
 
 - [mul0095](https://github.com/mul0095)
 
 ## Agradecimientos
 
-rustyfiles se apoya en el trabajo de otras personas, y tomó prestadas muchas ideas en el camino.
+Peeka se apoya en el trabajo de otras personas, y tomó prestadas muchas ideas en el camino.
 
 [Files](https://github.com/files-community/Files) mostró cómo puede ser un gestor de archivos moderno para Windows. Su
 conjunto de funciones fue nuestra lista de verificación, su configuración y su disposición dieron forma a las nuestras, y su
 enfoque para reemplazar al Explorador como gestor de archivos predeterminado guio el nuestro. Gracias a la comunidad de Files.
 
 [GPUI](https://gpui.rs), el framework de interfaz del editor [Zed](https://github.com/zed-industries/zed), dibuja cada píxel
-de rustyfiles en Windows en la GPU y hace posible una ventana tan rápida. Gracias al equipo de Zed por crearlo y compartirlo,
+de Peeka en Windows en la GPU y hace posible una ventana tan rápida. Gracias al equipo de Zed por crearlo y compartirlo,
 y a [Longbridge](https://github.com/longbridge/gpui-kit) por gpui-kit, los componentes sobre los que construimos.
 
 DirectLook sigue la idea de Quick Look de macOS, y [QuickLook](https://github.com/QL-Win/QuickLook) de Paddy Xu, que lo llevó

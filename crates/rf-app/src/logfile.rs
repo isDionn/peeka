@@ -8,7 +8,7 @@ use std::io::Write;
 use std::path::PathBuf;
 
 const MAX_BYTES: u64 = 1 << 20;
-const NAME: &str = "rustyfiles.log";
+const NAME: &str = "peeka.log";
 
 /// Where the log is written (None without a settings folder).
 pub fn path() -> Option<PathBuf> {
@@ -101,7 +101,7 @@ mod tests {
         // exactly 1 MB written: the file was put aside, the next line starts a new one
         t.write_all(b"after\n").unwrap();
         t.flush().unwrap();
-        assert_eq!(std::fs::metadata(dir.join("rustyfiles.log.old")).unwrap().len(), MAX_BYTES);
+        assert_eq!(std::fs::metadata(dir.join("peeka.log.old")).unwrap().len(), MAX_BYTES);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "after\n");
         drop(t);
         let _ = std::fs::remove_dir_all(&dir);

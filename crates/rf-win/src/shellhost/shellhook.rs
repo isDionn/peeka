@@ -161,7 +161,7 @@ fn run(tx: Sender<u16>, ready: Sender<Result<isize, String>>) {
                 return;
             }
         };
-        let class = w!("RustyfilesShellHook");
+        let class = w!("PeekaShellHook");
         let wc = WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(wndproc), hInstance: hinst.into(), lpszClassName: class, ..Default::default() };
         RegisterClassExW(&wc);
         let state = Box::into_raw(Box::new(State { tx, message: shell_hook_message() }));

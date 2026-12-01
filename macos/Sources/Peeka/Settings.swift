@@ -2,7 +2,7 @@ import AppKit
 
 extension Notification.Name {
     /// A setting changed; every window applies the new values at once.
-    static let rfSettingsChanged = Notification.Name("rustyfiles.settingsChanged")
+    static let rfSettingsChanged = Notification.Name("peeka.settingsChanged")
 }
 
 /// The app's settings, kept in the user defaults. The names and defaults follow the Windows

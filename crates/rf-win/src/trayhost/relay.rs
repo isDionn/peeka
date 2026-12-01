@@ -154,7 +154,7 @@ mod tests {
     }
 
     fn me() -> SelfIdentity {
-        SelfIdentity { hwnd: 100, pid: 5000, exe: "rustyfiles.exe".into() }
+        SelfIdentity { hwnd: 100, pid: 5000, exe: "peeka.exe".into() }
     }
 
     fn raw() -> Raw {
@@ -170,7 +170,7 @@ mod tests {
 
     #[test]
     fn forwards_to_explorers_window_unchanged_and_returns_its_answer() {
-        let (r, _f, s) = setup(vec![win(100, 5000, Some("rustyfiles.exe")), win(200, 1234, Some("explorer.exe"))]);
+        let (r, _f, s) = setup(vec![win(100, 5000, Some("peeka.exe")), win(200, 1234, Some("explorer.exe"))]);
         *s.answer.lock() = Outcome::Delivered(42);
         assert_eq!(r.relay(raw(), Method::Send), Relayed::Done(Outcome::Delivered(42)));
         assert_eq!(s.sent.lock().as_slice(), &[(200, raw())], "the same message, wParam and lParam as it came");
@@ -178,7 +178,7 @@ mod tests {
 
     #[test]
     fn never_forwards_to_itself() {
-        let (r, _f, s) = setup(vec![win(100, 5000, Some("rustyfiles.exe"))]);
+        let (r, _f, s) = setup(vec![win(100, 5000, Some("peeka.exe"))]);
         assert_eq!(r.relay(raw(), Method::Send), Relayed::NoTarget);
         assert!(s.sent.lock().is_empty());
         assert_eq!(r.target(), None);

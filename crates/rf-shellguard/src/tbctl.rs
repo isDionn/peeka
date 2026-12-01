@@ -489,7 +489,7 @@ impl Controller {
             // Looked for again only after a backoff: the file is not going to appear by itself.
             self.note_guard_failure(now);
             self.guard_fault = Some(Refusal::GuardMissing);
-            w.warn("taskbar: rustyfiles-shellguard.exe was not found; the taskbar stays");
+            w.warn("taskbar: peeka-shellguard.exe was not found; the taskbar stays");
             return Err(Refusal::GuardMissing);
         }
         if let Err(e) = w.start_guard() {

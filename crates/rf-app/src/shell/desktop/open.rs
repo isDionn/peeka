@@ -22,7 +22,7 @@ use gpui_kit::App;
 use rf_core::Location;
 
 /// The environment variable that turns the time marks on.
-pub const ENV_TRACE: &str = "RUSTYFILES_TRACE_OPEN";
+pub const ENV_TRACE: &str = "PEEKA_TRACE_OPEN";
 
 /// The command-line word that makes the main rustyfiles open this place, if the place has one.
 pub fn launch_arg(parsing_name: Option<&str>, loc: &Location) -> Option<String> {
@@ -66,7 +66,7 @@ pub fn deliver(message: Option<&str>, pipe_allowed: bool, send: impl FnOnce(&str
     match start() {
         Ok(()) => Delivery::Started,
         Err(e) => {
-            log::warn!("desktop: could not hand a folder to rustyfiles: {e}");
+            log::warn!("desktop: could not hand a folder to Peeka: {e}");
             Delivery::Failed
         }
     }
@@ -75,7 +75,7 @@ pub fn deliver(message: Option<&str>, pipe_allowed: bool, send: impl FnOnce(&str
 /// A copy started with `RUSTYFILES_MULTI_INSTANCE` is one of several that must not meet (a test copy): it never writes to the pipe of
 /// the user's own rustyfiles, exactly as its own launches do not forward.
 fn pipe_allowed() -> bool {
-    std::env::var_os("RUSTYFILES_MULTI_INSTANCE").is_none()
+    std::env::var_os("PEEKA_MULTI_INSTANCE").is_none()
 }
 
 pub(crate) fn tracing() -> bool {
@@ -121,7 +121,7 @@ pub fn open_location(parsing_name: Option<&str>, loc: Location, cx: &mut App) {
         );
         if tracing() {
             log::warn!("open-trace: {how:?}; thread up after {} us, handed over after {} us (from the double click being handled)", on_thread.as_micros(), asked.elapsed().as_micros());
-            mark(if how == Delivery::Started { "host: rustyfiles.exe was started (the window comes after its own start-up: RUSTYFILES_TRACE_START=1 in its environment shows it)" } else { "host: handed over" });
+            mark(if how == Delivery::Started { "host: peeka.exe was started (the window comes after its own start-up: PEEKA_TRACE_START=1 in its environment shows it)" } else { "host: handed over" });
         }
     });
     if let Err(e) = spawned {
@@ -159,7 +159,7 @@ mod tests {
     }
 
     #[test]
-    fn a_running_rustyfiles_takes_the_place_from_its_pipe_and_nothing_is_started() {
+    fn a_running_peeka_takes_the_place_from_its_pipe_and_nothing_is_started() {
         let mut sent = Vec::new();
         let how = deliver(
             Some(r"C:\x"),

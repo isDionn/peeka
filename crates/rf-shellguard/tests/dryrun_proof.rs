@@ -82,7 +82,7 @@ fn inputs(shell: Option<&str>) -> Inputs {
         build: Some("26300.9974".into()),
         state: ShellStateFile::empty(),
         state_path: PathBuf::from("shell-state.json"),
-        host: PathBuf::from("C:\\somewhere\\rustyfiles.exe"),
+        host: PathBuf::from("C:\\somewhere\\peeka.exe"),
         host_exists: true,
     }
 }

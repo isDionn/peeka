@@ -19,10 +19,10 @@ use rf_win::dock::ownpins::{self, Loaded, PinFile};
 use rf_win::dock::{identity, model, pins, preview, winops};
 
 fn own_pin_file() -> PathBuf {
-    let dir = std::env::var_os("RUSTYFILES_CONFIG_DIR")
+    let dir = std::env::var_os("PEEKA_CONFIG_DIR")
         .filter(|d| !d.is_empty())
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("rustyfiles")))
+        .or_else(|| std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("isDionn.Peeka")))
         .unwrap_or_default();
     dir.join(ownpins::FILE)
 }

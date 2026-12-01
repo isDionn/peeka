@@ -47,10 +47,10 @@ impl Viewer for ArchiveViewer {
         // DirectLook ayrı süreç: çıkarma rustyfiles'ın işlem merkezinde yapılır, arşiv oraya gönderilir.
         let path = self.path.clone();
         vec![MoreItem {
-            label: t!("rustyfiles'ta aç").into(),
+            label: t!("Peeka'da aç").into(),
             action: Rc::new(move |_, cx: &mut App| {
                 crate::look::LookManager::close(cx);
-                open_in_rustyfiles(path.clone());
+                open_in_peeka(path.clone());
             }),
         }]
     }
@@ -61,7 +61,7 @@ impl Viewer for ArchiveViewer {
 
 /// rustyfiles'a gidecek ileti ve (çalışmıyorsa) başlatma argümanı: klasör gibi gezilebilen arşiv
 /// kendisi açılır, ötekiler (.gz gibi) klasöründe seçili gösterilir.
-pub fn rustyfiles_launch(path: &Path) -> (String, String) {
+pub fn peeka_launch(path: &Path) -> (String, String) {
     let p = path.display().to_string();
     if crate::archive_view::is_browsable(path) {
         (p.clone(), p)
@@ -70,21 +70,21 @@ pub fn rustyfiles_launch(path: &Path) -> (String, String) {
     }
 }
 
-fn open_in_rustyfiles(path: PathBuf) {
+fn open_in_peeka(path: PathBuf) {
     std::thread::spawn(move || {
-        let (msg, arg) = rustyfiles_launch(&path);
+        let (msg, arg) = peeka_launch(&path);
         rf_win::look::win::allow_any_foreground();
         if rf_win::single_instance::send_to(&rf_win::single_instance::instance_name(), &msg) {
             return;
         }
-        let exe = std::env::current_exe().map(|e| e.with_file_name("rustyfiles.exe"));
+        let exe = std::env::current_exe().map(|e| e.with_file_name("peeka.exe"));
         match exe {
             Ok(exe) if exe.exists() => {
                 if let Err(e) = std::process::Command::new(exe).arg(arg).spawn() {
-                    log::warn!("rustyfiles başlatılamadı: {e}");
+                    log::warn!("Peeka başlatılamadı: {e}");
                 }
             }
-            _ => log::warn!("rustyfiles.exe bulunamadı"),
+            _ => log::warn!("peeka.exe bulunamadı"),
         }
     });
 }
@@ -385,14 +385,14 @@ impl Render for ArchiveView {
 
 #[cfg(test)]
 mod tests {
-    use super::{build_tree, rows, rustyfiles_launch};
+    use super::{build_tree, rows, peeka_launch};
 
     #[test]
-    fn archives_open_in_rustyfiles_as_folder_or_selected() {
+    fn archives_open_in_peeka_as_folder_or_selected() {
         let zip = std::path::Path::new(r"C:\a b\x.zip");
-        assert_eq!(rustyfiles_launch(zip), (r"C:\a b\x.zip".to_string(), r"C:\a b\x.zip".to_string()));
+        assert_eq!(peeka_launch(zip), (r"C:\a b\x.zip".to_string(), r"C:\a b\x.zip".to_string()));
         let gz = std::path::Path::new(r"C:\a\log.gz");
-        let (msg, arg) = rustyfiles_launch(gz);
+        let (msg, arg) = peeka_launch(gz);
         assert_eq!(msg, format!("{}C:\\a\\log.gz", crate::workspace::SELECT_PREFIX));
         assert_eq!(arg, r"/select,C:\a\log.gz");
         // ileti rustyfiles tarafında doğru çözülür

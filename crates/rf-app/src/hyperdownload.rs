@@ -39,13 +39,13 @@ pub fn register_host() {
     let host = json!({ "data": data, "downloads": downloads, "rustyfiles": me });
     let _ = std::fs::write(dir.join("host.json"), serde_json::to_vec_pretty(&host).unwrap_or_default());
     let origins: Vec<String> = EXTENSION_IDS.iter().map(|id| format!("chrome-extension://{id}/")).collect();
-    let manifest = json!({ "name": HOST_NAME, "description": "HyperDownload, the download manager of rustyfiles", "path": exe, "type": "stdio", "allowed_origins": origins });
+    let manifest = json!({ "name": HOST_NAME, "description": "HyperDownload, the download manager of Peeka", "path": exe, "type": "stdio", "allowed_origins": origins });
     let manifest_path = dir.join("native-host.json");
     if std::fs::write(&manifest_path, serde_json::to_vec_pretty(&manifest).unwrap_or_default()).is_err() {
         return;
     }
     // a copy with settings of its own (a test copy) never points the user's browsers at its add-on
-    if std::env::var_os("RUSTYFILES_CONFIG_DIR").is_some_and(|d| !d.is_empty()) {
+    if std::env::var_os("PEEKA_CONFIG_DIR").is_some_and(|d| !d.is_empty()) {
         return;
     }
     for key in HOST_KEYS {
@@ -57,7 +57,7 @@ pub fn register_host() {
 
 /// Before the add-on is removed: the browsers forget the host.
 pub fn unregister_host() {
-    if std::env::var_os("RUSTYFILES_CONFIG_DIR").is_some_and(|d| !d.is_empty()) {
+    if std::env::var_os("PEEKA_CONFIG_DIR").is_some_and(|d| !d.is_empty()) {
         return;
     }
     for key in HOST_KEYS {
@@ -176,7 +176,7 @@ pub fn connect() -> Result<Rpc, Unavailable> {
     }
     cmd.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
     // (the variables of a test copy are not handed on: the add-on has its own folders by its arguments)
-    cmd.env_remove("RUSTYFILES_CONFIG_DIR");
+    cmd.env_remove("PEEKA_CONFIG_DIR");
     cmd.spawn().map_err(|e| Unavailable::NoAnswer(format!("{}: {e}", exe.display())))?;
     let until = Instant::now() + Duration::from_secs(15);
     while Instant::now() < until {
@@ -195,7 +195,7 @@ static PART_PROGRESS: std::sync::LazyLock<std::sync::Mutex<std::collections::Has
 pub fn part_progress(part: &Path) -> Option<f32> {
     // (a debug build can be shown one without a download: `RUSTYFILES_TRY_PART=<file>.hdpart|0.4`)
     #[cfg(debug_assertions)]
-    if let Some((p, f)) = std::env::var("RUSTYFILES_TRY_PART").ok().as_deref().and_then(|v| v.rsplit_once('|'))
+    if let Some((p, f)) = std::env::var("PEEKA_TRY_PART").ok().as_deref().and_then(|v| v.rsplit_once('|'))
         && Path::new(p) == part
     {
         return f.parse().ok();
@@ -618,7 +618,7 @@ mod e2e {
         let tmp = std::env::temp_dir().join(format!("rf-hd-e2e-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&tmp);
         std::fs::create_dir_all(tmp.join("out")).unwrap();
-        unsafe { std::env::set_var("RUSTYFILES_CONFIG_DIR", tmp.join("cfg")) };
+        unsafe { std::env::set_var("PEEKA_CONFIG_DIR", tmp.join("cfg")) };
         // the add-on, installed as the Add-ons page does it
         use sha2::Digest;
         let sha: String = sha2::Sha256::digest(std::fs::read(&zip).unwrap()).iter().map(|b| format!("{b:02x}")).collect();
@@ -677,7 +677,7 @@ mod e2e {
         assert!(connect().is_ok());
         let _ = rpc.call("aria2.shutdown", vec![]);
         std::thread::sleep(Duration::from_millis(800));
-        unsafe { std::env::remove_var("RUSTYFILES_CONFIG_DIR") };
+        unsafe { std::env::remove_var("PEEKA_CONFIG_DIR") };
         let _ = std::fs::remove_dir_all(&tmp);
     }
 }

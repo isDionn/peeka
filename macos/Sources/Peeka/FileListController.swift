@@ -120,7 +120,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
     private static var savePending = false
 
     private static var folderSizesFile: URL {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("rustyfiles", isDirectory: true)
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("isDionn.Peeka", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("folder_sizes.json")
     }
@@ -1715,7 +1715,7 @@ final class FileListController: NSObject, NSTableViewDataSource, NSTableViewDele
         if known.count == 1, let o = TrashBin.origin(of: known[0]) {
             back.title = String(localized: "Put Back to “\(o.deletingLastPathComponent().lastPathComponent)”")
         }
-        if known.isEmpty { back.toolTip = String(localized: "Moved to the Trash outside rustyfiles: Finder can put it back.") }
+        if known.isEmpty { back.toolTip = String(localized: "Moved to the Trash outside Peeka: Finder can put it back.") }
         b.add(String(localized: "Delete Immediately…"), "eraser") { [weak self] in self?.deleteImmediately(urls) }
         b.separator()
         b.add(String(localized: "Quick Look"), "eye", key: " ", mods: []) { [weak self] in self?.toggleQuickLook() }

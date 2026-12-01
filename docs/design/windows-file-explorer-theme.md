@@ -2,7 +2,7 @@
 
 The optional **Windows File Explorer look** switch is in Settings > Appearance. It is
 off by default, stored with the app's existing settings, and can be switched at any time.
-With it off, RustyFiles uses its original UI: the pre-Explorer navigation and command bars,
+With it off, Peeka uses its original UI: the pre-Explorer navigation and command bars,
 sidebar and file-list spacing, panel surfaces, and original app icons. No Explorer-look
 styling is applied.
 
@@ -29,6 +29,6 @@ icons; the theme does not replace their definitions or bundle the user's separat
 collection.
 
 Right-clicking pinned folders, folder-tree items, or drives in the left pane uses that
-same Explorer-style popup when the look is enabled, while keeping RustyFiles' original
+same Explorer-style popup when the look is enabled, while keeping Peeka' original
 menu icons. Home-page drive cards open the same menu as left-pane drives. With the look
-disabled, both use RustyFiles' default menu presentation and icons.
+disabled, both use Peeka' default menu presentation and icons.

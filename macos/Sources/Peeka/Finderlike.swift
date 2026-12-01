@@ -7,13 +7,13 @@ import Carbon.HIToolbox
 /// listing gathered from everywhere, like a tag's files: rustyfiles:smart/<path of the file>.
 enum SmartFolder {
     static func url(_ file: URL) -> URL {
-        URL(string: "rustyfiles:smart/" + (file.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? file.path))!
+        URL(string: "peeka:smart/" + (file.path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? file.path))!
     }
 
     /// The .savedSearch file a results page shows, if `url` is one.
     static func file(of url: URL) -> URL? {
-        guard url.scheme == "rustyfiles" else { return nil }
-        let spec = url.absoluteString.dropFirst("rustyfiles:".count)
+        guard url.scheme == "peeka" else { return nil }
+        let spec = url.absoluteString.dropFirst("Peeka:".count)
         guard spec.hasPrefix("smart/"), let p = String(spec.dropFirst(6)).removingPercentEncoding else { return nil }
         return URL(fileURLWithPath: p)
     }

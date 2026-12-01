@@ -27,7 +27,7 @@ const W = 520, H = 300;            // the splash, in pixels
 const FPS = Number(q.get("fps") || 20), LOOP = 3.6;        // seconds: the animation repeats seamlessly
 const FRAMES = Math.round(FPS * LOOP);
 
-// The logo, the same shapes as rustyfiles.com's hero (public/logo.svg).
+// The logo, the same shapes as peeka.com's hero (public/logo.svg).
 const BACK = "M129.37 0l157.46 0c35.27,0 65.63,12.57 90.57,37.52l14.27 14.27c24.94,24.94 55.3,37.52 90.57,37.52l415.66 0c70.55,0 128.09,57.54 128.09,128.09l0 574.32c0,70.55 -57.54,128.09 -128.09,128.09l-768.54 0c-70.55,0 -128.09,-57.54 -128.09,-128.09l0 -663.63c0,-70.55 57.54,-128.09 128.09,-128.09z";
 const FRONT = "M129.37 159.36l768.54 0c70.55,0 128.09,57.54 128.09,128.09l0 504.27c0,70.55 -57.54,128.09 -128.09,128.09l-768.54 0c-70.55,0 -128.09,-57.54 -128.09,-128.09l0 -504.27c0,-70.55 57.54,-128.09 128.09,-128.09z";
 const BOLT = "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z";
@@ -212,10 +212,10 @@ function frame(t) {
   ctx.shadowColor = "rgba(0,0,0,0.95)";
   ctx.shadowBlur = 16 * SCALE;
   ctx.fillStyle = "#000";
-  for (let k = 0; k < 3; k++) ctx.fillText("rustyfiles", 268, 166);
+  for (let k = 0; k < 3; k++) ctx.fillText("Peeka", 268, 166);
   ctx.shadowBlur = 0;
   ctx.fillStyle = "#f2f0ec";
-  ctx.fillText("rustyfiles", 268, 166);
+  ctx.fillText("Peeka", 268, 166);
   ctx.restore();
   return out.toDataURL("image/png");
 }

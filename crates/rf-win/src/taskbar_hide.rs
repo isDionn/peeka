@@ -38,7 +38,7 @@ use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObj
 use windows::core::{BOOL, PCWSTR};
 
 /// The guard program's file name, next to the host's.
-pub const GUARD_FILE: &str = "rustyfiles-shellguard.exe";
+pub const GUARD_FILE: &str = "peeka-shellguard.exe";
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// Lets the guard leave the host's job object, if the job allows it: a job that is closed with kill-on-close (a launcher, a
 /// terminal, a tool that ends "everything it started") would otherwise end the guard together with the host, and then nobody is
@@ -62,7 +62,7 @@ fn next_guard_seq() -> u32 {
 
 /// The names of the two events of one guard: in the session's own namespace, with the host's process id and the guard's number.
 fn event_names(host_pid: u32, seq: u32) -> (String, String) {
-    (format!("Local\\rustyfiles-beside-ready-{host_pid}-{seq}"), format!("Local\\rustyfiles-beside-done-{host_pid}-{seq}"))
+    (format!("Local\\peeka-beside-ready-{host_pid}-{seq}"), format!("Local\\peeka-beside-done-{host_pid}-{seq}"))
 }
 
 /// Creates a manual-reset, unsignalled event with this name, and REFUSES one that exists already: `CreateEventW` hands out the
@@ -591,7 +591,7 @@ fn run_thread(ctx: Box<Ctx>, tx: Sender<Result<isize, String>>) {
                 return;
             }
         };
-        let class = w!("RustyfilesTaskbarHideWatch");
+        let class = w!("PeekaTaskbarHideWatch");
         let wc = WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(wndproc), hInstance: hinst.into(), lpszClassName: class, ..Default::default() };
         RegisterClassExW(&wc);
         let raw = Box::into_raw(ctx);
@@ -809,7 +809,7 @@ mod tests {
     #[test]
     fn an_event_name_that_is_in_use_is_refused_not_shared() {
         // a real, named, unsignalled event: no window, no process (the guard still ending in the real use holds such an object)
-        let name = format!("Local\rustyfiles-test-event-{}-{}", std::process::id(), next_guard_seq());
+        let name = format!("Local\peeka-test-event-{}-{}", std::process::id(), next_guard_seq());
         let first = create_new_event(&name).expect("a fresh name works");
         let second = create_new_event(&name);
         assert!(second.is_err(), "the existing object must not be handed out again");

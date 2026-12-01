@@ -72,7 +72,7 @@ fn fill_new(root: &Path, dir: &Path) {
     if let Some(prev) = newest_sibling_data(root) {
         log::info!("portable: settings taken from {}", prev.display());
         first_fill(&prev, dir);
-    } else if let Some(old) = std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("rustyfiles")) {
+    } else if let Some(old) = std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("isDionn.Peeka")) {
         first_fill(&old, dir);
     }
 }
@@ -126,7 +126,7 @@ pub fn mark_window(hwnd: isize, app_id: &str) {
         unsafe {
             store.SetValue(&PKEY_AppUserModel_ID, &PROPVARIANT::from(app_id))?;
             store.SetValue(&PKEY_AppUserModel_RelaunchCommand, &PROPVARIANT::from(command.as_str()))?;
-            store.SetValue(&PKEY_AppUserModel_RelaunchDisplayNameResource, &PROPVARIANT::from("rustyfiles"))?;
+            store.SetValue(&PKEY_AppUserModel_RelaunchDisplayNameResource, &PROPVARIANT::from("Peeka"))?;
             store.SetValue(&PKEY_AppUserModel_RelaunchIconResource, &PROPVARIANT::from(icon.as_str()))?;
             store.Commit()
         }
@@ -143,10 +143,10 @@ mod tests {
     #[test]
     fn only_a_copy_in_a_portable_folder_has_a_data_folder_of_its_own() {
         let marker = |root: &'static str| move |p: &Path| p == Path::new(root).join(".portable");
-        let exe = Path::new(r"E:\Tools\rustyfiles\current\rustyfiles.exe");
-        assert_eq!(data_dir_for(exe, &marker(r"E:\Tools\rustyfiles")), Some(PathBuf::from(r"E:\Tools\rustyfiles\data")));
+        let exe = Path::new(r"E:\Tools\peeka\current\peeka.exe");
+        assert_eq!(data_dir_for(exe, &marker(r"E:\Tools\peeka")), Some(PathBuf::from(r"E:\Tools\peeka\data")));
         assert_eq!(data_dir_for(exe, &|_| false), None, "an installed copy has no .portable beside current");
-        assert_eq!(data_dir_for(Path::new(r"E:\build\rustyfiles.exe"), &|_| true), None, "a build is not in current");
+        assert_eq!(data_dir_for(Path::new(r"E:\build\peeka.exe"), &|_| true), None, "a build is not in current");
     }
 
     #[test]

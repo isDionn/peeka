@@ -500,7 +500,7 @@ fn run(ctx: Box<Ctx>, tx: std::sync::mpsc::Sender<Result<isize, String>>) {
                 return;
             }
         };
-        let class = w!("RustyfilesDockSystem");
+        let class = w!("PeekaDockSystem");
         let wc = WNDCLASSEXW { cbSize: size_of::<WNDCLASSEXW>() as u32, lpfnWndProc: Some(wndproc), hInstance: hinst.into(), lpszClassName: class, ..Default::default() };
         // a second DockSystem in the same process registers the same class again: that failing is fine
         RegisterClassExW(&wc);

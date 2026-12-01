@@ -37,8 +37,8 @@ copies the stored snapshot; it never opens a process or waits for the host.
   that adds an icon again under a key the model holds (the same GUID from another process) keeps the icon's number and identity and
   takes its owner, so the owner is part of what a snapshot is: the strip is told, and clicks drawn before the change go nowhere.
 * Rectangles: `report_icon_rects` goes to the host's rectangle book unchanged (device px, screen coordinates). They matter only with
-  `RUSTYFILES_TRAY_RECT_PACKING` set; until then Explorer answers `Shell_NotifyIconGetRect`.
-* `RUSTYFILES_TRAY_FAKE=1` (the invented icons) still wins when set.
+  `PEEKA_TRAY_RECT_PACKING` set; until then Explorer answers `Shell_NotifyIconGetRect`.
+* `PEEKA_TRAY_FAKE=1` (the invented icons) still wins when set.
 
 Tested through the stand-ins of the host's model (`rf_win::trayhost::testkit`: no window, no thread, a recorder for the messages a
 click would send). NOT RUN: any of it against a real host.
@@ -160,7 +160,7 @@ nine tenths of the width; the window grows upwards from the island and is never 
 5 x 2 and 6 x 5 cells (56 x 56, 216 x 96 and 256 x 216 px); 256 icons (the host's most) fit every screen from about 1100 x 660 logical
 px up.
 
-`rf_win::tray` (rustyfiles' own tray icon) is a different thing and is not touched. Its `Shell_NotifyIcon` calls go to whichever
+`rf_win::tray` (Peeka's own tray icon) is a different thing and is not touched. Its `Shell_NotifyIcon` calls go to whichever
 `Shell_TrayWnd` is first, which with the host on is ours: they pass through the host to Explorer like everybody's.
 
 ## Where the pieces are
@@ -219,7 +219,7 @@ the SDK header) and every number lives in `rf_win::tray_wire`, nowhere else:
   of Explorer's own OLE / accessibility / docking state (a name it does not know is not copied: a missing fact is better than a wrong
   one). Every 4 s, so a value that Explorer changes (auto-hide) is up to 4 s late on our window;
 * that a hidden `Shell_TrayWnd` is found by `FindWindow` and by the lookup in shell32 (the other implementations do it; a program that
-  tests the window's visibility would be an exception: `RUSTYFILES_TRAY_VISIBLE=1` makes it visible and click-through);
+  tests the window's visibility would be an exception: `PEEKA_TRAY_VISIBLE=1` makes it visible and click-through);
 * that shell32 waits about 4 s for the taskbar's answer (the forward limit below is set from it);
 * **integrity levels (UIPI).** The window is made at the dock's own integrity level (medium) and no message filter is set on it
   (`ChangeWindowMessageFilterEx` is NOT called: widening who may send to a window that parses what it receives is a decision for
@@ -297,7 +297,7 @@ icon 1, of a known one 0 (the fields are merged all the same); `NIM_MODIFY` and 
 `NIM_SETVERSION` 1 for 0, 3 and 4 on a known icon; `NIM_SETFOCUS` 1; everything else 0.
 
 **`Shell_NotifyIconGetRect`** (`dwData = 3`): answered from the rectangle the interface reports for that icon
-(`TrayView::set_icon_rects`) only when `RUSTYFILES_TRAY_RECT_PACKING=axes|corners` names a packing; otherwise, and for an icon the
+(`TrayView::set_icon_rects`) only when `PEEKA_TRAY_RECT_PACKING=axes|corners` names a packing; otherwise, and for an icon the
 interface does not show, and for a rectangle that does not fit 16 bits, the query is passed on to Explorer. The default is Explorer's
 answer because a wrong packing puts a program's flyout in the wrong place. The calibration is probe P6: with the packing set, call
 the real `Shell_NotifyIconGetRect` for a known rectangle, and keep the packing for which the rectangle comes back
@@ -395,11 +395,11 @@ Events (`TrayEvent`) are hints on a bounded queue (1024); a full queue drops hin
   gap is missing from the model until it adds again. Replaying `TaskbarCreated` to repair this was considered and left out: programs
   that ignore it would then be lost from the model, which is worse.
 * **Two copies**: the dock is a single instance per session, so there is one host. A second tray host, of another program, is not a
-  forwarding target (unless asked), and a second copy of rustyfiles.exe is not either (loop guard).
+  forwarding target (unless asked), and a second copy of peeka.exe is not either (loop guard).
 
 ## LOG-ONLY mode
 
-`RUSTYFILES_TRAY_LOG_ONLY=1` (exactly "1"). The window exists, everything is passed on and the replies are Explorer's, but: no
+`PEEKA_TRAY_LOG_ONLY=1` (exactly "1"). The window exists, everything is passed on and the replies are Explorer's, but: no
 `HICON` is read, no tip, balloon text, title or program name is kept, the model stays empty, rectangle queries are not answered,
 nothing is clickable. The host only counts, and remembers the KEYS of the icons it saw so it can say how many there are. The dock shows
 nothing in any mode. The log gets, at most every 30 s and only after a change, one line of counts:
@@ -417,11 +417,11 @@ is not a perfect undo, and a clean stop is.
 
 1. **Baseline, read-only.** `cargo run -p rf-win --example trayhost_probe` (or the built exe) and keep the output: exactly one
    `Shell_TrayWnd` window, owned by `explorer.exe`; its rectangle; its property names (`TaskbandHWND` among them). Count the icons in
-   Explorer's tray by eye (and the hidden ones in the overflow) and note a program with taskbar progress (a copy in rustyfiles shows it).
+   Explorer's tray by eye (and the hidden ones in the overflow) and note a program with taskbar progress (a copy in Peeka shows it).
 2. **A test copy with the host in LOG-ONLY mode and NO start broadcast.** Config folder `%TEMP%\rf-tray-try` with a `settings.toml` that contains
-   `shell_tray_host = true`. If a rustyfiles dock of yours is running, a second `--shell` greets it and ends (single instance per
+   `shell_tray_host = true`. If a Peeka dock of yours is running, a second `--shell` greets it and ends (single instance per
    session): close the real dock first and start it again afterwards. Run:
-   `set RUSTYFILES_CONFIG_DIR=%TEMP%\rf-tray-try & set RUSTYFILES_MULTI_INSTANCE=1 & set RUSTYFILES_MUTE=1 & set RUSTYFILES_TRAY_LOG_ONLY=1 & set RUSTYFILES_TRAY_NO_START_BROADCAST=1 & rustyfiles.exe --shell`.
+   `set PEEKA_CONFIG_DIR=%TEMP%\rf-tray-try & set PEEKA_MULTI_INSTANCE=1 & set PEEKA_MUTE=1 & set PEEKA_TRAY_LOG_ONLY=1 & set PEEKA_TRAY_NO_START_BROADCAST=1 & peeka.exe --shell`.
    The log must say `tray host: starting (log only: yes, ..., start broadcast: no)`, then `tray host: window made (log-only: ...); Explorer's tray window found`.
    The start broadcast is left out on purpose for this first run: what it does to Explorer (programs adding icons Explorer already has,
    probe P7) is not measured, and it is the one thing the start does that reaches other programs. The stop broadcast cannot be left
@@ -439,19 +439,19 @@ is not a perfect undo, and a clean stop is.
    passed on; see the forwarding rule).
 5. **Stop it** (quit the test copy from the dock's menu, or end it in Task Manager): run the probe: one `Shell_TrayWnd` again, Explorer's.
    Explorer's tray must be exactly as before, with every icon. The stop line in the log says `tray host: stopped; ...`.
-6. **Without log-only** (the same command without `RUSTYFILES_TRAY_LOG_ONLY`; still without the start broadcast): same as 3 to 5; the
+6. **Without log-only** (the same command without `PEEKA_TRAY_LOG_ONLY`; still without the start broadcast): same as 3 to 5; the
    log now says `icons held`. The model fills, and the strip in the dock's right island draws it (16 px pictures left of the system
    symbols; clicks on them reach the programs: try a left and a right click on a harmless one first). Only after this went
-   well, once **with** the start broadcast (leave `RUSTYFILES_TRAY_NO_START_BROADCAST` out): programs now add again, and
+   well, once **with** the start broadcast (leave `PEEKA_TRAY_NO_START_BROADCAST` out): programs now add again, and
    `explorer_refused` and `re_adds` show what Explorer did with the duplicates; Explorer's tray must still be as in step 1.
-7. **Rectangles (probe P6), only after 6 went well:** add `RUSTYFILES_TRAY_RECT_PACKING=corners`. The strip now reports the rectangles
+7. **Rectangles (probe P6), only after 6 went well:** add `PEEKA_TRAY_RECT_PACKING=corners`. The strip now reports the rectangles
    (`tray_feed`), so the host can answer `Shell_NotifyIconGetRect` from them; Explorer answers it when the variable is not set.
    Look at where a program that asks (a balloon, a flyout) puts its window against the strip's icon.
 8. **Start and stop 20 times** with a few tray programs open; Explorer's tray must keep every icon after the last stop.
 9. Anything odd (an icon missing in Explorer, a program whose tray icon does not react, progress on a taskbar button gone): stop the
    copy at once (quit it from the dock's menu or the setting off, so that the stop broadcast is sent; end the process only if the
    dock does not answer), run the probe, and write down which program, and whether it runs elevated or at a LOW integrity level
-   (see the integrity note above). `RUSTYFILES_TRAY_VISIBLE=1` is the first thing to try for a program that seems not to find the
+   (see the integrity note above). `PEEKA_TRAY_VISIBLE=1` is the first thing to try for a program that seems not to find the
    window. If the log says the host thread has not ticked, end the dock process: nothing else can remove the window.
 
 ## What was NOT run (the real paths)

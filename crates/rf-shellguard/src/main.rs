@@ -50,7 +50,7 @@ fn main() -> ExitCode {
     let args = match cli::parse(std::env::args_os().skip(1)) {
         Ok(a) => a,
         Err(e) => {
-            let _ = writeln!(console::out(), "rustyfiles-shellguard: {e}");
+            let _ = writeln!(console::out(), "peeka-shellguard: {e}");
             return ExitCode::from(2);
         }
     };
@@ -58,7 +58,7 @@ fn main() -> ExitCode {
     if args.mode == Mode::Check {
         let dir = paths::state_dir(args.state_dir.as_deref(), &|k| std::env::var_os(k));
         let state = ShellStateFile::peek(&statefile::path_in(&dir));
-        let _ = writeln!(console::out(), "rustyfiles-shellguard {} ok (state file: {:?})", env!("CARGO_PKG_VERSION"), state.status);
+        let _ = writeln!(console::out(), "peeka-shellguard {} ok (state file: {:?})", env!("CARGO_PKG_VERSION"), state.status);
         return ExitCode::SUCCESS;
     }
 
@@ -120,7 +120,7 @@ fn run_shell(args: &cli::Args, dir: &std::path::Path, log: &mut dyn FnMut(&str))
     let registry: &mut dyn Registry = if test { &mut mem_registry } else { &mut real_registry };
 
     let mut procs = RealProcesses::new(args.test_explorer.clone());
-    let mut real_hotkey = RealHotkey::new(if test { "Local\\rustyfiles-test-shellguard-escape" } else { "Local\\rustyfiles-shellguard-escape" });
+    let mut real_hotkey = RealHotkey::new(if test { "Local\\peeka-test-shellguard-escape" } else { "Local\\peeka-shellguard-escape" });
     let mut no_hotkey = NoHotkey;
     let hotkey: &mut dyn Hotkey = if !test || args.test_hotkey { &mut real_hotkey } else { &mut no_hotkey };
     let mut session = RealSession::new(if test { Names::test() } else { Names::real() });
@@ -139,7 +139,7 @@ fn run_shell(args: &cli::Args, dir: &std::path::Path, log: &mut dyn FnMut(&str))
         None => paths::host_exe(args.host.as_deref(), &state, std::env::current_exe().ok().as_deref()),
     };
     let host_args = if test { Vec::new() } else { vec!["--shell".to_string(), "--mode".to_string(), "shell".to_string()] };
-    let cfg = RunConfig { launch: HostLaunch { exe, args: host_args, ready_event: format!("Local\\rustyfiles-shell-ready-{}", std::process::id()) }, panic: args.panic };
+    let cfg = RunConfig { launch: HostLaunch { exe, args: host_args, ready_event: format!("Local\\peeka-shell-ready-{}", std::process::id()) }, panic: args.panic };
 
     let mut sys = Sys {
         clock: &SystemClock,

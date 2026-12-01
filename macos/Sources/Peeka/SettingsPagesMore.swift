@@ -144,7 +144,7 @@ extension SettingsContent {
         return [
             .table(
                 title: String(localized: "Apps for kinds of files"),
-                detail: String(localized: "The first app of a list opens such files on a double click; all of them come first under “Open with”. Only rustyfiles follows these lists."),
+                detail: String(localized: "The first app of a list opens such files on a double click; all of them come first under “Open with”. Only Peeka follows these lists."),
                 icon: "file-type",
                 entries: rules.map { r in
                     let apps = r.apps.isEmpty ? String(localized: "No apps yet: add one.") : r.apps.map(OpenRules.appName).joined(separator: " · ")

@@ -1,7 +1,7 @@
 import AppKit
 
 extension Notification.Name {
-    static let rfUpdateChanged = Notification.Name("rustyfiles.updateChanged")
+    static let rfUpdateChanged = Notification.Name("peeka.updateChanged")
 }
 
 extension AppSettings {
@@ -91,8 +91,8 @@ enum Updater {
         switch state {
         case .none: return String(localized: "Version \(version)")
         case .notInstalled: return String(localized: "This copy was not installed from a release, so it does not update itself.")
-        case .upToDate: return String(localized: "rustyfiles \(version) is the newest version.")
-        case .ready(let v): return String(localized: "rustyfiles \(v) is downloaded and installs when rustyfiles restarts.")
+        case .upToDate: return String(localized: "Peeka \(version) is the newest version.")
+        case .ready(let v): return String(localized: "Peeka \(v) is downloaded and installs when Peeka restarts.")
         case .failed(let m): return String(localized: "The update check failed: \(m)")
         }
     }

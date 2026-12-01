@@ -41,7 +41,7 @@ pub fn open(cx: &mut App) {
         ..gpui_kit::component::TitleBar::window_options()
     };
     let r = gpui_kit::open_window(opts, cx, |window, cx| {
-        window.set_window_title("rustyfiles bar (preview)");
+        window.set_window_title("Peeka bar (preview)");
         let own = crate::look::window::hwnd_of(window);
         cx.new(|cx| {
             let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();

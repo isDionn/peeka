@@ -3,7 +3,7 @@ import Network
 
 extension Notification.Name {
     /// Ferry's devices, status or visibility changed.
-    static let rfFerryChanged = Notification.Name("rustyfiles.ferryChanged")
+    static let rfFerryChanged = Notification.Name("peeka.ferryChanged")
 }
 
 /// Ferry's settings (crates/rf-app/src/settings.rs: ferry_*). Off by default, as on Windows.
@@ -98,7 +98,7 @@ final class FerryService {
         // Everyone does not outlive the app, as on Windows
         if FerrySettings.visibility == .everyone { FerrySettings.visibility = .trusted }
         let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-            .appendingPathComponent("rustyfiles/nearby", isDirectory: true)
+            .appendingPathComponent("peeka/nearby", isDirectory: true)
         try? FileManager.default.createDirectory(at: support, withIntermediateDirectories: true)
         let config = FerryConfig(
             name: FerrySettings.effectiveName, os: "macos", stateDir: support.path, inbox: FerrySettings.effectiveInbox.path,
@@ -273,7 +273,7 @@ final class FerryService {
     /// Received files carry the quarantine flag, like a download: Gatekeeper checks an app
     /// that came this way before it first runs.
     nonisolated private static func quarantine(_ paths: [String]) {
-        let value = String(format: "0081;%08x;rustyfiles;", Int(Date().timeIntervalSince1970))
+        let value = String(format: "0081;%08x;Peeka;", Int(Date().timeIntervalSince1970))
         func mark(_ path: String) {
             _ = value.withCString { setxattr(path, "com.apple.quarantine", $0, strlen($0), 0, XATTR_NOFOLLOW) }
         }
@@ -377,12 +377,12 @@ final class FerryService {
     // MARK: Local Network permission
 
     private static let localNetworkText = String(
-        localized: "rustyfiles may not use the local network. Allow it in System Settings › Privacy & Security › Local Network.")
+        localized: "Peeka may not use the local network. Allow it in System Settings › Privacy & Security › Local Network.")
 
     /// A refused Local Network permission drops multicast silently, which Rust can't see; a
     /// Bonjour browser for Ferry's own service is told (and is itself what asks the first time).
     private func watchLocalNetwork() {
-        let b = NWBrowser(for: .bonjour(type: "_rustyfiles._udp", domain: nil), using: NWParameters())
+        let b = NWBrowser(for: .bonjour(type: "_peeka._udp", domain: nil), using: NWParameters())
         b.stateUpdateHandler = { state in
             Task { @MainActor in
                 let svc = FerryService.shared

@@ -143,11 +143,11 @@ pub fn parse_fake(v: &str) -> Option<Fake> {
 }
 
 pub fn fake_from_env() -> Option<Fake> {
-    std::env::var("RUSTYFILES_TOASTS_FAKE").ok().and_then(|v| parse_fake(&v))
+    std::env::var("PEEKA_TOASTS_FAKE").ok().and_then(|v| parse_fake(&v))
 }
 
 /// The variable that turns the x and "clear all" OFF in the real mode (`0`, `false`, `no` or `off`); see the header.
-pub const REMOVE_ENV: &str = "RUSTYFILES_TOASTS_REMOVE";
+pub const REMOVE_ENV: &str = "PEEKA_TOASTS_REMOVE";
 
 /// Whether removing is offered at all: on the made-up list always (it is in memory), on the other made-up states never (there is
 /// nothing to remove), and on the real list unless the variable says no.
