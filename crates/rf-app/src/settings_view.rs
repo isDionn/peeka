@@ -4003,8 +4003,6 @@ fn download_update_now(cx: &mut App) {
 }
 
 const REPO_URL: &str = "https://github.com/isDionn/peeka";
-const SITE_URL: &str = "https://peeka.com";
-const DISCORD_URL: &str = "https://discord.gg/K2banZ36zJ";
 const ISSUES_URL: &str = "https://github.com/isDionn/peeka/issues/new";
 const RELEASES_URL: &str = "https://github.com/isDionn/peeka/releases";
 
@@ -4042,12 +4040,8 @@ fn about(p: &Palette, cx: &mut App) -> Vec<AnyElement> {
         ),
         section(p, "GitHub"),
         link_row(p, "gh-star", L::Star, t!("GitHub'da yıldız ver"), Some(t!("Peeka işinize yarıyorsa başkalarının da bulmasına yardım eder.")), |_, _| open_url(REPO_URL)),
-        link_row(p, "coffee", L::Coffee, t!("Geliştiriciye bir kahve ısmarla"), Some(t!("Peeka'yı tek başıma geliştiriyorum; her destek, devam etmeme yardım eder.")), |_, _| open_url(crate::installer::DONATE)),
         link_row(p, "gh-issue", L::MessageSquare, t!("Hata bildir ya da öneride bulun"), None, |_, _| open_url(ISSUES_URL)),
         link_row(p, "gh-notes", L::ScrollText, t!("Sürüm notları"), None, |_, _| open_url(RELEASES_URL)),
-        section(p, t!("Topluluk")),
-        link_row(p, "site", L::Globe, t!("Web sitesi"), Some("peeka.com"), |_, _| open_url(SITE_URL)),
-        link_row(p, "discord", L::Users, t!("Discord sunucusu"), Some(t!("Soru sor, fikir paylaş, yeni sürümlerden haberdar ol.")), |_, _| open_url(DISCORD_URL)),
         div()
             .px_1()
             .text_xs()

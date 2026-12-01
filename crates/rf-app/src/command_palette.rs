@@ -565,7 +565,7 @@ mod tests {
         let all = filter(PaletteMode::Folders, &cmds, &v, "");
         assert_eq!(folders(&all), [r"D:\Projeler\peeka", r"C:\Users\me\Downloads", r"C:\Windows"]);
         assert_eq!(all.len(), 3, "no commands");
-        assert_eq!(folders(&filter(PaletteMode::Folders, &cmds, &v, "rusty")), [r"D:\Projeler\peeka"]);
+        assert_eq!(folders(&filter(PaletteMode::Folders, &cmds, &v, "peek")), [r"D:\Projeler\peeka"]);
     }
 
     #[test]

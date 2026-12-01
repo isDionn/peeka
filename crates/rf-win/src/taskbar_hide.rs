@@ -809,7 +809,7 @@ mod tests {
     #[test]
     fn an_event_name_that_is_in_use_is_refused_not_shared() {
         // a real, named, unsignalled event: no window, no process (the guard still ending in the real use holds such an object)
-        let name = format!("Local\peeka-test-event-{}-{}", std::process::id(), next_guard_seq());
+        let name = format!("Local\\peeka-test-event-{}-{}", std::process::id(), next_guard_seq());
         let first = create_new_event(&name).expect("a fresh name works");
         let second = create_new_event(&name);
         assert!(second.is_err(), "the existing object must not be handed out again");

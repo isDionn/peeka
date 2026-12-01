@@ -92,7 +92,7 @@ mod tests {
         assert!(must_leave(exe, Path::new(r"C:\Users\x\AppData\Local\isDionn.Peeka\current")));
         assert!(must_leave(exe, Path::new(r"C:\Users\x\AppData\Local\isDionn.Peeka\current\")));
         assert!(must_leave(exe, Path::new(r"\\?\C:\Users\x\AppData\Local\isDionn.Peeka\current")));
-        assert!(must_leave(exe, Path::new(r"c:\users\X\appdata\local\PEEKA\Current")), "cases are not told apart");
+        assert!(must_leave(exe, Path::new(r"c:\users\X\appdata\local\ISDIONN.PEEKA\Current")), "cases are not told apart");
         assert!(must_leave(exe, Path::new(r"C:\Users\x\AppData\Local\isDionn.Peeka")), "the installation itself: an uninstall removes it");
         assert!(must_leave(exe, Path::new(r"C:/Users/x/AppData/Local/isDionn.Peeka/current")));
         // a terminal that starts `rustyfiles .` somewhere else means that folder

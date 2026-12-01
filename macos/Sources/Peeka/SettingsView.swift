@@ -210,10 +210,7 @@ enum SettingsContent {
                 .card(
                     title: String(localized: "Links"), detail: nil, icon: "globe",
                     control: .buttons([
-                        ("GitHub", open("https://github.com/isDionn/peeka")),
-                        (String(localized: "Website"), open("https://peeka.com")),
-                        ("Discord", open("https://discord.gg/K2banZ36zJ")),
-                    ])),
+                        ("GitHub", open("https://github.com/isDionn/peeka")),                    ])),
             ]
         }
     }

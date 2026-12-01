@@ -31,6 +31,8 @@ RULES = [
     (r'--packAuthors "Özer Güzel"', '--packAuthors "isDionn"'),
     (r'("CompanyName", )"Gelen Medya"', r'\1"isDionn"'),
     (r"velopack\.rustyfiles", "velopack." + DATA),
+    # upstream writes one test event's name with a single backslash (a carriage return); "\p" would not compile
+    (r'(?<!r)"Local\\rustyfiles', r'"Local\\\\peeka'),
     # data and install folders
     (r'join\("rustyfiles"\)', 'join("%s")' % DATA),
     (r"((?:%LOCALAPPDATA%|%LocalAppData%|%APPDATA%|AppData(?:\\{1,2}|/)(?:Local|Roaming)|Application Support|Support|Library/Logs)(?:\\{1,2}|/))rustyfiles(?![-\w])",
@@ -40,6 +42,8 @@ RULES = [
     (r"(?<!['\"\w])rustyfiles(['’])(?=lar)", lambda m: "Peeka" + m[1]),
     (r"(?<!['\"\w\\/.-])rustyfiles['’](?![\w'\"])", "Peeka's"),
     (r"rustyfiles\.lnk", "Peeka.lnk"),
+    (r"((?i:appdata)\\local\\)RUSTYFILES", r"\g<1>ISDIONN.PEEKA"),
+    (r"rustyfiles' (?=[a-z])", "Peeka's "),
     (r"RUSTYFILES", "PEEKA"),
     (r"Rusty[ -]?[Ff]iles", "Peeka"),
     # identifiers (file names, pipes, paths, schemes) are lower case; the word on its own is the product name
@@ -123,6 +127,8 @@ def main():
 
 
 def selfcheck():
+    assert sub('description = "rustyfiles\' own"') == 'description = "Peeka\'s own"'
+    assert sub(r"c:\appdata\local\RUSTYFILES\x") == r"c:\appdata\local\ISDIONN.PEEKA\x"
     assert sub("rustyfiles'ı aç") == "Peeka'yı aç"
     assert sub("in rustyfiles' list") == "in Peeka's list"
     assert sub('"rustyfiles.exe" rustyfiles.') == '"peeka.exe" Peeka.'

@@ -13,7 +13,7 @@ installing or operating it. The connections it can make are listed here, each wi
 | **Weather in the Dock** from Open-Meteo (`api.open-meteo.com`, `geocoding-api.open-meteo.com`) | Only when the experimental Dock is on AND you typed a city, or turned on "Use my location" (both off by default); every 30 minutes | The city you typed, or your position rounded to about a kilometre | Leave the city empty and "Use my location" off |
 | **Web search** in HyperSearch | Only when you pick "Search the web" | Your search text, to the search engine you chose, in your browser | Do not pick a web result |
 | **Ferry** (files to your other computers) | Only when you turn Ferry on (off by default) | Device discovery and the files you send, on your local network only, directly between your devices | Leave Ferry off |
-| **Links** (GitHub, the website, Discord, donations, the speed test's share link) | Only when you click them | Your browser opens the page | Do not click them |
+| **Links** (GitHub, sharing a speed test result) | Only when you click them | Your browser opens the page | Do not click them |
 
 Network folders, FTP servers and phones you open are reached because you opened them, with the credentials you gave Windows or the app.
 
@@ -25,8 +25,8 @@ When one of the connections above is used, that service's own privacy policy app
 
 ## Uninstalling
 
-Peeka is removed with Windows Settings › Apps › Installed apps › Peeka › Uninstall (or `scoop uninstall Peeka` for the
-Scoop copy). Your settings stay in `%APPDATA%\isDionn.Peeka` until you delete that folder. Anything Peeka changed in
+Peeka is removed with Windows Settings › Apps › Installed apps › Peeka › Uninstall,
+or `.\scripts\install.ps1 -Uninstall` for a copy built from source. Your settings stay in `%APPDATA%\isDionn.Peeka` until you delete that folder. Anything Peeka changed in
 Windows on your request (default file manager, Open / Save dialogs, the Dock) is given back when you turn it off in Settings.
 
 Questions: open an issue at https://github.com/isDionn/peeka/issues.

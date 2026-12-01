@@ -19,7 +19,6 @@ use crate::settings::{self, Settings};
 use crate::t;
 use crate::theme::{self, Palette};
 
-const SITE: &str = "https://peeka.com";
 const REPO: &str = "https://github.com/isDionn/peeka";
 /// One dot of the race track stands for this long.
 const DOT_MS: f64 = 20.0;
@@ -172,8 +171,6 @@ fn start(cx: &mut App) {
                 let report = |p: Progress| shared.lock().progress = Some(p);
                 let r = crate::bench::run(&plan, &report, &cancel).map_err(|e| format!("{e:#}"));
                 shared.lock().done = Some(r);
-                // the coffee strip quotes the newest results
-                crate::donate::refresh();
             })
             .ok();
     }
@@ -246,171 +243,10 @@ fn replay(test: OpenTest, cx: &mut App) {
 
 // ---------------------------------------------------------------- sharing
 
-/// base64url without padding.
-fn b64url(data: &[u8]) -> String {
-    const A: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    let mut out = String::with_capacity(data.len().div_ceil(3) * 4);
-    for c in data.chunks(3) {
-        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
-        for k in 0..c.len() + 1 {
-            out.push(A[(n >> (18 - 6 * k) & 63) as usize] as char);
-        }
-    }
-    out
-}
-
-fn app_key(k: AppKind) -> &'static str {
-    match k {
-        AppKind::Peeka => "rf",
-        AppKind::Explorer => "ex",
-        AppKind::Files => "fi",
-        AppKind::FilePilot => "fp",
-        AppKind::Arke => "ar",
-    }
-}
-
-/// The results as the site reads them (link format v1, agreed with the site): a small JSON,
-/// base64url, in the path of rustyfiles.com/r/…. Measurements and the PC model only.
-pub(crate) fn share_payload(r: &Results) -> serde_json::Value {
-    use serde_json::{Map, Value, json};
-    let mut open = Vec::new();
-    let mut shared: Vec<&str> = Vec::new();
-    for o in &r.open {
-        let mut row = Map::new();
-        let n = match o.test {
-            OpenTest::Start => 0,
-            OpenTest::Files1k => 1000,
-            OpenTest::Files10k => 10000,
-            OpenTest::Files100k => 100000,
-            OpenTest::Images => {
-                row.insert("img".into(), json!(true));
-                2000
-            }
-        };
-        row.insert("n".into(), json!(n));
-        for a in &o.apps {
-            let m = a.median();
-            row.insert(app_key(a.app).into(), m.map_or(Value::Null, |m| json!(m.settled_ms.round() as i64)));
-            if m.is_some_and(|m| m.shared) && !shared.contains(&app_key(a.app)) {
-                shared.push(app_key(a.app));
-            }
-        }
-        open.push(Value::Object(row));
-    }
-    let mut out = json!({
-        "v": 1,
-        "app": r.version,
-        "t": r.when / 1000,
-        "pc": {"cpu": r.machine.cpu, "ram": r.machine.ram_gb, "disk": r.machine.disk, "os": r.machine.windows, "cores": r.machine.cores},
-        "open": open,
-        "shared": shared,
-    });
-    let o = out.as_object_mut().expect("object");
-    // CPU and memory from the largest folder that was opened
-    let size = |t: OpenTest| match t {
-        OpenTest::Files100k => 100000,
-        OpenTest::Files10k => 10000,
-        OpenTest::Files1k => 1000,
-        _ => 0,
-    };
-    if let Some(l) = r.open.iter().filter(|x| size(x.test) > 0).max_by_key(|x| size(x.test)) {
-        let (mut cpu, mut mem) = (Map::new(), Map::new());
-        for a in &l.apps {
-            let m = a.median();
-            cpu.insert(app_key(a.app).into(), m.map_or(Value::Null, |m| json!(m.cpu_ms.round() as i64)));
-            mem.insert(app_key(a.app).into(), m.map_or(Value::Null, |m| json!(((if m.private > 0 { m.private } else { m.ram }) as f64 / 1_048_576.0).round() as i64)));
-        }
-        o.insert("of".into(), json!(size(l.test)));
-        o.insert("cpu".into(), Value::Object(cpu));
-        o.insert("mem".into(), Value::Object(mem));
-    }
-    let e = &r.engines;
-    let vs = |v: &Option<crate::bench::Versus>| v.as_ref().and_then(|v| Some((v.ours_ms?.round() as i64, v.windows_ms?.round() as i64)));
-    // CPU time (ms) and extra memory (MB) of each side, when measured (0.5.1 on)
-    let costs = |v: &crate::bench::Versus, m: &mut Map<String, Value>| {
-        for (k, x) in [("rfc", v.ours_cpu_ms), ("winc", v.windows_cpu_ms), ("rfm", v.ours_mb), ("winm", v.windows_mb)] {
-            if let Some(x) = x {
-                m.insert(k.into(), json!(x.round() as i64));
-            }
-        }
-    };
-    for (key, v, extra) in [
-        ("copy", &e.copy_small, json!({"n": 10000, "mb": 39})),
-        ("big", &e.copy_big, json!({"mb": 1024})),
-        ("zip", &e.unzip, json!({"n": 10000})),
-    ] {
-        if let (Some((a, b)), Some(full)) = (vs(v), v.as_ref()) {
-            let Value::Object(mut m) = extra else { continue };
-            m.insert("rf".into(), json!(a));
-            m.insert("win".into(), json!(b));
-            costs(full, &mut m);
-            o.insert(key.into(), Value::Object(m));
-        }
-    }
-    if let Some(ms) = e.search_ms {
-        let mut m = Map::new();
-        m.insert("n".into(), json!(e.search_entries));
-        m.insert("rf".into(), json!(ms.round() as i64));
-        if let Some(c) = e.search_cpu_ms {
-            m.insert("c".into(), json!(c.round() as i64));
-        }
-        if let Some(x) = e.search_mb {
-            m.insert("m".into(), json!(x.round() as i64));
-        }
-        o.insert("search".into(), Value::Object(m));
-    }
-    out
-}
-
-/// rustyfiles.com/r/… for these results.
-pub(crate) fn share_link(r: &Results) -> String {
-    let json = serde_json::to_vec(&share_payload(r)).unwrap_or_default();
-    format!("{SITE}/r/{}", b64url(&json))
-}
-
-/// A short link from the site (rustyfiles.com/r/<8 characters>: the result is stored there), or
-/// the long one carrying the result itself when the site can't be reached (offline, an error,
-/// no answer in 5 s). Blocking: call it off the UI thread. Asked once per result.
-pub(crate) fn short_link(r: &Results) -> String {
-    static CACHE: std::sync::Mutex<Option<(i64, String)>> = std::sync::Mutex::new(None);
-    if let Some((when, url)) = CACHE.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
-        if *when == r.when {
-            return url.clone();
-        }
-    }
-    let body = serde_json::to_vec(&share_payload(r)).unwrap_or_default();
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(std::time::Duration::from_secs(5))).http_status_as_error(false).build().into();
-    let prefix = format!("{SITE}/r/");
-    let got = agent
-        .post(format!("{SITE}/api/r"))
-        .header("User-Agent", format!("peeka/{}", crate::installer::version()))
-        .content_type("application/json")
-        .send(&body[..])
-        .ok()
-        .filter(|resp| resp.status() == 200)
-        .and_then(|mut resp| resp.body_mut().read_to_string().ok())
-        .and_then(|text| serde_json::from_str::<serde_json::Value>(&text).ok())
-        .and_then(|v| v["url"].as_str().map(str::to_string))
-        .filter(|url| url.starts_with(&prefix) && url.len() <= prefix.len() + 16);
-    match got {
-        Some(url) => {
-            *CACHE.lock().unwrap_or_else(|e| e.into_inner()) = Some((r.when, url.clone()));
-            url
-        }
-        None => share_link(r),
-    }
-}
-
-/// Runs `f` with the results and their link (short when the site gives one), the request made
-/// in the background so the window never waits on the network.
+/// Runs `f` with the results and the link that goes with them (the project's page).
 fn with_link(cx: &mut App, f: impl FnOnce(&Results, &str, &mut App) + 'static) {
     let Some(r) = state(cx).results.clone() else { return };
-    let r2 = r.clone();
-    cx.spawn(async move |cx| {
-        let link = cx.background_executor().spawn(async move { short_link(&r2) }).await;
-        let _ = cx.update(|cx| f(&r, &link, cx));
-    })
-    .detach();
+    f(&r, REPO, cx);
 }
 
 fn summary_text(r: &Results, link: &str) -> String {
@@ -439,8 +275,7 @@ fn summary_text(r: &Results, link: &str) -> String {
     if any_shared {
         lines.push(format!("* {}", t!("uygulama zaten çalışıyordu (sıfırdan açılış değil)")));
     }
-    lines.push(format!("{} {}", t!("Sonuçlar:"), link));
-    lines.push(format!("{} {SITE}", t!("Ücretsiz ve açık kaynak:")));
+    lines.push(format!("{} {link}", t!("Ücretsiz ve açık kaynak:")));
     lines.join("\n")
 }
 
@@ -572,7 +407,7 @@ fn card_svg(r: &Results) -> String {
         ));
     }
     s.push_str(&format!(
-        r##"<text x="64" y="{}" font-size="22" font-weight="600" fill="#ff8a45">peeka.com</text><text x="{}" y="{}" font-size="17" fill="#6e717b" text-anchor="end">{}</text></svg>"##,
+        r##"<text x="64" y="{}" font-size="22" font-weight="600" fill="#ff8a45">github.com/isDionn/peeka</text><text x="{}" y="{}" font-size="17" fill="#6e717b" text-anchor="end">{}</text></svg>"##,
         h - 40.0,
         w - 64.0,
         h - 40.0,
@@ -1094,25 +929,6 @@ mod tests {
         let pic = rf_win::bench::render_card(&super::card_svg(&r), 1.0).unwrap();
         assert_eq!((pic.width, pic.height), (1200, 675));
         std::fs::write(std::env::temp_dir().join("rf-bench-card.png"), &pic.png).unwrap();
-    }
-
-    #[test]
-    fn base64url_matches_the_standard() {
-        // RFC 4648 test vectors, url alphabet, no padding
-        for (i, o) in [("", ""), ("f", "Zg"), ("fo", "Zm8"), ("foo", "Zm9v"), ("foob", "Zm9vYg"), ("fooba", "Zm9vYmE"), ("foobar", "Zm9vYmFy")] {
-            assert_eq!(super::b64url(i.as_bytes()), o);
-        }
-        assert_eq!(super::b64url(&[0xfb, 0xff]), "-_8");
-    }
-
-    #[test]
-    fn payload_follows_the_site_format() {
-        let Some(r) = crate::bench::last_results() else { return };
-        let v = super::share_payload(&r);
-        assert_eq!(v["v"], 1);
-        assert!(v["pc"]["cpu"].is_string() && v["open"].is_array());
-        let link = super::share_link(&r);
-        assert!(link.starts_with("https://peeka.com/r/") && link.len() < 2900, "{link}");
     }
 
     #[test]

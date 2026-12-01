@@ -9,7 +9,6 @@ pub mod bench;
 mod fast_start;
 mod bench_view;
 mod settings_transfer;
-mod donate;
 mod ferry;
 mod addons;
 mod addons_page;
@@ -988,7 +987,6 @@ pub fn main() {
             }
             None => {
                 installer::count_start(cx);
-                donate::refresh();
                 start_mark("opening the window");
                 open_main_window(if open_look_settings { Some(Location::Settings) } else { start }, None, None, cx);
                 start_mark("window opened");
