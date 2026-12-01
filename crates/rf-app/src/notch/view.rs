@@ -167,10 +167,14 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
             log::info!("notch: {n} agent hook file(s) now point at this program");
         }
     }
+    let local = notch_core::local_data_dir();
+    if let (Some(d), Some(l)) = (&data, &local) {
+        notch_core::plugins::move_host_files(d, l);
+    }
     let (want_keys, mut keys) = super::hotkeys::start();
     let env = look::Env::read_sized(1.0, 1.0);
     let mut n = Notch {
-        host: Host::new(data.clone().unwrap_or_default()),
+        host: Host::new(local.unwrap_or_default()),
         sessions: Sessions::default(),
         open: None,
         usage: vec![],
