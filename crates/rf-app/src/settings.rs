@@ -971,7 +971,7 @@ pub struct Settings {
     pub palette_folder_history: bool,
 
     // ---- Dock (dock/: `rustyfiles --dock`, a separate process; experimental)
-    /// The dock runs: started with rustyfiles and when this is switched on, stopped when it is switched off.
+    /// The dock runs: started with the app and when this is switched on, stopped when it is switched off. On by default.
     pub dock_enabled: bool,
     /// The Notch runs (notch/: `peeka --notch`, a separate process): on by default.
     pub notch_enabled: bool,
@@ -1358,7 +1358,7 @@ impl Default for Settings {
             quick_search_bookmarks: true,
             quick_search_recent: true,
             palette_folder_history: true,
-            dock_enabled: false,
+            dock_enabled: true,
             notch_enabled: true,
             dock_reserve: true,
             dock_weather_city: String::new(),
@@ -2320,12 +2320,12 @@ mod dock_tests {
     #[test]
     fn the_dock_is_off_keeps_windows_out_from_under_it_and_has_no_city() {
         let s = Settings::default();
-        assert!(!s.dock_enabled, "experimental: off until asked for");
+        assert!(s.dock_enabled, "on by default (owner decision 2026-12-01)");
         assert!(s.dock_reserve);
         assert!(s.dock_weather_city.is_empty(), "no city, so no weather request");
         // a settings file from before the dock has none of the keys: the same defaults
         let old = Settings::parse_lenient("theme = \"dark\"\n").unwrap();
-        assert!(!old.dock_enabled && old.dock_reserve && old.dock_weather_city.is_empty());
+        assert!(old.dock_enabled && old.dock_reserve && old.dock_weather_city.is_empty());
     }
 
     #[test]
@@ -2428,7 +2428,7 @@ dock_own_notifications = 3
     #[test]
     fn a_wrong_dock_value_falls_back_without_costing_the_other_settings() {
         let s = Settings::parse_lenient("dock_enabled = \"evet\"\ndock_reserve = false\nshow_hidden = true\n").unwrap();
-        assert!(!s.dock_enabled);
+        assert!(s.dock_enabled, "the default, which is on (owner decision 2026-12-01)");
         assert!(!s.dock_reserve);
         assert!(s.show_hidden);
     }

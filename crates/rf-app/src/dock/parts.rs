@@ -268,8 +268,8 @@ mod tests {
 
     #[test]
     fn the_defaults_bring_every_part_with_the_dock_and_none_without_it() {
-        let d = Settings::default();
-        assert!(!d.dock_enabled, "the dock is opt-in");
+        let d = Settings { dock_enabled: false, ..Default::default() };
+        assert!(Settings::default().dock_enabled, "the dock is on by default (owner decision 2026-12-01)");
         for p in Part::ALL {
             assert!(p.own_value(&d), "{p:?}: the own value defaults to true");
             assert!(!runs(&d, p), "{p:?} must not run while the switch is off");
@@ -315,11 +315,11 @@ mod tests {
     // ---- what an old settings file becomes
 
     #[test]
-    fn a_file_from_before_the_dock_gets_the_dock_off_and_every_part_ready_for_when_it_is_turned_on() {
+    fn a_file_from_before_the_dock_gets_the_dock_on_and_every_part_with_it() {
         let s = Settings::parse_lenient_pub("theme = \"dark\"\n").unwrap();
-        assert!(!s.dock_enabled);
+        assert!(s.dock_enabled, "on by default (owner decision 2026-12-01)");
         assert!(held_off(&s).is_empty());
-        assert_eq!(run_flags(&s), [false; 5], "nothing runs without the switch");
+        assert_eq!(run_flags(&s), [true; 5]);
     }
 
     #[test]
@@ -352,7 +352,7 @@ mod tests {
 
     #[test]
     fn a_file_with_the_dock_off_gives_the_parts_when_the_user_turns_the_one_switch_on() {
-        let s = Settings::parse_migrated("theme = \"dark\"\n").unwrap();
+        let s = Settings::parse_migrated("dock_enabled = false\n").unwrap();
         assert_eq!(run_flags(&s), [false; 5]);
         // (the user turning the switch on: the file then has the dock on AND the marker, since the first save wrote it)
         let on = Settings { dock_enabled: true, ..s };
@@ -433,10 +433,10 @@ mod tests {
     }
 
     #[test]
-    fn a_wrong_dock_value_means_the_dock_is_off_and_with_it_every_part() {
+    fn a_wrong_dock_value_means_the_default_the_dock_is_on_and_with_it_every_part() {
         let s = Settings::parse_lenient_pub("dock_enabled = \"evet\"\nshell_win_key = true\n").unwrap();
-        assert!(!s.dock_enabled);
-        assert_eq!(run_flags(&s), [false; 5]);
+        assert!(s.dock_enabled);
+        assert_eq!(run_flags(&s), [true; 5]);
     }
 
     // ---- the page's line and its button

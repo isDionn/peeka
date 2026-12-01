@@ -264,8 +264,9 @@ mod tests {
     #[test]
     fn it_comes_with_the_dock_switch_unless_its_own_value_holds_it_off() {
         use super::{Part, parts::runs};
-        assert!(!runs(&Settings::default(), Part::Taskbar), "the dock is off: Windows' taskbar is left alone");
-        assert!(!runs(&Settings::parse_lenient_pub("theme = \"dark\"\n").unwrap(), Part::Taskbar));
+        assert!(!runs(&Settings { dock_enabled: false, ..Default::default() }, Part::Taskbar), "the dock is off: Windows' taskbar is left alone");
+        assert!(runs(&Settings::default(), Part::Taskbar), "on by default (owner decision 2026-12-01)");
+        assert!(runs(&Settings::parse_lenient_pub("theme = \"dark\"\n").unwrap(), Part::Taskbar));
         let on = Settings { dock_enabled: true, ..Default::default() };
         assert!(runs(&on, Part::Taskbar));
         let back = Settings::parse_lenient_pub(&toml::to_string(&on).unwrap()).unwrap();
@@ -299,7 +300,8 @@ mod tests {
     #[test]
     fn the_report_names_the_setting_only_when_it_is_on() {
         use crate::shell::probe::settings_on;
-        assert!(!settings_on(&Settings::default()).contains(&"shell_hide_taskbar".to_string()));
+        assert!(!settings_on(&Settings { dock_enabled: false, ..Default::default() }).contains(&"shell_hide_taskbar".to_string()));
+        assert!(settings_on(&Settings::default()).contains(&"shell_hide_taskbar".to_string()), "on by default (owner decision 2026-12-01)");
         assert!(settings_on(&Settings { dock_enabled: true, ..Default::default() }).contains(&"shell_hide_taskbar".to_string()));
         assert!(!settings_on(&Settings { dock_enabled: true, shell_hide_taskbar: false, ..Default::default() }).contains(&"shell_hide_taskbar".to_string()));
     }

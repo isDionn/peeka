@@ -2195,8 +2195,8 @@ mod tests {
         assert!(!switch_stops(true, true), "still on");
         assert!(!switch_stops(false, true), "switched on under a dock that was started by hand: it stays");
         assert!(!switch_stops(false, false), "started by hand with the switch off: a file that still says off does not stop it");
-        // the settings a new profile starts with have the switch off, and one line turns it on: what the host reads at each reload
-        assert!(!Settings::default().dock_enabled);
+        // the settings a new profile starts with have the switch on, and a line can turn it off or on: what the host reads at each reload
+        assert!(Settings::default().dock_enabled, "on by default (owner decision 2026-12-01)");
         assert!(Settings::parse_lenient_pub("dock_enabled = true
 ").unwrap().dock_enabled);
     }

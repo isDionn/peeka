@@ -574,8 +574,9 @@ mod tests {
     #[test]
     fn both_layers_come_with_the_dock_switch_unless_their_own_values_hold_them_off() {
         let d = Settings::default();
-        assert_eq!(wanted(&d), (false, false), "the dock is off: no hook");
-        assert_eq!(wanted(&Settings::parse_lenient_pub("theme = \"dark\"\n").unwrap()), (false, false));
+        assert_eq!(wanted(&Settings { dock_enabled: false, ..d.clone() }), (false, false), "the dock is off: no hook");
+        assert_eq!(wanted(&d), (true, true), "on by default (owner decision 2026-12-01)");
+        assert_eq!(wanted(&Settings::parse_lenient_pub("theme = \"dark\"\n").unwrap()), (true, true));
         let on = Settings { dock_enabled: true, ..Default::default() };
         assert_eq!(wanted(&on), (true, true));
         let text = toml::to_string(&on).unwrap();

@@ -58,9 +58,11 @@ mod tests {
 
     #[test]
     fn the_settings_that_are_on_are_named_and_the_experimental_one_is_not_by_default() {
-        let on = settings_on(&Settings::default());
+        let on = settings_on(&Settings { dock_enabled: false, ..Default::default() });
         assert!(!on.contains(&"shell_desktop_cover".to_string()), "off with the dock");
-        assert!(!on.contains(&"dock_enabled".to_string()), "the dock is off by default too");
+        assert!(!on.contains(&"dock_enabled".to_string()));
+        let def = settings_on(&Settings::default());
+        assert!(def.contains(&"dock_enabled".to_string()), "the dock is on by default (owner decision 2026-12-01)");
         assert!(on.contains(&"dock_reserve".to_string()));
         let all = settings_on(&Settings { dock_enabled: true, ..Default::default() });
         assert!(all.contains(&"shell_desktop_cover".to_string()) && all.contains(&"dock_enabled".to_string()), "the one switch brings the parts");

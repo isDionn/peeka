@@ -235,8 +235,9 @@ mod tests {
 
     #[test]
     fn the_tray_host_comes_with_the_dock_switch_unless_its_own_value_holds_it_off() {
-        assert!(!wanted(&Settings::default()), "the dock is off: no tray host");
-        assert!(!wanted(&Settings::parse_lenient_pub("theme = \"dark\"\n").unwrap()));
+        assert!(!wanted(&Settings { dock_enabled: false, ..Default::default() }), "the dock is off: no tray host");
+        assert!(wanted(&Settings::default()), "on by default (owner decision 2026-12-01)");
+        assert!(wanted(&Settings::parse_lenient_pub("theme = \"dark\"\n").unwrap()));
         let on = Settings { dock_enabled: true, ..Default::default() };
         let text = toml::to_string(&on).unwrap();
         assert!(wanted(&Settings::parse_lenient_pub(&text).unwrap()));
@@ -283,7 +284,7 @@ mod tests {
         assert_eq!(decide(true, false), Action::Start);
         assert_eq!(decide(true, true), Action::Nothing);
         // and without the dock switch it is off
-        assert!(!wanted(&Settings::default()));
+        assert!(!wanted(&Settings { dock_enabled: false, ..Default::default() }));
     }
 
     #[test]

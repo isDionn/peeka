@@ -352,7 +352,7 @@ mod tests {
     #[test]
     fn the_defaults_leave_the_desktop_as_it_is() {
         let d = Settings::default();
-        assert!(!parts::runs(&d, parts::Part::Desktop), "experimental: off with the dock, which is off until asked for");
+        assert!(parts::runs(&d, parts::Part::Desktop), "experimental: runs with the dock, which is on by default (owner decision 2026-12-01)");
         for e in entries() {
             match e.control {
                 Control::Choice(get, _) => assert_eq!(get(&d), IconChoice::Follow, "{}", e.field),

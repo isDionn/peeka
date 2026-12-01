@@ -473,7 +473,7 @@ mod tests {
 
     #[test]
     fn the_keys_are_trimmed_like_the_dock_trims_them() {
-        let s = Settings { dock_weather_city: "  Erzincan ".into(), dock_reserve: false, ..Default::default() };
+        let s = Settings { dock_enabled: false, dock_weather_city: "  Erzincan ".into(), dock_reserve: false, ..Default::default() };
         assert_eq!(Keys::of(&s), keys(false, "Erzincan"));
     }
 

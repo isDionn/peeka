@@ -39,6 +39,7 @@ pub fn startup() {
         .on_after_install_fast_callback(|_| {
             after_install_or_update();
             dialogs_on_by_default();
+            default_fm_on_by_default();
         })
         .on_after_update_fast_callback(|_| after_install_or_update())
         .on_before_uninstall_fast_callback(|_| before_uninstall())
@@ -74,6 +75,17 @@ fn dialogs_on_by_default() {
     if !rf_win::dialog_reg::is_enabled(rf_win::dialog_reg::CLASSES) {
         let _ = crate::dialog_registration(crate::DialogReg::Enable);
     }
+}
+
+/// A fresh install makes Peeka the default file manager (folders and Win+E; per user, Settings → Advanced turns it off).
+/// Updates don't, so someone who turned it off keeps it off.
+fn default_fm_on_by_default() {
+    let Ok(me) = std::env::current_exe() else { return };
+    if !rf_win::default_fm::is_enabled(rf_win::default_fm::CLASSES) {
+        let _ = rf_win::default_fm::enable(&me.display().to_string(), rf_win::default_fm::CLASSES);
+    }
+    // the dock replaces the taskbar, so it has to be there after a restart too
+    let _ = rf_win::dialogs::set_start_with_windows(&me, true);
 }
 
 /// Everything rustyfiles changed in Windows goes back (settings in %APPDATA% stay).

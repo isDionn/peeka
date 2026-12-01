@@ -836,8 +836,9 @@ mod tests {
     fn the_desktop_comes_with_the_dock_switch_unless_its_own_value_holds_it_off() {
         use crate::dock::parts::{Part, runs};
         // nothing runs without the one switch, and the own value defaults to true
-        assert!(!runs(&Settings::default(), Part::Desktop));
-        assert!(!runs(&Settings::parse_lenient_pub("theme = \"dark\"\n").unwrap(), Part::Desktop), "a file from before the dock: off with the dock");
+        assert!(!runs(&Settings { dock_enabled: false, ..Default::default() }, Part::Desktop));
+        assert!(runs(&Settings::default(), Part::Desktop), "on by default (owner decision 2026-12-01)");
+        assert!(runs(&Settings::parse_lenient_pub("theme = \"dark\"\n").unwrap(), Part::Desktop), "a file from before the dock: on with the dock");
         let on = Settings { dock_enabled: true, ..Default::default() };
         assert!(runs(&on, Part::Desktop));
         let back = Settings::parse_lenient_pub(&toml::to_string_pretty(&on).unwrap()).unwrap();
