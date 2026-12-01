@@ -155,8 +155,13 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
         data,
     };
     n.read_usage();
+    let clip_data = n.data.clone();
     cx.set_global(n);
     open_windows(env.dark, cx);
+    super::tab_music::init(|cx| cx.try_global::<Notch>().is_some_and(|n| n.open == Some(Tab::Music)), cx);
+    if let Some(d) = clip_data {
+        super::tab_clipboard::init(d, |cx| cx.try_global::<Notch>().is_none_or(Notch::locked), cx);
+    }
 
     // Claude Code's hook lines
     let (tx, mut lines) = futures::channel::mpsc::unbounded::<Vec<u8>>();
@@ -241,6 +246,7 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
 }
 
 fn shutdown(cx: &mut App) {
+    super::tab_clipboard::clear_now(cx);
     if let Some(n) = cx.try_global::<Notch>() {
         for w in &n.wins {
             w.glass.borrow_mut().release();
@@ -315,7 +321,10 @@ fn place(hwnd: isize, r: Rect, scale: f32, glass: &Rc<RefCell<IslandGlass>>) {
 fn step(cx: &mut App) -> bool {
     let Some(n) = cx.try_global::<Notch>() else { return false };
     let mode = n.mode();
-    let target = notch::size(mode);
+    let target = match mode {
+        Mode::Collapsed if music_pill(n, cx) => notch::MUSIC_PILL,
+        _ => notch::size(mode),
+    };
     n.want_keys.store(mode == Mode::Approval || matches!(mode, Mode::Expanded(_)) && !n.approvals().is_empty(), Ordering::Relaxed);
     let now = backdrop::now_ms();
     let (mut busy, mut repaint) = (false, false);
@@ -369,6 +378,15 @@ fn status_line(n: &Notch) -> (u32, String) {
     }
 }
 
+/// The collapsed Notch shows the track unless Claude waits for the owner.
+fn music_pill(n: &Notch, cx: &App) -> bool {
+    notch::music_pill(n.sessions.count(State::Waiting) + n.approvals().len(), super::tab_music::has_pill(cx))
+}
+
+fn accent_text(n: &Notch) -> Hsla {
+    if n.dark { hsla(0x000000, 0.9) } else { hsla(0xFFFFFF, 1.0) }
+}
+
 fn button(id: &'static str, label: String, fill: Hsla, text: Hsla, on: impl Fn(&mut App) + 'static) -> Stateful<Div> {
     h_flex()
         .id(id)
@@ -390,7 +408,7 @@ fn approval_card(n: &Notch, a: &Approval, pal: Palette) -> Div {
     let private = n.private();
     let command = if private { None } else { a.command.clone().or_else(|| a.detail.clone()) };
     let accent = hsla(n.accent, 1.0);
-    let accent_text = if n.dark { hsla(0x000000, 0.9) } else { hsla(0xFFFFFF, 1.0) };
+    let accent_text = accent_text(n);
     v_flex()
         .gap(px(8.))
         .child(
@@ -492,7 +510,7 @@ fn claude_tab(n: &Notch, pal: Palette) -> Div {
     body.child(section(t!("Kullanım"), pal)).child(usage)
 }
 
-fn expanded(n: &Notch, tab: Tab, pal: Palette) -> Div {
+fn expanded(n: &Notch, tab: Tab, pal: Palette, cx: &App) -> Div {
     let tabs = TABS.into_iter().map(|t| {
         let on = t == tab;
         div()
@@ -508,6 +526,8 @@ fn expanded(n: &Notch, tab: Tab, pal: Palette) -> Div {
     });
     let content = match tab {
         Tab::Claude => claude_tab(n, pal),
+        Tab::Music => super::tab_music::tab(cx, n.private(), hsla(n.accent, 1.0), accent_text(n), pal),
+        Tab::Clipboard => super::tab_clipboard::tab(cx, n.private(), hsla(n.accent, 1.0), pal),
         _ => v_flex().size_full().items_center().justify_center().text_color(pal.text_secondary().hsla()).child(t!("Bu sekme sonraki sürümde dolacak.")),
     };
     let (rgb, status) = status_line(n);
@@ -564,6 +584,13 @@ impl Render for NotchView {
         let Some(n) = cx.try_global::<Notch>() else { return root };
         let mode = n.mode();
         let body = match mode {
+            Mode::Collapsed if music_pill(n, cx) => div()
+                .id("notch-pill")
+                .size_full()
+                .cursor_pointer()
+                .children(super::tab_music::pill(cx, n.private(), hsla(n.accent, 1.0), pal))
+                .on_click(|_, _, cx| set_open(Some(Tab::Music), cx))
+                .into_any_element(),
             Mode::Collapsed => {
                 let (rgb, text) = status_line(n);
                 h_flex()
@@ -616,7 +643,7 @@ impl Render for NotchView {
                 Some(a) => div().size_full().p(px(12.)).child(approval_card(n, a, pal)).into_any_element(),
                 None => div().into_any_element(),
             },
-            Mode::Expanded(tab) => expanded(n, tab, pal).into_any_element(),
+            Mode::Expanded(tab) => expanded(n, tab, pal, cx).into_any_element(),
         };
         root.child(body)
     }

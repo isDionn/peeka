@@ -51,6 +51,14 @@ pub fn size(m: Mode) -> (f32, f32) {
     }
 }
 
+/// The collapsed pill while it shows the track (a little taller: two lines and a cover).
+pub const MUSIC_PILL: (f32, f32) = (300.0, 42.0);
+
+/// The collapsed pill shows the track when there is one to show and no Claude Code session or approval waits for the owner.
+pub fn music_pill(waiting: usize, track: bool) -> bool {
+    track && waiting == 0
+}
+
 /// From the top edge of the monitor's work area, logical px.
 pub const TOP_GAP: f32 = 6.0;
 
@@ -180,6 +188,13 @@ pub fn first_start(old_dir: Option<&Path>, new_dir: &Path) -> bool {
 mod tests {
     use super::*;
     use crate::test_util::Tmp;
+
+    #[test]
+    fn a_waiting_claude_wins_the_pill_over_the_track() {
+        assert!(music_pill(0, true));
+        assert!(!music_pill(1, true));
+        assert!(!music_pill(0, false));
+    }
 
     #[test]
     fn the_open_panel_wins_then_an_approval_then_a_notice() {

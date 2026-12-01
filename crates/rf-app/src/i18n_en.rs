@@ -2378,4 +2378,10 @@ pub const EN: &[(&str, &str)] = &[
     ("saat", "hours"),
     ("Bu sekme sonraki sürümde dolacak.", "This tab is coming in a later version."),
     ("Daralt", "Collapse"),
+    ("Gizlilik açıkken içerik gösterilmez.", "Content is hidden while privacy is on."),
+    ("Şu anda çalan bir şey yok.", "Nothing is playing right now."),
+    ("dk sonra silinir", "min until deleted"),
+    ("Görsel", "Image"),
+    ("Pano geçmişi boş. Kopyaladıkların burada görünür.", "Clipboard history is empty. What you copy shows up here."),
+    ("Pano geçmişi kapalı.", "Clipboard history is off."),
 ];
