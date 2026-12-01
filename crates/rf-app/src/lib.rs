@@ -25,6 +25,7 @@ pub mod dock;
 pub mod notch;
 mod desktop_page;
 mod dock_page;
+mod plugin_catalog;
 mod fluent_menu;
 mod flyout;
 mod glass;

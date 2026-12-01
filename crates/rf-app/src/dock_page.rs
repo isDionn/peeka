@@ -552,6 +552,7 @@ pub(crate) fn page(p: &Palette, s: &Settings, size_slider: Option<AnyElement>) -
             if e.field == "dock_enabled" {
                 out.extend(held_off_card(p, s));
                 out.push(notch_card(p, s));
+                out.push(crate::plugin_catalog::card_with_list(p));
             }
             // the weather from the PC's position belongs with the weather city: its card (`dock/weather_card.rs`, a switch and Windows' own
             // permission, which an entry cannot show) follows that row directly instead of standing at the end of the page
