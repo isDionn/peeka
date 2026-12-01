@@ -1,0 +1,21 @@
+[package]
+name = "notch-core"
+description = "The Notch's data and rules (no Windows, no UI)"
+version.workspace = true
+edition = "2021"
+license.workspace = true
+publish.workspace = true
+
+[build-dependencies]
+# build.rs reads the brand file (brand/peeka.json).
+serde_json.workspace = true
+
+[dependencies]
+serde.workspace = true
+# preserve_order: Claude Code's settings.json keeps the owner's key order when Peeka adds its hooks.
+serde_json = { workspace = true, features = ["preserve_order"] }
+getrandom = "0.3.4"
+url = "2.5.8"
+sha2.workspace = true
+base64 = "0.22.1"
+regex.workspace = true

@@ -4813,6 +4813,33 @@ dependencies = [
 ]
 
 [[package]]
+name = "notch-core"
+version = "1.0.6"
+dependencies = [
+ "base64 0.22.1",
+ "getrandom 0.3.4",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "url",
+]
+
+[[package]]
+name = "notch-win"
+version = "1.0.6"
+dependencies = [
+ "base64 0.22.1",
+ "notch-core",
+ "png 0.18.1",
+ "sha2 0.10.9",
+ "windows 0.62.2",
+ "windows-collections 0.3.2",
+ "windows-core 0.62.2",
+ "windows-future 0.3.2",
+]
+
+[[package]]
 name = "notify"
 version = "8.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
