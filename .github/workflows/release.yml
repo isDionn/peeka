@@ -12,10 +12,21 @@ on:
 
 permissions:
   contents: write
+  # (the SignPath action reads the uploaded unsigned files back through the Actions API)
+  actions: read
 
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      # Code signing through SignPath Foundation (see .signpath/ and the README's "Code signing policy"). It runs when the secret
+      # SIGNPATH_API_TOKEN and the repository variable SIGNPATH_POLICY (the signing policy: release-signing) are both set; without
+      # either the release is built unsigned, as before. Every signing request waits for the owner's approval in SignPath (the
+      # Foundation's rule for release signing): a release stops at each "Sign" step until it is approved there.
+      SIGNPATH_API_TOKEN: ${{ vars.SIGNPATH_POLICY != '' && secrets.SIGNPATH_API_TOKEN || '' }}
+      SIGNPATH_ORGANIZATION_ID: 20e56ca1-e084-442d-95a5-748dbdfdc22c
+      SIGNPATH_PROJECT: Peeka
+      SIGNPATH_POLICY: ${{ vars.SIGNPATH_POLICY }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -43,6 +54,52 @@ jobs:
           New-Item -ItemType Directory publish-arm64 | Out-Null
           $a = 'target/aarch64-pc-windows-msvc/release'
           Copy-Item "$a/peeka.exe", "$a/directlook.exe", "$a/peeka-shellguard.exe", "$a/peeka_dialog.dll", LICENSE publish-arm64
+      # The program files are signed BEFORE packing: Velopack puts them into Setup.exe, the portable zip and the update packages, so
+      # what gets installed is signed. One request for both architectures (.signpath/binaries.xml).
+      - name: Stage binaries for signing
+        if: env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory unsigned-binaries/x64, unsigned-binaries/arm64 -Force | Out-Null
+          Copy-Item publish/*.exe, publish/*.dll unsigned-binaries/x64
+          Copy-Item publish-arm64/*.exe, publish-arm64/*.dll unsigned-binaries/arm64
+      - name: Upload binaries for signing
+        id: unsigned-binaries
+        if: env.SIGNPATH_API_TOKEN != ''
+        # v7.0.2, pinned to its commit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unsigned-binaries
+          path: unsigned-binaries
+      - name: Sign binaries
+        if: env.SIGNPATH_API_TOKEN != ''
+        # v3.2, pinned to its commit
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b
+        with:
+          api-token: ${{ env.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          artifact-configuration-slug: binaries
+          github-artifact-id: ${{ steps.unsigned-binaries.outputs.artifact-id }}
+          parameters: |
+            version: ${{ toJSON(steps.v.outputs.version) }}
+          wait-for-completion: true
+          # (the owner approves each request by hand: a few hours of room)
+          wait-for-completion-timeout-in-seconds: 21600
+          output-artifact-directory: signed-binaries
+      - name: Use the signed binaries
+        if: env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        run: |
+          Copy-Item signed-binaries/x64/* publish -Force
+          Copy-Item signed-binaries/arm64/* publish-arm64 -Force
+          # nothing goes out unsigned by mistake
+          foreach ($f in Get-ChildItem publish/*.exe, publish/*.dll, publish-arm64/*.exe, publish-arm64/*.dll) {
+            $s = Get-AuthenticodeSignature $f.FullName
+            # (a signer at all: a test-signing certificate is not trusted on the runner, so its status is not Valid)
+            if (-not $s.SignerCertificate) { throw "$($f.FullName) is not signed: $($s.Status)" }
+          }
       - name: Install vpk
         # same version as the velopack crate in crates/rf-app/Cargo.toml
         run: dotnet tool install -g vpk --version 1.2.161
@@ -62,6 +119,45 @@ jobs:
         run: vpk download github -c win-arm64 -o Releases-arm64 --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '' }}
       - name: Pack (ARM64)
         run: vpk pack -u isDionn.Peeka -v ${{ steps.v.outputs.version }} -r win-arm64 -c win-arm64 -o Releases-arm64 -p publish-arm64 -e peeka.exe --packTitle Peeka --packAuthors "isDionn" -i crates/rf-app/assets/peeka.ico -s crates/rf-app/assets/splash.gif --splashProgressColor "#ff6a1a"
+      # The installers are signed after packing (.signpath/installers.xml), as Velopack's own signing does it.
+      - name: Stage installers for signing
+        if: env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory unsigned-installers -Force | Out-Null
+          Copy-Item Releases/peeka-win-Setup.exe, Releases-arm64/peeka-win-arm64-Setup.exe unsigned-installers
+      - name: Upload installers for signing
+        id: unsigned-installers
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unsigned-installers
+          path: unsigned-installers
+      - name: Sign installers
+        if: env.SIGNPATH_API_TOKEN != ''
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b
+        with:
+          api-token: ${{ env.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ env.SIGNPATH_POLICY }}
+          artifact-configuration-slug: installers
+          github-artifact-id: ${{ steps.unsigned-installers.outputs.artifact-id }}
+          parameters: |
+            version: ${{ toJSON(steps.v.outputs.version) }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 21600
+          output-artifact-directory: signed-installers
+      - name: Use the signed installers
+        if: env.SIGNPATH_API_TOKEN != ''
+        shell: pwsh
+        run: |
+          Copy-Item signed-installers/peeka-win-Setup.exe Releases -Force
+          Copy-Item signed-installers/peeka-win-arm64-Setup.exe Releases-arm64 -Force
+          foreach ($f in 'Releases/peeka-win-Setup.exe', 'Releases-arm64/peeka-win-arm64-Setup.exe') {
+            $s = Get-AuthenticodeSignature $f
+            if (-not $s.SignerCertificate) { throw "$f is not signed: $($s.Status)" }
+          }
       - name: Publish
         if: steps.v.outputs.pre != 'true'
         run: vpk upload github --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} --publish --releaseName "Peeka ${{ steps.v.outputs.version }}" --tag ${{ github.ref_name }}

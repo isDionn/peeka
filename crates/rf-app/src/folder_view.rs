@@ -3298,7 +3298,8 @@ impl FolderView {
         match self.grid_style {
             GridStyle::Tiles => px(GRID_SIZES[self.grid_size as usize].1 - if crate::settings::compact_items() { COMPACT_TILE_SAVE } else { 0. } + extra_name_lines() as f32 * TILE_NAME_LINE),
             GridStyle::Cards => px(CARD_ROW_H),
-            GridStyle::List => px(32.),
+            // (Settings › Compact spacing: lower lines, as Details' rows are; it did not touch the List, a Discord report)
+            GridStyle::List => px(if crate::settings::compact_items() { LIST_ROW_COMPACT } else { LIST_ROW }),
         }
     }
     fn grid_thumb_px(&self) -> u32 {
@@ -7336,6 +7337,9 @@ const ROW_SIZES: [f32; 5] = [22., 30., 36., 44., 52.];
 const COMPACT_ROW_SIZES: [f32; 5] = [20., 22., 28., 34., 42.];
 /// What "Compact items" takes off a tile's height: the picture's 4 px frame, the 4 px gap under it and 4 of the cell's 8 px padding.
 const COMPACT_TILE_SAVE: f32 = 12.;
+/// A line of the List layout, and the same with compact spacing (8 px less, as a Details row of the middle size).
+const LIST_ROW: f32 = 32.;
+const LIST_ROW_COMPACT: f32 = 26.;
 const DEFAULT_ROW_SIZE: u8 = 1;
 
 const SLOW_LOAD: std::time::Duration = std::time::Duration::from_millis(400);

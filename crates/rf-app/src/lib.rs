@@ -744,9 +744,10 @@ pub fn main() {
     // (nor from the switcher preview, a try-out of one window: it re-points nothing in the registry, config directory or not)
     let registers = pick.is_none() && !dock && !switcher_preview && std::env::var_os("PEEKA_CONFIG_DIR").is_none();
     std::thread::spawn(move || {
-        // copies opened/copied out of archives days ago
+        // copies opened/copied out of archives days ago, and drops from archivers a transfer never finished with
         if !dock {
             crate::archive_view::clean_temp();
+            crate::workspace::sweep_old_drops(&std::env::temp_dir());
         }
         // default file manager whose registered exe vanished (moved / rebuilt elsewhere):
         // re-point it here, or Windows can't open any folder. Not from test instances.
