@@ -177,8 +177,15 @@ pub fn contains_ignore_case(haystack: &str, needle: &str) -> bool {
 /// "İşlem"), strip Arabic Tashkeel/Tatweel (`\u{0640}`, `\u{064B}..=\u{065F}`, `\u{0670}`), map
 /// Alef Wasla (`ٱ`) to bare Alef (`ا`), and treat dotless `ı` as `i`.
 pub fn fold_case(s: &str) -> String {
-    use unicode_normalization::UnicodeNormalization as _;
-    s.nfc()
+    use unicode_normalization::{IsNormalized, UnicodeNormalization as _, is_nfc_quick};
+    // (plain ASCII, and a name already composed, which nearly every name made on Windows is, skip the composing: this runs for
+    // every name a filter or a pattern looks at)
+    if s.is_ascii() {
+        return s.to_ascii_lowercase();
+    }
+    let composed: std::borrow::Cow<str> = if is_nfc_quick(s.chars()) == IsNormalized::Yes { s.into() } else { s.nfc().collect::<String>().into() };
+    composed
+        .chars()
         .flat_map(char::to_lowercase)
         .filter(|&c| {
             c != '\u{307}'

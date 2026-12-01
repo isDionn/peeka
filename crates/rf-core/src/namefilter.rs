@@ -58,6 +58,10 @@ impl NameFilter {
         if stem.is_empty() {
             return false;
         }
+        // (an ASCII extension, nearly every one, is compared as it is, with nothing made for it: this runs for every name in the list)
+        if ext.is_ascii() {
+            return self.exts.iter().any(|e| e.eq_ignore_ascii_case(ext));
+        }
         use unicode_normalization::UnicodeNormalization as _;
         let ext_lower: String = ext.nfc().flat_map(char::to_lowercase).collect();
         self.exts.iter().any(|e| *e == ext_lower)
