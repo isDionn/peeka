@@ -1,8 +1,5 @@
-name: Upstream sync
+﻿name: Upstream sync
 
-# Every night: take upstream's main, give it Peeka's names (scripts/rebrand.py), merge it into this branch, and push only
-# when the merge is clean and the checks of ci.yml pass. Otherwise one issue, "Upstream sync conflict".
-# GitHub runs a schedule only from the default branch: until this file is there, run it by hand (Actions > Run workflow).
 on:
   schedule:
     - cron: "17 2 * * *"
@@ -15,8 +12,8 @@ permissions:
 concurrency: upstream-sync
 
 env:
-  # the branch that holds Peeka (change when it is merged into main)
   BRANCH: isDionn/peeka-next
+  VENDOR: upstream-rebranded
   GH_TOKEN: ${{ github.token }}
 
 jobs:
@@ -31,61 +28,55 @@ jobs:
         with:
           targets: aarch64-pc-windows-msvc
       - uses: Swatinem/rust-cache@v2
-      - name: Merge upstream
+      - name: Rebrand and merge upstream
         id: merge
         shell: bash
         run: |
+          set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --no-tags origin "$VENDOR:refs/remotes/origin/$VENDOR"
           git fetch --no-tags https://github.com/gelenmedya/rustyfiles main
           upstream=$(git rev-parse FETCH_HEAD)
-          if git merge-base --is-ancestor "$upstream" HEAD; then echo "state=nothing" >> "$GITHUB_OUTPUT"; exit 0; fi
-          # upstream's tree with Peeka's names, as a commit on top of it: then both sides renamed the same lines the same way
-          cp scripts/rebrand.py "$RUNNER_TEMP/rebrand.py"
-          git worktree add -q --detach "$RUNNER_TEMP/upstream" "$upstream"
-          (cd "$RUNNER_TEMP/upstream" && python "$RUNNER_TEMP/rebrand.py" && git commit -qam "Upstream ${upstream:0:9} with Peeka's names")
-          renamed=$(git -C "$RUNNER_TEMP/upstream" rev-parse HEAD)
-          if ! git merge --no-edit -m "Merge upstream ${upstream:0:9}" "$renamed"; then
-            # files Peeka has its own version of, or has removed: ours stays
-            for f in $(git diff --name-only --diff-filter=U); do
-              case "$f" in
-                README*.md | docs/readme/* | docs/forum/* | packaging/* | .github/FUNDING.yml | .github/ISSUE_TEMPLATE/config.yml | .github/workflows/badges.yml | .github/workflows/virustotal.yml)
-                  if git cat-file -e "HEAD:$f" 2>/dev/null; then git checkout -q --ours -- "$f" && git add -- "$f"; else git rm -qf -- "$f"; fi ;;
-              esac
-            done
-            files=$(git diff --name-only --diff-filter=U)
-            if [ -n "$files" ]; then
-              echo "$files" > "$RUNNER_TEMP/files.txt"
-              echo "state=conflict" >> "$GITHUB_OUTPUT"; exit 0
-            fi
-            git commit -q --no-edit
+          vendor=$(git rev-parse "refs/remotes/origin/$VENDOR")
+          if git merge-base --is-ancestor "$upstream" "$vendor"; then
+            echo "state=nothing" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          cp scripts/rebrand.py "$RUNNER_TEMP/rebrand.py"
+          git worktree add --detach "$RUNNER_TEMP/upstream" "$upstream"
+          (cd "$RUNNER_TEMP/upstream" && python "$RUNNER_TEMP/rebrand.py" && git add -A)
+          tree=$(git -C "$RUNNER_TEMP/upstream" write-tree)
+          renamed=$(echo "Rebrand upstream $upstream" | git commit-tree "$tree" -p "$vendor" -p "$upstream")
+          if ! git merge --no-edit -m "Merge rebranded upstream $upstream" "$renamed"; then
+            git diff --name-only --diff-filter=U > "$RUNNER_TEMP/files.txt"
+            echo "state=conflict" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "vendor=$renamed" >> "$GITHUB_OUTPUT"
           echo "state=merged" >> "$GITHUB_OUTPUT"
       - name: Test
-        id: test
         if: steps.merge.outputs.state == 'merged'
         run: cargo test --workspace
       - name: Release build
-        id: build
         if: steps.merge.outputs.state == 'merged'
         run: cargo build --release -p rf-app -p rf-dialog
       - name: Release build (ARM64)
-        id: arm
         if: steps.merge.outputs.state == 'merged'
         run: cargo build --release --locked --target aarch64-pc-windows-msvc -p rf-app -p rf-dialog -p rf-shellguard
-      - name: Push
-        # (GitHub refuses a push with this token that changes a workflow file: that ends in the issue below too)
+      - name: Push both branches
         if: steps.merge.outputs.state == 'merged'
-        run: git push origin "HEAD:$env:BRANCH"
+        shell: bash
+        run: git push --atomic origin "HEAD:refs/heads/$BRANCH" "${{ steps.merge.outputs.vendor }}:refs/heads/$VENDOR"
       - name: Open the issue
         if: always() && (steps.merge.outputs.state == 'conflict' || failure())
         shell: bash
         run: |
           {
-            echo "Upstream's main could not be taken into \`$BRANCH\` by itself: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo "Upstream could not be merged into \`$BRANCH\`: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             echo
-            if [ -f "$RUNNER_TEMP/files.txt" ]; then echo "Conflicted files:"; sed 's/^/- /' "$RUNNER_TEMP/files.txt"
-            else echo "No merge conflict: the checks or the push failed (see the run)."; fi
+            if [ -s "$RUNNER_TEMP/files.txt" ]; then echo "Conflicted files:"; sed 's/^/- /' "$RUNNER_TEMP/files.txt"
+            else echo "See the run for the failing step."; fi
           } > "$RUNNER_TEMP/issue.md"
           open=$(gh issue list --state open --search '"Upstream sync conflict" in:title' --json number --jq '.[0].number // empty')
           if [ -n "$open" ]; then gh issue comment "$open" --body-file "$RUNNER_TEMP/issue.md"

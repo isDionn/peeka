@@ -94,18 +94,29 @@ def remap_locales(root):
     ids = {e["id"]: fnv(e["key"]) for e in source if e["id"] != fnv(e["key"])}
     if not ids:
         return
-    for f in loc.glob("*.json"):
+    for f in sorted(loc.glob("*.json")):
         text = f.read_bytes().decode("utf-8")
         text = re.sub(r'"([0-9a-f]{8})"', lambda m: '"%s"' % ids.get(m[1], m[1]), text)
         f.write_bytes(text.encode("utf-8"))
 
 
+def removed(path):
+    return (path in {".github/FUNDING.yml", ".github/ISSUE_TEMPLATE/config.yml",
+                     ".github/workflows/badges.yml", ".github/workflows/virustotal.yml",
+                     "crates/rf-app/src/donate.rs"}
+            or path.startswith(("docs/forum/", "docs/readme/", "packaging/winget/"))
+            or bool(re.fullmatch(r"README\.[^.]+(?:-[^.]+)?\.md", path)))
+
+
 def main():
     root = pathlib.Path.cwd()
-    files = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0")
+    files = sorted(subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8").split("\0"))
     for path in filter(None, files):
         f = root / path
         if path in SKIP or not f.is_file():
+            continue
+        if removed(path):
+            f.unlink()
             continue
         raw = f.read_bytes()
         if b"\0" in raw:
@@ -123,7 +134,9 @@ def main():
         new = re.sub(r"RustyFiles", "Peeka", path).replace("rustyfiles", "peeka")
         if new != path and (root / path).is_file() and not path.startswith("packaging/"):
             (root / new).parent.mkdir(parents=True, exist_ok=True)
-            subprocess.check_call(["git", "mv", "-f", path, new])
+            if (root / new).exists():
+                raise RuntimeError(f"Rebrand destination already exists: {new}")
+            subprocess.check_call(["git", "mv", path, new])
 
 
 def selfcheck():
