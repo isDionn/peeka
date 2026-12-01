@@ -125,7 +125,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory unsigned-installers -Force | Out-Null
-          Copy-Item Releases/peeka-win-Setup.exe, Releases-arm64/peeka-win-arm64-Setup.exe unsigned-installers
+          Copy-Item Releases/isDionn.Peeka-win-Setup.exe, Releases-arm64/isDionn.Peeka-win-arm64-Setup.exe unsigned-installers
       - name: Upload installers for signing
         id: unsigned-installers
         if: env.SIGNPATH_API_TOKEN != ''
@@ -152,9 +152,9 @@ jobs:
         if: env.SIGNPATH_API_TOKEN != ''
         shell: pwsh
         run: |
-          Copy-Item signed-installers/peeka-win-Setup.exe Releases -Force
-          Copy-Item signed-installers/peeka-win-arm64-Setup.exe Releases-arm64 -Force
-          foreach ($f in 'Releases/peeka-win-Setup.exe', 'Releases-arm64/peeka-win-arm64-Setup.exe') {
+          Copy-Item signed-installers/isDionn.Peeka-win-Setup.exe Releases -Force
+          Copy-Item signed-installers/isDionn.Peeka-win-arm64-Setup.exe Releases-arm64 -Force
+          foreach ($f in 'Releases/isDionn.Peeka-win-Setup.exe', 'Releases-arm64/isDionn.Peeka-win-arm64-Setup.exe') {
             $s = Get-AuthenticodeSignature $f
             if (-not $s.SignerCertificate) { throw "$f is not signed: $($s.Status)" }
           }
