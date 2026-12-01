@@ -14,6 +14,8 @@ pub mod pipe;
 mod tab_clipboard;
 mod tab_music;
 mod plugins;
+mod tab_calendar;
+mod tab_commands;
 mod view;
 
 use futures::channel::mpsc::UnboundedReceiver;

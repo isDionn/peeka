@@ -521,11 +521,11 @@ fn tab_name(t: Tab) -> &'static str {
     }
 }
 
-fn section(title: &'static str, pal: Palette) -> Div {
+pub(super) fn section(title: &'static str, pal: Palette) -> Div {
     div().text_size(px(11.)).text_color(pal.text_secondary().hsla()).child(title)
 }
 
-fn card(pal: Palette) -> Div {
+pub(super) fn card(pal: Palette) -> Div {
     v_flex().p(px(10.)).gap(px(6.)).rounded(px(12.)).bg(pal.field_fill().hsla())
 }
 
@@ -600,6 +600,8 @@ fn expanded(n: &Notch, tab: Tab, pal: Palette, cx: &App) -> Div {
         Tab::Claude => claude_tab(n, pal),
         Tab::Music => super::tab_music::tab(cx, n.private(), hsla(n.accent, 1.0), accent_text(n), pal),
         Tab::Clipboard => super::tab_clipboard::tab(cx, n.private(), hsla(n.accent, 1.0), pal),
+        Tab::Calendar => div().child(super::tab_calendar::CalendarTab { pal, accent: n.accent, private: n.private() }),
+        Tab::Commands => div().child(super::tab_commands::CommandsTab { pal, private: n.private() }),
         _ => v_flex().size_full().items_center().justify_center().text_color(pal.text_secondary().hsla()).child(t!("Bu sekme sonraki sürümde dolacak.")),
     };
     let (rgb, status) = status_line(n);
