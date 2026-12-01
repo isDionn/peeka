@@ -130,6 +130,27 @@ fn nothing_is_set_while_the_hide_is_not_confirmed() {
 }
 
 #[test]
+fn a_hide_that_takes_effect_only_after_the_wait_is_confirmed_by_the_next_tick_and_the_edge_is_taken() {
+    // the owner's PC at start: Explorer is busy, both windows go hidden only after the half-second wait ended
+    let (mut c, mut w) = world(false);
+    w.hide_lost = vec![0x1001, 0x1002];
+    on(&mut c, &mut w);
+    assert_eq!((w.count("dock."), w.count("work:")), (0, 0), "not confirmed yet: {:?}", w.calls);
+    for win in w.desktop.borrow_mut().iter_mut() {
+        win.visible = false; // Explorer carried out the queued hide a moment later
+    }
+    w.now += 1_000;
+    c.tick(&mut w);
+    assert_eq!(c.status(), Status::Hidden(2));
+    assert_eq!(c.edge(), Edge::Ours);
+    assert_eq!((work_a(&w), work_b(&w)), (A, B), "maximised windows reach the bottom of both monitors");
+    // and the way out gives the taskbar and the user's work areas back
+    c.quit(&mut w);
+    assert_eq!(visible_handles(&w.desktop).len(), 2);
+    assert_eq!((work_a(&w), work_b(&w)), ([0, 0, 2560, 1392], [-1440, -200, 0, 2311]));
+}
+
+#[test]
 fn a_hide_that_takes_effect_while_it_is_waited_for_is_a_confirmed_hide() {
     let (mut c, mut w) = world(true);
     w.hide_late = vec![0x1001, 0x1002];
