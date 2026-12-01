@@ -1,7 +1,7 @@
 //! The Notch (Phase 3 of the new Peeka): a glass island at the top centre of every monitor, 6 px below the edge, always on top,
 //! never activated, left out of screen captures. Collapsed it is a thin pill (Claude's state); a Claude Code session waiting for
 //! its prompt peeks out as a notice, a plugin approval as a card with Allow / Deny (Alt+Y / Alt+N anywhere, Enter / Esc when the
-//! Notch has the keyboard); a click opens the panel with its tabs (only Claude is filled so far). The rules are
+//! Notch has the keyboard); a click opens the panel with its tabs (Music in `tab_music`, Clipboard in `tab_clipboard`). The rules are
 //! `notch_core::notch` (pure, tested); this module only draws them and talks to Windows.
 //!
 //! THE PROCESS. `peeka.exe --notch` is a process of its own, like the dock's (`dock/control.rs`): a single instance of the group
@@ -10,6 +10,8 @@
 
 mod hotkeys;
 pub mod pipe;
+mod tab_clipboard;
+mod tab_music;
 mod view;
 
 use futures::channel::mpsc::UnboundedReceiver;
