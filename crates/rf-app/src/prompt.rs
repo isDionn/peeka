@@ -6,7 +6,8 @@ use std::cell::Cell;
 use std::rc::Rc;
 
 use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::assets::IconName;
+use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 
@@ -73,7 +74,19 @@ pub struct DialogView {
     /// The default button (the one Enter presses) and where it was drawn last: Windows' "Snap To" puts the pointer on it (issue 148).
     snap_ix: Option<usize>,
     snap_at: Rc<Cell<Option<Bounds<Pixels>>>>,
+    /// The layout around a big symbol (see [`Rich`]); `None`: the plain one.
+    rich: Option<Rich>,
     _sub: Option<Subscription>,
+}
+
+/// A dialog laid out around a big symbol, as Windows' own "File In Use" is: the symbol on the left; on the right the title, the item
+/// it is about (its icon, its name, the folder it is in), the message and a list (the programs that hold it).
+pub struct Rich {
+    pub symbol: IconName,
+    /// The item: its icon, its name, and where it is.
+    pub item: (IconName, SharedString, Option<SharedString>),
+    /// The list's heading and its rows (an icon, a text, a small text at the end).
+    pub list: Option<(SharedString, Vec<(IconName, SharedString, SharedString)>)>,
 }
 
 struct Host(Option<(AnyWindowHandle, Entity<DialogView>, Option<FocusHandle>)>);
@@ -101,7 +114,7 @@ pub fn show_with(
     window: &mut Window,
     cx: &mut App,
 ) {
-    show_inner(title, message, input, false, choices, Vec::new(), buttons, window, cx)
+    show_inner(title, message, input, false, choices, Vec::new(), buttons, None, window, cx)
 }
 
 /// A plain notice with one button.
@@ -132,33 +145,44 @@ pub fn ask(title: impl Into<SharedString>, message: String, window: &mut Window,
     rx
 }
 
-/// "Retry" or "Cancel", for an item another program holds (the shell's "File In Use" window, as ours). `true` for Retry; Escape or a
-/// dialog put away some other way is Cancel.
-pub fn retry(title: impl Into<SharedString>, message: String, window: &mut Window, cx: &mut App) -> futures::channel::oneshot::Receiver<bool> {
-    let (tx, rx) = futures::channel::oneshot::channel::<bool>();
+/// A question with buttons of its own: the receiver gets the index of the button pressed. Escape, or a dialog put away some other
+/// way, drops the sender (the waiting side reads it as the last button, Cancel by custom).
+/// Laid out around a big symbol when `rich` is given ([`Rich`]).
+pub fn pick_rich(
+    title: impl Into<SharedString>,
+    message: String,
+    rich: Option<Rich>,
+    labels: Vec<(SharedString, Kind)>,
+    window: &mut Window,
+    cx: &mut App,
+) -> futures::channel::oneshot::Receiver<usize> {
+    let (tx, rx) = futures::channel::oneshot::channel::<usize>();
     let tx = Rc::new(std::cell::Cell::new(Some(tx)));
-    let answer = |again: bool| {
-        let tx = tx.clone();
-        move |_: Option<String>, _: &mut Window, _: &mut App| {
-            if let Some(tx) = tx.take() {
-                let _ = tx.send(again);
-            }
-            Ok(())
-        }
-    };
-    let buttons = vec![Button::new(crate::t!("Yeniden dene"), Kind::Primary, answer(true)), Button::new(crate::t!("İptal"), Kind::Normal, answer(false))];
-    show(title, Some(message), None, buttons, window, cx);
+    let buttons = labels
+        .into_iter()
+        .enumerate()
+        .map(|(ix, (label, kind))| {
+            let tx = tx.clone();
+            Button::new(label, kind, move |_: Option<String>, _: &mut Window, _: &mut App| {
+                if let Some(tx) = tx.take() {
+                    let _ = tx.send(ix);
+                }
+                Ok(())
+            })
+        })
+        .collect();
+    show_inner(title, Some(message), None, false, Vec::new(), Vec::new(), buttons, rich, window, cx);
     rx
 }
 
 /// A dialog whose text box hides what is typed (passwords).
 pub fn show_secret(title: impl Into<SharedString>, message: Option<String>, placeholder: String, buttons: Vec<Button>, window: &mut Window, cx: &mut App) {
-    show_inner(title, message, Some((String::new(), placeholder)), true, Vec::new(), Vec::new(), buttons, window, cx)
+    show_inner(title, message, Some((String::new(), placeholder)), true, Vec::new(), Vec::new(), buttons, None, window, cx)
 }
 
 /// A dialog with a list of check boxes (a long list scrolls).
 pub fn show_checks(title: impl Into<SharedString>, message: Option<String>, checks: Vec<Check>, buttons: Vec<Button>, window: &mut Window, cx: &mut App) {
-    show_inner(title, message, None, false, Vec::new(), checks, buttons, window, cx)
+    show_inner(title, message, None, false, Vec::new(), checks, buttons, None, window, cx)
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -170,6 +194,7 @@ fn show_inner(
     choices: Vec<Choice>,
     checks: Vec<Check>,
     buttons: Vec<Button>,
+    rich: Option<Rich>,
     window: &mut Window,
     cx: &mut App,
 ) {
@@ -209,6 +234,7 @@ fn show_inner(
             keyed,
             snap_ix,
             snap_at: Rc::new(Cell::new(None)),
+            rich,
             _sub: sub,
         }
     });
@@ -450,7 +476,7 @@ impl Render for DialogView {
             }))
             .child(
                 v_flex()
-                    .w(px(440.))
+                    .w(px(if self.rich.is_some() { 520. } else { 440. }))
                     .rounded(theme::RADIUS)
                     .bg(p.card_bg)
                     .border_1()
@@ -458,7 +484,8 @@ impl Render for DialogView {
                     .shadow_lg()
                     .overflow_hidden()
                     .text_color(p.text)
-                    .child(
+                    .children(self.rich.as_ref().map(|r| rich_body(&self.title, self.message.clone(), r, &p)))
+                    .when(self.rich.is_none(), |d| d.child(
                         v_flex()
                             .p_6()
                             .gap_3()
@@ -495,13 +522,75 @@ impl Render for DialogView {
                             .children(self.error.clone().map(|e| div().text_xs().text_color(p.danger).child(e)))
                             .children(choice_rows)
                             .when(!self.checks.is_empty(), |d| d.child(self.check_list(&p, cx))),
-                    )
+                    ))
                     .child(div().px_6().py_4().bg(p.hover).border_t_1().border_color(p.divider).child(buttons))
                     .with_animation("dialog-in", Animation::new(std::time::Duration::from_millis(160)).with_easing(ease_out_quint()), |el, t| {
                         el.opacity(t).mt(px(10. * (1. - t)))
                     }),
             )
     }
+}
+
+/// The colour of the big symbol: Windows' warning amber.
+const LOCK_AMBER: Hsla = Hsla { h: 38. / 360., s: 0.95, l: 0.52, a: 1. };
+
+/// The top of a [`Rich`] dialog: the big symbol in a tinted square on the left; the title, the item, the message and the list on
+/// the right.
+fn rich_body(title: &SharedString, message: Option<SharedString>, r: &Rich, p: &Palette) -> impl IntoElement {
+    let (icon, name, place) = r.item.clone();
+    h_flex()
+        .p_6()
+        .gap_5()
+        .items_start()
+        .child(
+            div()
+                .size(px(64.))
+                .flex_shrink_0()
+                .flex()
+                .items_center()
+                .justify_center()
+                .rounded(px(16.))
+                .bg(Hsla { a: 0.14, ..LOCK_AMBER })
+                .child(Icon::new(r.symbol).size(px(34.)).text_color(LOCK_AMBER)),
+        )
+        .child(
+            v_flex()
+                .flex_1()
+                .min_w_0()
+                .gap_3()
+                .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).child(title.clone()))
+                .child(
+                    h_flex()
+                        .gap_3()
+                        .items_center()
+                        .px_3()
+                        .py_2()
+                        .rounded(theme::RADIUS_SM)
+                        .bg(p.hover)
+                        .child(Icon::new(icon).size(px(28.)).flex_shrink_0().text_color(p.accent))
+                        .child(
+                            v_flex()
+                                .min_w_0()
+                                .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_ellipsis().overflow_hidden().whitespace_nowrap().child(name))
+                                .children(place.map(|pl| div().text_xs().text_color(p.text_secondary).text_ellipsis().overflow_hidden().whitespace_nowrap().child(pl))),
+                        ),
+                )
+                .children(message.map(|m| div().text_sm().text_color(p.text_secondary).child(m)))
+                .children(r.list.clone().map(|(heading, rows)| {
+                    v_flex()
+                        .gap_1()
+                        .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(p.text_secondary).child(heading))
+                        .children(rows.into_iter().map(|(ic, text, end)| {
+                            h_flex()
+                                .gap_2()
+                                .items_center()
+                                .py_1()
+                                .child(Icon::new(ic).size(px(16.)).flex_shrink_0().text_color(p.text_secondary))
+                                .child(div().flex_1().min_w_0().text_sm().text_ellipsis().overflow_hidden().whitespace_nowrap().child(text))
+                                .child(div().flex_shrink_0().text_xs().text_color(p.text_tertiary).child(end))
+                        }))
+                })),
+        )
 }
 
 /// The button after `from` going `step` (round); from none: the first going forward, the last going back.

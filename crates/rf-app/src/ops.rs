@@ -56,20 +56,90 @@ pub(crate) fn classic_extra_shown(id: u32, background: bool, mp: &crate::setting
     }
 }
 
-/// What our "in use" window says about `name`: why it can't be done (`why`), and the programs that hold it when Windows names them
-/// (`rf_win::lockers`; a folder that is a program's working folder is not among them), else how to go on.
-pub(crate) fn in_use_message(name: &str, why: &str, lockers: &[rf_win::lockers::Locker]) -> String {
-    let mut msg = format!("“{name}”\n{why}\n\n");
-    if lockers.is_empty() {
-        msg.push_str(t!("Onu kullanan programı ya da pencereyi kapatıp yeniden deneyin."));
-    } else {
-        msg.push_str(t!("Kullanan programlar:"));
-        for l in lockers {
-            msg.push('\n');
-            msg.push_str(&if l.name.is_empty() { format!("PID {}", l.pid) } else { format!("{}  (PID {})", l.name, l.pid) });
+/// Our "in use" window, for `path` that another program holds (the shell showed its own "File In Use" / "Folder In Use"): it names
+/// the programs that hold it (`rf_win::lockers`: open files, and programs working in a folder), and offers Retry, Close the programs
+/// (as their own close buttons would: they may ask to save) and Cancel. A program that is still there after that (it has no window of
+/// its own, or did not close) is offered for Force close the next time round; Windows' own shell, this program and the system's are
+/// never offered (`lockers::can_close`). Returns whether to try the operation again.
+pub(crate) async fn settle_in_use(path: PathBuf, why: &'static str, handle: AnyWindowHandle, cx: &mut AsyncApp) -> bool {
+    use crate::prompt::Kind;
+    use rf_win::lockers;
+    // the programs were asked to close and some are still there: the button forces them
+    let mut force = false;
+    loop {
+        let held = path.clone();
+        let holders = cx.background_spawn(async move { lockers::who_holds(&[held]) }).await.unwrap_or_default();
+        let closable: Vec<u32> = holders.iter().filter(|l| lockers::can_close(l)).map(|l| l.pid).collect();
+        let rich = in_use_rich(&path, &holders);
+        let msg = if holders.is_empty() { format!("{why}\n\n{}", t!("Onu kullanan programı ya da pencereyi kapatıp yeniden deneyin.")) } else { why.to_string() };
+        let mut labels: Vec<(SharedString, Kind)> = vec![(t!("Yeniden dene").into(), Kind::Primary)];
+        let close_ix = (!closable.is_empty()).then(|| {
+            labels.push(if force { (t!("Zorla kapat").into(), Kind::Danger) } else { (t!("Programları kapat").into(), Kind::Normal) });
+            labels.len() - 1
+        });
+        labels.push((t!("İptal").into(), Kind::Normal));
+        let Ok(rx) = handle.update(cx, |_, window, cx| crate::prompt::pick_rich(t!("Kullanımda"), msg, Some(rich), labels, window, cx)) else { return false };
+        let Ok(ix) = rx.await else { return false };
+        if ix == 0 {
+            return true;
         }
+        if Some(ix) != close_ix {
+            return false;
+        }
+        if force {
+            log::info!("in use: force closing {closable:?} for {}", path.display());
+            cx.background_spawn(async move {
+                for pid in closable {
+                    if let Err(e) = lockers::end(pid) {
+                        log::warn!("in use: could not end {pid}: {e:#}");
+                    }
+                }
+                // (the system lets go of the program's handles a moment after it ends)
+                std::thread::sleep(std::time::Duration::from_millis(400));
+            })
+            .await;
+            return true;
+        }
+        log::info!("in use: asking {closable:?} to close for {}", path.display());
+        let left = cx
+            .background_spawn(async move {
+                for &pid in &closable {
+                    lockers::ask_to_close(pid);
+                }
+                // up to 5 s for them to go (one may ask to save first: then the user answers it and presses Retry)
+                for _ in 0..50 {
+                    if !closable.iter().any(|&p| lockers::running(p)) {
+                        break;
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
+                closable.iter().any(|&p| lockers::running(p))
+            })
+            .await;
+        if !left {
+            return true;
+        }
+        force = true;
     }
-    msg
+}
+
+/// The "in use" window's layout: a big lock, the item with its icon, name and folder, and the programs that hold it.
+fn in_use_rich(path: &std::path::Path, holders: &[rf_win::lockers::Locker]) -> crate::prompt::Rich {
+    use gpui_kit::assets::IconName as L;
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.display().to_string());
+    let place = path.parent().map(|d| SharedString::from(d.display().to_string()));
+    let icon = if path.is_dir() { L::Folder } else { L::File };
+    let list = (!holders.is_empty()).then(|| {
+        let rows = holders
+            .iter()
+            .map(|l| {
+                let text = if l.name.is_empty() { format!("PID {}", l.pid) } else { l.name.clone() };
+                (L::AppWindow, SharedString::from(text), SharedString::from(format!("PID {}", l.pid)))
+            })
+            .collect();
+        (SharedString::from(t!("Kullanan programlar")), rows)
+    });
+    crate::prompt::Rich { symbol: L::Lock, item: (icon, name.into(), place), list }
 }
 
 /// "photos.tar.gz" → "photos" (pure string work; the unique folder is chosen at extract time).
@@ -1026,18 +1096,11 @@ impl FolderView {
                             Ok(true)
                         });
                         let r = rx.await;
-                        // another program holds it: our own "in use" window, naming the programs, with Retry (it was Windows' own)
-                        if matches!(&r, Ok(Err(e)) if e.is::<fileops::InUse>()) {
-                            let held = f2.clone();
-                            let lockers = cx.background_spawn(async move { rf_win::lockers::who_holds(&[held]) }).await.unwrap_or_default();
-                            let name = f2.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-                            let msg = in_use_message(&name, crate::t!("Başka bir programda açık olduğu için yeniden adlandırılamıyor."), &lockers);
-                            let again = handle.update(cx, |_, window, cx| crate::prompt::retry(crate::t!("Kullanımda"), msg, window, cx));
-                            if let Ok(again) = again {
-                                if again.await.unwrap_or(false) {
-                                    continue;
-                                }
-                            }
+                        // another program holds it: our own "in use" window (it was Windows' own), see `settle_in_use`
+                        if matches!(&r, Ok(Err(e)) if e.is::<fileops::InUse>())
+                            && settle_in_use(f2.clone(), crate::t!("Başka bir programda açık olduğu için yeniden adlandırılamıyor."), handle, cx).await
+                        {
+                            continue;
                         }
                         break r;
                     };
