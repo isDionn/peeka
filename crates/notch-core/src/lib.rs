@@ -8,6 +8,7 @@ pub mod capture;
 pub mod clip;
 pub mod lock;
 pub mod mirror;
+pub mod notch;
 pub mod plugins;
 pub mod presence;
 pub mod session_window;
