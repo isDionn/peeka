@@ -1,0 +1,83 @@
+name: Signing test
+
+# Run by hand (Actions › Signing test › Run workflow): builds the release files as release.yml does and has SignPath sign them with
+# the policy given (test-signing by default: a test certificate, nothing is published). It checks the SignPath set-up (the token,
+# the artifact configurations in .signpath/, the approval) before a real release depends on it. The signed files are kept as the
+# run's artifact for a look.
+on:
+  workflow_dispatch:
+    inputs:
+      policy:
+        description: "SignPath signing policy"
+        default: test-signing
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  sign:
+    runs-on: windows-latest
+    env:
+      SIGNPATH_ORGANIZATION_ID: 20e56ca1-e084-442d-95a5-748dbdfdc22c
+      SIGNPATH_PROJECT: rustyfiles
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - name: Build
+        run: cargo build --release -p rf-app -p rf-dialog -p rf-shellguard
+      - name: Build (ARM64)
+        run: cargo build --release --target aarch64-pc-windows-msvc -p rf-app -p rf-dialog -p rf-shellguard
+      - name: Version
+        id: v
+        shell: pwsh
+        # (the version the files carry: the workspace's, as the release tag would say it)
+        run: |
+          $v = (Get-Item target/release/rustyfiles.exe).VersionInfo.ProductVersion
+          "version=$v" | Out-File -Append $env:GITHUB_OUTPUT
+      - name: Stage binaries for signing
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory unsigned-binaries/x64, unsigned-binaries/arm64 -Force | Out-Null
+          $a = 'target/aarch64-pc-windows-msvc/release'
+          Copy-Item target/release/rustyfiles.exe, target/release/directlook.exe, target/release/rustyfiles-shellguard.exe, target/release/rustyfiles_dialog.dll unsigned-binaries/x64
+          Copy-Item "$a/rustyfiles.exe", "$a/directlook.exe", "$a/rustyfiles-shellguard.exe", "$a/rustyfiles_dialog.dll" unsigned-binaries/arm64
+      - name: Upload binaries for signing
+        id: unsigned-binaries
+        # v7.0.2, pinned to its commit
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: unsigned-binaries
+          path: unsigned-binaries
+      - name: Sign binaries
+        # v3.2, pinned to its commit
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ env.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ env.SIGNPATH_PROJECT }}
+          signing-policy-slug: ${{ inputs.policy }}
+          artifact-configuration-slug: binaries
+          github-artifact-id: ${{ steps.unsigned-binaries.outputs.artifact-id }}
+          parameters: |
+            version: ${{ toJSON(steps.v.outputs.version) }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 21600
+          output-artifact-directory: signed-binaries
+      - name: Check the signatures
+        shell: pwsh
+        run: |
+          foreach ($f in Get-ChildItem signed-binaries -Recurse -Include *.exe, *.dll) {
+            $s = Get-AuthenticodeSignature $f.FullName
+            "{0}: {1} ({2})" -f $f.FullName, $s.Status, $s.SignerCertificate.Subject
+            if (-not $s.SignerCertificate) { throw "$($f.FullName) is not signed" }
+          }
+      - name: Keep the signed files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: signed-binaries
+          path: signed-binaries

@@ -19,14 +19,14 @@ jobs:
   release:
     runs-on: windows-latest
     env:
-      # Code signing through SignPath Foundation (see .signpath/ and the README's "Code signing policy"). Without this secret the
-      # release is built unsigned, as before. Every signing request waits for the owner's approval in SignPath (the Foundation's
-      # rule for release signing): a release stops at each "Sign" step until it is approved there.
-      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+      # Code signing through SignPath Foundation (see .signpath/ and the README's "Code signing policy"). It runs when the secret
+      # SIGNPATH_API_TOKEN and the repository variable SIGNPATH_POLICY (the signing policy: release-signing) are both set; without
+      # either the release is built unsigned, as before. Every signing request waits for the owner's approval in SignPath (the
+      # Foundation's rule for release signing): a release stops at each "Sign" step until it is approved there.
+      SIGNPATH_API_TOKEN: ${{ vars.SIGNPATH_POLICY != '' && secrets.SIGNPATH_API_TOKEN || '' }}
       SIGNPATH_ORGANIZATION_ID: 20e56ca1-e084-442d-95a5-748dbdfdc22c
       SIGNPATH_PROJECT: rustyfiles
-      # release-signing; `test-signing` (a test certificate) to try the steps out, set as the repository variable SIGNPATH_POLICY
-      SIGNPATH_POLICY: ${{ vars.SIGNPATH_POLICY || 'release-signing' }}
+      SIGNPATH_POLICY: ${{ vars.SIGNPATH_POLICY }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
