@@ -4381,7 +4381,7 @@ fn index_exclusions(p: &Palette, s: &Settings) -> AnyElement {
 
 #[cfg(test)]
 mod search_tests {
-    use super::{COLLECT, COLLECT_AT, Found, PAGES, Page, matching};
+    use super::{COLLECT, COLLECT_AT, Found, Page, matching};
     use crate::settings::Settings;
     use crate::theme::Palette;
 
