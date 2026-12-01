@@ -18,7 +18,7 @@ use notch_core::plugins::{cc_hooks, pipe, usage};
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HLOCAL, LocalFree};
 use windows::Win32::Security::Authorization::{ConvertSidToStringSidW, ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1};
 use windows::Win32::Security::{GetTokenInformation, PSECURITY_DESCRIPTOR, SECURITY_ATTRIBUTES, TOKEN_QUERY, TOKEN_USER, TokenUser};
-use windows::Win32::Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, PIPE_ACCESS_DUPLEX, ReadFile};
+use windows::Win32::Storage::FileSystem::{FILE_FLAG_FIRST_PIPE_INSTANCE, FILE_FLAG_OVERLAPPED, PIPE_ACCESS_DUPLEX, ReadFile};
 use windows::Win32::System::Pipes::{
     ConnectNamedPipe, CreateNamedPipeW, DisconnectNamedPipe, GetNamedPipeServerProcessId, PIPE_READMODE_BYTE, PIPE_REJECT_REMOTE_CLIENTS,
     PIPE_TYPE_BYTE, PIPE_UNLIMITED_INSTANCES, PIPE_WAIT,
@@ -201,10 +201,22 @@ fn close(pipe: HANDLE) {
 }
 
 fn create(name: &str, sd: &Sd, first: bool) -> Option<HANDLE> {
+    create_with(name, sd, first, false, PIPE_UNLIMITED_INSTANCES, 4096)
+}
+
+/// One instance of a per-user pipe: byte mode, remote clients refused; `first` claims the name (fails when anyone holds it).
+/// `overlapped`: reads and writes can wait at the same time on separate threads (the plugin pipe).
+pub(super) fn create_with(name: &str, sd: &Sd, first: bool, overlapped: bool, instances: u32, buffer: u32) -> Option<HANDLE> {
     let attrs = sd.attributes();
-    let mode = PIPE_ACCESS_DUPLEX | if first { FILE_FLAG_FIRST_PIPE_INSTANCE } else { Default::default() };
+    let mut mode = PIPE_ACCESS_DUPLEX;
+    if first {
+        mode |= FILE_FLAG_FIRST_PIPE_INSTANCE;
+    }
+    if overlapped {
+        mode |= FILE_FLAG_OVERLAPPED;
+    }
     // SAFETY: `attrs` points at `sd`, alive for the call.
-    let h = unsafe { CreateNamedPipeW(&HSTRING::from(name), mode, PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, PIPE_UNLIMITED_INSTANCES, 4096, 4096, 0, Some(&attrs)) };
+    let h = unsafe { CreateNamedPipeW(&HSTRING::from(name), mode, PIPE_TYPE_BYTE | PIPE_READMODE_BYTE | PIPE_WAIT | PIPE_REJECT_REMOTE_CLIENTS, instances, buffer, buffer, 0, Some(&attrs)) };
     (!h.is_invalid()).then_some(h)
 }
 
@@ -280,13 +292,13 @@ fn sid_of(process: HANDLE) -> Option<String> {
 }
 
 /// The pipe's security descriptor, from `notch_core::plugins::pipe::sddl` (tested there).
-struct Sd(PSECURITY_DESCRIPTOR);
+pub(super) struct Sd(PSECURITY_DESCRIPTOR);
 
 // SAFETY: immutable after creation and only read by CreateNamedPipeW.
 unsafe impl Send for Sd {}
 
 impl Sd {
-    fn new(sddl: &str) -> Option<Self> {
+    pub(super) fn new(sddl: &str) -> Option<Self> {
         let mut sd = PSECURITY_DESCRIPTOR::default();
         // SAFETY: `sd` receives a LocalAlloc'd descriptor, freed in Drop.
         unsafe { ConvertStringSecurityDescriptorToSecurityDescriptorW(&HSTRING::from(sddl), SDDL_REVISION_1, &mut sd, None) }.ok()?;
