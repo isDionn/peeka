@@ -34,7 +34,8 @@ pub fn parse(text: &str) -> NameFilter {
             Some(list) => {
                 // ("ext:=pdf" too: Windows' own search writes its filters with "=")
                 for e in list.trim_start_matches('=').split([',', ';']) {
-                    let e = e.trim().trim_start_matches(['*', '.']).to_lowercase();
+                    use unicode_normalization::UnicodeNormalization as _;
+                    let e: String = e.trim().trim_start_matches(['*', '.']).nfc().flat_map(char::to_lowercase).collect();
                     if !e.is_empty() && !exts.contains(&e) {
                         exts.push(e);
                     }
@@ -54,7 +55,12 @@ impl NameFilter {
             return true;
         }
         let Some((stem, ext)) = name.rsplit_once('.') else { return false };
-        !stem.is_empty() && self.exts.iter().any(|e| e.len() == ext.len() && e.chars().zip(ext.chars()).all(|(a, b)| b.to_lowercase().eq(std::iter::once(a))))
+        if stem.is_empty() {
+            return false;
+        }
+        use unicode_normalization::UnicodeNormalization as _;
+        let ext_lower: String = ext.nfc().flat_map(char::to_lowercase).collect();
+        self.exts.iter().any(|e| *e == ext_lower)
     }
 }
 

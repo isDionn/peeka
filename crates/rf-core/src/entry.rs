@@ -171,14 +171,26 @@ pub fn contains_ignore_case(haystack: &str, needle: &str) -> bool {
     }
 }
 
-/// Lenient case folding for matching typed text against names: lowercase, drop the combining
-/// dot `"İ".to_lowercase()` produces (so "işlem" finds "İşlem"), and treat dotless `ı` as `i`
-/// (so "ilik" finds "ılık" and "ımg" finds "IMG", whichever key the user's layout has).
+/// Lenient case and normalization folding for matching typed text against names: compose NFD to
+/// NFC (macOS APFS/Finder hands out NFD for accented Latin and Arabic Hamza forms while keyboards
+/// send NFC), lowercase, drop the combining dot `"İ".to_lowercase()` produces (so "işlem" finds
+/// "İşlem"), strip Arabic Tashkeel/Tatweel (`\u{0640}`, `\u{064B}..=\u{065F}`, `\u{0670}`), map
+/// Alef Wasla (`ٱ`) to bare Alef (`ا`), and treat dotless `ı` as `i`.
 pub fn fold_case(s: &str) -> String {
-    s.chars()
+    use unicode_normalization::UnicodeNormalization as _;
+    s.nfc()
         .flat_map(char::to_lowercase)
-        .filter(|&c| c != '\u{307}')
-        .map(|c| if c == 'ı' { 'i' } else { c })
+        .filter(|&c| {
+            c != '\u{307}'
+                && c != '\u{0640}'
+                && !('\u{064B}'..='\u{065F}').contains(&c)
+                && c != '\u{0670}'
+        })
+        .map(|c| match c {
+            'ı' => 'i',
+            '\u{0671}' => 'ا',
+            _ => c,
+        })
         .collect()
 }
 
@@ -193,6 +205,18 @@ mod fold_tests {
         assert!(contains_ignore_case("IMG_001.jpg", "ımg"));
         assert!(contains_ignore_case("Şeker.txt", "şek"));
         assert!(!contains_ignore_case("Şeker.txt", "sek"));
+    }
+
+    #[test]
+    fn nfd_and_arabic_tashkeel_matching() {
+        // NFD names from macOS Finder/Safari matched against NFC keyboard input
+        assert!(contains_ignore_case("cafe\u{0301}.pdf", "café"));
+        assert!(contains_ignore_case("go\u{0308}ru\u{0308}ntu\u{0308}.jpg", "görüntü"));
+        assert!(contains_ignore_case("ت\u{0627}\u{0654}مين_المشروع.pdf", "تأمين"));
+        // Vocalized (Tashkeel) and Kashida (Tatweel) Arabic filenames matched by plain query
+        assert!(contains_ignore_case("بِسْمِ_اللَّهِ.pdf", "بسم الله".split_whitespace().next().unwrap()));
+        assert!(contains_ignore_case("مُشْرُوعـنا.docx", "مشروعنا"));
+        assert!(contains_ignore_case("ٱلْكِتَاب.pdf", "الكتاب"));
     }
 }
 

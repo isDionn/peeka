@@ -7,7 +7,7 @@
 use rf_core::entry::{contains_ignore_case, matches_patterns};
 
 /// The words for "kind" (as Windows' search spells it in a few languages).
-const KEYS: [&str; 13] = ["kind", "type", "tür", "tur", "art", "typ", "tipo", "clase", "genre", "soort", "rodzaj", "вид", "тип"];
+const KEYS: [&str; 14] = ["kind", "type", "tür", "tur", "art", "typ", "tipo", "clase", "genre", "soort", "rodzaj", "вид", "тип", "نوع"];
 
 const IMAGE: &[&str] = &["jpg", "jpeg", "png", "gif", "bmp", "tif", "tiff", "webp", "heic", "heif", "avif", "jxl", "svg", "ico", "icns", "raw", "cr2", "cr3", "nef", "arw", "dng", "orf", "rw2", "psd", "psb"];
 const VIDEO: &[&str] = &["mp4", "m4v", "mov", "mkv", "avi", "wmv", "webm", "flv", "mpg", "mpeg", "m2ts", "mts", "ts", "3gp", "ogv", "vob"];
@@ -27,17 +27,19 @@ fn kind_exts(word: &str) -> Option<Vec<&'static str>> {
     let lists: &[&[&str]] = match word {
         "picture" | "pictures" | "image" | "images" | "photo" | "photos" | "pic" | "pics" | "resim" | "resimler" | "fotoğraf" | "fotograf"
         | "görüntü" | "görsel" | "bild" | "bilder" | "foto" | "fotos" | "imagen" | "imagem" | "immagine" | "afbeelding" | "obraz"
-        | "изображение" | "фото" => &[IMAGE],
-        "video" | "videos" | "movie" | "movies" | "film" | "filme" | "vídeo" | "видео" | "wideo" => &[VIDEO],
+        | "изображение" | "фото" | "صورة" | "صور" => &[IMAGE],
+        "video" | "videos" | "movie" | "movies" | "film" | "filme" | "vídeo" | "видео" | "wideo" | "فيديو" | "أفلام" | "افلام" => &[VIDEO],
         "music" | "audio" | "song" | "songs" | "sound" | "müzik" | "muzik" | "ses" | "şarkı" | "musik" | "música" | "musica" | "musique"
-        | "muziek" | "muzyka" | "музыка" => &[AUDIO],
+        | "muziek" | "muzyka" | "музыка" | "صوت" | "صوتيات" | "موسيقى" => &[AUDIO],
         "document" | "documents" | "doc" | "docs" | "belge" | "belgeler" | "doküman" | "dokument" | "dokumente" | "documento"
-        | "documentos" | "документ" => &[DOCUMENT, SHEET, PDF, TEXT],
-        "archive" | "archives" | "zip" | "compressed" | "arşiv" | "arsiv" | "archiv" | "archivo" | "arquivo" | "архив" => &[ARCHIVE],
-        "program" | "programs" | "app" | "apps" | "application" | "uygulama" | "programm" | "programme" | "programa" | "программа" => &[APP],
-        "code" | "kod" | "código" | "codigo" | "код" => &[CODE],
-        "text" | "txt" | "metin" | "texto" | "texte" | "текст" => &[TEXT],
-        "spreadsheet" | "spreadsheets" | "sheet" | "table" | "tablo" | "tabelle" => &[SHEET],
+        | "documentos" | "документ" | "مستند" | "مستندات" | "وثيقة" | "وثائق" => &[DOCUMENT, SHEET, PDF, TEXT],
+        "archive" | "archives" | "zip" | "compressed" | "arşiv" | "arsiv" | "archiv" | "archivo" | "arquivo" | "архив"
+        | "أرشيف" | "ارشيف" | "مضغوط" => &[ARCHIVE],
+        "program" | "programs" | "app" | "apps" | "application" | "uygulama" | "programm" | "programme" | "programa" | "программа"
+        | "تطبيق" | "تطبيقات" | "برنامج" | "برامج" => &[APP],
+        "code" | "kod" | "código" | "codigo" | "код" | "كود" | "برمجة" | "شفرة" => &[CODE],
+        "text" | "txt" | "metin" | "texto" | "texte" | "текст" | "نص" | "نصوص" => &[TEXT],
+        "spreadsheet" | "spreadsheets" | "sheet" | "table" | "tablo" | "tabelle" | "جدول" | "جداول" => &[SHEET],
         "pdf" => &[PDF],
         _ => return None,
     };
@@ -108,6 +110,8 @@ mod tests {
         assert!(!NameQuery::parse("ext:pdf").matches("rapor.txt"));
         assert!(NameQuery::parse("*.md").matches("README.md") && !NameQuery::parse("*.md").matches("a.mdx"));
         assert!(NameQuery::parse("rapor 2024").matches("2024 yıllık rapor.pdf"));
+        assert!(NameQuery::parse("نوع:فيديو").matches("عرض_تقديمي.mp4") && !NameQuery::parse("نوع:فيديو").matches("تقرير.pdf"));
+        assert!(NameQuery::parse("نوع:صورة").matches("شعار.png") && NameQuery::parse("نوع:مستند").matches("تأمين.pdf"));
         assert!(NameQuery::parse("  ").is_empty() && NameQuery::parse("kind:unknownthing").matches("my kind:unknownthing file"));
     }
 }

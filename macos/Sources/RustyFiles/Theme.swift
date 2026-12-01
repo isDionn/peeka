@@ -406,8 +406,10 @@ final class LensView: NSGlassEffectView {
         super.init(frame: .zero)
         self.cornerRadius = cornerRadius
         style = .clear
-        // live lensing under the pointer and on press (macOS 27)
-        if #available(macOS 27.0, *) { effectIsInteractive = true }
+        // live lensing under the pointer and on press (macOS 27); use KVC selector check so macOS 26 SDK builds cleanly
+        if #available(macOS 27.0, *), responds(to: Selector(("setEffectIsInteractive:"))) {
+            setValue(true, forKey: "effectIsInteractive")
+        }
     }
 
     @available(*, unavailable)

@@ -76,30 +76,57 @@ fn visual_boundaries(text: &str) -> Vec<usize> {
         Level::ltr()
     };
     let bidi = BidiInfo::new(text, Some(base_level));
-    let Some(paragraph) = bidi.paragraphs.first() else {
+    if bidi.paragraphs.is_empty() {
         return vec![0];
-    };
-    let levels = bidi.reordered_levels(paragraph, paragraph.range.clone());
-    let graphemes: Vec<(usize, usize, Level)> = text
-        .grapheme_indices(true)
-        .map(|(start, grapheme)| (start, start + grapheme.len(), levels[start]))
-        .collect();
-    let levels: Vec<Level> = graphemes.iter().map(|(_, _, level)| *level).collect();
-    let order = BidiInfo::reorder_visual(&levels);
-
-    let mut boundaries = Vec::with_capacity(graphemes.len() + 1);
-    for index in order {
-        let (start, end, level) = graphemes[index];
-        let pair = if level.is_rtl() {
-            [end, start]
-        } else {
-            [start, end]
-        };
-        for boundary in pair {
-            if boundaries.last() != Some(&boundary) {
-                boundaries.push(boundary);
+    }
+    let mut boundaries = Vec::with_capacity(text.len() + 1);
+    for paragraph in &bidi.paragraphs {
+        let mut line_end = paragraph.range.end;
+        while line_end > paragraph.range.start {
+            let Some(ch) = text[paragraph.range.start..line_end].chars().next_back() else {
+                break;
+            };
+            if bidi_class(ch) == BidiClass::B {
+                line_end -= ch.len_utf8();
+            } else {
+                break;
             }
         }
+        let line_range = paragraph.range.start..line_end;
+        if line_range.is_empty() {
+            if boundaries.last() != Some(&line_range.start) {
+                boundaries.push(line_range.start);
+            }
+            continue;
+        }
+        let levels = bidi.reordered_levels(paragraph, line_range.clone());
+        let para_text = &text[line_range.clone()];
+        let graphemes: Vec<(usize, usize, Level)> = para_text
+            .grapheme_indices(true)
+            .map(|(rel_start, grapheme)| {
+                let start = line_range.start + rel_start;
+                (start, start + grapheme.len(), levels[start])
+            })
+            .collect();
+        let g_levels: Vec<Level> = graphemes.iter().map(|(_, _, level)| *level).collect();
+        let order = BidiInfo::reorder_visual(&g_levels);
+
+        for index in order {
+            let (start, end, level) = graphemes[index];
+            let pair = if level.is_rtl() {
+                [end, start]
+            } else {
+                [start, end]
+            };
+            for boundary in pair {
+                if boundaries.last() != Some(&boundary) {
+                    boundaries.push(boundary);
+                }
+            }
+        }
+    }
+    if boundaries.is_empty() {
+        boundaries.push(0);
     }
     boundaries
 }
@@ -214,6 +241,11 @@ mod tests {
 
         let combining = "שָ";
         assert_eq!(visual_boundaries(combining), vec![combining.len(), 0]);
+
+        // Multi-paragraph RTL text must keep each paragraph in logical top-to-bottom order
+        // without duplicating newline offsets or inverting paragraph 2 ahead of paragraph 1.
+        let multiline = "ابت\nجحخ";
+        assert_eq!(visual_boundaries(multiline), vec![6, 4, 2, 0, 13, 11, 9, 7]);
     }
 
     #[test]
