@@ -87,15 +87,17 @@ pub fn remove() {
             let _ = std::fs::remove_file(dir.join("uninstall.exe"));
             let _ = std::fs::remove_dir(dir);
         }
-        let _ = user.remove_tree(UNINSTALL_KEY);
-        let _ = user.remove_tree(PUBLISHER_KEY);
+        // its entry goes only with its exe, so a locked exe is tried again at the next update
+        if !exe.exists() {
+            let _ = user.remove_tree(UNINSTALL_KEY);
+            let _ = user.remove_tree(PUBLISHER_KEY);
+        }
     }
     for verb in SHELF_VERBS {
         let _ = user.remove_tree(verb);
     }
-    if let Ok(k) = user.open(RUN_KEY) {
-        let _ = k.remove_value(OLD_RUN_VALUE);
-    }
+    // (`open` is read-only: the helper opens the key for writing)
+    let _ = rf_win::dialogs::set_start_with_windows_as(OLD_RUN_VALUE, Path::new(""), &[], false);
     // it started with Windows: so does this one
     if let (Some(_), Some(me)) = (autostart, me) {
         let _ = rf_win::dialogs::set_start_with_windows(&me, true);
