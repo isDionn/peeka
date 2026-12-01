@@ -113,6 +113,9 @@ windows = { version = "0.62", features = [
     "Win32_Security",
     "Win32_Security_Authorization",
     "Win32_Security_WinTrust",
+    # the plugin pipe's client signature (notch/plugins.rs: the signer's name)
+    "Win32_Security_Cryptography_Catalog",
+    "Win32_Security_Cryptography_Sip",
     # the dock's Start panel: the power buttons (lock, sleep, sign out, restart, shut down) and the user's display name
     "Win32_System_Power",
     "Win32_System_Shutdown",

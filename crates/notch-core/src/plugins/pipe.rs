@@ -70,6 +70,19 @@ mod tests {
 
     const SID: &str = "S-1-5-21-1004336348-1177238915-682003330-1001";
 
+    /// The contract with plugin authors: `endpoint.json` in `%LOCALAPPDATA%\isDionn.Peeka\notch` (what `local_data_dir` gives),
+    /// `NOTCH_DATA_DIR` wins over it, the pipe is `\\.\pipe\notch-<SID>` and the server is `peeka.exe`.
+    #[test]
+    fn the_endpoint_path_and_names_plugins_rely_on_stay_put() {
+        let local = crate::data_dir_from(None, None, Some("C:\\L".into())).unwrap();
+        assert_eq!(endpoint_path(&local), PathBuf::from(r"C:\L\isDionn.Peeka\notch\endpoint.json"));
+        let over = crate::data_dir_from(Some("D:\\x".into()), None, Some("C:\\L".into())).unwrap();
+        assert_eq!(endpoint_path(&over), PathBuf::from(r"D:\x\endpoint.json"));
+        assert_eq!(crate::DATA_DIR_ENV, "NOTCH_DATA_DIR");
+        assert_eq!(pipe_name(SID).unwrap(), format!(r"\\.\pipe\notch-{SID}"));
+        assert_eq!(format!("{}.exe", crate::brand::EXE_NAME), "peeka.exe");
+    }
+
     #[test]
     fn the_dacl_allows_only_the_user_sid_and_denies_the_network() {
         let s = sddl(SID).unwrap();

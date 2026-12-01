@@ -21,6 +21,7 @@ use notch_core::plugins::usage::{self, Window as UsageWindow};
 use notch_core::presence::Presence;
 use rf_win::dock::layout::Rect;
 
+use super::plugins::{self, Conns, Event, Msg};
 use crate::dock::backdrop::{self, IslandGlass};
 use crate::dock::look::{self, Palette, Tint};
 use crate::t;
@@ -39,6 +40,8 @@ struct Notch {
     wins: Vec<Win>,
     want_keys: Arc<AtomicBool>,
     data: Option<PathBuf>,
+    /// The plugin connections' outgoing queues (`plugins.rs`).
+    conns: Conns,
 }
 
 impl Global for Notch {}
@@ -57,7 +60,7 @@ struct Win {
     now: (f32, f32),
 }
 
-fn unix_ms() -> u64 {
+pub(super) fn unix_ms() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }
 
@@ -80,10 +83,13 @@ impl Notch {
         notch::mode(self.open, !self.approvals().is_empty(), self.sessions.notice().is_some())
     }
 
-    /// Carries out what the plugin host asks: the Claude Code events go to the sessions; there are no plugin connections yet.
+    /// Carries out what the plugin host asks: lines to the plugins, the Claude Code events to the sessions. (The consent window
+    /// follows `consent_pending` by itself, `consent.rs`.)
     fn run(&mut self, outs: Vec<Out>) {
         for o in outs {
             match o {
+                Out::Send(c, line) => self.conns.send(c, Msg::Line(line)),
+                Out::Close(c) => self.conns.send(c, Msg::Close),
                 Out::Ui(UiEvent::CcEvent { agent, kind, reason, sid: Some(sid), name, .. }) if agent == "claude" => {
                     self.sessions.event(&sid, &kind, reason.as_deref(), name.as_deref(), unix_ms())
                 }
@@ -113,6 +119,28 @@ fn answer_key(key: Key, focused: bool, approval: bool, n: &mut Notch) -> bool {
         }
         Err(_) => false,
     }
+}
+
+/// The plugin host, for the consent window.
+pub(super) fn host<R>(cx: &mut App, f: impl FnOnce(&mut Host) -> R) -> Option<R> {
+    cx.try_global::<Notch>()?;
+    Some(cx.update_global::<Notch, _>(|n, _| f(&mut n.host)))
+}
+
+/// Asks the host something and carries out its answer.
+pub(super) fn host_run(cx: &mut App, f: impl FnOnce(&mut Host, u64) -> Vec<Out>) {
+    update(cx, |n| {
+        let outs = f(&mut n.host, unix_ms());
+        n.run(outs);
+    });
+}
+
+pub(super) fn dark(cx: &App) -> bool {
+    cx.try_global::<Notch>().is_none_or(|n| n.dark)
+}
+
+pub(super) fn accent(cx: &App) -> Hsla {
+    hsla(cx.try_global::<Notch>().map_or(0x0A84FF, |n| n.accent), 1.0)
 }
 
 fn update(cx: &mut App, f: impl FnOnce(&mut Notch)) {
@@ -153,6 +181,7 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
         wins: vec![],
         want_keys,
         data,
+        conns: Conns::default(),
     };
     n.read_usage();
     cx.set_global(n);
@@ -171,6 +200,42 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
                 if let Some(outs) = n.host.cc_hook(&line, unix_ms()) {
                     n.run(outs);
                 }
+            }));
+        }
+    })
+    .detach();
+
+    // the plugins (a test copy leaves the owner's pipe and endpoint.json alone)
+    let test_copy = ["PEEKA_MULTI_INSTANCE", "PEEKA_CONFIG_DIR"].iter().any(|k| std::env::var_os(k).is_some_and(|v| !v.is_empty()));
+    let (tx, mut events) = futures::channel::mpsc::unbounded::<Event>();
+    let conns = cx.global::<Notch>().conns.clone();
+    match (!test_copy).then(|| plugins::serve(conns, move |e| {
+        let _ = tx.unbounded_send(e);
+    })) {
+        Some(Some(name)) => {
+            // where plugins look for it: %LOCALAPPDATA%\isDionn.Peeka\notch (or NOTCH_DATA_DIR), the plugin authors' contract
+            if let Some(d) = notch_core::local_data_dir() {
+                if notch_core::plugins::pipe::write_endpoint(&d, &name, std::process::id()).is_err() {
+                    log::warn!("notch: could not write endpoint.json; plugins cannot find the Notch");
+                }
+            }
+        }
+        Some(None) => log::warn!("notch: the plugin pipe could not be opened; plugins cannot connect"),
+        None => {}
+    }
+    cx.spawn(async move |cx| {
+        while let Some(e) = events.next().await {
+            cx.update(|cx| update(cx, |n| {
+                let now = unix_ms();
+                let outs = match e {
+                    Event::Connect(id, client) => {
+                        n.host.connect(id, client);
+                        vec![]
+                    }
+                    Event::Line(id, line) => n.host.line(id, &line, now),
+                    Event::Disconnect(id) => n.host.disconnect(id, now),
+                };
+                n.run(outs);
             }));
         }
     })
@@ -223,8 +288,6 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
                 update(cx, |n| {
                     let now = unix_ms();
                     n.sessions.tick(now);
-                    let outs = n.host.tick(now);
-                    n.run(outs);
                     n.read_usage();
                     n.presence = notch_win::presence::read();
                 });
@@ -244,6 +307,9 @@ fn shutdown(cx: &mut App) {
     if let Some(n) = cx.try_global::<Notch>() {
         for w in &n.wins {
             w.glass.borrow_mut().release();
+        }
+        if let Some(d) = notch_core::local_data_dir() {
+            notch_core::plugins::pipe::remove_endpoint(&d, std::process::id()); // only if it is still ours
         }
     }
     log::info!("notch: stopped");
@@ -313,6 +379,12 @@ fn place(hwnd: isize, r: Rect, scale: f32, glass: &Rc<RefCell<IslandGlass>>) {
 /// One frame: every window moves toward the size of the current mode; the global keys follow whether an approval shows. True while
 /// a window is still moving.
 fn step(cx: &mut App) -> bool {
+    // the plugin host's clock (approvals and the consent expire, batched events go out) and the consent window
+    let ticked = host(cx, |h| h.tick(unix_ms())).unwrap_or_default();
+    if !ticked.is_empty() {
+        update(cx, |n| n.run(ticked));
+    }
+    super::consent::sync(cx);
     let Some(n) = cx.try_global::<Notch>() else { return false };
     let mode = n.mode();
     let target = notch::size(mode);

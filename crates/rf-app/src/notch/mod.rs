@@ -8,8 +8,10 @@
 //! [`APP`] whose pipe carries `stop`. The main app starts it when Settings' "Show the Notch" is on (on by default) and stops it
 //! when it goes off; the Notch also reads the switch from the file every few seconds and ends itself when it is off.
 
+mod consent;
 mod hotkeys;
 pub mod pipe;
+mod plugins;
 mod view;
 
 use futures::channel::mpsc::UnboundedReceiver;
