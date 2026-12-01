@@ -1332,7 +1332,7 @@ impl Default for Settings {
             show_libraries: false,
             sidebar_drive_space: false,
             sidebar_tree: false,
-            sidebar_tree_follow: true,
+            sidebar_tree_follow: false,
             address_commands: true,
             address_real_names: false,
             browse_archives: true,
