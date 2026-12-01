@@ -138,21 +138,21 @@ impl Scope {
 
     pub fn name(self) -> &'static str {
         match self {
-            Scope::IslandProtrusion => "Wants to show a short line on the Notch (not used in this version)",
-            Scope::CardModule => "Wants tabs of its own in the Notch (not used in this version)",
-            Scope::AlertsPost => "Can show short alerts and a running job in the Notch",
-            Scope::NotificationsPost => "Wants to add entries to a notifications list (not used in this version)",
-            Scope::SearchProvider => "Wants to add search results and see what you search (not used in this version)",
-            Scope::ComposerHandler => "Wants to receive what you type to an assistant and write the reply (not used in this version)",
-            Scope::VoiceLine => "Wants to show a voice line and a live transcript (not used in this version)",
-            Scope::ApprovalsPrompt => "Can ask for your approval in the Notch; the plugin states the risk level and Peeka cannot verify it",
-            Scope::FilesDrop => "Wants the paths of files you drop on the Notch (not used in this version)",
-            Scope::LockSignal => "Can lock the Notch and hide its private content (only you can unlock it)",
-            Scope::MediaRead => "Wants the title and artist of the playing track (not used in this version)",
-            Scope::WindowsRead => "Wants the titles of open windows (not used in this version)",
-            Scope::ClipboardRead => "Wants the clipboard history (not used in this version)",
-            Scope::NotificationsRead => "Wants your Windows notifications (not used in this version)",
-            Scope::SystemRead => "Hears when the Notch locks or unlocks and when the charger or battery level changes",
+            Scope::IslandProtrusion => "island.protrusion",
+            Scope::CardModule => "card.module",
+            Scope::AlertsPost => "alerts.post",
+            Scope::NotificationsPost => "notifications.post",
+            Scope::SearchProvider => "search.provider",
+            Scope::ComposerHandler => "composer.handler",
+            Scope::VoiceLine => "voice.line",
+            Scope::ApprovalsPrompt => "approvals.prompt",
+            Scope::FilesDrop => "files.drop",
+            Scope::LockSignal => "lock.signal",
+            Scope::MediaRead => "media.read",
+            Scope::WindowsRead => "windows.read",
+            Scope::ClipboardRead => "clipboard.read",
+            Scope::NotificationsRead => "notifications.read",
+            Scope::SystemRead => "system.read",
         }
     }
 
@@ -172,23 +172,23 @@ impl Scope {
     /// The consent window's plain-English line (what it can see / do).
     pub fn text(self) -> &'static str {
         match self {
-            Scope::IslandProtrusion => "Can show a short line in the middle of the island",
-            Scope::CardModule => "Can add up to 3 tabs to the Modules card and short rows to the General page",
-            Scope::AlertsPost => "Can show short alerts and a running job",
-            Scope::NotificationsPost => "Can add entries to the Notifications list",
-            Scope::SearchProvider => "Can add results to Ctrl+K; sees what you type in the search",
-            Scope::ComposerHandler => "Receives what you type in the Ctrl+Space box and the attachments you add, and writes the reply",
-            Scope::VoiceLine => "Can show the voice line below the strip and the live transcript",
+            Scope::IslandProtrusion => "Wants to show a short line on the Notch (not used in this version)",
+            Scope::CardModule => "Wants tabs of its own in the Notch (not used in this version)",
+            Scope::AlertsPost => "Can show short alerts and a running job in the Notch",
+            Scope::NotificationsPost => "Wants to add entries to a notifications list (not used in this version)",
+            Scope::SearchProvider => "Wants to add search results and see what you search (not used in this version)",
+            Scope::ComposerHandler => "Wants to receive what you type to an assistant and write the reply (not used in this version)",
+            Scope::VoiceLine => "Wants to show a voice line and a live transcript (not used in this version)",
             Scope::ApprovalsPrompt => {
-                "Can ask for your approval; the plugin states the risk level and Peeka cannot verify it"
+                "Can ask for your approval in the Notch; the plugin states the risk level and Peeka cannot verify it"
             }
-            Scope::FilesDrop => "Receives the paths of files you drop on the island, only at the moment you drop them",
-            Scope::LockSignal => "Can lock Peeka (only you can unlock it)",
-            Scope::MediaRead => "Sees the title and artist of the playing track",
-            Scope::WindowsRead => "Sees the titles of open windows",
-            Scope::ClipboardRead => "Sees the clipboard history (never passwords)",
-            Scope::NotificationsRead => "Sees Windows notifications",
-            Scope::SystemRead => "Hears when Peeka locks or unlocks and when the charger or battery level changes",
+            Scope::FilesDrop => "Wants the paths of files you drop on the Notch (not used in this version)",
+            Scope::LockSignal => "Can lock the Notch and hide its private content (only you can unlock it)",
+            Scope::MediaRead => "Wants the title and artist of the playing track (not used in this version)",
+            Scope::WindowsRead => "Wants the titles of open windows (not used in this version)",
+            Scope::ClipboardRead => "Wants the clipboard history (not used in this version)",
+            Scope::NotificationsRead => "Wants your Windows notifications (not used in this version)",
+            Scope::SystemRead => "Hears when the Notch locks or unlocks and when the charger or battery level changes",
         }
     }
 }
