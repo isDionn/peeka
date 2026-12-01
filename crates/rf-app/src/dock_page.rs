@@ -551,8 +551,6 @@ pub(crate) fn page(p: &Palette, s: &Settings, size_slider: Option<AnyElement>) -
             // the parts the file holds off, in one line with its button, right under the one switch
             if e.field == "dock_enabled" {
                 out.extend(held_off_card(p, s));
-                out.push(notch_card(p, s));
-                out.push(crate::plugin_catalog::card_with_list(p));
             }
             // the weather from the PC's position belongs with the weather city: its card (`dock/weather_card.rs`, a switch and Windows' own
             // permission, which an entry cannot show) follows that row directly instead of standing at the end of the page
@@ -574,19 +572,6 @@ pub(crate) fn page(p: &Palette, s: &Settings, size_slider: Option<AnyElement>) -
         }
     }
     out
-}
-
-/// The Notch's switch (`notch/`, a process of its own, on by default): a card of its own under the Dock's switch, in the same look. Not an
-/// entry: the entries are the dock's settings and live while the dock runs; the Notch runs without the dock.
-fn notch_card(p: &Palette, s: &Settings) -> AnyElement {
-    let on = s.notch_enabled;
-    crate::settings_view::card(
-        p,
-        L::PanelTop,
-        t!("Notch'u göster"),
-        Some(t!("Ekranın üst ortasında, Claude Code oturumlarını ve onaylarını gösteren cam ada.")),
-        crate::settings_view::switch("notch-show", p, on, move |_, cx| crate::settings::update(cx, |s| s.notch_enabled = !on)),
-    )
 }
 
 fn row(p: &Palette, s: &Settings, e: &Entry, slider: Option<AnyElement>) -> AnyElement {

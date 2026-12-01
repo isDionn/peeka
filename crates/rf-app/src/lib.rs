@@ -23,6 +23,7 @@ mod ctx_menu;
 mod disk_usage;
 pub mod dock;
 pub mod notch;
+mod notch_page;
 mod desktop_page;
 mod dock_page;
 mod plugin_catalog;

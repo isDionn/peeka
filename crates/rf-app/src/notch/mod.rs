@@ -86,6 +86,22 @@ pub fn sync_process(s: &Settings) {
     }
 }
 
+/// Starts a running Notch again, so it reads its own settings file anew (Settings -> Notch). Blocks up to two seconds: off the UI thread.
+pub fn restart(s: &Settings) {
+    let test_copy = ["PEEKA_MULTI_INSTANCE", "PEEKA_CONFIG_DIR"].iter().any(|k| std::env::var_os(k).is_some_and(|v| !v.is_empty()));
+    if crate::background::side_process() || test_copy || !rf_win::single_instance::send_to(APP, "ping") {
+        return;
+    }
+    let _ = rf_win::single_instance::send_to(APP, "stop");
+    for _ in 0..40 {
+        if !rf_win::single_instance::send_to(APP, "ping") {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    sync_process(s);
+}
+
 /// At the main app's start: the Notch when the switch is on (off the UI thread).
 pub fn start_if_wanted(s: &Settings) {
     if s.notch_enabled && !crate::background::side_process() {
