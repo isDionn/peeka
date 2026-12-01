@@ -39,7 +39,7 @@
 
 pub mod actions;
 mod app_menu;
-mod backdrop;
+pub(crate) mod backdrop;
 mod cal_view;
 mod cc_model;
 pub mod control;

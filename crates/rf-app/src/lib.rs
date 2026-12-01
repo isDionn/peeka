@@ -22,6 +22,7 @@ mod conflict_dialog;
 mod ctx_menu;
 mod disk_usage;
 pub mod dock;
+pub mod notch;
 mod desktop_page;
 mod dock_page;
 mod fluent_menu;
@@ -495,6 +496,8 @@ pub(crate) fn restart(cx: &mut App) {
     std::thread::spawn(move || {
         rf_win::single_instance::send_to(&look::ipc::app_name(), &look::ipc::Msg::Quit.encode());
         dock::control::stop_for_update();
+        // (the Notch holds the exe open too; it ends at once and the new start brings it back)
+        let _ = rf_win::single_instance::send_to(notch::APP, "stop");
         // (no folder: the new process opens the last session; its working directory is never the installation folder)
         let dir = std::env::temp_dir();
         if let Err(e) = std::process::Command::new(&me).env(AFTER_EXIT_ENV, &pid).current_dir(dir).spawn() {
@@ -560,6 +563,8 @@ pub(crate) fn start_mark(step: &str) {
 }
 
 pub fn main() {
+    // a coding agent's hook or status line (`--cc-hook`, `--cc-statusline`): handled and ended before anything else starts
+    notch::pipe::early_main();
     start_mark("main");
     wait_for_the_old_one();
     // Not in the installation folder: the updater renames it, and Windows refuses while it is a working directory of this process
@@ -620,14 +625,19 @@ pub fn main() {
     // `--dock`: the dock (see dock/), a process of its own that lives beside the main rustyfiles. `--shell` is the same process under
     // its new name, the shell host (see shell/): the one with the desktop cover, the shell mode and the probe.
     let dock = shell::is_host_arg(std::env::args().nth(1).as_deref());
+    // `--notch`: the Notch (see notch/), a process of its own like the dock
+    let notch_proc = std::env::args().nth(1).as_deref() == Some(notch::ARG);
     // `--snip`: our own screen snip and nothing else (see snip/): no window of the app, no forwarding to a running copy
     let snip_only = snip::is_arg(std::env::args().nth(1).as_deref());
     // `--no-window`: the main app with no window, started by the dock so that its search has the file index (see search_pipe)
     let no_window = std::env::args().nth(1).as_deref() == Some(search_pipe::START_ARG);
     // the start at sign-in: no window (see background::START_ARG)
     let background_start = std::env::args().nth(1).as_deref() == Some(background::START_ARG);
-    if bar_preview || dock {
+    if bar_preview || dock || notch_proc {
         quick_search::disable_hotkey();
+    }
+    if notch_proc {
+        background::NOTCH_PROCESS.store(true, std::sync::atomic::Ordering::Relaxed);
     }
     if dock {
         // before the settings are loaded: the dock owns no tray icon, no name index and no hotkey
@@ -636,7 +646,7 @@ pub fn main() {
         shell::note_host_start(&std::env::args().skip(1).collect::<Vec<_>>());
     }
     let arg = std::env::args().nth(1).map(|a| a.trim().trim_matches('"').to_string()).filter(|a| !a.is_empty());
-    let arg = arg.filter(|_| !open_look_settings && pick.is_none() && !bar_preview && !quick_search && !dock && !no_window && !background_start && !snip_only);
+    let arg = arg.filter(|_| !open_look_settings && pick.is_none() && !bar_preview && !quick_search && !dock && !notch_proc && !no_window && !background_start && !snip_only);
     // jump list task "New window"
     let new_window = arg.as_deref() == Some(rf_win::jumplist::NEW_WINDOW_ARG);
     // `--downloads`: HyperDownload's window (a running rustyfiles opens it; a first start opens it beside its own window)
@@ -741,10 +751,10 @@ pub fn main() {
     // the dialog DLL started (a test build too) must not re-point the user's registrations.
     // The dock is a side process that only reads: it neither re-points the registrations nor cleans the main app's temp copies.
     // (nor from the switcher preview, a try-out of one window: it re-points nothing in the registry, config directory or not)
-    let registers = pick.is_none() && !dock && !switcher_preview && std::env::var_os("PEEKA_CONFIG_DIR").is_none();
+    let registers = pick.is_none() && !dock && !notch_proc && !switcher_preview && std::env::var_os("PEEKA_CONFIG_DIR").is_none();
     std::thread::spawn(move || {
         // copies opened/copied out of archives days ago, and drops from archivers a transfer never finished with
-        if !dock {
+        if !dock && !notch_proc {
             crate::archive_view::clean_temp();
             crate::workspace::sweep_old_drops(&std::env::temp_dir());
         }
@@ -829,7 +839,7 @@ pub fn main() {
         _ => String::new(),
     };
     // RUSTYFILES_MULTI_INSTANCE=1 skips forwarding (automated tests run several copies).
-    let multi = std::env::var_os("PEEKA_MULTI_INSTANCE").is_some() || bar_preview || dock || snip_only;
+    let multi = std::env::var_os("PEEKA_MULTI_INSTANCE").is_some() || bar_preview || dock || notch_proc || snip_only;
     // the dock is a single instance of its own group: a second `--dock` greets the first and ends; the guard lives to the end
     let dock_instance = if dock {
         match dock::acquire() {
@@ -845,6 +855,15 @@ pub fn main() {
     };
     let (_dock_guard, mut dock_messages) = match dock_instance {
         Some((guard, rx)) => (Some(guard), Some(rx)),
+        None => (None, None),
+    };
+    // the Notch is a single instance of its own group too
+    let (_notch_guard, mut notch_messages) = match notch_proc.then(notch::acquire) {
+        Some(Some((guard, rx))) => (Some(guard), Some(rx)),
+        Some(None) => {
+            shell::exits::log_exit(shell::exits::Exit::AnotherHost, "");
+            return;
+        }
         None => (None, None),
     };
     rf_win::handover::trace(&format!("main: launch, request of {} bytes, multi {multi}", message.len()));
@@ -866,7 +885,7 @@ pub fn main() {
             rf_win::single_instance::Role::Primary(guard) => Some(guard),
         }
     };
-    let primary_instance = _instance.is_some() && pick.is_none() && !quick_search && !bar_preview && !dock;
+    let primary_instance = _instance.is_some() && pick.is_none() && !quick_search && !bar_preview && !dock && !notch_proc;
     let (ipc_tx, ipc_rx) = futures::channel::mpsc::unbounded::<String>();
     // second launches: each comes with the acknowledgement it waits for (the other senders of ipc_tx need none)
     let (launch_tx, launch_rx) = futures::channel::mpsc::unbounded::<(String, rf_win::handover::Ack)>();
@@ -902,7 +921,7 @@ pub fn main() {
     // (issue 590: files another program makes in %TEMP% for a drag and takes away after it are kept at the drop)
     gpui_windows::dnd_hint::set_drop_keeper(rf_win::vfiles::keep_dropped);
     // (the first window on the CPU renderer or on the card: what this machine was like the last time, see `fast_start`)
-    fast_start::before_app(!dock && !bar_preview && pick.is_none() && !quick_search && !snip_only && !no_window && !open_look_settings);
+    fast_start::before_app(!dock && !notch_proc && !bar_preview && pick.is_none() && !quick_search && !snip_only && !no_window && !open_look_settings);
     start_mark("before the app");
     gpui_kit::application().with_assets(gpui_kit::assets::AllAssets).run(move |cx| {
         start_mark("app running");
@@ -911,7 +930,7 @@ pub fn main() {
         cx.set_global(settings::Settings::load());
         start_mark("settings loaded");
         // (an update may have written the shortcuts again: the chosen icon goes back on them)
-        if !dock {
+        if !dock && !notch_proc {
             app_icon::reapply(cx.global::<settings::Settings>().app_icon.clone());
         }
         rf_core::sort::set_turkish_collation(rf_win::encoding::user_locale_is_turkish());
@@ -974,6 +993,8 @@ pub fn main() {
             None if bar_preview => taskbar_preview::open(cx),
             // the dock: three islands, no main window
             None if dock => dock::run(dock_messages.take(), cx),
+            // the Notch: its windows, no main window
+            None if notch_proc => notch::run(notch_messages.take(), cx),
             // the screen snip alone: it ends by itself when it is over
             None if snip_only => snip::run_standalone(cx),
             // started for the quick search only: no main window (it quits when that closes,
@@ -1001,7 +1022,7 @@ pub fn main() {
             cx.set_quit_mode(gpui_kit::QuitMode::Explicit);
             return;
         }
-        if dock {
+        if dock || notch_proc {
             // a side process: no updates, no DirectLook, no tray, no drive-eject handler, and no "last window closed" saving of
             // the settings (it only ever reads them); it ends when the dock module quits it
             cx.set_quit_mode(gpui_kit::QuitMode::Explicit);
@@ -1011,6 +1032,7 @@ pub fn main() {
         // (not for a picker or the quick search started on their own, not for a test copy)
         if pick.is_none() && !quick_search && !multi {
             dock::control::start_if_wanted(cx.global::<settings::Settings>());
+            notch::start_if_wanted(cx.global::<settings::Settings>());
             // Win+E for the default file manager while no dock takes it (issue 44: Windows' newer Win+E skips the registry)
             shell::keylayer::watch_main(cx);
         }

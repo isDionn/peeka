@@ -169,22 +169,6 @@ impl Sessions {
     }
 }
 
-/// The pill's text: Claude's state, then the next item when there is one.
-pub fn idle_text(s: &Sessions, approvals: usize, next: Option<&str>) -> String {
-    let (waiting, working) = (s.count(State::Waiting) + approvals, s.count(State::Working));
-    let claude = if waiting > 0 {
-        format!("Claude waits for you ({waiting})")
-    } else if working > 0 {
-        format!("Claude is working ({working})")
-    } else {
-        "Claude ready".to_owned()
-    };
-    match next {
-        Some(n) if !n.is_empty() => format!("{claude} · {n}"),
-        _ => claude,
-    }
-}
-
 /// At the Notch's first start: the old Peeka's settings come over once (`settings::import_old` never overwrites).
 /// True when they were imported now. A failure only means a fresh start.
 pub fn first_start(old_dir: Option<&Path>, new_dir: &Path) -> bool {
@@ -245,10 +229,10 @@ mod tests {
         s.event("a1", "pre_tool", None, None, 2);
         assert_eq!(s.list()[0].1.state, State::Working);
         assert_eq!(s.list()[0].1.name.as_deref(), Some("peeka"), "the name stays");
-        assert_eq!(idle_text(&s, 0, Some("15:00 Planning")), "Claude is working (1) · 15:00 Planning");
+        assert_eq!((s.count(State::Working), s.count(State::Waiting)), (1, 0));
         s.event("a1", "permission", None, None, 3);
         assert_eq!(s.notice().map(|n| n.0), Some("a1"));
-        assert_eq!(idle_text(&s, 1, None), "Claude waits for you (2)");
+        assert_eq!(s.count(State::Waiting), 1);
         s.dismiss("a1");
         assert!(s.notice().is_none());
         s.event("a1", "notification", Some("permission_prompt"), None, 4);
@@ -257,7 +241,7 @@ mod tests {
         s.event("a1", "permission", None, None, 6);
         assert!(s.notice().is_some(), "a new wait shows again");
         s.event("a1", "stop", None, None, 7);
-        assert_eq!(idle_text(&s, 0, None), "Claude ready");
+        assert_eq!(s.count(State::Ready), 1);
         s.event("b2", "prompt", None, None, 8);
         assert_eq!(s.list()[0].0, "b2", "newest first");
         s.event("b2", "session_end", None, None, 9);

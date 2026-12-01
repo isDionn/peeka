@@ -6399,6 +6399,7 @@ name = "rf-app"
 version = "1.0.6"
 dependencies = [
  "anyhow",
+ "base64 0.22.1",
  "chrono",
  "crossbeam-channel",
  "dirs 6.0.0",
@@ -6410,6 +6411,8 @@ dependencies = [
  "image",
  "log",
  "mail-parser",
+ "notch-core",
+ "notch-win",
  "parking_lot",
  "raw-window-handle",
  "resvg 0.46.0",
