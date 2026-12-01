@@ -1,0 +1,623 @@
+//! The Notch's windows, its state and its picture. One window per monitor, all showing the same state; the state is a global of this
+//! process (`Notch`), changed only on the UI thread. What shows when, the sizes, the keys and the privacy gate are
+//! `notch_core::notch`'s rules; the colours are the dock's (`dock::look`) and the glass is the dock islands' (`dock::backdrop`).
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+use futures::StreamExt;
+use futures::channel::mpsc::UnboundedReceiver;
+use gpui_kit::component::{h_flex, v_flex};
+use gpui_kit::prelude::FluentBuilder as _;
+use gpui_kit::*;
+use notch_core::notch::{self, Key, Mode, Sessions, State, TABS, Tab};
+use notch_core::plugins::host::{Decision, Host, Out, Surface, UiEvent};
+use notch_core::plugins::items::Approval;
+use notch_core::plugins::usage::{self, Window as UsageWindow};
+use notch_core::presence::Presence;
+use rf_win::dock::layout::Rect;
+
+use crate::dock::backdrop::{self, IslandGlass};
+use crate::dock::look::{self, Palette, Tint};
+use crate::t;
+
+/// The state every Notch window draws.
+struct Notch {
+    host: Host,
+    sessions: Sessions,
+    /// The tab the owner opened; None = not expanded.
+    open: Option<Tab>,
+    usage: Vec<UsageWindow>,
+    context: Option<u8>,
+    presence: Presence,
+    accent: u32,
+    dark: bool,
+    wins: Vec<Win>,
+    want_keys: Arc<AtomicBool>,
+    data: Option<PathBuf>,
+}
+
+impl Global for Notch {}
+
+/// One monitor's window and its size animation (logical px).
+struct Win {
+    hwnd: isize,
+    /// The whole monitor (full-screen test) and its work area (placement).
+    mon: Rect,
+    work: Rect,
+    scale: f32,
+    glass: Rc<RefCell<IslandGlass>>,
+    from: (f32, f32),
+    to: (f32, f32),
+    since: u64,
+    now: (f32, f32),
+}
+
+fn unix_ms() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
+}
+
+impl Notch {
+    fn locked(&self) -> bool {
+        self.host.locked()
+    }
+
+    fn private(&self) -> bool {
+        notch::private(self.host.locked(), self.presence)
+    }
+
+    /// The approvals the owner can answer here (plugins'; a Claude Code hook never asks, see `pipe.rs`).
+    fn approvals(&self) -> Vec<Approval> {
+        let ctx = notch_core::alerts::Attention { presence: self.presence, ..Default::default() };
+        self.host.surfaces_view(&ctx, None, None).approvals
+    }
+
+    fn mode(&self) -> Mode {
+        notch::mode(self.open, !self.approvals().is_empty(), self.sessions.notice().is_some())
+    }
+
+    /// Carries out what the plugin host asks: the Claude Code events go to the sessions; there are no plugin connections yet.
+    fn run(&mut self, outs: Vec<Out>) {
+        for o in outs {
+            match o {
+                Out::Ui(UiEvent::CcEvent { agent, kind, reason, sid: Some(sid), name, .. }) if agent == "claude" => {
+                    self.sessions.event(&sid, &kind, reason.as_deref(), name.as_deref(), unix_ms())
+                }
+                // (only a plugin id, a method and a result code: no owner content)
+                Out::Log(line) => log::info!("notch: {line}"),
+                _ => {}
+            }
+        }
+    }
+
+    fn read_usage(&mut self) {
+        let bytes = self.data.as_ref().and_then(|d| std::fs::read(d.join(super::pipe::USAGE_FILE)).ok()).unwrap_or_default();
+        self.usage = usage::claude_windows(&bytes);
+        self.context = usage::claude_context(&bytes);
+    }
+}
+
+/// The owner's answer to the shown approval. True when it was taken.
+fn answer_key(key: Key, focused: bool, approval: bool, n: &mut Notch) -> bool {
+    let Some(allow) = notch::answer(key, focused, approval, n.locked()) else { return false };
+    let Some(a) = n.approvals().into_iter().next() else { return false };
+    let d = if allow { Decision::Allow } else { Decision::Deny };
+    match n.host.approval_respond(&a.plugin.id, &a.id, d, None, None, Surface::Card, unix_ms()) {
+        Ok(outs) => {
+            n.run(outs);
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+fn update(cx: &mut App, f: impl FnOnce(&mut Notch)) {
+    if cx.try_global::<Notch>().is_some() {
+        cx.update_global::<Notch, _>(|n, _| f(n));
+        cx.refresh_windows();
+    }
+}
+
+fn set_open(tab: Option<Tab>, cx: &mut App) {
+    update(cx, |n| n.open = tab);
+}
+
+pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
+    let data = notch_core::data_dir();
+    if let Some(d) = &data {
+        if notch::first_start(notch_core::old_data_dir().as_deref(), d) {
+            log::info!("notch: the old Peeka's settings were imported");
+        }
+    }
+    if let Ok(exe) = std::env::current_exe() {
+        let n = super::pipe::rewire(&exe.to_string_lossy());
+        if n > 0 {
+            log::info!("notch: {n} agent hook file(s) now point at this program");
+        }
+    }
+    let (want_keys, mut keys) = super::hotkeys::start();
+    let env = look::Env::read_sized(1.0, 1.0);
+    let mut n = Notch {
+        host: Host::new(data.clone().unwrap_or_default()),
+        sessions: Sessions::default(),
+        open: None,
+        usage: vec![],
+        context: None,
+        presence: notch_win::presence::read(),
+        accent: env.accent,
+        dark: env.dark,
+        wins: vec![],
+        want_keys,
+        data,
+    };
+    n.read_usage();
+    cx.set_global(n);
+    open_windows(env.dark, cx);
+
+    // Claude Code's hook lines
+    let (tx, mut lines) = futures::channel::mpsc::unbounded::<Vec<u8>>();
+    if !super::pipe::serve_cc(move |l| {
+        let _ = tx.unbounded_send(l);
+    }) {
+        log::warn!("notch: the Claude Code pipe could not be opened; sessions will not show");
+    }
+    cx.spawn(async move |cx| {
+        while let Some(line) = lines.next().await {
+            cx.update(|cx| update(cx, |n| {
+                if let Some(outs) = n.host.cc_hook(&line, unix_ms()) {
+                    n.run(outs);
+                }
+            }));
+        }
+    })
+    .detach();
+
+    // Alt+Y / Alt+N
+    cx.spawn(async move |cx| {
+        while let Some(allow) = keys.next().await {
+            cx.update(|cx| update(cx, |n| {
+                let approval = !n.approvals().is_empty();
+                answer_key(if allow { Key::AltY } else { Key::AltN }, false, approval, n);
+            }));
+        }
+    })
+    .detach();
+
+    // stop
+    if let Some(mut messages) = messages {
+        cx.spawn(async move |cx| {
+            while let Some(line) = messages.next().await {
+                if line.trim() == "stop" {
+                    cx.update(shutdown);
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
+    // the size animation, the keys' registration, the glass
+    cx.spawn(async move |cx| {
+        loop {
+            let busy = cx.update(step);
+            cx.background_executor().timer(Duration::from_millis(if busy { 16 } else { 120 })).await;
+        }
+    })
+    .detach();
+
+    // the slow things: sessions gone stale, usage, presentation mode, full screen, the switch in the settings file
+    cx.spawn(async move |cx| {
+        loop {
+            cx.background_executor().timer(Duration::from_secs(2)).await;
+            // read off the UI thread and without touching the file, as the dock does
+            let fresh = cx.background_executor().spawn(async { crate::settings::Settings::load_followed() }).await;
+            if fresh.is_some_and(|(s, _)| !s.notch_enabled) {
+                cx.update(shutdown);
+                break;
+            }
+            cx.update(|cx| {
+                update(cx, |n| {
+                    let now = unix_ms();
+                    n.sessions.tick(now);
+                    let outs = n.host.tick(now);
+                    n.run(outs);
+                    n.read_usage();
+                    n.presence = notch_win::presence::read();
+                });
+                let Some(n) = cx.try_global::<Notch>() else { return };
+                for w in &n.wins {
+                    // left out of screen captures (Windows 10 2004+); asked again in case the glass engine reset it
+                    let _ = notch_core::capture::Affinity::exclude(&notch_win::capture::IslandAffinity(w.hwnd), true);
+                    rf_win::dock::island::set_visible(w.hwnd, !rf_win::dock::fullscreen::on_monitor(w.mon));
+                }
+            });
+        }
+    })
+    .detach();
+}
+
+fn shutdown(cx: &mut App) {
+    if let Some(n) = cx.try_global::<Notch>() {
+        for w in &n.wins {
+            w.glass.borrow_mut().release();
+        }
+    }
+    log::info!("notch: stopped");
+    cx.quit();
+}
+
+/// Opens one window per monitor, collapsed.
+fn open_windows(dark: bool, cx: &mut App) {
+    let start = notch::size(Mode::Collapsed);
+    for d in rf_win::dock::monitors::displays() {
+        let scale = d.info.dpi.max(48) as f32 / 96.0;
+        let r = rect_for(d.info.work, scale, start);
+        let glass = Rc::new(RefCell::new(IslandGlass::new()));
+        let g = glass.clone();
+        let opts = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(Bounds::new(point(px(r.left as f32 / scale), px(r.top as f32 / scale)), size(px(start.0), px(start.1))))),
+            titlebar: None,
+            focus: false,
+            show: true,
+            kind: WindowKind::PopUp,
+            is_movable: false,
+            is_resizable: false,
+            is_minimizable: false,
+            window_background: WindowBackgroundAppearance::Transparent,
+            ..Default::default()
+        };
+        let handle = match cx.open_window(opts, move |_, cx| cx.new(|cx| NotchView { focus: cx.focus_handle(), glass: g })) {
+            Ok(h) => h,
+            Err(e) => {
+                log::error!("notch: cannot open a window: {e:#}");
+                continue;
+            }
+        };
+        let Ok(hwnd) = handle.update(cx, |_, window, _| crate::look::window::hwnd_of(window)) else { continue };
+        if let Err(e) = rf_win::dock::island::make_island(hwnd) {
+            log::warn!("notch: island style: {e:#}");
+        }
+        place(hwnd, r, scale, &glass);
+        glass.borrow_mut().start(hwnd, dark, scale, backdrop::now_ms());
+        let _ = notch_core::capture::Affinity::exclude(&notch_win::capture::IslandAffinity(hwnd), true);
+        cx.update_global::<Notch, _>(|n, _| n.wins.push(Win { hwnd, mon: d.info.rect, work: d.info.work, scale, glass, from: start, to: start, since: 0, now: start }));
+    }
+}
+
+/// The window's rectangle (device px) for a size (logical px): centred at the top of the work area, `TOP_GAP` below it.
+fn rect_for(work: Rect, scale: f32, (w, h): (f32, f32)) -> Rect {
+    let (w, h) = ((w * scale).round() as i32, (h * scale).round() as i32);
+    let left = work.left + (work.width() - w) / 2;
+    let top = work.top + (notch::TOP_GAP * scale).round() as i32;
+    Rect::new(left, top, left + w, top + h)
+}
+
+/// The corner radius (device px): a pill while short, the dock panels' 22 px when tall.
+fn radius(scale: f32, h: f32) -> f32 {
+    (h / 2.0).min(22.0) * scale
+}
+
+fn place(hwnd: isize, r: Rect, scale: f32, glass: &Rc<RefCell<IslandGlass>>) {
+    rf_win::dock::island::place(hwnd, r);
+    let (w, h) = (r.width(), r.height());
+    // click-through outside the rounded shape
+    let parts = rf_win::dock::hit::parts([0.0, 0.0, w as f32, h as f32], radius(scale, h as f32 / scale), &[], w, h);
+    rf_win::dock::hit::set_region(hwnd, &parts);
+    glass.borrow_mut().set_shape([0.0, 0.0, w as f32, h as f32]);
+}
+
+/// One frame: every window moves toward the size of the current mode; the global keys follow whether an approval shows. True while
+/// a window is still moving.
+fn step(cx: &mut App) -> bool {
+    let Some(n) = cx.try_global::<Notch>() else { return false };
+    let mode = n.mode();
+    let target = notch::size(mode);
+    n.want_keys.store(mode == Mode::Approval || matches!(mode, Mode::Expanded(_)) && !n.approvals().is_empty(), Ordering::Relaxed);
+    let now = backdrop::now_ms();
+    let (mut busy, mut repaint) = (false, false);
+    cx.update_global::<Notch, _>(|n, _| {
+        for w in &mut n.wins {
+            if w.to != target {
+                (w.from, w.to, w.since) = (w.now, target, now);
+            }
+            let s = notch::tween(w.from, w.to, now.saturating_sub(w.since));
+            if s != w.now {
+                w.now = s;
+                place(w.hwnd, rect_for(w.work, w.scale, s), w.scale, &w.glass);
+            }
+            busy |= w.now != w.to;
+            // the glass came or went: the view paints its own fill instead, or stops
+            repaint |= w.glass.borrow_mut().tick(now);
+        }
+    });
+    if repaint {
+        cx.refresh_windows();
+    }
+    busy
+}
+
+struct NotchView {
+    focus: FocusHandle,
+    glass: Rc<RefCell<IslandGlass>>,
+}
+
+fn hsla(rgb: u32, alpha: f32) -> Hsla {
+    Tint { rgb, alpha }.hsla()
+}
+
+const GREEN: u32 = 0x30D158;
+const AMBER: u32 = 0xFF9F0A;
+const MONO: &str = "Cascadia Mono";
+
+fn dot(rgb: u32) -> Div {
+    div().size(px(8.)).flex_none().rounded_full().bg(hsla(rgb, 1.0))
+}
+
+fn status_line(n: &Notch) -> (u32, String) {
+    let approvals = n.approvals().len();
+    let (waiting, working) = (n.sessions.count(State::Waiting) + approvals, n.sessions.count(State::Working));
+    if waiting > 0 {
+        (look::attention_dot().rgb, format!("{} ({waiting})", t!("Claude seni bekliyor")))
+    } else if working > 0 {
+        (GREEN, format!("{} ({working})", t!("Claude çalışıyor")))
+    } else {
+        (n.accent, t!("Claude hazır").to_string())
+    }
+}
+
+fn button(id: &'static str, label: String, fill: Hsla, text: Hsla, on: impl Fn(&mut App) + 'static) -> Stateful<Div> {
+    h_flex()
+        .id(id)
+        .h(px(30.))
+        .px(px(12.))
+        .gap(px(6.))
+        .items_center()
+        .justify_center()
+        .rounded(px(8.))
+        .bg(fill)
+        .text_color(text)
+        .cursor_pointer()
+        .hover(|d| d.opacity(0.85))
+        .child(label)
+        .on_click(move |_, _, cx| on(cx))
+}
+
+fn approval_card(n: &Notch, a: &Approval, pal: Palette) -> Div {
+    let private = n.private();
+    let command = if private { None } else { a.command.clone().or_else(|| a.detail.clone()) };
+    let accent = hsla(n.accent, 1.0);
+    let accent_text = if n.dark { hsla(0x000000, 0.9) } else { hsla(0xFFFFFF, 1.0) };
+    v_flex()
+        .gap(px(8.))
+        .child(
+            h_flex()
+                .gap(px(8.))
+                .items_center()
+                .child(dot(look::attention_dot().rgb))
+                .child(div().flex_1().truncate().child(format!("{} · {}", a.plugin.name, a.title)))
+                .child(div().text_color(pal.text_secondary().hsla()).child(a.source.clone())),
+        )
+        .when_some(command, |d, c| {
+            d.child(div().px(px(10.)).py(px(6.)).rounded(px(8.)).bg(pal.field_fill().hsla()).font_family(MONO).text_size(px(12.)).truncate().child(c))
+        })
+        .child(
+            h_flex()
+                .gap(px(8.))
+                .justify_end()
+                .child(button("deny", format!("{}  Alt+N", t!("Reddet")), pal.field_fill().hsla(), pal.text().hsla(), |cx| {
+                    update(cx, |n| {
+                        answer_key(Key::Esc, true, true, n);
+                    })
+                }))
+                .child(button("allow", format!("{}  Alt+Y", t!("İzin ver")), accent, accent_text, |cx| {
+                    update(cx, |n| {
+                        answer_key(Key::Enter, true, true, n);
+                    })
+                })),
+        )
+}
+
+fn tab_name(t: Tab) -> &'static str {
+    match t {
+        Tab::Music => t!("Müzik"),
+        Tab::Claude => "Claude",
+        Tab::Calendar => t!("Takvim ve Notlar"),
+        Tab::Clipboard => t!("Pano"),
+        Tab::Commands => t!("Komutlar"),
+    }
+}
+
+fn section(title: &'static str, pal: Palette) -> Div {
+    div().text_size(px(11.)).text_color(pal.text_secondary().hsla()).child(title)
+}
+
+fn card(pal: Palette) -> Div {
+    v_flex().p(px(10.)).gap(px(6.)).rounded(px(12.)).bg(pal.field_fill().hsla())
+}
+
+fn window_label(w: &UsageWindow) -> String {
+    match w.window_minutes {
+        m if m >= 1440 && m % 1440 == 0 => format!("{} {}", m / 1440, t!("gün")),
+        m => format!("{} {}", m.div_ceil(60), t!("saat")),
+    }
+}
+
+fn claude_tab(n: &Notch, pal: Palette) -> Div {
+    let private = n.private();
+    let secondary = pal.text_secondary().hsla();
+    let approvals = n.approvals();
+    let mut body = v_flex().gap(px(10.));
+    if !approvals.is_empty() {
+        body = body.child(section(t!("Onaylar"), pal)).children(approvals.iter().map(|a| card(pal).child(approval_card(n, a, pal))));
+    }
+    let sessions = n.sessions.list();
+    let rows: Vec<Div> = sessions
+        .iter()
+        .map(|(_, s)| {
+            let (rgb, state) = match s.state {
+                State::Working => (GREEN, t!("çalışıyor")),
+                State::Waiting => (AMBER, t!("bekliyor")),
+                State::Ready => (n.accent, t!("hazır")),
+            };
+            let name = if private { t!("Gizli").to_string() } else { s.name.clone().unwrap_or_else(|| "Claude Code".into()) };
+            h_flex().h(px(30.)).gap(px(8.)).items_center().child(dot(rgb)).child(div().flex_1().truncate().child(name)).child(div().text_color(secondary).child(state))
+        })
+        .collect();
+    body = body.child(section(t!("Oturumlar"), pal)).child(if rows.is_empty() {
+        card(pal).child(div().text_color(secondary).child(t!("Açık Claude Code oturumu yok.")))
+    } else {
+        card(pal).children(rows)
+    });
+    let mut meters: Vec<(String, u8)> = n.usage.iter().map(|w| (window_label(w), w.used_percent)).collect();
+    if let Some(c) = n.context {
+        meters.push((t!("Bağlam").to_string(), c));
+    }
+    let usage = if meters.is_empty() {
+        card(pal).child(div().text_color(secondary).child(t!("Kullanım bilgisi yok: Claude Code durum satırı henüz bir şey yazmadı.")))
+    } else {
+        card(pal).children(meters.into_iter().map(|(label, pct)| {
+            let pct = pct.min(100);
+            h_flex()
+                .gap(px(8.))
+                .items_center()
+                .child(div().w(px(64.)).text_color(secondary).child(label))
+                .child(div().flex_1().h(px(6.)).rounded_full().bg(pal.separator().hsla()).child(div().h_full().w(relative(pct as f32 / 100.0)).rounded_full().bg(hsla(if pct >= 90 { look::attention_dot().rgb } else { n.accent }, 1.0))))
+                .child(div().w(px(40.)).font_family(MONO).text_size(px(12.)).child(format!("%{pct}")))
+        }))
+    };
+    body.child(section(t!("Kullanım"), pal)).child(usage)
+}
+
+fn expanded(n: &Notch, tab: Tab, pal: Palette) -> Div {
+    let tabs = TABS.into_iter().map(|t| {
+        let on = t == tab;
+        div()
+            .id(SharedString::from(format!("notch-tab-{t:?}")))
+            .px(px(10.))
+            .py(px(5.))
+            .rounded(px(8.))
+            .when(on, |d| d.bg(pal.pressed_fill().hsla()))
+            .when(!on, |d| d.text_color(pal.text_secondary().hsla()).hover(move |d| d.bg(pal.hover_fill().hsla())))
+            .cursor_pointer()
+            .child(tab_name(t))
+            .on_click(move |_, _, cx| set_open(Some(t), cx))
+    });
+    let content = match tab {
+        Tab::Claude => claude_tab(n, pal),
+        _ => v_flex().size_full().items_center().justify_center().text_color(pal.text_secondary().hsla()).child(t!("Bu sekme sonraki sürümde dolacak.")),
+    };
+    let (rgb, status) = status_line(n);
+    v_flex()
+        .size_full()
+        .child(h_flex().h(px(44.)).px(px(12.)).gap(px(4.)).items_center().children(tabs))
+        .child(div().id("notch-body").flex_1().px(px(12.)).overflow_y_scroll().child(content))
+        .child(
+            h_flex()
+                .h(px(36.))
+                .px(px(14.))
+                .gap(px(8.))
+                .items_center()
+                .border_t_1()
+                .border_color(pal.separator().hsla())
+                .text_size(px(12.))
+                .child(dot(rgb))
+                .child(div().flex_1().truncate().child(status))
+                .child(div().id("notch-collapse").px(px(8.)).py(px(3.)).rounded(px(6.)).cursor_pointer().hover(move |d| d.bg(pal.hover_fill().hsla())).child(t!("Daralt")).on_click(|_, _, cx| set_open(None, cx))),
+        )
+}
+
+impl Render for NotchView {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let (pal, fallback, settled) = {
+            let g = self.glass.borrow();
+            let now = backdrop::now_ms();
+            (g.palette(now), g.fallback() || g.plain(), g.tone_settled(now))
+        };
+        if !settled {
+            window.request_animation_frame();
+        }
+        let root = div()
+            .size_full()
+            .track_focus(&self.focus)
+            .text_size(px(13.))
+            .text_color(pal.text().hsla())
+            .when(fallback, |d| d.bg(pal.fallback_fill().hsla()))
+            .rounded(px(22.))
+            .overflow_hidden()
+            .on_key_down(cx.listener(|_, ev: &KeyDownEvent, _, cx| {
+                let key = match ev.keystroke.key.as_str() {
+                    "enter" => Key::Enter,
+                    "escape" => Key::Esc,
+                    _ => return,
+                };
+                update(cx, |n| {
+                    let approval = !n.approvals().is_empty();
+                    if !answer_key(key, true, approval, n) && key == Key::Esc {
+                        n.open = None;
+                    }
+                });
+            }));
+        let Some(n) = cx.try_global::<Notch>() else { return root };
+        let mode = n.mode();
+        let body = match mode {
+            Mode::Collapsed => {
+                let (rgb, text) = status_line(n);
+                h_flex()
+                    .id("notch-pill")
+                    .size_full()
+                    .px(px(14.))
+                    .gap(px(8.))
+                    .items_center()
+                    .justify_center()
+                    .cursor_pointer()
+                    .child(dot(rgb))
+                    .child(div().truncate().child(text))
+                    .on_click(|_, _, cx| set_open(Some(Tab::Claude), cx))
+                    .into_any_element()
+            }
+            Mode::Notice => {
+                let (sid, s) = n.sessions.notice().map(|(k, s)| (k.to_owned(), s.clone())).unzip();
+                let private = n.private();
+                let name = if private { None } else { s.and_then(|s| s.name) };
+                h_flex()
+                    .id("notch-notice")
+                    .size_full()
+                    .px(px(14.))
+                    .gap(px(10.))
+                    .items_center()
+                    .cursor_pointer()
+                    .on_click(|_, _, cx| set_open(Some(Tab::Claude), cx))
+                    .child(dot(AMBER))
+                    .child(
+                        v_flex()
+                            .flex_1()
+                            .child(div().truncate().child(t!("Claude Code onay bekliyor")))
+                            .child(div().truncate().text_size(px(12.)).text_color(pal.text_secondary().hsla()).child(match name {
+                                Some(n) => format!("{n} · {}", t!("Onay terminalde verilir.")),
+                                None => t!("Onay terminalde verilir.").to_string(),
+                            })),
+                    )
+                    .child(div().id("notch-dismiss").px(px(8.)).cursor_pointer().child("×").on_click(move |_, _, cx| {
+                        cx.stop_propagation();
+                        let sid = sid.clone();
+                        update(cx, move |n| {
+                            if let Some(sid) = sid {
+                                n.sessions.dismiss(&sid);
+                            }
+                        })
+                    }))
+                    .into_any_element()
+            }
+            Mode::Approval => match n.approvals().first() {
+                Some(a) => div().size_full().p(px(12.)).child(approval_card(n, a, pal)).into_any_element(),
+                None => div().into_any_element(),
+            },
+            Mode::Expanded(tab) => expanded(n, tab, pal).into_any_element(),
+        };
+        root.child(body)
+    }
+}

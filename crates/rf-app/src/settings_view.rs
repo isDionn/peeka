@@ -4370,7 +4370,9 @@ mod search_tests {
                     // (the weather-from-position card stands right after the weather city's row, inside the page, and notes its texts too)
                     // (and the card of the right island's own buttons, at the end of the right island's section: one more)
                     // (and the card of what our control centre shows, right under that switch: one more)
-                    let extra = crate::dock::weather_card::cards(&p, &s).len() + 2;
+                    // (and the Notch's switch, right under the Dock's: one more)
+                    let extra = crate::dock::weather_card::cards(&p, &s).len() + 3;
+                    assert!(noted.iter().any(|f| f.title == "Notch'u göster"), "the Notch's switch is found by the search");
                     assert_eq!(noted.len(), entries.len() + extra, "one card per entry, none dropped and none twice");
                     assert_eq!(noted.last().map(|f| f.title.as_str()), Some("Durum simgeleri"), "the buttons' card closes the page");
                     for e in &entries {

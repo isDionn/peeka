@@ -45,8 +45,11 @@ pub static DOCK_PROCESS: AtomicBool = AtomicBool::new(false);
 
 /// A process that only helps the main rustyfiles (DirectLook, the dock) and must leave the machine-wide things to it.
 pub fn side_process() -> bool {
-    DIRECTLOOK_PROCESS.load(Ordering::Relaxed) || DOCK_PROCESS.load(Ordering::Relaxed)
+    DIRECTLOOK_PROCESS.load(Ordering::Relaxed) || DOCK_PROCESS.load(Ordering::Relaxed) || NOTCH_PROCESS.load(Ordering::Relaxed)
 }
+
+/// This process is the Notch (`peeka --notch`, see notch/): a side process like the dock.
+pub static NOTCH_PROCESS: AtomicBool = AtomicBool::new(false);
 
 /// Settings changed: Explorer windows that other programs open are taken over while the setting is on (issue 37). Only the file
 /// manager's own process watches (not the Dock's, DirectLook's or an Open / Save window's); a window taken over is shown by

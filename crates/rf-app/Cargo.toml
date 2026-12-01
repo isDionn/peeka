@@ -21,6 +21,10 @@ rf-core.workspace = true
 rf-win.workspace = true
 # the Open/Save dialog request types (the DLL itself is a separate build output)
 rf-dialog = { path = "../rf-dialog" }
+# the Notch (notch/): its rules and its Windows adapters, from the old Peeka
+notch-core = { path = "../notch-core" }
+notch-win = { path = "../notch-win" }
+base64 = "0.22.1"
 # installer and auto-update (GitHub Releases)
 velopack = "=1.2.161"
 rf-archive.workspace = true

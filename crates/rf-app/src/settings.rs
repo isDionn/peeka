@@ -973,6 +973,8 @@ pub struct Settings {
     // ---- Dock (dock/: `rustyfiles --dock`, a separate process; experimental)
     /// The dock runs: started with rustyfiles and when this is switched on, stopped when it is switched off.
     pub dock_enabled: bool,
+    /// The Notch runs (notch/: `peeka --notch`, a separate process): on by default.
+    pub notch_enabled: bool,
     /// The dock keeps other windows from going under it (it registers as an application desktop toolbar).
     pub dock_reserve: bool,
     /// The city the dock's weather is for. Empty: no weather and no network request.
@@ -1357,6 +1359,7 @@ impl Default for Settings {
             quick_search_recent: true,
             palette_folder_history: true,
             dock_enabled: false,
+            notch_enabled: true,
             dock_reserve: true,
             dock_weather_city: String::new(),
             dock_weather_location: false,
@@ -1909,6 +1912,7 @@ pub fn update(cx: &mut App, f: impl FnOnce(&mut Settings)) {
         }
         // after the save: the dock process reads the file when it is told to reload
         crate::dock::control::sync_process(&s);
+        crate::notch::sync_process(&s);
     });
     // (Ferry follows its settings: started, stopped, started anew, or shown to others differently)
     crate::ferry::apply(cx);
