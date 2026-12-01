@@ -2197,11 +2197,10 @@ fn open_popup(ops: &Entity<Ops>, owner: AnyWindowHandle, cx: &mut App) -> Option
         .ok()?;
     // the popup menus' material when it is not Automatic, as the menus have it (issue 380); an opaque one draws the card
     let material = cx.global::<crate::settings::Settings>().menu_material;
-    let (explorer_style, backdrop) = match material.for_panel(crate::glass::liquid(owner_hwnd), explorer_style, crate::settings::materials_available()) {
-        // (this panel paints no glass of its own: a glass choice gets the see-through backdrop it already uses)
-        Some((_, bg, opaque)) => (opaque, if bg == WindowBackgroundAppearance::Transparent { crate::theme::window_material(WindowBackgroundAppearance::Blurred) } else { bg }),
-        None => (explorer_style, if explorer_style { WindowBackgroundAppearance::Opaque } else { crate::theme::window_material(WindowBackgroundAppearance::Blurred) }),
-    };
+    // on HyperGlass the panel is on the same glass as the menus (it was Acrylic there: the user, 2026-12-01, "HyperGlass desteklesin")
+    let (liquid, bg) = material.resolve(crate::glass::liquid(owner_hwnd), explorer_style, crate::settings::materials_available());
+    let explorer_style = bg == WindowBackgroundAppearance::Opaque;
+    let backdrop = if bg == WindowBackgroundAppearance::Blurred { crate::theme::window_material(bg) } else { bg };
     let top = theme::titlebar_h() + px(theme::address_row_h(false) - 4.);
     let x = origin.x + width - px(8. + FLYOUT_W);
     let bounds = Bounds::new(point(x, origin.y + top), size(px(FLYOUT_W), px(120.)));
@@ -2227,7 +2226,7 @@ fn open_popup(ops: &Entity<Ops>, owner: AnyWindowHandle, cx: &mut App) -> Option
                 crate::glass::keep_out_of_capture(h.hwnd.get());
             }
         }
-        cx.new(|cx| ScView::new(ops, explorer_style, w, cx))
+        cx.new(|cx| ScView::new(ops, explorer_style, liquid, dark, w, cx))
     });
     match r {
         Ok(h) => Some(h.into()),
@@ -2243,11 +2242,14 @@ struct ScView {
     ops: Entity<Ops>,
     explorer_style: bool,
     focus: FocusHandle,
+    /// The glass behind it on HyperGlass (`None`: Acrylic, or the plain card).
+    glass: Option<crate::glass_watch::PopupGlass>,
+    _glass_watch: Option<Task<()>>,
     _subs: Vec<Subscription>,
 }
 
 impl ScView {
-    fn new(ops: Entity<Ops>, explorer_style: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    fn new(ops: Entity<Ops>, explorer_style: bool, liquid: bool, dark: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let subs = vec![
             cx.observe(&ops, |_, _, cx| cx.notify()),
             // clicking anywhere else closes it, like a Windows 11 flyout
@@ -2269,7 +2271,9 @@ impl ScView {
         ];
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
-        Self { ops, explorer_style, focus, _subs: subs }
+        let glass = liquid.then(|| crate::glass_watch::PopupGlass::start_panel(crate::look::window::hwnd_of(window), dark));
+        let glass_watch = glass.is_some().then(|| crate::glass_watch::watch(cx, |this: &mut Self| this.glass.as_mut()));
+        Self { ops, explorer_style, focus, glass, _glass_watch: glass_watch, _subs: subs }
     }
 }
 
@@ -2283,7 +2287,13 @@ impl Render for ScView {
             .size_full()
             // (the Acrylic window is the surface; a Windows without it gets the plain fill)
             .when(self.explorer_style, |d| d.rounded(theme::RADIUS).bg(p.card_bg).border_1().border_color(p.border).shadow_lg())
-            .when(!self.explorer_style, |d| d.when_some(crate::theme::popup_fill(&p), |d, f| d.bg(f)))
+            .when(!self.explorer_style, |d| {
+                let fill = match &self.glass {
+                    Some(g) => Some(crate::glass_watch::panel_fill(p.dark, g.fallback())),
+                    None => crate::theme::popup_fill(&p),
+                };
+                d.when_some(fill, |d, f| d.bg(f))
+            })
             .track_focus(&self.focus)
             .text_color(p.text)
             .on_key_down(cx.listener(|this, ev: &KeyDownEvent, _, cx| {
