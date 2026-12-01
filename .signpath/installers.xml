@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration "installers": the Setup.exe files Velopack made from the signed binaries (x64 and arm64). Signed
+  after packing, as Velopack's own signing does it (the installer's payload is already in it; the update manifests list only the
+  .nupkg files, which stay as they are).
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="rustyfiles" product-version="${version}">
+      <include path="rustyfiles-win-Setup.exe" />
+      <include path="rustyfiles-win-arm64-Setup.exe" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>

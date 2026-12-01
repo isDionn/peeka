@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SignPath artifact configuration "binaries": the program files, signed BEFORE Velopack packs them, so that what is installed
+  (and what the portable zip and the update packages hold) is signed. The release workflow uploads them as one zip, x64 and arm64
+  side by side. Every file must say it is rustyfiles of the version being released (SignPath Foundation: metadata restrictions).
+  Kept here so that the configuration in SignPath can be compared with the files the workflow sends.
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file-set product-name="rustyfiles" product-version="${version}">
+      <include path="x64/rustyfiles.exe" />
+      <include path="x64/directlook.exe" />
+      <include path="x64/rustyfiles-shellguard.exe" />
+      <include path="x64/rustyfiles_dialog.dll" />
+      <include path="arm64/rustyfiles.exe" />
+      <include path="arm64/directlook.exe" />
+      <include path="arm64/rustyfiles-shellguard.exe" />
+      <include path="arm64/rustyfiles_dialog.dll" />
+      <for-each>
+        <authenticode-sign />
+      </for-each>
+    </pe-file-set>
+  </zip-file>
+</artifact-configuration>
