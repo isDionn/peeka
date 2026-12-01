@@ -148,7 +148,23 @@ pub(super) fn chip(id: impl Into<ElementId>, label: impl Into<SharedString>, pal
 struct Form {
     input: Entity<InputState>,
     editing: Option<u64>,
+    /// (the window that had the keyboard before the box asked for it, this Notch window); zeros: never asked.
+    keys: (isize, isize),
     _sub: Subscription,
+}
+
+/// The window to give the keyboard back to when the tab is left: only while the Notch is still in front, so a window the owner
+/// has since moved to is not taken from them.
+fn hand_back((before, notch): (isize, isize), front: isize) -> Option<isize> {
+    (before != 0 && before != notch && front == notch).then_some(before)
+}
+
+impl Drop for Form {
+    fn drop(&mut self) {
+        if let Some(before) = hand_back(self.keys, rf_win::window::foreground()) {
+            rf_win::window::hand_foreground(before);
+        }
+    }
 }
 
 impl Form {
@@ -160,7 +176,16 @@ impl Form {
                 this.submit(window, cx);
             }
         });
-        Form { input, editing: None, _sub: sub }
+        Form { input, editing: None, keys: (0, 0), _sub: sub }
+    }
+
+    /// The island never takes the keyboard by itself (`WS_EX_NOACTIVATE`): a press on the text box asks for it.
+    fn take_keyboard(&mut self, window: &mut Window) {
+        let (notch, front) = (crate::look::window::hwnd_of(window), rf_win::window::foreground());
+        if front != notch {
+            self.keys = (front, notch);
+        }
+        rf_win::window::bring_to_front_quietly(notch);
     }
 
     fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -185,12 +210,6 @@ impl Form {
         self.input.update(cx, |i, cx| i.set_value(text, window, cx));
         cx.notify();
     }
-}
-
-/// The island never takes the keyboard by itself (`WS_EX_NOACTIVATE`): a press on the text box asks for it.
-// shortcut: the keyboard is not handed back to the app that had it; a click there does that.
-fn take_keyboard(window: &mut Window) {
-    rf_win::window::bring_to_front_quietly(crate::look::window::hwnd_of(window));
 }
 
 #[derive(IntoElement)]
@@ -295,8 +314,8 @@ impl RenderOnce for CalendarTab {
                         )
                         .child(div().flex_1().min_w_0().when(done, |d| d.line_through().text_color(secondary)).child(text))
                         .child(chip(("notch-edit", id), t!("Düzenle"), pal, move |window, cx| {
-                            take_keyboard(window);
                             form_edit.update(cx, |f, cx| {
+                                f.take_keyboard(window);
                                 f.set(&current, Some(id), window, cx);
                                 f.input.update(cx, |i, cx| i.focus(window, cx));
                             });
@@ -313,7 +332,7 @@ impl RenderOnce for CalendarTab {
                             });
                         }))
                 }));
-                let (form_key, form_save) = (form.clone(), form.clone());
+                let (form_key, form_save, form_click) = (form.clone(), form.clone(), form.clone());
                 list = list.child(
                     h_flex()
                         .gap(px(8.))
@@ -325,7 +344,7 @@ impl RenderOnce for CalendarTab {
                                 .rounded(px(8.))
                                 .border_1()
                                 .border_color(pal.separator().hsla())
-                                .capture_any_mouse_down(|_, window, _| take_keyboard(window))
+                                .capture_any_mouse_down(move |_, window, cx| form_click.update(cx, |f, _| f.take_keyboard(window)))
                                 // Enter and Esc typed here must not reach the Notch, where they answer an approval
                                 .on_key_down(move |ev: &KeyDownEvent, window, cx| match ev.keystroke.key.as_str() {
                                     "enter" => cx.stop_propagation(),
@@ -352,7 +371,7 @@ impl RenderOnce for CalendarTab {
 #[cfg(test)]
 mod tests {
     // (named: `super::*` would bring gpui's own `#[test]`)
-    use super::{Event, agenda, calendar, change_in, import, minutes_until, notes, set_text, short_day};
+    use super::{Event, agenda, calendar, change_in, hand_back, import, minutes_until, notes, set_text, short_day};
 
     fn event(day: &str, time: Option<&str>) -> Event {
         Event { title: "x".into(), location: None, day: day.into(), last: day.into(), time: time.map(Into::into) }
@@ -367,6 +386,13 @@ mod tests {
         assert_eq!(minutes_until("15:00", "14:05"), Some(55));
         assert_eq!(minutes_until("09:00", "14:05"), None);
         assert_eq!(short_day("2026-12-03"), "03.12");
+    }
+
+    #[test]
+    fn the_keyboard_goes_back_only_while_the_notch_still_has_it() {
+        assert_eq!(hand_back((7, 9), 9), Some(7));
+        assert_eq!(hand_back((7, 9), 3), None, "the owner moved on");
+        assert_eq!(hand_back((0, 0), 0), None, "never asked");
     }
 
     #[test]
@@ -389,6 +415,6 @@ mod tests {
         assert!(import(&dir, &ics).unwrap().events.is_empty());
         assert_eq!(calendar::load(&dir).unwrap().len(), 1);
         std::fs::remove_dir_all(&dir).unwrap();
-        assert!(broken.is_none() || kept != "{", "load refused or recovered by the storage rules");
+        assert!(broken.is_none() && kept == "{");
     }
 }
