@@ -31,6 +31,7 @@ struct Clips {
     /// The thumbnails, decoded once per item.
     thumbs: HashMap<String, Arc<RenderImage>>,
     locked: fn(&App) -> bool,
+    deleted_ms: u64,
 }
 
 impl Global for Clips {}
@@ -82,7 +83,7 @@ fn change(cx: &mut App, f: impl FnOnce(&mut Clips)) {
 pub fn init(data: std::path::PathBuf, locked: fn(&App) -> bool, cx: &mut App) {
     let settings = notch_core::settings::load(&notch_core::settings::settings_path(&data));
     let history = ClipHistory::load(data, settings.clip_config(), unix_ms());
-    cx.set_global(Clips { history, clear: Default::default(), clear_ms: u64::from(settings.clip_clear_secs) * 1000, thumbs: HashMap::new(), locked });
+    cx.set_global(Clips { history, clear: Default::default(), clear_ms: u64::from(settings.clip_clear_secs) * 1000, thumbs: HashMap::new(), locked, deleted_ms: 0 });
     change(cx, |_| {});
 
     let (tx, mut copies) = futures::channel::mpsc::unbounded();
@@ -181,6 +182,11 @@ fn age(created_ms: u64, now_ms: u64) -> String {
     }
 }
 
+/// The list shifts after a delete: a double click must not land on the next row's delete (the old Peeka's guard).
+fn delete_ok(last_ms: u64, now_ms: u64) -> bool {
+    now_ms.saturating_sub(last_ms) >= 500
+}
+
 fn action(id: SharedString, icon: L, color: Hsla, pal: Palette, on: impl Fn(&mut App) + 'static) -> Stateful<Div> {
     let hover = pal.hover_fill().hsla();
     div()
@@ -263,7 +269,11 @@ fn row(item: ItemView, thumbs: &HashMap<String, Arc<RenderImage>>, accent: Hsla,
         })
         .child(action(format!("del-{id}").into(), L::Trash, secondary, pal, move |cx| {
             change(cx, |c| {
-                let _ = c.history.delete(&delete_id);
+                let now = unix_ms();
+                if delete_ok(c.deleted_ms, now) {
+                    c.deleted_ms = now;
+                    let _ = c.history.delete(&delete_id);
+                }
             })
         }))
 }
@@ -285,7 +295,14 @@ pub fn tab(cx: &App, private: bool, accent: Hsla, pal: Palette) -> Div {
 #[cfg(test)]
 mod tests {
     // (not `super::*`: gpui's own `test` attribute would come with it)
-    use super::{ROW_CHARS, age, one_line, thumbnail};
+    use super::{ROW_CHARS, age, delete_ok, one_line, thumbnail};
+
+    #[test]
+    fn a_second_delete_right_after_one_is_ignored() {
+        assert!(delete_ok(0, 1_000));
+        assert!(!delete_ok(1_000, 1_499));
+        assert!(delete_ok(1_000, 1_500));
+    }
 
     #[test]
     fn a_row_is_one_short_line() {
