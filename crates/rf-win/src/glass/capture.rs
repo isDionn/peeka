@@ -73,7 +73,7 @@ pub(super) unsafe fn locate(hmon: isize) -> R<Located> {
 /// Whether the desktop that takes the user's input is the normal one. On the lock screen, the Ctrl+Alt+Del screen and a UAC prompt it is
 /// Winlogon's: a process of the user cannot open it, and Desktop Duplication answers ACCESS_LOST or E_ACCESSDENIED for as long as it
 /// stays. That is a pause, not a failure: a PC that was locked for a minute must come back with its glass.
-fn input_desktop_is_ours() -> bool {
+pub(super) fn input_desktop_is_ours() -> bool {
     unsafe {
         let Ok(desk) = OpenInputDesktop(DESKTOP_CONTROL_FLAGS(0), false, DESKTOP_READOBJECTS) else { return false };
         let mut name = [0u16; 64];

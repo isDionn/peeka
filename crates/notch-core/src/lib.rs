@@ -11,6 +11,7 @@ pub mod notes;
 pub mod runner;
 mod storage;
 pub mod clip;
+pub mod live;
 pub mod lock;
 pub mod mirror;
 pub mod notch;

@@ -2357,6 +2357,7 @@ pub const EN: &[(&str, &str)] = &[
     ("Kapalıyken Ctrl+9, 9. sekmeye geçer.", "When off, Ctrl+9 switches to the 9th tab."),
     ("Notch'u göster", "Show the Notch"),
     ("Notch eklentilerine göz at", "Browse Notch plugins"),
+    ("Kilidi aç", "Unlock"),
     ("Eklenti listesini yalnız sen tıklayınca, bir kez indirir. Peeka eklenti indirmez ve çalıştırmaz: \"Al\" eklentinin sayfasını açar.", "Downloads the plugin list once, only when you click. Peeka never downloads or runs a plugin: \"Get\" opens the plugin's page."),
     ("Göz at", "Browse"),
     ("Liste alınamadı; bağlantını denetleyip yeniden dene.", "The list could not be fetched; check your connection and try again."),
