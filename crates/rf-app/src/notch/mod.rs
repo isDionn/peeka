@@ -60,7 +60,9 @@ pub fn plan(wanted: bool, running: bool) -> Step {
 /// Brings the Notch process in line with the switch. Blocks briefly (a pipe write, a spawn): call it off the UI thread. Nothing in a
 /// side process.
 pub fn sync_process(s: &Settings) {
-    if crate::background::side_process() {
+    // (a test copy never starts or stops the owner's Notch)
+    let test_copy = ["PEEKA_MULTI_INSTANCE", "PEEKA_CONFIG_DIR"].iter().any(|k| std::env::var_os(k).is_some_and(|v| !v.is_empty()));
+    if crate::background::side_process() || test_copy {
         return;
     }
     match plan(s.notch_enabled, rf_win::single_instance::send_to(APP, "ping")) {

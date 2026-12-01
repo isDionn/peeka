@@ -211,13 +211,13 @@ fn create(name: &str, sd: &Sd, first: bool) -> Option<HANDLE> {
 /// Hooks an earlier Peeka (or an earlier place of this one) installed point at that exe: point them at this one. Only an agent whose
 /// file already holds Peeka's hooks is touched; nothing is installed where the owner never did. Returns how many were re-pointed.
 pub fn rewire(exe: &str) -> usize {
-    std::env::var_os("USERPROFILE").filter(|h| !h.is_empty()).map_or(0, |home| rewire_in(std::path::Path::new(&home), exe))
+    std::env::var_os("USERPROFILE").filter(|h| !h.is_empty()).map_or(0, |home| rewire_in(std::path::Path::new(&home), exe, |k| std::env::var_os(k)))
 }
 
-fn rewire_in(home: &std::path::Path, exe: &str) -> usize {
+fn rewire_in(home: &std::path::Path, exe: &str, env: impl Fn(&str) -> Option<std::ffi::OsString>) -> usize {
     cc_hooks::AGENTS
         .iter()
-        .filter_map(|a| agent_file(a.id, home).map(|p| (a, p)))
+        .filter_map(|a| agent_file(a.id, home, &env).map(|p| (a, p)))
         .filter(|(a, p)| matches!(cc_hooks::file_status(a, p, exe), (true, false)))
         .filter(|(a, p)| match cc_hooks::install(a, p, exe, None) {
             Ok(()) => true,
@@ -230,13 +230,13 @@ fn rewire_in(home: &std::path::Path, exe: &str) -> usize {
 }
 
 /// Each agent's user-level hook config (the old Peeka's `commands::agent_file`).
-fn agent_file(id: &str, home: &std::path::Path) -> Option<std::path::PathBuf> {
+fn agent_file(id: &str, home: &std::path::Path, env: impl Fn(&str) -> Option<std::ffi::OsString>) -> Option<std::path::PathBuf> {
     Some(match id {
-        "claude" => std::env::var_os("CLAUDE_CONFIG_DIR").filter(|d| !d.is_empty()).map_or_else(|| home.join(".claude"), Into::into).join("settings.json"),
+        "claude" => env("CLAUDE_CONFIG_DIR").filter(|d| !d.is_empty()).map_or_else(|| home.join(".claude"), Into::into).join("settings.json"),
         "codex" => home.join(".codex").join("hooks.json"),
         "cursor" => home.join(".cursor").join("hooks.json"),
         "gemini" => home.join(".gemini").join("settings.json"),
-        "copilot" => std::env::var_os("COPILOT_HOME").filter(|d| !d.is_empty()).map_or_else(|| home.join(".copilot"), Into::into).join("hooks").join(format!("{}.json", notch_core::brand::EXE_NAME)),
+        "copilot" => env("COPILOT_HOME").filter(|d| !d.is_empty()).map_or_else(|| home.join(".copilot"), Into::into).join("hooks").join(format!("{}.json", notch_core::brand::EXE_NAME)),
         _ => return None,
     })
 }
@@ -314,10 +314,10 @@ mod tests {
     #[test]
     fn each_agent_has_its_own_hook_file() {
         let home = std::path::Path::new(r"C:\Users\u");
-        assert!(agent_file("codex", home).unwrap().ends_with(r".codex\hooks.json"));
-        assert!(agent_file("gemini", home).unwrap().ends_with(r".gemini\settings.json"));
-        assert!(agent_file("copilot", home).unwrap().to_string_lossy().ends_with(&format!("{}.json", notch_core::brand::EXE_NAME)));
-        assert_eq!(agent_file("opencode", home), None);
+        assert!(agent_file("codex", home, |_| None).unwrap().ends_with(r".codex\hooks.json"));
+        assert!(agent_file("gemini", home, |_| None).unwrap().ends_with(r".gemini\settings.json"));
+        assert!(agent_file("copilot", home, |_| None).unwrap().to_string_lossy().ends_with(&format!("{}.json", notch_core::brand::EXE_NAME)));
+        assert_eq!(agent_file("opencode", home, |_| None), None);
     }
 
     #[test]
@@ -328,11 +328,11 @@ mod tests {
         let (old, new) = (r"C:\Old\peeka.exe", r"C:\New\peeka.exe");
         let codex_agent = cc_hooks::agent("codex").unwrap();
         std::fs::write(&codex, "{}").unwrap();
-        assert_eq!(rewire_in(&home, new), 0, "never installed: left alone");
+        assert_eq!(rewire_in(&home, new, |_| None), 0, "never installed: left alone");
         cc_hooks::install(codex_agent, &codex, old, None).unwrap();
-        assert_eq!(rewire_in(&home, new), 1);
+        assert_eq!(rewire_in(&home, new, |_| None), 1);
         assert_eq!(cc_hooks::file_status(codex_agent, &codex, new), (true, true));
-        assert_eq!(rewire_in(&home, new), 0, "already current");
+        assert_eq!(rewire_in(&home, new, |_| None), 0, "already current");
         assert!(!home.join(".gemini").exists(), "an agent without a file gets none");
         let _ = std::fs::remove_dir_all(&home);
     }

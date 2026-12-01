@@ -126,8 +126,9 @@ impl Sessions {
         }
         let state = match (kind, reason) {
             ("permission", _) => State::Waiting,
-            ("notification", Some(r)) if r.contains("permission") || r.contains("Permission") || r == "idle_prompt" => State::Waiting,
-            ("stop" | "stop_failure" | "session_start", _) => State::Ready,
+            ("notification", Some(r)) if r.contains("permission") || r.contains("Permission") => State::Waiting,
+            // idle_prompt: Claude Code has waited a while for the owner's next message, which is no approval
+            ("stop" | "stop_failure" | "session_start", _) | ("notification", Some("idle_prompt")) => State::Ready,
             _ => State::Working,
         };
         let s = self.0.entry(sid.to_owned()).or_insert(Session { name: None, state, at: now, seen: false });
@@ -240,7 +241,8 @@ mod tests {
         s.event("a1", "post_tool", None, None, 5);
         s.event("a1", "permission", None, None, 6);
         assert!(s.notice().is_some(), "a new wait shows again");
-        s.event("a1", "stop", None, None, 7);
+        s.event("a1", "notification", Some("idle_prompt"), None, 7);
+        assert!(s.notice().is_none(), "an idle prompt is no approval");
         assert_eq!(s.count(State::Ready), 1);
         s.event("b2", "prompt", None, None, 8);
         assert_eq!(s.list()[0].0, "b2", "newest first");

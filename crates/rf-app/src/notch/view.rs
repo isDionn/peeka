@@ -46,6 +46,8 @@ impl Global for Notch {}
 /// One monitor's window and its size animation (logical px).
 struct Win {
     hwnd: isize,
+    /// The whole monitor (full-screen test) and its work area (placement).
+    mon: Rect,
     work: Rect,
     scale: f32,
     glass: Rc<RefCell<IslandGlass>>,
@@ -211,7 +213,9 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
     cx.spawn(async move |cx| {
         loop {
             cx.background_executor().timer(Duration::from_secs(2)).await;
-            if !crate::settings::Settings::load().notch_enabled {
+            // read off the UI thread and without touching the file, as the dock does
+            let fresh = cx.background_executor().spawn(async { crate::settings::Settings::load_followed() }).await;
+            if fresh.is_some_and(|(s, _)| !s.notch_enabled) {
                 cx.update(shutdown);
                 break;
             }
@@ -228,7 +232,7 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
                 for w in &n.wins {
                     // left out of screen captures (Windows 10 2004+); asked again in case the glass engine reset it
                     let _ = notch_core::capture::Affinity::exclude(&notch_win::capture::IslandAffinity(w.hwnd), true);
-                    rf_win::dock::island::set_visible(w.hwnd, !rf_win::dock::fullscreen::on_monitor(w.work));
+                    rf_win::dock::island::set_visible(w.hwnd, !rf_win::dock::fullscreen::on_monitor(w.mon));
                 }
             });
         }
@@ -280,7 +284,7 @@ fn open_windows(dark: bool, cx: &mut App) {
         place(hwnd, r, scale, &glass);
         glass.borrow_mut().start(hwnd, dark, scale, backdrop::now_ms());
         let _ = notch_core::capture::Affinity::exclude(&notch_win::capture::IslandAffinity(hwnd), true);
-        cx.update_global::<Notch, _>(|n, _| n.wins.push(Win { hwnd, work: d.info.work, scale, glass, from: start, to: start, since: 0, now: start }));
+        cx.update_global::<Notch, _>(|n, _| n.wins.push(Win { hwnd, mon: d.info.rect, work: d.info.work, scale, glass, from: start, to: start, since: 0, now: start }));
     }
 }
 
@@ -314,7 +318,7 @@ fn step(cx: &mut App) -> bool {
     let target = notch::size(mode);
     n.want_keys.store(mode == Mode::Approval || matches!(mode, Mode::Expanded(_)) && !n.approvals().is_empty(), Ordering::Relaxed);
     let now = backdrop::now_ms();
-    let mut busy = false;
+    let (mut busy, mut repaint) = (false, false);
     cx.update_global::<Notch, _>(|n, _| {
         for w in &mut n.wins {
             if w.to != target {
@@ -326,9 +330,13 @@ fn step(cx: &mut App) -> bool {
                 place(w.hwnd, rect_for(w.work, w.scale, s), w.scale, &w.glass);
             }
             busy |= w.now != w.to;
-            w.glass.borrow_mut().tick(now);
+            // the glass came or went: the view paints its own fill instead, or stops
+            repaint |= w.glass.borrow_mut().tick(now);
         }
     });
+    if repaint {
+        cx.refresh_windows();
+    }
     busy
 }
 
