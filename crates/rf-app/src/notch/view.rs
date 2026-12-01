@@ -47,7 +47,7 @@ struct Notch {
     /// Notifications, CPU, battery, the calendar's next item, the Windows lock (`live.rs`).
     live: super::live::Live,
     /// The monitors the windows were opened for: a change (one added or gone, a new scale) opens them again.
-    mons: Vec<(Rect, Rect, u32)>,
+    mons: Vec<(Rect, u32)>,
 }
 
 impl Global for Notch {}
@@ -215,11 +215,15 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
     let clip_data = n.data.clone();
     cx.set_global(n);
     open_windows(env.dark, cx);
+    // Windows notifications peek only when the owner turned the Notch's mirror on (off by default), muted apps never
+    let ns = cx.global::<Notch>().data.as_deref().map(|d| notch_core::settings::load(&notch_core::settings::settings_path(d))).unwrap_or_default();
     let (tx, mut toasts) = futures::channel::mpsc::unbounded::<Vec<rf_win::toasts::Toast>>();
-    let watch = super::live::watch_toasts(move |list| {
-        let _ = tx.unbounded_send(list);
-    });
-    cx.update_global::<Notch, _>(|n, _| n.live.toasts = Some(watch));
+    if ns.mirror {
+        let watch = super::live::watch_toasts(move |list| {
+            let _ = tx.unbounded_send(list);
+        });
+        cx.update_global::<Notch, _>(|n, _| (n.live.toasts, n.live.muted) = (Some(watch), ns.muted_apps));
+    }
     cx.spawn(async move |cx| {
         while let Some(list) = toasts.next().await {
             cx.update(|cx| update(cx, |n| n.live.toasts(&list, unix_ms())));
@@ -348,7 +352,11 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
                 let Some(n) = cx.try_global::<Notch>() else { return };
                 if n.mons != mons {
                     reopen(env.dark, cx);
-                } else if (n.dark, n.accent) != (env.dark, env.accent) {
+                    return;
+                }
+                follow_work_areas(cx);
+                let Some(n) = cx.try_global::<Notch>() else { return };
+                if (n.dark, n.accent) != (env.dark, env.accent) {
                     update(cx, |n| {
                         (n.dark, n.accent) = (env.dark, env.accent);
                         for w in &n.wins {
@@ -383,19 +391,33 @@ fn shutdown(cx: &mut App) {
 }
 
 /// Opens one window per monitor, collapsed.
-fn monitors() -> Vec<(Rect, Rect, u32)> {
-    rf_win::dock::monitors::displays().iter().map(|d| (d.info.rect, d.info.work, d.info.dpi)).collect()
+fn monitors() -> Vec<(Rect, u32)> {
+    rf_win::dock::monitors::displays().iter().map(|d| (d.info.rect, d.info.dpi)).collect()
+}
+
+/// A work area moved (an AppBar such as the Dock came or went): the windows move with it, nothing reopens.
+fn follow_work_areas(cx: &mut App) {
+    let displays = rf_win::dock::monitors::displays();
+    cx.update_global::<Notch, _>(|n, _| {
+        for w in &mut n.wins {
+            if let Some(d) = displays.iter().find(|d| d.info.rect == w.mon).filter(|d| d.info.work != w.work) {
+                w.work = d.info.work;
+                place(w.hwnd, rect_for(w.work, w.scale, w.now), w.scale, &w.glass);
+            }
+        }
+    });
 }
 
 /// A monitor came, went or changed its scale: every window goes and opens again where the monitors now are.
 fn reopen(dark: bool, cx: &mut App) {
-    let wins = cx.update_global::<Notch, _>(|n, _| std::mem::take(&mut n.wins));
-    for w in wins {
+    // the new windows first, then the old ones go (no moment without a window)
+    let old = cx.update_global::<Notch, _>(|n, _| std::mem::take(&mut n.wins));
+    open_windows(dark, cx);
+    for w in old {
         w.glass.borrow_mut().release();
         let _ = w.handle.update(cx, |_, window, _| window.remove_window());
     }
     log::info!("notch: the monitors changed; windows opened again");
-    open_windows(dark, cx);
 }
 
 fn open_windows(dark: bool, cx: &mut App) {

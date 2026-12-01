@@ -32,12 +32,16 @@ pub(super) struct Live {
     /// The notification ids already seen; None until the first reading (what is already there does not peek).
     seen: Option<Vec<u32>>,
     pub toasts: Option<Watch>,
+    /// Apps the owner silenced (`muted_apps`): listed nowhere here, they never peek.
+    pub muted: Vec<String>,
 }
 
 impl Live {
     /// The slow tick: CPU, battery, today's next event, the Windows lock.
     pub fn sample(&mut self, data: Option<&Path>) -> Vec<Change> {
         let mut out = vec![];
+        // run-out notification titles leave memory
+        self.alerts.prune(super::view::unix_ms());
         if let Some(t) = notch_win::cpu::system_times() {
             if let Some(p) = self.cpu_prev {
                 self.cpu = notch_core::sysmon::cpu_percent(p, t);
@@ -68,7 +72,7 @@ impl Live {
     /// A reading of Windows' notification list: the ones not seen before peek.
     pub fn toasts(&mut self, list: &[Toast], now: u64) {
         if let Some(seen) = &self.seen {
-            for t in list.iter().filter(|t| !seen.contains(&t.id)) {
+            for t in list.iter().filter(|t| !seen.contains(&t.id) && !self.muted.iter().any(|m| m.eq_ignore_ascii_case(&t.app))) {
                 let title = if t.title.trim().is_empty() { t.app.clone() } else { format!("{} · {}", t.app, t.title) };
                 self.alerts.put_system(Alert::system(&format!("toast.{}", t.id), "notifications", title, 70, now, PEEK_MS), now);
             }
