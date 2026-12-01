@@ -61,16 +61,16 @@ pub(crate) fn classic_extra_shown(id: u32, background: bool, mp: &crate::setting
 /// (as their own close buttons would: they may ask to save) and Cancel. A program that is still there after that (it has no window of
 /// its own, or did not close) is offered for Force close the next time round; Windows' own shell, this program and the system's are
 /// never offered (`lockers::can_close`). Returns whether to try the operation again.
-pub(crate) async fn settle_in_use(path: PathBuf, why: &'static str, handle: AnyWindowHandle, cx: &mut AsyncApp) -> bool {
+pub(crate) async fn settle_in_use(paths: Vec<PathBuf>, why: &'static str, handle: AnyWindowHandle, cx: &mut AsyncApp) -> bool {
     use crate::prompt::Kind;
     use rf_win::lockers;
     // the programs were asked to close and some are still there: the button forces them
     let mut force = false;
     loop {
-        let held = path.clone();
-        let holders = cx.background_spawn(async move { lockers::who_holds(&[held]) }).await.unwrap_or_default();
+        let held = paths.clone();
+        let holders = cx.background_spawn(async move { lockers::who_holds(&held) }).await.unwrap_or_default();
         let closable: Vec<u32> = holders.iter().filter(|l| lockers::can_close(l)).map(|l| l.pid).collect();
-        let rich = in_use_rich(&path, &holders);
+        let rich = in_use_rich(&paths, &holders);
         let msg = if holders.is_empty() { format!("{why}\n\n{}", t!("Onu kullanan programı ya da pencereyi kapatıp yeniden deneyin.")) } else { why.to_string() };
         let mut labels: Vec<(SharedString, Kind)> = vec![(t!("Yeniden dene").into(), Kind::Primary)];
         let close_ix = (!closable.is_empty()).then(|| {
@@ -87,7 +87,7 @@ pub(crate) async fn settle_in_use(path: PathBuf, why: &'static str, handle: AnyW
             return false;
         }
         if force {
-            log::info!("in use: force closing {closable:?} for {}", path.display());
+            log::info!("in use: force closing {closable:?} for {paths:?}");
             cx.background_spawn(async move {
                 for pid in closable {
                     if let Err(e) = lockers::end(pid) {
@@ -100,7 +100,7 @@ pub(crate) async fn settle_in_use(path: PathBuf, why: &'static str, handle: AnyW
             .await;
             return true;
         }
-        log::info!("in use: asking {closable:?} to close for {}", path.display());
+        log::info!("in use: asking {closable:?} to close for {paths:?}");
         let left = cx
             .background_spawn(async move {
                 for &pid in &closable {
@@ -124,9 +124,14 @@ pub(crate) async fn settle_in_use(path: PathBuf, why: &'static str, handle: AnyW
 }
 
 /// The "in use" window's layout: a big lock, the item with its icon, name and folder, and the programs that hold it.
-fn in_use_rich(path: &std::path::Path, holders: &[rf_win::lockers::Locker]) -> crate::prompt::Rich {
+fn in_use_rich(paths: &[PathBuf], holders: &[rf_win::lockers::Locker]) -> crate::prompt::Rich {
     use gpui_kit::assets::IconName as L;
-    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.display().to_string());
+    let Some(path) = paths.first() else { return crate::prompt::Rich { symbol: L::Lock, item: (L::File, SharedString::default(), None), list: None } };
+    let mut name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_else(|| path.display().to_string());
+    // (several items: the first one, and how many more)
+    if paths.len() > 1 {
+        name = format!("{name}  +{}", paths.len() - 1);
+    }
     let place = path.parent().map(|d| SharedString::from(d.display().to_string()));
     let icon = if path.is_dir() { L::Folder } else { L::File };
     let list = (!holders.is_empty()).then(|| {
@@ -1098,7 +1103,7 @@ impl FolderView {
                         let r = rx.await;
                         // another program holds it: our own "in use" window (it was Windows' own), see `settle_in_use`
                         if matches!(&r, Ok(Err(e)) if e.is::<fileops::InUse>())
-                            && settle_in_use(f2.clone(), crate::t!("Başka bir programda açık olduğu için yeniden adlandırılamıyor."), handle, cx).await
+                            && settle_in_use(vec![f2.clone()], crate::t!("Başka bir programda açık olduğu için yeniden adlandırılamıyor."), handle, cx).await
                         {
                             continue;
                         }

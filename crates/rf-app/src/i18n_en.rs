@@ -1720,6 +1720,8 @@ pub const EN: &[(&str, &str)] = &[
     ("Başka bir uygulama kullanıyor", "Another app is using it"),
     ("Kullanımda", "In use"),
     ("Başka bir programda açık olduğu için yeniden adlandırılamıyor.", "It can't be renamed because it is open in another program."),
+    ("Başka bir programda açık olduğu için silinemiyor.", "It can't be deleted because it is open in another program."),
+    ("Başka bir programda açık olduğu için taşınamıyor.", "It can't be moved because it is open in another program."),
     ("Onu kullanan programı ya da pencereyi kapatıp yeniden deneyin.", "Close the program or window that uses it, then try again."),
     ("Programları kapat", "Close the programs"),
     ("Zorla kapat", "Force close"),

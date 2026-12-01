@@ -170,6 +170,8 @@ enum Ev {
     Progress(u32, u32, Option<String>),
     /// The copy thread asks about names that already exist and waits for the reply.
     Ask(Vec<rf_win::fastcopy::Conflict>, crate::conflict_dialog::Reply),
+    /// The work thread found items another program holds and waits for the "in use" window's answer (try again or not).
+    InUse(Vec<std::path::PathBuf>, rf_win::fileops::Held, std::sync::mpsc::Sender<bool>),
     Done(Result<bool, String>),
 }
 
@@ -618,6 +620,22 @@ pub fn start_with_id(
             }
         }
     }));
+    let htx = tx.clone();
+    let held_cancel = tracker.cancel.clone();
+    tracker.in_use = Some(Box::new(move |items, held| {
+        let (rtx, rrx) = std::sync::mpsc::channel();
+        if htx.unbounded_send(Ev::InUse(items.to_vec(), held, rtx)).is_err() {
+            return false;
+        }
+        // no reply (the window went away) or the operation cancelled meanwhile = do not try again
+        loop {
+            match rrx.recv_timeout(Duration::from_millis(200)) {
+                Ok(again) => return again,
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) if !held_cancel.load(Ordering::Relaxed) => {}
+                Err(_) => return false,
+            }
+        }
+    }));
     let tracker = Arc::new(tracker);
     std::thread::Builder::new()
         .name("rf-op".into())
@@ -639,6 +657,7 @@ pub fn start_with_id(
             }
             let mut finished = false;
             let mut asks = Vec::new();
+            let mut helds = Vec::new();
             let _ = entity.update(cx, |ops, cx| {
                 if let Some(op) = ops.ops.iter_mut().find(|o| o.id == id) {
                     for e in evs {
@@ -649,6 +668,10 @@ pub fn start_with_id(
                                 let reply = std::rc::Rc::new(std::cell::RefCell::new(Some(reply)));
                                 op.question = Some(Question { count: list.len(), list: list.clone(), reply: reply.clone() });
                                 asks.push((list, reply));
+                            }
+                            Ev::InUse(items, held, reply) => {
+                                op.current = Some(t!("Kullanımda").to_string());
+                                helds.push((items, held, reply));
                             }
                             Ev::Progress(t, d, cur) => {
                                 if t > 0 {
@@ -695,6 +718,21 @@ pub fn start_with_id(
                 }
                 cx.notify();
             });
+            for (items, held, reply) in helds {
+                let Some(w) = cx.update(|cx| origin.or_else(|| cx.active_window()).or_else(|| cx.windows().first().copied())) else {
+                    let _ = reply.send(false);
+                    continue;
+                };
+                let why = match held {
+                    rf_win::fileops::Held::Delete => t!("Başka bir programda açık olduğu için silinemiyor."),
+                    rf_win::fileops::Held::Move => t!("Başka bir programda açık olduğu için taşınamıyor."),
+                };
+                cx.spawn(async move |cx| {
+                    let again = crate::ops::settle_in_use(items, why, w, cx).await;
+                    let _ = reply.send(again);
+                })
+                .detach();
+            }
             for (list, reply) in asks {
                 cx.update(|cx| {
                     let mode = cx.global::<crate::settings::Settings>().transfer_progress;
