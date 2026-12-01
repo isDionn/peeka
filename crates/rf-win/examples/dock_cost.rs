@@ -186,7 +186,7 @@ fn pdh() {
         PdhGetFormattedCounterArrayW, PdhOpenQueryW,
     };
     use windows::core::w;
-    println!("== the GPUI fork RendererMonitor tick (every 500 ms, in every rustyfiles process): the PDH GPU Engine query, replicated");
+    println!("== the GPUI fork RendererMonitor tick (every 500 ms, in every Peeka process): the PDH GPU Engine query, replicated");
     unsafe {
         let mut q = PDH_HQUERY::default();
         if PdhOpenQueryW(windows::core::PCWSTR::null(), 0, &mut q) != 0 {
