@@ -139,6 +139,9 @@ pub struct Controller {
     hidden: Vec<Target>,
     /// Their rectangles, for the work-area rule.
     bars: Vec<[i32; 4]>,
+    /// Asked to hide but still visible when the short wait ended (Explorer busy at start): adopted into `hidden` by a later pass that
+    /// sees them hidden, since only visible windows are ever asked again.
+    late: Vec<Target>,
     refusal: Option<Refusal>,
     guard_failures: usize,
     next_guard_try_ms: u64,
@@ -186,6 +189,7 @@ impl Controller {
             guard: GuardStatus::Absent,
             hidden: Vec::new(),
             bars: Vec::new(),
+            late: Vec::new(),
             refusal: None,
             guard_failures: 0,
             next_guard_try_ms: 0,
@@ -442,6 +446,11 @@ impl Controller {
                 return;
             }
         };
+        let adopted = self.adopt_late_hides(&live);
+        if adopted > 0 {
+            self.refusal = None;
+            w.log(&format!("taskbar: {adopted} Explorer taskbar window(s) hidden late; now confirmed"));
+        }
         self.refresh_bars(&live);
         let to_hide = tbmodel::windows_to_hide(&live);
         if to_hide.is_empty() {
@@ -472,6 +481,20 @@ impl Controller {
         self.held.clear();
         self.edge_failures = 0;
         self.next_edge_try_ms = 0;
+    }
+
+    /// Windows we asked to hide that are now seen hidden (still the same window) become ours; the rest are forgotten (a visible one is
+    /// asked again by the pass and lands here again if it is late again). Returns how many were adopted.
+    fn adopt_late_hides(&mut self, live: &[LiveWindow]) -> usize {
+        let mut n = 0;
+        for t in std::mem::take(&mut self.late) {
+            let hidden_now = live.iter().any(|l| l.handle == t.handle && !l.visible);
+            if hidden_now && tbmodel::judge(&t, live) == tbmodel::Verdict::Valid && !self.hidden.iter().any(|h| h.handle == t.handle) {
+                self.hidden.push(t);
+                n += 1;
+            }
+        }
+        n
     }
 
     /// The rectangles of the taskbar windows we hid, as they are now (a monitor may have changed).
@@ -562,6 +585,7 @@ impl Controller {
                 self.bars.push(l.rect);
             }
         }
+        self.late = still_visible.clone();
         if !still_visible.is_empty() {
             w.warn(&format!("taskbar: {} window(s) were asked to hide but are still visible; nothing else is changed for them", still_visible.len()));
         }
@@ -866,6 +890,7 @@ impl Controller {
             w.warn(&format!("taskbar: the record could not be removed (the windows are shown): {e}"));
         }
         self.hidden.clear();
+        self.late.clear();
         self.bars.clear();
         Ok(shown)
     }
