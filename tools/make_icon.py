@@ -1,10 +1,11 @@
 """Builds crates/rf-app/assets/peeka.ico (and peeka.png) from the SVG logo.
 
-Every icon size is rendered from vector (no downscaling): peeka.svg for 32 px and up,
-peeka-small.svg (no glow / rim light, larger bolt) for 16–24 px, which is what the
-taskbar and Explorer show. Rendering uses headless Chrome or Edge (transparent background);
-packing uses Pillow. Usage: python tools/make_icon.py
+Every icon size is rendered from vector (no downscaling): peeka.svg for 64 px and up,
+peeka-small.svg (thin light outer rim for dark taskbars) for 16-48 px. Rendering uses
+resvg_py (or headless Chrome/Edge as fallback); packing uses Pillow.
+Usage: python tools/make_icon.py
 """
+import io
 import os
 import shutil
 import subprocess
@@ -16,7 +17,20 @@ ASSETS = os.path.join(os.path.dirname(__file__), "..", "crates", "rf-app", "asse
 BIG = os.path.join(ASSETS, "peeka.svg")
 SMALL = os.path.join(ASSETS, "peeka-small.svg")
 SIZES = [16, 20, 24, 32, 40, 48, 64, 128, 256]
-SMALL_MAX = 24
+SMALL_MAX = 48
+
+
+def svg_for_size(size):
+    path = SMALL if size <= SMALL_MAX else BIG
+    with open(path, encoding="utf-8") as f:
+        svg = f.read()
+    if size <= SMALL_MAX:
+        # Tune the light perimeter rim to ~1.1 px at each small size so dark taskbars keep crisp edges.
+        rim_w = max(20, round(1.10 * 1024 / size))
+        front_w = max(14, round(0.75 * 1024 / size))
+        svg = svg.replace('stroke-width="34" data-small-rim="1"', f'stroke-width="{rim_w}"')
+        svg = svg.replace('stroke="url(#frontRim)" stroke-width="20"', f'stroke="url(#frontRim)" stroke-width="{front_w}"')
+    return svg
 
 
 def browser():
@@ -27,14 +41,11 @@ def browser():
     ):
         if os.path.exists(p):
             return p
-    raise SystemExit("Chrome or Edge is needed to render the SVG")
+    raise SystemExit("resvg_py or Chrome/Edge is needed to render the SVG")
 
 
-def render(svg_path, size, work, exe):
-    """One size, rendered by the browser at exactly size x size, transparent."""
+def render_browser(svg, size, work, exe):
     page = os.path.join(work, f"icon-{size}.html")
-    with open(svg_path, encoding="utf-8") as f:
-        svg = f.read()
     svg = svg.replace("<svg ", f'<svg width="{size}" height="{size}" ', 1)
     with open(page, "w", encoding="utf-8") as f:
         f.write(f"<!doctype html><html><body style='margin:0;background:transparent'>{svg}</body></html>")
@@ -59,19 +70,31 @@ def render(svg_path, size, work, exe):
 
 
 def main():
-    exe = browser()
-    work = tempfile.mkdtemp(prefix="rf-icon-")
     try:
-        images = [render(SMALL if s <= SMALL_MAX else BIG, s, work, exe) for s in SIZES]
-        biggest = images[-1]
-        out = os.path.join(ASSETS, "peeka.ico")
-        # each size is its own rendering (Pillow keeps appended images whose size matches)
-        # plain BMP frames: every Windows API and tool reads them (some choke on PNG frames)
-        biggest.save(out, sizes=[(s, s) for s in SIZES], append_images=images[:-1], bitmap_format="bmp")
-        biggest.save(os.path.join(ASSETS, "peeka.png"))
-        print("wrote", os.path.abspath(out))
-    finally:
-        shutil.rmtree(work, ignore_errors=True)
+        import resvg_py
+    except ImportError:
+        resvg_py = None
+
+    if resvg_py is not None:
+        images = [
+            Image.open(io.BytesIO(resvg_py.svg_to_bytes(svg_string=svg_for_size(s), width=s, height=s))).convert("RGBA")
+            for s in SIZES
+        ]
+    else:
+        exe = browser()
+        work = tempfile.mkdtemp(prefix="rf-icon-")
+        try:
+            images = [render_browser(svg_for_size(s), s, work, exe) for s in SIZES]
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    biggest = images[-1]
+    out = os.path.join(ASSETS, "peeka.ico")
+    # each size is its own rendering (Pillow keeps appended images whose size matches)
+    # plain BMP frames: every Windows API and tool reads them (some choke on PNG frames)
+    biggest.save(out, sizes=[(s, s) for s in SIZES], append_images=images[:-1], bitmap_format="bmp")
+    biggest.save(os.path.join(ASSETS, "peeka.png"))
+    print("wrote", os.path.abspath(out))
 
 
 if __name__ == "__main__":

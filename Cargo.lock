@@ -3282,7 +3282,7 @@ checksum = "99b18b06f5026b3d312488eacfdddbe78f82b4bf32bb2d2bc3186e31e552b797"
 
 [[package]]
 name = "gpustress"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "windows 0.62.2",
 ]
@@ -4814,7 +4814,7 @@ dependencies = [
 
 [[package]]
 name = "notch-core"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "base64 0.22.1",
  "getrandom 0.3.4",
@@ -4827,7 +4827,7 @@ dependencies = [
 
 [[package]]
 name = "notch-win"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "base64 0.22.1",
  "notch-core",
@@ -6396,7 +6396,7 @@ dependencies = [
 
 [[package]]
 name = "rf-app"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -6440,7 +6440,7 @@ dependencies = [
 
 [[package]]
 name = "rf-archive"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "bzip2",
@@ -6464,7 +6464,7 @@ dependencies = [
 
 [[package]]
 name = "rf-core"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "chardetng",
@@ -6483,7 +6483,7 @@ dependencies = [
 
 [[package]]
 name = "rf-dialog"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "embed-resource",
  "serde",
@@ -6494,7 +6494,7 @@ dependencies = [
 
 [[package]]
 name = "rf-nearby"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "blake3",
@@ -6514,7 +6514,7 @@ dependencies = [
 
 [[package]]
 name = "rf-player"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "filmcraft-codecs",
@@ -6529,7 +6529,7 @@ dependencies = [
 
 [[package]]
 name = "rf-shellguard"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "embed-resource",
  "windows 0.62.2",
@@ -6537,7 +6537,7 @@ dependencies = [
 
 [[package]]
 name = "rf-win"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "cfb",
@@ -6733,7 +6733,7 @@ dependencies = [
 
 [[package]]
 name = "rustdecoder"
-version = "1.0.6"
+version = "1.0.0"
 dependencies = [
  "crc32fast",
  "flate2",

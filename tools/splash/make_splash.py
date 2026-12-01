@@ -1,105 +1,123 @@
-"""Makes crates/rf-app/assets/splash.gif, the animated picture the installer and the updater show.
+"""Builds crates/rf-app/assets/splash.gif (Velopack installer) and splash.webp (updater).
 
-The scene (scene.html) is peeka.com's 3-D hero logo (the same shapes, materials, light and
-bloom) with the name in Bricolage Grotesque, rendered frame by frame in headless Chrome, then:
-the background outside the moving logo is frozen (bloom changes it by a few levels each frame,
-which would make the GIF rewrite every pixel), one 128-colour palette, ordered dithering (stable
-from frame to frame), 15 frames a second. About 1.3 MB; the loop is seamless.
-
-    python tools/splash/make_splash.py --three <path to node_modules/three> --font <Bricolage .woff2>
-
-With --webp (and --fps 30): crates/rf-app/assets/splash.webp, the same scene in full colour at
-twice the size and 30 frames a second, which Peeka's own update window plays (Velopack's
-installer splash takes a GIF; --gif none leaves splash.gif alone).
-
-Needs node, Chrome, ffmpeg and Pillow. three comes from the site (Peekacom/node_modules/three);
-the font from Google Fonts (Bricolage Grotesque, OFL) or the site's build.
+Simple dark Fluent splash using the new Peeka icon (no mascot, no character).
+Usage: python tools/splash/make_splash.py
 """
-
-import argparse
-import glob
+import io
+import math
 import os
-import shutil
-import subprocess
-import sys
-import tempfile
-import time
 
-from PIL import Image, ImageChops
+import resvg_py
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-W, H, RENDER_FPS, OUT_FPS = 520, 300, 20, 15
-CHROME = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
+ASSETS = os.path.join(ROOT, "crates", "rf-app", "assets")
+
+W, H = 520, 300
+WEBP_FPS = 30
+GIF_FPS = 15
+LOOP_SECS = 2.4
+WEBP_FRAMES = round(WEBP_FPS * LOOP_SECS)  # 72 frames (> 60 required by update_splash test)
+GIF_FRAMES = round(GIF_FPS * LOOP_SECS)    # 36 frames
+
+
+def load_font(size):
+    for path in (
+        r"C:\Windows\Fonts\seguisb.ttf",
+        r"C:\Windows\Fonts\segoeui.ttf",
+        r"C:\Windows\Fonts\arialbd.ttf",
+    ):
+        if os.path.exists(path):
+            return ImageFont.truetype(path, size)
+    return ImageFont.load_default()
+
+
+def make_glow(w, h, cx, cy, r_x, r_y):
+    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(glow)
+    d.ellipse([cx - r_x, cy - r_y, cx + r_x, cy + r_y], fill=(0x28, 0x9E, 0xF2, 58))
+    d.ellipse([cx - r_x * 0.55, cy - r_y * 0.55, cx + r_x * 0.55, cy + r_y * 0.55], fill=(0x60, 0xCD, 0xFF, 44))
+    return glow.filter(ImageFilter.GaussianBlur(radius=round(w * 0.065)))
+
+
+def render_frames(scale, n_frames):
+    w, h = W * scale, H * scale
+    icon_sz = 148 * scale
+    icon_x = 108 * scale
+    icon_y = (h - icon_sz) // 2
+
+    with open(os.path.join(ASSETS, "peeka.svg"), encoding="utf-8") as f:
+        svg = f.read()
+    icon = Image.open(io.BytesIO(resvg_py.svg_to_bytes(svg_string=svg, width=icon_sz, height=icon_sz))).convert("RGBA")
+
+    # Static dark base with wordmark
+    base = Image.new("RGBA", (w, h), (0x0B, 0x0B, 0x0D, 255))
+    glow_base = make_glow(w, h, icon_x + icon_sz // 2, h // 2 - 6 * scale, 128 * scale, 96 * scale)
+
+    font = load_font(54 * scale)
+    text_layer = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    td = ImageDraw.Draw(text_layer)
+    text_x = icon_x + icon_sz + 32 * scale
+    text_y = h // 2 - 33 * scale
+    td.text((text_x, text_y), "Peeka", fill=(0xF5, 0xF5, 0xF7, 255), font=font)
+
+    # Subtle soft highlight orb that drifts across the glow so every frame stays distinct
+    orb = Image.new("RGBA", (80 * scale, 80 * scale), (0, 0, 0, 0))
+    od = ImageDraw.Draw(orb)
+    od.ellipse([0, 0, 79 * scale, 79 * scale], fill=(0x76, 0xDF, 0xFF, 48))
+    orb = orb.filter(ImageFilter.GaussianBlur(radius=18 * scale))
+
+    frames = []
+    for i in range(n_frames):
+        phase = 2.0 * math.pi * (i / n_frames)
+        pulse = 0.65 + 0.35 * (0.5 - 0.5 * math.cos(phase))
+        dy = round(math.sin(phase) * 3.0 * scale)
+        gx = round(math.cos(phase) * 24.0 * scale)
+        gy = round(math.sin(phase) * 18.0 * scale)
+
+        frame = base.copy()
+        r, g, b, a = glow_base.split()
+        a = a.point(lambda v: int(v * pulse))
+        shifted_glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        shifted_glow.paste(Image.merge("RGBA", (r, g, b, a)), (gx, gy))
+        ox = icon_x + icon_sz // 2 - orb.width // 2 + round(math.sin(phase) * 42.0 * scale)
+        oy = h // 2 - orb.height // 2 + round(math.cos(phase) * 28.0 * scale)
+        shifted_glow.alpha_composite(orb, (ox, oy))
+        frame = Image.alpha_composite(frame, shifted_glow)
+        frame.paste(icon, (icon_x, icon_y + dy), icon)
+        frame = Image.alpha_composite(frame, text_layer)
+        frames.append(frame.convert("RGB"))
+    return frames
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--three", required=True)
-    ap.add_argument("--font", required=True)
-    ap.add_argument("--out", default=os.path.join(ROOT, "crates", "rf-app", "assets", "splash.gif"))
-    ap.add_argument("--gif", default="yes", help="'none': no GIF")
-    ap.add_argument("--webp", default=None, help="also write an animated full-colour WebP at 2x")
-    ap.add_argument("--fps", type=int, default=RENDER_FPS)
-    ap.add_argument("--quality", type=int, default=82)
-    ap.add_argument("--port", type=int, default=8765)
-    a = ap.parse_args()
+    webp_out = os.path.join(ASSETS, "splash.webp")
+    webp_frames = render_frames(scale=2, n_frames=WEBP_FRAMES)
+    webp_frames[0].save(
+        webp_out,
+        save_all=True,
+        append_images=webp_frames[1:],
+        duration=round(1000 / WEBP_FPS),
+        loop=0,
+        quality=86,
+        method=4,
+        minimize_size=False,
+    )
+    print(f"wrote {webp_out} ({os.path.getsize(webp_out)} bytes, {len(webp_frames)} frames, {webp_frames[0].size})")
 
-    work = tempfile.mkdtemp(prefix="rf-splash-")
-    shutil.copy(os.path.join(HERE, "scene.html"), os.path.join(work, "index.html"))
-    shutil.copy(os.path.join(HERE, "server.js"), work)
-    shutil.copy(a.font, os.path.join(work, "bricolage.woff2"))
-    server = subprocess.Popen(["node", os.path.join(work, "server.js"), os.path.abspath(a.three), str(a.port)], stdout=subprocess.PIPE, text=True)
-    server.stdout.readline()  # "listening"
-    chrome = subprocess.Popen([
-        CHROME, "--headless=new", f"--user-data-dir={os.path.join(work, 'profile')}", "--no-first-run",
-        "--enable-unsafe-swiftshader", "--use-angle=swiftshader", f"--window-size={W * 2},{H * 2}",
-        "--remote-debugging-port=0", f"http://127.0.0.1:{a.port}/?scale=2&fps={a.fps}",
-    ], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    try:
-        server.wait(timeout=600)  # it ends when the page says it is done
-    finally:
-        chrome.kill()
-        time.sleep(1)
-
-    frames = sorted(glob.glob(os.path.join(work, "frames", "f*.png")))
-    if a.webp:
-        write_webp([Image.open(f).convert("RGB") for f in frames], a.fps, a.quality, a.webp)
-    if a.gif == "none":
-        shutil.rmtree(work, ignore_errors=True)
-        return
-    ims = [Image.open(f).convert("RGB").resize((W, H), Image.LANCZOS) for f in frames]
-    # the part that really moves (more than 8 levels), with a margin
-    ref, box = ims[0], None
-    for im in ims[1:]:
-        b = ImageChops.difference(ref, im).convert("L").point(lambda v: 255 if v > 8 else 0).getbbox()
-        if b:
-            box = b if box is None else (min(box[0], b[0]), min(box[1], b[1]), max(box[2], b[2]), max(box[3], b[3]))
-    m = 10
-    box = (max(0, box[0] - m), max(0, box[1] - m), min(W, box[2] + m), min(H, box[3] + m))
-    still = os.path.join(work, "still")
-    os.makedirs(still)
-    for i, im in enumerate(ims):
-        out = ref.copy()
-        out.paste(im.crop(box), box[:2])
-        out.save(os.path.join(still, f"f{i:03d}.png"))
-
-    seq = os.path.join(still, "f%03d.png")
-    pal = os.path.join(work, "palette.png")
-    subprocess.check_call(["ffmpeg", "-v", "error", "-y", "-framerate", str(a.fps), "-i", seq, "-vf", "palettegen=max_colors=128:stats_mode=full", pal])
-    subprocess.check_call([
-        "ffmpeg", "-v", "error", "-y", "-framerate", str(a.fps), "-i", seq, "-i", pal,
-        "-lavfi", f"fps={OUT_FPS}[a];[a][1:v]paletteuse=dither=bayer:bayer_scale=3:diff_mode=rectangle", "-loop", "0", a.out,
-    ])
-    print(a.out, os.path.getsize(a.out), "bytes,", len(ims), "frames rendered")
-    shutil.rmtree(work, ignore_errors=True)
-
-
-def write_webp(ims, fps, quality, out):
-    """The frames at the size they were rendered (2x), full colour, lossy WebP, looping."""
-    ims[0].save(out, save_all=True, append_images=ims[1:], duration=round(1000 / fps), loop=0, quality=quality, method=6)
-    print(out, os.path.getsize(out), "bytes,", len(ims), "frames,", ims[0].size)
+    gif_out = os.path.join(ASSETS, "splash.gif")
+    gif_frames = render_frames(scale=1, n_frames=GIF_FRAMES)
+    gif_frames[0].save(
+        gif_out,
+        save_all=True,
+        append_images=gif_frames[1:],
+        duration=round(1000 / GIF_FPS),
+        loop=0,
+        optimize=True,
+    )
+    print(f"wrote {gif_out} ({os.path.getsize(gif_out)} bytes, {len(gif_frames)} frames, {gif_frames[0].size})")
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

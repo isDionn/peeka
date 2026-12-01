@@ -131,7 +131,7 @@ fn app_icon() -> HICON {
     unsafe {
         let hinst = GetModuleHandleW(None).unwrap_or_default();
         let (cx, cy) = (GetSystemMetrics(SM_CXSMICON), GetSystemMetrics(SM_CYSMICON));
-        // resource id 1 = the app icon (rustyfiles.rc)
+        // resource id 1 = the app icon (peeka.rc / directlook.rc)
         LoadImageW(Some(hinst.into()), PCWSTR(1 as *const u16), IMAGE_ICON, cx, cy, LR_DEFAULTCOLOR)
             .map(|h| HICON(h.0))
             .unwrap_or_default()

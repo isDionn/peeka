@@ -108,7 +108,7 @@ jobs:
         # (a beta is packed against the newest release of any kind, a release against the newest release that is not a beta)
         run: vpk download github --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '' }}
       - name: Pack
-        run: vpk pack -u isDionn.Peeka -v ${{ steps.v.outputs.version }} -p publish -e peeka.exe --packTitle Peeka --packAuthors "isDionn" -i crates/rf-app/assets/peeka.ico -s crates/rf-app/assets/splash.gif --splashProgressColor "#ff6a1a"
+        run: vpk pack -u isDionn.Peeka -v ${{ steps.v.outputs.version }} -p publish -e peeka.exe --packTitle Peeka --packAuthors "isDionn" -i crates/rf-app/assets/peeka.ico -s crates/rf-app/assets/splash.gif --splashProgressColor "#60cdff"
       # ARM64 is a Velopack channel of its own, win-arm64 (x64 stays on the default channel, win, that installed copies already
       # follow). An installed copy updates from the channel it was packed with, so each architecture only ever takes its own build.
       # Its files (rustyfiles-win-arm64-Setup.exe, releases.win-arm64.json, ...) are packed into Releases-arm64 and go into the
@@ -118,7 +118,7 @@ jobs:
         # (there is none before the first release with ARM64: that one is packed without a delta)
         run: vpk download github -c win-arm64 -o Releases-arm64 --repoUrl https://github.com/${{ github.repository }} --token ${{ github.token }} ${{ steps.v.outputs.pre == 'true' && '--pre' || '' }}
       - name: Pack (ARM64)
-        run: vpk pack -u isDionn.Peeka -v ${{ steps.v.outputs.version }} -r win-arm64 -c win-arm64 -o Releases-arm64 -p publish-arm64 -e peeka.exe --packTitle Peeka --packAuthors "isDionn" -i crates/rf-app/assets/peeka.ico -s crates/rf-app/assets/splash.gif --splashProgressColor "#ff6a1a"
+        run: vpk pack -u isDionn.Peeka -v ${{ steps.v.outputs.version }} -r win-arm64 -c win-arm64 -o Releases-arm64 -p publish-arm64 -e peeka.exe --packTitle Peeka --packAuthors "isDionn" -i crates/rf-app/assets/peeka.ico -s crates/rf-app/assets/splash.gif --splashProgressColor "#60cdff"
       # The installers are signed after packing (.signpath/installers.xml), as Velopack's own signing does it.
       - name: Stage installers for signing
         if: env.SIGNPATH_API_TOKEN != ''

@@ -1,32 +1,66 @@
-<!-- Peeka logo: Kor zap, 16-24 px version, folder +120 taller (the user's folder design; bolt: Lucide "zap", ISC). Source of tools/make_icon.py -->
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.00 -53.09 1027.28 1027.28">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
   <defs>
-    <linearGradient id="backd1201" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="801">
-      <stop offset="0" stop-color="#4a4a4f"/><stop offset="1" stop-color="#1c1c1f"/>
+    <!-- Folder back plate: Fluent cool slate -->
+    <linearGradient id="folderBack" x1="512" y1="64" x2="512" y2="480" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#60697B"/>
+      <stop offset="0.55" stop-color="#3E4452"/>
+      <stop offset="1" stop-color="#222630"/>
     </linearGradient>
-    <linearGradient id="frontd1201" gradientUnits="userSpaceOnUse" x1="0" y1="159" x2="0" y2="800">
-      <stop offset="0" stop-color="#2c2c31"/><stop offset="1" stop-color="#050506"/>
+
+    <!-- Crisp outer rim for 16-48 px legibility on dark taskbars -->
+    <linearGradient id="outerRim" x1="512" y1="64" x2="512" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.62"/>
+      <stop offset="0.35" stop-color="#D6E4FF" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#B8CAE6" stop-opacity="0.34"/>
     </linearGradient>
-    <linearGradient id="boltd1201" gradientUnits="userSpaceOnUse" x1="430" y1="222" x2="600" y2="737">
-      <stop offset="0" stop-color="#ffd2a6"/><stop offset="1" stop-color="#ff6a1a"/>
+
+    <!-- Folder front plate: deep Fluent glass -->
+    <linearGradient id="folderFront" x1="512" y1="192" x2="512" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#323947"/>
+      <stop offset="0.45" stop-color="#1E222B"/>
+      <stop offset="1" stop-color="#12151B"/>
     </linearGradient>
-    <linearGradient id="rimd1201" gradientUnits="userSpaceOnUse" x1="0" y1="159" x2="0" y2="420">
-      <stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
+
+    <!-- Front plate top edge highlight -->
+    <linearGradient id="frontRim" x1="512" y1="192" x2="512" y2="960" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.48"/>
+      <stop offset="0.25" stop-color="#FFFFFF" stop-opacity="0.18"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0.16"/>
     </linearGradient>
-    <linearGradient id="boltlod1201" gradientUnits="userSpaceOnUse" x1="500" y1="420" x2="640" y2="737">
-      <stop offset="0" stop-color="#ff8a3d"/><stop offset="1" stop-color="#d9480f"/>
-    </linearGradient>
-    <radialGradient id="glowd1201" gradientUnits="userSpaceOnUse" cx="514" cy="539.5" r="330">
-      <stop offset="0" stop-color="#ff6a1a" stop-opacity="0"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/>
+
+    <!-- Ambient Fluent blue glow under the Notch island -->
+    <radialGradient id="notchGlow" cx="512" cy="392" r="460" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#60CDFF" stop-opacity="0.44"/>
+      <stop offset="0.52" stop-color="#0078D4" stop-opacity="0.20"/>
+      <stop offset="1" stop-color="#0078D4" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="boltzd1201" x1="0" y1="0" x2="0.3" y2="1">
-      <stop offset="0" stop-color="#ffd2a6"/><stop offset="1" stop-color="#ff6a1a"/>
+
+    <!-- Notch Island pill -->
+    <linearGradient id="notchPill" x1="220" y1="276" x2="804" y2="472" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8CE6FF"/>
+      <stop offset="0.45" stop-color="#33A8FA"/>
+      <stop offset="1" stop-color="#0066CC"/>
     </linearGradient>
-    <clipPath id="fcd1201"><path d="M129.37 159.36l768.54 0c70.55,0 128.09,57.54 128.09,128.09l0 504.27c0,70.55 -57.54,128.09 -128.09,128.09l-768.54 0c-70.55,0 -128.09,-57.54 -128.09,-128.09l0 -504.27c0,-70.55 57.54,-128.09 128.09,-128.09z"/></clipPath>
+
+    <clipPath id="frontClip">
+      <rect x="28" y="200" width="968" height="748" rx="132"/>
+    </clipPath>
   </defs>
-  <path d="M129.37 0l157.46 0c35.27,0 65.63,12.57 90.57,37.52l14.27 14.27c24.94,24.94 55.3,37.52 90.57,37.52l415.66 0c70.55,0 128.09,57.54 128.09,128.09l0 504.27c0,70.55 -57.54,128.09 -128.09,128.09l-768.54 0c-70.55,0 -128.09,-57.54 -128.09,-128.09l0 -593.58c0,-70.55 57.54,-128.09 128.09,-128.09z" fill="url(#backd1201)"/>
-  <path d="M129.37 159.36l768.54 0c70.55,0 128.09,57.54 128.09,128.09l0 504.27c0,70.55 -57.54,128.09 -128.09,128.09l-768.54 0c-70.55,0 -128.09,-57.54 -128.09,-128.09l0 -504.27c0,-70.55 57.54,-128.09 128.09,-128.09z" fill="url(#frontd1201)"/>
-  
-  <path d="M129.37 159.36l768.54 0c70.55,0 128.09,57.54 128.09,128.09l0 504.27c0,70.55 -57.54,128.09 -128.09,128.09l-768.54 0c-70.55,0 -128.09,-57.54 -128.09,-128.09l0 -504.27c0,-70.55 57.54,-128.09 128.09,-128.09z" fill="none" stroke="url(#rimd1201)" stroke-width="5"/>
-  <path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z" transform="translate(165.0 191.5) scale(29)" fill="url(#boltzd1201)"/>
+
+  <!-- Folder back plate -->
+  <path d="M 152 64 L 364 64 C 406 64 438 80 466 108 L 488 130 C 516 158 548 172 590 172 L 872 172 C 947.1 172 1008 232.9 1008 308 L 1008 824 C 1008 899.1 947.1 960 872 960 L 152 960 C 76.9 960 16 899.1 16 824 L 16 200 C 16 124.9 76.9 64 152 64 Z" fill="url(#folderBack)"/>
+
+  <!-- Folder front plate -->
+  <rect x="24" y="196" width="976" height="756" rx="132" fill="url(#folderFront)"/>
+  <rect x="24" y="196" width="976" height="756" fill="url(#notchGlow)" clip-path="url(#frontClip)"/>
+
+  <!-- Front plate top edge separation -->
+  <rect x="30" y="202" width="964" height="744" rx="126" fill="none" stroke="url(#frontRim)" stroke-width="20"/>
+
+  <!-- Outer perimeter light edge (scaled per size in make_icon.py via __RIM_W__) -->
+  <path d="M 156 76 L 364 76 C 402 76 432 91 458 117 L 480 139 C 510 169 544 184 590 184 L 872 184 C 940.5 184 996 239.5 996 308 L 996 824 C 996 892.5 940.5 948 872 948 L 152 948 C 83.5 948 28 892.5 28 824 L 28 200 C 28 131.5 83.5 76 156 76 Z" fill="none" stroke="url(#outerRim)" stroke-width="34" data-small-rim="1"/>
+
+  <!-- Top Notch Island pill (slightly bolder at small sizes) -->
+  <rect x="196" y="280" width="632" height="184" rx="92" fill="url(#notchPill)"/>
+  <rect x="202" y="286" width="620" height="172" rx="86" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="14"/>
 </svg>
