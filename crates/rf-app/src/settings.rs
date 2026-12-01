@@ -150,10 +150,10 @@ pub enum AnimPref {
 pub enum DockMagnify {
     /// They stay as they are.
     Off,
-    /// The icon under the pointer grows to 1.25 times.
+    /// The icon under the pointer grows to 1.25 times (the default: the owner, 2026-12-02).
+    #[default]
     Subtle,
     /// To 1.55 times, like the Mac's dock.
-    #[default]
     Full,
 }
 
@@ -1372,7 +1372,7 @@ impl Default for Settings {
             dock_status_order: Vec::new(),
             dock_status_hidden: Vec::new(),
             dock_side_tall: false,
-            dock_autohide: false,
+            dock_autohide: true,
             dock_autohide_windows: false,
             dock_opaque: false,
             dock_adaptive_tone: true,
@@ -1392,10 +1392,10 @@ impl Default for Settings {
             dock_tray_compact: false,
             dock_tray_two_rows: false,
             dock_scroll_volume: true,
-            dock_magnify: DockMagnify::Full,
+            dock_magnify: DockMagnify::Subtle,
             dock_hover_previews: true,
             dock_app_menu: true,
-            dock_thin_when_maximized: true,
+            dock_thin_when_maximized: false,
             dock_start_recommended: true,
             // on: the user asked for the Start panel to grow out of the island; the switch on the Dock page turns it off
             dock_start_grow: true,
@@ -2393,10 +2393,10 @@ dock_own_notifications = 3
     }
 
     #[test]
-    fn the_magnification_is_full_by_default_and_round_trips() {
+    fn the_magnification_is_subtle_by_default_and_round_trips() {
         use super::DockMagnify;
         use rf_win::dock::magnify::Strength;
-        assert_eq!(Settings::default().dock_magnify, DockMagnify::Full);
+        assert_eq!(Settings::default().dock_magnify, DockMagnify::Subtle, "the owner's choice, 2026-12-02");
         // the user's own programs for a kind of file: none at first, and a list comes back from the file as it was written
         assert!(Settings::default().open_rules.is_empty());
         // the accent: Windows' own until the user writes a colour, and a text that is no colour is none
@@ -2413,7 +2413,7 @@ dock_own_notifications = 3
         assert!(Settings::default().dock_scroll_volume);
         assert!(Settings::parse_lenient("theme = \"dark\"\n").unwrap().dock_scroll_volume);
         assert!(!Settings::parse_lenient("dock_scroll_volume = false\n").unwrap().dock_scroll_volume);
-        assert_eq!(Settings::parse_lenient("theme = \"dark\"\n").unwrap().dock_magnify, DockMagnify::Full, "a file from before has none: the default");
+        assert_eq!(Settings::parse_lenient("theme = \"dark\"\n").unwrap().dock_magnify, DockMagnify::Subtle, "a file from before has none: the default");
         for (m, s, name) in [(DockMagnify::Off, Strength::Off, "off"), (DockMagnify::Subtle, Strength::Subtle, "subtle"), (DockMagnify::Full, Strength::Full, "full")] {
             assert_eq!(m.strength(), s);
             let text = toml::to_string_pretty(&Settings { dock_magnify: m, ..Default::default() }).unwrap();
@@ -2422,7 +2422,7 @@ dock_own_notifications = 3
         }
         // a value this version does not know falls back to the default, the rest of the file is kept
         let s = Settings::parse_lenient("dock_magnify = \"huge\"\nshow_hidden = true\n").unwrap();
-        assert_eq!(s.dock_magnify, DockMagnify::Full);
+        assert_eq!(s.dock_magnify, DockMagnify::Subtle);
         assert!(s.show_hidden);
     }
 

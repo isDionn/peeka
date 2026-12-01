@@ -155,7 +155,7 @@ mod tests {
     fn a_reset_at_the_default_sends_nothing() {
         assert!(!reset_does_anything(DockSizePref::default()));
         assert!(reset_does_anything(DockSizePref::from_permille(1050)));
-        assert!(reset_does_anything(DockSizePref::at_position(0)));
+        assert!(reset_does_anything(DockSizePref::at_position(5)));
     }
 
     #[test]
@@ -174,7 +174,7 @@ mod tests {
         assert_eq!(spec.max, 15);
         assert_eq!(DockSizePref::at_position(0).permille(), 750);
         assert_eq!(DockSizePref::at_position(spec.max).permille(), 1500);
-        assert_eq!(DockSizePref::at_position(5), DockSizePref::default());
+        assert_eq!(DockSizePref::at_position(0), DockSizePref::default());
         assert!(spec.release.is_some(), "the end of a drag is what the dock waits for");
         assert!(spec.big > 0 && spec.big <= spec.max);
         assert!(SLIDER_ID > 4, "the HyperGlass sliders are 0..=4");

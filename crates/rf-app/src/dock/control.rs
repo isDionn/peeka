@@ -418,7 +418,7 @@ mod tests {
             Settings { dock_own_notifications: false, ..base.clone() },
             Settings { dock_hover_previews: false, ..base.clone() },
             Settings { dock_app_menu: false, ..base.clone() },
-            Settings { dock_thin_when_maximized: false, ..base.clone() },
+            Settings { dock_thin_when_maximized: true, ..base.clone() },
             Settings { dock_start_recommended: false, ..base.clone() },
             Settings { dock_start_grow: false, ..base.clone() },
             Settings { dock_size: crate::dock::size_pref::DockSizePref::from_permille(1400), ..base.clone() },
@@ -474,7 +474,9 @@ mod tests {
     #[test]
     fn the_keys_are_trimmed_like_the_dock_trims_them() {
         let s = Settings { dock_enabled: false, dock_weather_city: "  Erzincan ".into(), dock_reserve: false, ..Default::default() };
-        assert_eq!(Keys::of(&s), keys(false, "Erzincan"));
+        // the defaults the owner chose (2026-12-02): subtle growth, never thin, 75 percent
+        let want = Keys { magnify: crate::settings::DockMagnify::Subtle, thin_when_maximized: false, size: crate::dock::size_pref::DockSizePref::from_permille(750), ..keys(false, "Erzincan") };
+        assert_eq!(Keys::of(&s), want);
     }
 
     #[test]

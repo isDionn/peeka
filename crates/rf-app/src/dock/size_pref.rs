@@ -18,8 +18,9 @@ use serde::{Deserialize, Deserializer, Serialize, Serializer};
 pub struct DockSizePref(u16);
 
 impl Default for DockSizePref {
+    /// 75 percent (the owner, 2026-12-02); `live::DEFAULT` (100) stays the unit every factor is measured from.
     fn default() -> Self {
-        DockSizePref(live::DEFAULT)
+        DockSizePref(750)
     }
 }
 
@@ -31,6 +32,9 @@ impl DockSizePref {
 
     /// A size from a number as a person or a file wrote it (1.25 is %125), cut to the range; NaN is the default.
     pub fn from_number(v: f64) -> DockSizePref {
+        if v.is_nan() {
+            return DockSizePref::default();
+        }
         DockSizePref(live::from_number(v))
     }
 
@@ -114,10 +118,11 @@ mod tests {
     }
 
     #[test]
-    fn the_dock_is_100_percent_by_default_and_a_file_from_before_has_no_size() {
-        assert_eq!(Settings::default().dock_size, DockSizePref::default());
-        assert_eq!(read("theme = \"dark\"\n").dock_size.permille(), 1000);
-        assert_eq!(DockSizePref::default().factor(), 1.0, "exactly today's Orta");
+    fn the_dock_is_75_percent_by_default_and_a_file_from_before_has_no_size() {
+        // the owner's choice, 2026-12-02: a new dock starts at 75 percent; the type's own default stays the old 100
+        assert_eq!(Settings::default().dock_size.permille(), 750);
+        assert_eq!(read("theme = \"dark\"\n").dock_size.permille(), 750);
+        assert_eq!(DockSizePref::default().factor(), 0.75);
     }
 
     #[test]
@@ -129,9 +134,9 @@ mod tests {
             assert!(text.contains(&format!("dock_size = \"{name}\"")), "{text}");
             assert_eq!(read(&text).dock_size, s.dock_size);
         }
-        // the default saved is the line the old version wrote
+        // the default is saved as a number
         let text = toml::to_string_pretty(&Settings::default()).unwrap();
-        assert!(text.contains("dock_size = \"medium\""), "{text}");
+        assert!(text.contains("dock_size = 0.75\n"), "{text}");
     }
 
     #[test]
@@ -162,7 +167,7 @@ mod tests {
     fn nan_and_anything_that_is_not_a_size_load_as_the_default_and_cost_nothing_else() {
         for text in ["nan", "+nan", "-nan", "\"gigantic\"", "\"\"", "\"1.25\"", "true", "[1.2]", "{ a = 1 }"] {
             let s = read(&format!("dock_size = {text}\nshow_hidden = true\n"));
-            assert_eq!(s.dock_size.permille(), 1000, "{text}");
+            assert_eq!(s.dock_size.permille(), 750, "{text}");
             assert!(s.show_hidden, "{text}");
         }
     }
@@ -174,13 +179,13 @@ mod tests {
             assert_eq!(v.position(), p);
             assert_eq!(v.permille(), 750 + 50 * u16::from(p));
         }
-        assert_eq!(DockSizePref::at_position(5), DockSizePref::default());
+        assert_eq!(DockSizePref::at_position(0), DockSizePref::default());
         assert_eq!(DockSizePref::from_permille(1230).position(), 10);
     }
 
     #[test]
     fn the_percent_text_follows_the_value_in_both_languages() {
-        let v = DockSizePref::default();
+        let v = DockSizePref::from_permille(1000);
         assert_eq!(v.percent_text(true), "%100");
         assert_eq!(v.percent_text(false), "100%");
         assert_eq!(DockSizePref::from_permille(1250).percent_text(true), "%125");

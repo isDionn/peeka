@@ -2248,7 +2248,9 @@ mod tests {
     #[test]
     fn preferences_come_from_the_settings_trimmed() {
         let s = Settings { dock_reserve: false, dock_weather_city: "  Erzincan ".into(), ..Default::default() };
-        assert_eq!(Prefs::of(&s), prefs(false, "Erzincan"));
+        // auto-hide on and 75 percent by default (the owner, 2026-12-02)
+        let want = Prefs { autohide: true, size: crate::dock::size_pref::DockSizePref::from_permille(750), ..prefs(false, "Erzincan") };
+        assert_eq!(Prefs::of(&s), want);
         let d = Prefs::of(&Settings::default());
         assert!(!d.reserve);
         assert!(d.city.is_empty());

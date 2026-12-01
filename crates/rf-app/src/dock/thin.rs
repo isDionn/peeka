@@ -696,15 +696,16 @@ mod tests {
     }
 
     #[test]
-    fn the_setting_is_on_by_default_and_a_file_from_before_it_reads_as_on_and_off_is_kept() {
+    fn the_setting_is_off_by_default_and_a_file_from_before_it_reads_as_off_and_on_is_kept() {
         use crate::settings::Settings;
-        assert!(Settings::default().dock_thin_when_maximized);
-        assert!(Settings::parse_lenient_pub("theme = \"dark\"
+        // off by default since 2026-12-02 (the owner)
+        assert!(!Settings::default().dock_thin_when_maximized);
+        assert!(!Settings::parse_lenient_pub("theme = \"dark\"
 ").unwrap().dock_thin_when_maximized);
-        let off = Settings { dock_thin_when_maximized: false, ..Default::default() };
-        let back = Settings::parse_lenient_pub(&toml::to_string_pretty(&off).unwrap()).unwrap();
-        assert!(!back.dock_thin_when_maximized);
-        assert!(Settings::parse_lenient_pub("dock_thin_when_maximized = 3
+        let on = Settings { dock_thin_when_maximized: true, ..Default::default() };
+        let back = Settings::parse_lenient_pub(&toml::to_string_pretty(&on).unwrap()).unwrap();
+        assert!(back.dock_thin_when_maximized);
+        assert!(!Settings::parse_lenient_pub("dock_thin_when_maximized = 3
 ").unwrap().dock_thin_when_maximized, "a wrong value falls back to the default");
     }
 
