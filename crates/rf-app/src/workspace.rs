@@ -5,7 +5,7 @@ use crate::t;
 use std::path::{Path, PathBuf};
 
 use gpui_kit::assets::IconName as L;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Icon, TitleBar, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -894,7 +894,8 @@ impl Workspace {
                 // a place as always; with the setting on, text that names no place is tried as a program (address_cmd.rs)
                 this.enter_address_text(text, from_completion, window, cx);
             }
-            InputEvent::Blur => {
+            // (not while the box's own right-click menu has the keyboard: text_menu.rs)
+            InputEvent::Blur if !crate::fluent_menu::is_open(cx) => {
                 this.editing_address = false;
                 this.clear_suggestions();
                 cx.notify();
@@ -934,7 +935,7 @@ impl Workspace {
             }
             // clicking elsewhere: the Omnibar shows the path again (the query stays as a chip)
             if let InputEvent::Blur = ev {
-                if this.search_mode {
+                if this.search_mode && !crate::fluent_menu::is_open(cx) {
                     this.search_mode = false;
                     cx.notify();
                 }
@@ -2081,7 +2082,7 @@ impl Workspace {
                                 cx.stop_propagation();
                             }
                         }))
-                        .child(Input::new(&self.filter_input).appearance(false).cleanable(true)),
+                        .child(crate::text_menu::input(&self.filter_input).appearance(false).cleanable(true)),
                 )
                 .into_any_element(),
         )
@@ -3484,9 +3485,9 @@ impl Workspace {
 
         let suggestions = if self.search_mode { self.render_search_history(p, cx) } else { self.render_suggestions(p, cx) };
         let field: AnyElement = if searching {
-            Input::new(&self.search).appearance(false).cleanable(true).into_any_element()
+            crate::text_menu::input(&self.search).appearance(false).cleanable(true).into_any_element()
         } else if self.editing_address {
-            Input::new(&self.address).appearance(false).into_any_element()
+            crate::text_menu::input(&self.address).appearance(false).into_any_element()
         } else {
             self.render_breadcrumb(&loc, p, cx).into_any_element()
         };

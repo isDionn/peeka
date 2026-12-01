@@ -154,7 +154,7 @@ impl StartView {
                         .flex_1()
                         .min_w_0()
                         .ml(px(-crate::dock::grow_head::INPUT_INSET))
-                        .child(gpui_kit::component::Sizable::with_size(Input::new(&self.input).appearance(false), gpui_kit::component::Size::Size(px(16. * k)))),
+                        .child(gpui_kit::component::Sizable::with_size(crate::text_menu::input(&self.input).appearance(false), gpui_kit::component::Size::Size(px(16. * k)))),
                 ),
             )
     }

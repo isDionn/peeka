@@ -15,7 +15,7 @@ use std::time::{Duration, Instant};
 use futures::StreamExt;
 use futures::channel::mpsc;
 use gpui_kit::assets::IconName as L;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -355,7 +355,7 @@ impl Render for HashPanel {
                         h_flex()
                             .gap_1()
                             .items_center()
-                            .child(div().flex_1().min_w_0().child(Input::new(&self.compare[i])))
+                            .child(div().flex_1().min_w_0().child(crate::text_menu::input(&self.compare[i])))
                             .children(verdict.map(|ok| {
                                 Icon::new(if ok { L::CircleCheck } else { L::CircleX })
                                     .size(px(18.))

@@ -3,7 +3,7 @@
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
 
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::{WindowExt as _, h_flex, v_flex};
 use gpui_kit::*;
 use serde::{Deserialize, Serialize};
@@ -154,20 +154,20 @@ pub(crate) fn edit(index: Option<usize>, window: &mut Window, cx: &mut App) {
                 .child(h_flex().gap_2()
                     .child(v_flex().gap_2().flex_1().min_w_0()
                         .child(tx("Düğme adı (isteğe bağlı)", "Button label (optional)"))
-                        .child(Input::new(&label)))
+                        .child(crate::text_menu::input(&label)))
                     .child(v_flex().gap_2().flex_1().min_w_0()
                         .child(tx("Araç ipucu (isteğe bağlı)", "Tooltip (optional)"))
-                        .child(Input::new(&tooltip))))
+                        .child(crate::text_menu::input(&tooltip))))
                 .child(tx("Program yolu veya PATH üzerindeki adı", "Program path or name on PATH"))
-                .child(Input::new(&program))
+                .child(crate::text_menu::input(&program))
                 .child(tx("Bağımsız değişkenler (isteğe bağlı)", "Arguments (optional)"))
-                .child(Input::new(&args))
+                .child(crate::text_menu::input(&args))
                 .child(div().text_sm().child(tx(
                     "{folder} açık klasörü, {selection} seçilen her yolu ayrı bir bağımsız değişken olarak ekler.",
                     "{folder} passes the current folder. {selection} passes each selected path as a separate argument.",
                 )))
                 .child(tx("Simge (isteğe bağlı)", "Icon (optional)"))
-                .child(h_flex().items_center().gap_2().child(div().flex_1().min_w_0().child(Input::new(&icon))).child(browse))
+                .child(h_flex().items_center().gap_2().child(div().flex_1().min_w_0().child(crate::text_menu::input(&icon))).child(browse))
                 .child(h_flex()
                     .w_full()
                     .pt_1()

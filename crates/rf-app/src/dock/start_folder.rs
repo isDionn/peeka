@@ -245,7 +245,7 @@ impl StartView {
         });
         let backdrop = div().id("start-folder-backdrop").absolute().inset_0().on_mouse_down(MouseButton::Left, close).on_mouse_down(MouseButton::Right, close_r);
         let name_field = match input {
-            Some(i) => div().w(px((w - 2.0 * FOLDER_PAD).min(260.0))).text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child(Input::new(&i).appearance(false)).into_any_element(),
+            Some(i) => div().w(px((w - 2.0 * FOLDER_PAD).min(260.0))).text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child(crate::text_menu::input(&i).appearance(false)).into_any_element(),
             None => div().text_size(px(15.)).font_weight(FontWeight::SEMIBOLD).child(folder.name.clone()).into_any_element(),
         };
         let card = v_flex()

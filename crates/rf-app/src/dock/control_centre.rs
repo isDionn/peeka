@@ -59,7 +59,7 @@ use std::time::{Duration, Instant};
 
 use futures::StreamExt;
 use gpui_kit::assets::IconName as L;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -1806,7 +1806,7 @@ impl CcView {
                         .border_color(mark)
                         .bg(look.pal.hover_fill().hsla())
                         .text_sm()
-                        .child(Input::new(input).appearance(false)),
+                        .child(crate::text_menu::input(input).appearance(false)),
                 )
                 .child(self.round_button("cc-wifi-join", L::ArrowRight, 26.0, true, look, (Some(&stop), Some(tip))).on_click(cx.listener(|this, _, window, cx| this.submit_wifi_password(window, cx))))
                 .into_any_element(),

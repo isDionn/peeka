@@ -581,7 +581,7 @@ fn link_row(p: &Palette, id: &'static str, icon: L, title: &str, desc: Option<&s
 
 /// `lens_owner`: this page owns the window's settings lens (see `FolderView::lens_owner`); only then is the selected entry glass.
 pub fn render(p: &Palette, window: &mut Window, cx: &mut App, lens_owner: bool, scroll: &ScrollHandle) -> AnyElement {
-    use gpui_kit::component::input::{Input, InputState};
+    use gpui_kit::component::input::InputState;
     let page = ui(cx).page;
     PAGE_SCROLL.with(|h| *h.borrow_mut() = Some(scroll.clone()));
     let s = cx.global::<Settings>().clone();
@@ -614,7 +614,7 @@ pub fn render(p: &Palette, window: &mut Window, cx: &mut App, lens_owner: bool, 
                 .border_1()
                 .border_color(p.border)
                 .child(Icon::new(L::Search).size(px(14.)).flex_shrink_0().text_color(p.text_secondary))
-                .child(Input::new(&search).appearance(false).cleanable(true)),
+                .child(crate::text_menu::input(&search).appearance(false).cleanable(true)),
         );
     }
     // Over glass the selected entry is a lens the engine draws behind the scene (slot 1): no fill and no accent bar, a probe that

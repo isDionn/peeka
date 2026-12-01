@@ -14,7 +14,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use gpui_kit::assets::IconName as L;
 use gpui_kit::component::{Icon, h_flex, v_flex};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
 use serde::{Deserialize, Serialize};
@@ -1352,7 +1352,7 @@ impl Render for QuickSearch {
                                 .gap_3()
                                 .items_center()
                                 .child(Icon::new(L::Search).size(px(20.)).text_color(p.text_secondary))
-                                .child(div().flex_1().text_lg().child(Input::new(&self.input).appearance(false))),
+                                .child(div().flex_1().text_lg().child(crate::text_menu::input(&self.input).appearance(false))),
                         )
                         .when(n > 0 || self.index_building, |d| d.child(div().h(px(1.)).w_full().bg(p.divider)))
                         .when(self.index_building, |d| {

@@ -5,7 +5,7 @@
 use std::cell::Cell;
 use std::rc::Rc;
 
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::assets::IconName;
 use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -665,7 +665,7 @@ impl Render for DialogView {
                                     .bg(p.content_bg)
                                     .border_1()
                                     .border_color(if self.error.is_some() { p.danger } else { p.accent })
-                                    .child(Input::new(i).appearance(false).when(self.masked, |d| d.mask_toggle()))
+                                    .child(crate::text_menu::input(i).appearance(false).when(self.masked, |d| d.mask_toggle()))
                             }))
                             .children(self.error.clone().map(|e| div().text_xs().text_color(p.danger).child(e)))
                             .children(choice_rows)

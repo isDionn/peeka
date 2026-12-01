@@ -9,7 +9,7 @@ use crate::t;
 use std::collections::HashSet;
 
 use gpui_kit::assets::IconName as L;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -529,7 +529,7 @@ impl Render for RecycleView {
                     .rounded(theme::RADIUS_SM)
                     .bg(p.hover)
                     .child(Icon::new(L::Search).size(px(14.)).text_color(p.text_secondary))
-                    .child(Input::new(&search).appearance(false).cleanable(true)),
+                    .child(crate::text_menu::input(&search).appearance(false).cleanable(true)),
             )
             .child(
                 button("rb-restore", L::Undo2, t!("Geri yükle"), has_sel && !self.busy, &p)

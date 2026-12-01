@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use gpui_kit::assets::IconName as L;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -475,7 +475,7 @@ impl Render for CommandPalette {
                             .rounded(theme::RADIUS_SM)
                             .bg(p.hover)
                             .child(
-                                Input::new(&self.input)
+                                crate::text_menu::input(&self.input)
                                     .appearance(false)
                                     .prefix(
                                         Icon::new(if self.mode == PaletteMode::Folders { L::Clock } else { L::Command })

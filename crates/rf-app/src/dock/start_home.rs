@@ -151,7 +151,7 @@ impl StartView {
             .border_1()
             .border_color(pal.separator().hsla())
             .child(Icon::new(L::Search).size(px(16.)).text_color(pal.text_secondary().hsla()))
-            .child(div().flex_1().min_w_0().text_size(px(14.)).child(Input::new(&self.input).appearance(false)));
+            .child(div().flex_1().min_w_0().text_size(px(14.)).child(crate::text_menu::input(&self.input).appearance(false)));
         div().flex_shrink_0().px(px(page::SIDE_PAD)).pt(px(page::TOP_PAD)).child(pill)
     }
 

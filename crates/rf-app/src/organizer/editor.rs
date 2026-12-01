@@ -5,7 +5,7 @@
 use std::path::PathBuf;
 
 use gpui_kit::assets::IconName as L;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -532,7 +532,7 @@ fn button(id: &'static str, label: &'static str, primary: bool, p: &Palette) -> 
 }
 
 fn input_box(input: &Entity<InputState>, p: &Palette) -> Div {
-    div().h(px(32.)).px_2().flex().items_center().rounded(theme::RADIUS_SM).bg(p.content_bg).border_1().border_color(p.border).child(Input::new(input).appearance(false))
+    div().h(px(32.)).px_2().flex().items_center().rounded(theme::RADIUS_SM).bg(p.content_bg).border_1().border_color(p.border).child(crate::text_menu::input(input).appearance(false))
 }
 
 fn label(p: &Palette, text: &'static str) -> Div {

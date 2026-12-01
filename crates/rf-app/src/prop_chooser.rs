@@ -8,7 +8,7 @@
 use std::sync::Arc;
 
 use gpui_kit::assets::IconName as L;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -255,7 +255,7 @@ impl Render for ChooserView {
                                     .bg(p.content_bg)
                                     .border_1()
                                     .border_color(p.accent)
-                                    .child(Input::new(&self.input).appearance(false).prefix(Icon::new(L::Search).size(px(14.)).text_color(p.text_secondary))),
+                                    .child(crate::text_menu::input(&self.input).appearance(false).prefix(Icon::new(L::Search).size(px(14.)).text_color(p.text_secondary))),
                             ),
                     )
                     .child(list)

@@ -22,7 +22,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui_kit::assets::IconName as L;
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::{Icon, TitleBar, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -2056,7 +2056,7 @@ fn text_field(p: &Palette, input: &Entity<InputState>) -> AnyElement {
         .bg(p.content_bg)
         .border_1()
         .border_color(p.border)
-        .child(Input::new(input).appearance(false))
+        .child(crate::text_menu::input(input).appearance(false))
         .into_any_element()
 }
 

@@ -877,7 +877,7 @@ impl DesktopView {
                 .border_1()
                 .border_color(p.accent)
                 .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
-                .child(gpui_kit::component::input::Input::new(inp).appearance(false).small().px_1().text_xs().text_center())
+                .child(crate::text_menu::input(inp).appearance(false).small().px_1().text_xs().text_center())
                 .into_any_element(),
             (None, Some(l)) => {
                 let lh = self.map.len(tl.line_h as f32);

@@ -33,6 +33,7 @@ mod liquid;
 mod layout_panel;
 mod git_ui;
 mod prompt;
+mod text_menu;
 mod prop_chooser;
 mod hash_panel;
 mod i18n;

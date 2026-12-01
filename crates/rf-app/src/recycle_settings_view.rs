@@ -7,7 +7,7 @@
 use std::sync::Arc;
 
 use gpui_kit::assets::IconName as L;
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{Icon, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::*;
@@ -212,7 +212,7 @@ impl Render for BinSettingsDialog {
                                         .border_1()
                                         .border_color(if problem.is_some() { p.danger } else { p.border })
                                         .when(nuke, |d| d.opacity(0.5))
-                                        .children(input.filter(|_| !nuke).map(|i| Input::new(&i).appearance(false)))
+                                        .children(input.filter(|_| !nuke).map(|i| crate::text_menu::input(&i).appearance(false)))
                                         .when(nuke, |d| d.text_color(p.text_tertiary).child(e.size_text.clone())),
                                 )
                                 .on_click(cx.listener(move |this, _, _, cx| {
