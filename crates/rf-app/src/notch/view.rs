@@ -68,9 +68,9 @@ fn mat_of(s: &crate::settings::Settings) -> Mat {
     match s.backdrop {
         B::Glass => Mat::Glass,
         B::Solid => Mat::Solid,
-        B::Mica => Mat::System(WindowBackgroundAppearance::MicaBackdrop),
-        B::MicaAlt => Mat::System(WindowBackgroundAppearance::MicaAltBackdrop),
-        B::Acrylic => Mat::System(WindowBackgroundAppearance::Blurred),
+        // shortcut: Windows' own Mica / Acrylic drew the dock as a flat square box (inactive popup, region ignored); the glass stays
+        // until the glass engine has look-alike presets
+        B::Mica | B::MicaAlt | B::Acrylic => Mat::Glass,
     }
 }
 
