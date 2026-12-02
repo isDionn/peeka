@@ -1528,7 +1528,8 @@ pub fn effective_dark() -> bool {
     DARK.get_or_init(|| std::sync::atomic::AtomicBool::new(compute_effective_dark())).load(Ordering::Relaxed)
 }
 
-fn compute_effective_dark() -> bool {
+/// The theme Peeka's Appearance setting asks for (light / dark), read fresh: the dock and the Notch take their look from it too.
+pub fn compute_effective_dark() -> bool {
     match theme_override() {
         ThemePref::Light => false,
         ThemePref::Dark | ThemePref::Black => true,
@@ -1755,6 +1756,22 @@ impl Settings {
         Self::parse_lenient(text)
     }
 
+    /// The theme and the accent colour: all that the side processes (the dock, the Notch) need to look like the app.
+    pub(crate) fn apply_look(&self) {
+        // (a text that is no colour is no colour: Windows' accent)
+        rf_win::accent::set_override(rf_win::accent::parse_hex(&self.accent_color));
+        THEME.store(
+            match self.theme {
+                ThemePref::System => 0,
+                ThemePref::Light => 1,
+                ThemePref::Dark => 2,
+                ThemePref::Black => 3,
+            },
+            Ordering::Relaxed,
+        );
+        set_effective_dark(compute_effective_dark());
+    }
+
     pub(crate) fn apply_side_effects(&self) {
         rf_win::dock::layout::set_radius(self.dock_corner_radius as f32);
         rf_win::dock::preview::set_size(self.dock_preview_size.max(1) as f32 / 100.0);
@@ -1765,8 +1782,7 @@ impl Settings {
         rf_win::shell::set_terminal(&self.terminal_path);
         rf_win::git_program::set(&self.git_path);
         rf_win::drives::set_hidden(rf_win::drives::mask_of_letters(&self.hidden_drives));
-        // (a text that is no colour is no colour: Windows' accent)
-        rf_win::accent::set_override(rf_win::accent::parse_hex(&self.accent_color));
+        self.apply_look();
         crate::background::sync_tray(self.run_in_background);
         crate::background::sync_explorer_catch(self.catch_explorer_windows);
         crate::themes::set(&self.theme_folder);
@@ -1808,16 +1824,6 @@ impl Settings {
             ThemePref::Light => Some(false),
             ThemePref::Dark | ThemePref::Black => Some(true),
         });
-        THEME.store(
-            match self.theme {
-                ThemePref::System => 0,
-                ThemePref::Light => 1,
-                ThemePref::Dark => 2,
-                ThemePref::Black => 3,
-            },
-            Ordering::Relaxed,
-        );
-        set_effective_dark(compute_effective_dark());
         ICON_THEME.store(match self.icon_theme {
             IconThemePref::Freedesktop => 2,
             IconThemePref::Windows | IconThemePref::Legacy => 0,

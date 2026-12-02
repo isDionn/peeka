@@ -1749,9 +1749,9 @@ fn apply_reloaded(fresh: Option<Settings>, stamp: Option<SystemTime>, cx: &mut A
     fresh.apply_side_effects();
     let new = Prefs::of(&fresh);
     cx.set_global(fresh);
-    // the accent the user chose for rustyfiles is the dock's too: its colours are read again when it changed
+    // the accent and the theme chosen in Appearance are the dock's too: its colours are read again when they changed
     if let Some(env) = cx.try_global::<Env>()
-        && env.accent != rf_win::accent::color()
+        && (env.accent != rf_win::accent::color() || env.dark != crate::settings::compute_effective_dark())
     {
         let scale = env.scale;
         publish_env(scale, cx);

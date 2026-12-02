@@ -75,7 +75,8 @@ pub fn set_adaptive(on: bool) {
 }
 
 fn adaptive() -> bool {
-    ADAPTIVE.load(std::sync::atomic::Ordering::Relaxed)
+    // a light or dark theme chosen in Appearance wins over what is behind the glass
+    ADAPTIVE.load(std::sync::atomic::Ordering::Relaxed) && crate::settings::theme_override() == crate::settings::ThemePref::System
 }
 
 impl IslandGlass {

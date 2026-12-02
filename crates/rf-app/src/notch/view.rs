@@ -328,9 +328,13 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
             cx.background_executor().timer(Duration::from_secs(2)).await;
             // read off the UI thread and without touching the file, as the dock does
             let fresh = cx.background_executor().spawn(async { crate::settings::Settings::load_followed() }).await;
-            if fresh.is_some_and(|(s, _)| !s.notch_enabled) {
+            if fresh.as_ref().is_some_and(|(s, _)| !s.notch_enabled) {
                 cx.update(shutdown);
                 break;
+            }
+            // Appearance's theme and accent: read below with the rest of the look
+            if let Some((s, _)) = &fresh {
+                s.apply_look();
             }
             cx.update(|cx| {
                 update(cx, |n| {
