@@ -123,7 +123,8 @@ impl Prefs {
             status: [s.dock_status_order.clone(), s.dock_status_hidden.clone()],
             search: s.dock_search,
             autohide: s.dock_autohide,
-            opaque: s.dock_opaque || s.dock_performance,
+            // (Appearance's "Solid", or a Windows without materials, is a solid dock too)
+            opaque: s.dock_opaque || s.dock_performance || s.backdrop == crate::settings::BackdropPref::Solid || !crate::settings::materials_available(),
             radius: s.dock_corner_radius,
         }
     }

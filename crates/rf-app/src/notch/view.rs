@@ -48,6 +48,30 @@ struct Notch {
     live: super::live::Live,
     /// The monitors the windows were opened for: a change (one added or gone, a new scale) opens them again.
     mons: Vec<(Rect, u32)>,
+    /// Appearance's window material, as the Notch wears it; a change opens the windows again.
+    mat: Mat,
+}
+
+/// The Notch's material: the glass engine, an opaque fill, or one of Windows' own (Mica, Mica Alt, Acrylic).
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Mat {
+    Glass,
+    Solid,
+    System(WindowBackgroundAppearance),
+}
+
+fn mat_of(s: &crate::settings::Settings) -> Mat {
+    use crate::settings::BackdropPref as B;
+    if !crate::settings::materials_available() {
+        return Mat::Solid;
+    }
+    match s.backdrop {
+        B::Glass => Mat::Glass,
+        B::Solid => Mat::Solid,
+        B::Mica => Mat::System(WindowBackgroundAppearance::MicaBackdrop),
+        B::MicaAlt => Mat::System(WindowBackgroundAppearance::MicaAltBackdrop),
+        B::Acrylic => Mat::System(WindowBackgroundAppearance::Blurred),
+    }
 }
 
 impl Global for Notch {}
@@ -210,6 +234,7 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
         conns: Conns::default(),
         live: Default::default(),
         mons: vec![],
+        mat: mat_of(cx.global::<crate::settings::Settings>()),
     };
     n.read_usage();
     let clip_data = n.data.clone();
@@ -336,6 +361,7 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
             if let Some((s, _)) = &fresh {
                 s.apply_look();
             }
+            let mat = fresh.as_ref().map(|(s, _)| mat_of(s));
             cx.update(|cx| {
                 update(cx, |n| {
                     let now = unix_ms();
@@ -354,7 +380,11 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
                 let env = look::Env::read_sized(1.0, 1.0);
                 let mons = monitors();
                 let Some(n) = cx.try_global::<Notch>() else { return };
-                if n.mons != mons {
+                let mat_changed = mat.is_some_and(|m| m != n.mat);
+                if n.mons != mons || mat_changed {
+                    if let Some(m) = mat {
+                        cx.update_global::<Notch, _>(|n, _| n.mat = m);
+                    }
                     reopen(env.dark, cx);
                     return;
                 }
@@ -365,6 +395,8 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
                         (n.dark, n.accent) = (env.dark, env.accent);
                         for w in &n.wins {
                             w.glass.borrow_mut().sync(env.dark, w.scale, backdrop::now_ms());
+                            // (Windows' own material takes its light or dark from the window)
+                            rf_win::window::set_dark_mode(w.hwnd, env.dark);
                         }
                     });
                 }
@@ -427,6 +459,7 @@ fn reopen(dark: bool, cx: &mut App) {
 fn open_windows(dark: bool, cx: &mut App) {
     let start = notch::size(Mode::Collapsed);
     let mons = monitors();
+    let mat = cx.try_global::<Notch>().map_or(Mat::Glass, |n| n.mat);
     cx.update_global::<Notch, _>(|n, _| n.mons = mons);
     for d in rf_win::dock::monitors::displays() {
         let scale = d.info.dpi.max(48) as f32 / 96.0;
@@ -442,7 +475,7 @@ fn open_windows(dark: bool, cx: &mut App) {
             is_movable: false,
             is_resizable: false,
             is_minimizable: false,
-            window_background: WindowBackgroundAppearance::Transparent,
+            window_background: if let Mat::System(b) = mat { b } else { WindowBackgroundAppearance::Transparent },
             ..Default::default()
         };
         let handle = match cx.open_window(opts, move |_, cx| cx.new(|cx| NotchView { focus: cx.focus_handle(), glass: g })) {
@@ -457,7 +490,19 @@ fn open_windows(dark: bool, cx: &mut App) {
             log::warn!("notch: island style: {e:#}");
         }
         place(hwnd, r, scale, &glass);
-        glass.borrow_mut().start(hwnd, dark, scale, backdrop::now_ms());
+        rf_win::window::set_dark_mode(hwnd, dark);
+        match mat {
+            // Windows draws the material: the glass engine stays off; the tone still follows the theme
+            Mat::System(_) => glass.borrow_mut().sync(dark, scale, backdrop::now_ms()),
+            Mat::Solid => {
+                glass.borrow_mut().set_plain(true);
+                glass.borrow_mut().start(hwnd, dark, scale, backdrop::now_ms());
+            }
+            Mat::Glass => {
+                glass.borrow_mut().set_plain(false);
+                glass.borrow_mut().start(hwnd, dark, scale, backdrop::now_ms());
+            }
+        }
         let _ = notch_core::capture::Affinity::exclude(&notch_win::capture::IslandAffinity(hwnd), true);
         cx.update_global::<Notch, _>(|n, _| n.wins.push(Win { handle: handle.into(), hwnd, mon: d.info.rect, work: d.info.work, scale, glass, from: start, to: start, since: 0, now: start }));
     }
@@ -746,6 +791,8 @@ impl Render for NotchView {
             let now = backdrop::now_ms();
             (g.palette(now), g.fallback() || g.plain(), g.tone_settled(now))
         };
+        // (under Windows' own material the island paints no fill of its own)
+        let fallback = fallback && !cx.try_global::<Notch>().is_some_and(|n| matches!(n.mat, Mat::System(_)));
         if !settled {
             window.request_animation_frame();
         }
