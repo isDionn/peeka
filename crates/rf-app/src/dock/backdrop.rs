@@ -64,8 +64,6 @@ pub struct IslandGlass {
     /// The dock's "solid background" (`look::plain`): no glass at all, the island paints its own opaque fill. Apart from `hidden`, which
     /// the magnification switches on and off.
     plain: bool,
-    /// Windows draws the island's material (Mica, Acrylic): the engine stays off and the island paints no fill.
-    system: bool,
 }
 
 /// Settings › Dock: the glass's tone follows what is behind it (`Settings::dock_adaptive_tone`, on by default). Set by the host when
@@ -83,7 +81,7 @@ fn adaptive() -> bool {
 
 impl IslandGlass {
     pub fn new() -> IslandGlass {
-        IslandGlass { hwnd: 0, machine: Machine::default(), tone: Tone::new(true), scale: 1.0, shape: NO_SHAPE, sent_dark: true, sent_radius: rf_win::dock::layout::DEFAULT_RADIUS, attached: false, hidden: false, plain: super::look::plain(), system: false }
+        IslandGlass { hwnd: 0, machine: Machine::default(), tone: Tone::new(true), scale: 1.0, shape: NO_SHAPE, sent_dark: true, sent_radius: rf_win::dock::layout::DEFAULT_RADIUS, attached: false, hidden: false, plain: super::look::plain() }
     }
 
     /// Puts the glass away (`true`) or back: the engine is told at once, and only when something differs. The remembered shape is
@@ -111,25 +109,6 @@ impl IslandGlass {
 
     pub fn plain(&self) -> bool {
         self.plain
-    }
-
-    /// Windows' own material on (the engine goes) or off (the engine comes back).
-    pub fn set_system(&mut self, on: bool, now_ms: u64) {
-        if on == self.system {
-            return;
-        }
-        self.system = on;
-        if on {
-            self.release();
-            self.machine.attach_failed(now_ms);
-        } else {
-            self.machine = Machine::default();
-            self.attach(now_ms);
-        }
-    }
-
-    pub fn system(&self) -> bool {
-        self.system
     }
 
     /// The window handle (0 before [`IslandGlass::start`]).
@@ -235,7 +214,7 @@ impl IslandGlass {
         // No glass on a Windows without materials (before Windows 11 22H2, `settings::materials_available`): the island paints its own
         // fill, opaque there (`look::fallback_fill`). On Windows 10 the glass has to read the screen by Desktop Duplication, and the
         // first report from there (issue 26) was islands that went black now and then; the windows and menus are plain there already.
-        if self.hwnd == 0 || !crate::settings::materials_available() || self.system {
+        if self.hwnd == 0 || !crate::settings::materials_available() {
             self.machine.attach_failed(now_ms);
             return;
         }

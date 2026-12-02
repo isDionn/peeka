@@ -137,35 +137,6 @@ pub fn dock_size(cx: &App) -> f32 {
 
 static PLAIN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Appearance's window material as the islands wear it: 0 the glass engine (or the solid fill), 1 Mica, 2 Mica Alt, 3 Acrylic.
-static MATERIAL: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
-
-/// Windows' own material for the islands (Mica, Mica Alt, Acrylic from Settings > Appearance), or `None`: the glass engine or the
-/// solid fill.
-pub fn material() -> Option<crate::gpui::WindowBackgroundAppearance> {
-    use crate::gpui::WindowBackgroundAppearance as B;
-    match MATERIAL.load(std::sync::atomic::Ordering::Relaxed) {
-        1 => Some(B::MicaBackdrop),
-        2 => Some(B::MicaAltBackdrop),
-        3 => Some(B::Blurred),
-        _ => None,
-    }
-}
-
-/// Takes the material from the settings; true when it changed.
-pub fn set_material(s: &crate::settings::Settings) -> bool {
-    use crate::settings::BackdropPref as B;
-    let solid = s.dock_opaque || s.dock_performance || !crate::settings::materials_available();
-    let v = match s.backdrop {
-        _ if solid => 0,
-        B::Mica => 1,
-        B::MicaAlt => 2,
-        B::Acrylic => 3,
-        B::Glass | B::Solid => 0,
-    };
-    MATERIAL.swap(v, std::sync::atomic::Ordering::Relaxed) != v
-}
-
 /// Settings > Dock > "Solid background" (issue 113): the islands paint an opaque fill and have no glass.
 pub fn plain() -> bool {
     PLAIN.load(std::sync::atomic::Ordering::Relaxed)
