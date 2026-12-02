@@ -687,7 +687,7 @@ pub fn frame_palette(glass: &RefCell<IslandGlass>, window: &mut Window) -> (Pale
     let (pal, settled, fallback) = {
         let g = glass.borrow();
         // (a solid island paints its own fill like one whose glass is not running)
-        (g.palette(now), g.tone_settled(now), g.fallback() || g.plain())
+        (g.palette(now), g.tone_settled(now), !g.system() && (g.fallback() || g.plain()))
     };
     if !settled {
         window.request_animation_frame();
@@ -968,6 +968,7 @@ fn publish_env(scale: f32, cx: &mut App) {
             let unit = if d.id.is_home() { env.unit() } else { host.scale_size_of(d).map_or(env.unit(), |(s, z)| rf_win::dock::size::unit(s, z)) };
             for p in &d.placed {
                 p.glass.borrow_mut().sync(env.dark, unit, backdrop::now_ms());
+                rf_win::window::set_dark_mode(p.hwnd, env.dark);
             }
         }
     }
@@ -1326,7 +1327,11 @@ fn start_windows(setup: Vec<Setup>, dark: bool, unit: f32) {
             hit::set_region(s.job.hwnd, parts);
         }
     }
+    let system = super::look::material().is_some();
     for s in &setup {
+        // (Windows' own material takes its light or dark from the window)
+        rf_win::window::set_dark_mode(s.job.hwnd, dark);
+        s.glass.borrow_mut().set_system(system, 0);
         s.glass.borrow_mut().start(s.job.hwnd, dark, unit, 0);
     }
 }
@@ -1602,6 +1607,22 @@ fn apply_opaque(cx: &mut App) {
     cx.refresh_windows();
 }
 
+/// Appearance's material changed: each island's window takes Windows' material (Mica, Acrylic) or goes back to the glass engine.
+fn apply_material(cx: &mut App) {
+    let Some(host) = cx.try_global::<Host>() else { return };
+    let m = super::look::material();
+    let placed: Vec<(AnyWindowHandle, Rc<RefCell<IslandGlass>>)> = host.docks.iter().flat_map(|d| d.placed.iter().map(|p| (p.handle, p.glass.clone()))).collect();
+    for (h, _) in &placed {
+        let _ = h.update(cx, |_, window, _| window.set_background_appearance(m.unwrap_or(WindowBackgroundAppearance::Transparent)));
+    }
+    on_message_loop(cx, move || {
+        for (_, g) in placed {
+            g.borrow_mut().set_system(m.is_some(), backdrop::now_ms());
+        }
+    });
+    cx.refresh_windows();
+}
+
 fn hidden_for_fullscreen(told: bool, peek_until: Option<Instant>, now: Instant) -> bool {
     told && !peek_until.is_some_and(|until| now < until)
 }
@@ -1748,6 +1769,7 @@ fn apply_reloaded(fresh: Option<Settings>, stamp: Option<SystemTime>, cx: &mut A
         }
     }
     fresh.apply_side_effects();
+    let material_changed = super::look::set_material(&fresh);
     let new = Prefs::of(&fresh);
     cx.set_global(fresh);
     // the accent and the theme chosen in Appearance are the dock's too: its colours are read again when they changed
@@ -1756,6 +1778,9 @@ fn apply_reloaded(fresh: Option<Settings>, stamp: Option<SystemTime>, cx: &mut A
     {
         let scale = env.scale;
         publish_env(scale, cx);
+    }
+    if material_changed {
+        apply_material(cx);
     }
     // the bell's dot follows its setting
     super::notif_state::sync(cx);
@@ -1969,7 +1994,7 @@ fn open_island<V: Render + 'static>(
         is_movable: false,
         is_resizable: false,
         is_minimizable: false,
-        window_background: WindowBackgroundAppearance::Transparent,
+        window_background: super::look::material().unwrap_or(WindowBackgroundAppearance::Transparent),
         ..Default::default()
     };
     // the view the caller asked for; for a framed island it is the frame's child, not the window's root
@@ -1996,6 +2021,7 @@ pub fn run(messages: Option<UnboundedReceiver<String>>, cx: &mut App) {
     let prefs = Prefs::of(cx.global::<Settings>());
     // (before the islands are made: each glass takes the switch when it is made)
     super::look::set_plain(prefs.opaque);
+    super::look::set_material(cx.global::<Settings>());
     super::backdrop::set_adaptive(cx.global::<Settings>().dock_adaptive_tone);
     // (before the islands are made: their widths depend on it)
     super::plan::set_search_mode(prefs.search);
